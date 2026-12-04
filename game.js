@@ -1,0 +1,463 @@
+'use strict';
+/* ===== 注音 ===== */
+const Zmap = {};
+(function () {
+  let cur = null;
+  for (const ch of ZSTR) {
+    const c = ch.codePointAt(0);
+    if ((c >= 0x3100 && c <= 0x312f) || 'ˊˇˋ˙'.includes(ch)) { if (cur) Zmap[cur] += ch; }
+    else { cur = ch; Zmap[cur] = ''; }
+  }
+})();
+// 字[注音] 可手動指定破音字;其餘依字典自動加注音
+// 國語課本排法:注音直排在字的右邊,聲調符號在注音右側,輕聲點在注音上方
+function zyHTML(c, z) {
+  const neutral = z.startsWith('˙');
+  let s = z.replace('˙', ''), tone = '';
+  const m = s.match(/[ˊˇˋ]$/);
+  if (m) { tone = m[0]; s = s.slice(0, -1); }
+  return `<span class="zy"><span class="c">${c}</span><span class="p"><span class="col">${neutral ? '<span class="n">˙</span>' : ''}<span class="s">${s}</span></span>${tone ? `<span class="t">${tone}</span>` : ''}</span></span>`;
+}
+function zh(t) {
+  return String(t).replace(/(.)\[([^\]]+)\]|(.)/gsu, (m, a, b, c) => {
+    if (a) return zyHTML(a, b);
+    const z = Zmap[c];
+    return z ? zyHTML(c, z) : c;
+  });
+}
+const plain = t => String(t).replace(/\[[^\]]+\]/g, '');
+
+/* ===== 聲音 ===== */
+let AC;
+function tone(f, d, type = 'sine', at = 0, v = .12) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+  } catch (e) { }
+}
+const SND = {
+  eel: () => { tone(300, .12, 'sine', 0); tone(450, .12, 'sine', .12); tone(380, .15, 'sine', .24); },
+  crab: () => [0, .1, .2].forEach(a => tone(1200, .05, 'square', a, .06)),
+  bird: () => [1500, 1900, 1600, 2100].forEach((f, i) => tone(f, .08, 'sine', i * .09)),
+  fish: () => { tone(250, .1, 'triangle', 0); tone(200, .15, 'triangle', .1); },
+  plant: () => { tone(520, .2, 'sine', 0); tone(660, .2, 'sine', .15); },
+  newt: () => { tone(700, .08, 'triangle', 0); tone(900, .08, 'triangle', .1); tone(700, .12, 'triangle', .2); },
+  ok: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .15, 'sine', i * .11)),
+  soft: () => { tone(330, .2, 'sine'); tone(262, .25, 'sine', .15); },
+  pop: () => tone(800, .07, 'sine'),
+  bad: () => { tone(500, .15, 'triangle'); tone(420, .2, 'triangle', .12); }
+};
+function say(t) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(plain(t));
+    u.lang = 'zh-TW'; u.rate = .9; speechSynthesis.speak(u);
+  } catch (e) { }
+}
+
+/* ===== 資料 ===== */
+const FRIENDS = {
+  mochi: { n: '麻糬', e: '🐦', snd: 'bird', line: '啾啾!我是麻糬,我們做朋友吧!' },
+  biscuit: { n: '餅乾', e: '🦎', snd: 'newt', line: '我是餅乾,請多多指教!' },
+  dot: { n: '點點', e: '🦀', snd: 'crab', line: '我是點點,喀喀喀,你好!' },
+  tide: { n: '招潮蟹', e: '🦀', snd: 'crab', line: '我是招潮蟹,我會揮大螯打招呼!' },
+  pen: { n: '水筆仔', e: '🌱', snd: 'plant', line: '我是水筆仔,歡迎來紅樹林!' },
+  mud: { n: '彈塗魚', e: '🐟', snd: 'fish', line: '我是彈塗魚,我會在泥巴上跳喔!' }
+};
+// 點擊動植物:先叫聲,再念自我介紹(內容請對照景點導覽說明修改)
+const INTRO = {
+  mochi: '我是麻糬,是一隻麻雀。我的頭頂是咖啡色,臉頰有一塊黑色的點點,常常成群在屋簷和樹上跳來跳去喔!',
+  biscuit: '我是餅乾,是一隻粉紅色的蠑螈。我的頭兩邊有像羽毛的外鰓,可以在水裡呼吸,我一輩子都住在水裡喔!',
+  dot: '我是點點,是一隻三點蟹。我的背上有三個紅色的點點,最後一對腳像船槳,很會游泳喔!',
+  tide: '我是招潮蟹。男生招潮蟹有一隻特別大的螯,會揮一揮來吸引女生。我們住在河口泥灘的小洞裡。',
+  pen: '我是水筆仔,是紅樹林裡的樹。我的種子在樹上就先長[ㄓㄤˇ]成像筆的樣子,再掉進泥巴裡生根喔!',
+  mud: '我是彈塗魚。我用胸鰭在泥灘上爬和跳,退潮的時候也能在水外面呼吸喔!'
+};
+function introduce(f) {
+  const F = FRIENDS[f];
+  if (SND[F.snd]) SND[F.snd]();
+  const old = document.getElementById('intro'); if (old) old.remove();
+  const b = document.createElement('div'); b.id = 'intro'; b.className = 'say';
+  b.style.cssText = 'left:150px;top:20px;width:720px;z-index:40;font-size:28px';
+  b.innerHTML = `<span style="font-size:50px">${F.e}</span> ${zh(INTRO[f])}`;
+  stage.appendChild(b);
+  setTimeout(() => say(INTRO[f]), 900);
+  setTimeout(() => b.remove(), 11000);
+}
+const RECIPES = {
+  agei: { n: '阿給', need: { 豆皮: 1, 魚漿: 1 } },
+  crisp: { n: '魚酥', need: { 小魚乾: 1, 麵粉: 1 } },
+  egg: { n: '鐵蛋', need: { 雞蛋: 1, 醬油: 1 } },
+  plum: { n: '酸梅湯', need: { 烏梅: 1, 冰糖: 1 } },
+  bean: { n: '紅豆餅', need: { 紅豆: 1, 麵粉: 1 } },
+  cake: { n: '小蛋糕', need: { 雞蛋: 1, 冰糖: 1 } },
+  roll: { n: '蝦捲', need: { 蝦: 1, 海苔: 1 } },
+  squid: { n: '烤魷魚', need: { 魷魚: 1, 醬油: 1 } },
+  ball: { n: '魚丸湯', need: { 魚漿: 1, 蔥: 1 } },
+  soup: { n: '鮮魚湯', need: { 小魚乾: 1, 蔥: 1 } },
+  peacock: { n: '孔雀餅乾', need: { 麵粉: 1, 冰糖: 1 } },
+  scallion: { n: '蔥油餅', need: { 麵粉: 1, 蔥: 1 } }
+};
+const BASICS = [{ n: '小蝦', hun: 15 }, { n: '小魚', hun: 20 }, { n: '海草', hun: 15 }];
+// 食物/食材圖示:依名稱對應
+const ICON = {
+  小蝦: '🦐', 小魚: '🐟', 海草: '🌿',
+  阿給: '🥟', 魚酥: '🍤', 鐵蛋: '🥚', 酸梅湯: '🥤', 紅豆餅: '🥮', 小蛋糕: '🧁', 蝦捲: '🍤', 烤魷魚: '🦑',
+  魚丸湯: '🍲', 鮮魚湯: '🍜', 孔雀餅乾: '🍪', 蔥油餅: '🥞',
+  豆皮: '🧇', 魚漿: '🐟', 小魚乾: '🐠', 麵粉: '🌾', 雞蛋: '🥚', 醬油: '🍶', 烏梅: '🍑', 冰糖: '🧊',
+  紅豆: '🌰', 蝦: '🦐', 海苔: '🍙', 魷魚: '🦑', 蔥: '🌱'
+};
+const ico = n => ICON[n] || '🍽️';
+const OUTFITS = ['帽子', '蝴蝶結', '圍巾', '墨鏡'];
+const SKILLS = ['雷魔法', '醫療魔法', '拍照達人', '點心達人'];
+const LOCS = [
+  {
+    id: 'oldst', n: '淡水老街', e: '🏮', games: ['diff'], friends: ['mochi'],
+    loot: ['豆皮', '魚漿', '小魚乾', '麵粉', '雞蛋', '醬油', '烏梅', '冰糖'], recipes: ['agei', 'crisp', 'egg', 'plum'],
+    pre: [['🐦', '麻糬', '歡迎來到淡水老街!', 'bird'], ['🥸', '壞壞', '嘿嘿!我要把可愛的小動物抓去賣錢!', null], ['🐦', '麻糬', '快幫我找出兩張圖不一樣的地方!', 'bird']],
+    post: [['🥸', '壞壞', '哎呀!被發現了!今天先放過你們!', null]]
+  },
+  {
+    id: 'fort', n: '紅毛城', e: '🏰', games: ['quiz', 'lock'], friends: ['biscuit'],
+    loot: ['紅豆', '麵粉', '雞蛋', '冰糖'], recipes: ['bean', 'cake'],
+    pre: [['🦎', '餅乾', '這裡是紅毛城,我出五個問題考考你!也要小心,城裡的門鎖著喔!', 'newt']],
+    post: [['🦎', '餅乾', '你好聰明!', 'newt']]
+  },
+  {
+    id: 'wharf', n: '漁人碼頭', e: '🌉', games: ['bridge', 'sketch'], friends: ['dot'],
+    loot: ['蝦', '海苔', '魷魚', '醬油', '麵粉'], recipes: ['roll', 'squid'],
+    pre: [['🦀', '點點', '橋斷了!請你畫線,讓小球滾到旗子那邊!', 'crab']],
+    post: [['🦀', '點點', '太棒了!', 'crab']]
+  },
+  {
+    id: 'mangrove', n: '紅樹林', e: '🌳', games: ['cross'], friends: ['tide', 'pen', 'mud'],
+    loot: ['魚漿', '蔥', '小魚乾', '醬油'], recipes: ['ball', 'soup'],
+    pre: [['🥸', '壞壞', '那隻招潮蟹看起來很值錢,我要抓住它!', null], ['🦀', '招潮蟹', '救命!請幫我過馬路,再跳過河,回到家!', 'crab']],
+    post: [['🥸', '壞壞', '可惡,又被擋住了!', null]]
+  },
+  {
+    id: 'bali', n: '八里渡船頭', e: '⛴️', games: ['ferry', 'race'], friends: [],
+    loot: ['麵粉', '冰糖', '蔥', '雞蛋'], recipes: ['peacock', 'scallion'],
+    pre: [['🐧', '船長[ㄓㄤˇ]', '每艘船都要剛好坐滿才出發喔!坐好之後,還要來一場划船比賽!', null]],
+    post: [['🐧', '船長[ㄓㄤˇ]', '出發囉!', null]]
+  }
+];
+const STATS = [['mood', '😊', '心情'], ['hunger', '🍙', '飽足'], ['thirst', '💧', '水分'], ['sleep', '😴', '精神'], ['energy', '💪', '體力']];
+const NEEDS = { hunger: '我肚子餓了', thirst: '我口渴了', sleep: '我想睡覺了', energy: '我沒有力氣了', mood: '我有一點無聊' };
+
+/* ===== 存檔 ===== */
+let S = null;
+const mkEel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, love: 0, exp: 0, skills: [], outfit: null });
+const lv = e => 1 + Math.floor(e.exp / 2);
+const clamp = v => Math.max(0, Math.min(100, v));
+const add = (e, k, v) => { e[k] = clamp(e[k] + v); };
+const rand = a => a[Math.floor(Math.random() * a.length)];
+function save() {
+  try {
+    S.t = Date.now();
+    localStorage.setItem('eel_' + S.name, JSON.stringify(S));
+    const n = JSON.parse(localStorage.getItem('eel_names') || '[]');
+    if (!n.includes(S.name)) { n.push(S.name); localStorage.setItem('eel_names', JSON.stringify(n)); }
+  } catch (e) { }
+}
+function loadSave(name) {
+  try {
+    const s = localStorage.getItem('eel_' + name); if (!s) return null;
+    const d = JSON.parse(s);
+    d.friends = (d.friends || []).map(f => f === 'majji' ? 'mochi' : f); // 舊存檔改名相容
+    d.cards = d.cards || {};
+    return d;
+  } catch (e) { return null; }
+}
+function names() { try { return JSON.parse(localStorage.getItem('eel_names') || '[]'); } catch (e) { return []; } }
+
+/* ===== 畫面工具 ===== */
+const stage = document.getElementById('stage');
+function fit() {
+  const s = Math.min(innerWidth / 1024, innerHeight / 768);
+  stage.style.transform = `translate(${(innerWidth - 1024 * s) / 2}px,${(innerHeight - 768 * s) / 2}px) scale(${s})`;
+  window.SC = s;
+}
+addEventListener('resize', fit); fit();
+let cleanup = null;
+// 柔和粉彩的風景背景(天空、雲、草丘、河流、花、樹)
+function sceneSVG(cls) {
+  const k = cls.includes('home') ? 'home' : cls.includes('start') ? 'start' : cls.includes('map') ? 'meadow' : 'sky';
+  const cloud = (x, y, s, i) => `<g class="cloud c${i}"><g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".95"><ellipse cx="0" cy="22" rx="74" ry="26"/><circle cx="-34" cy="6" r="26"/><circle cx="12" cy="-8" r="36"/><circle cx="52" cy="12" r="24"/></g></g>`;
+  const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="0" width="18" height="60" rx="8" fill="#c79a66"/><circle cx="0" cy="-10" r="52" fill="#74cc6e"/><circle cx="-24" cy="6" r="34" fill="#74cc6e"/><circle cx="26" cy="8" r="36" fill="#74cc6e"/><circle cx="-14" cy="-26" r="22" fill="#9be08a" opacity=".7"/></g>`;
+  const flowers = [[70, 660, '#fff'], [190, 712, '#ffb3c7'], [330, 645, '#ffe27a'], [470, 724, '#fff'], [620, 660, '#ffb3c7'], [760, 708, '#ffe27a'], [880, 652, '#fff'], [960, 716, '#ffb3c7'], [540, 694, '#ffe27a'], [120, 604, '#ffe27a'], [900, 612, '#fff']]
+    .map(([x, y, c]) => `<g transform="translate(${x} ${y})"><circle cx="0" cy="-6" r="6" fill="${c}"/><circle cx="6" cy="0" r="6" fill="${c}"/><circle cx="0" cy="6" r="6" fill="${c}"/><circle cx="-6" cy="0" r="6" fill="${c}"/><circle r="4" fill="#ffb02e"/></g>`).join('');
+  const sky = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd8ff"/><stop offset="1" stop-color="#e9f9ff"/></linearGradient><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe0ee"/><stop offset="1" stop-color="#5cc3df"/></linearGradient></defs><rect width="1024" height="768" fill="url(#sk)"/><circle cx="960" cy="200" r="64" fill="#fff6c2" opacity=".7"/><circle cx="960" cy="200" r="40" fill="#ffe27a"/>`;
+  const clouds = cloud(140, 100, 1, 0) + cloud(600, 70, .8, 1) + cloud(820, 200, .6, 2);
+  const hills = '<path d="M0 400 Q160 320 330 385 T660 370 T1024 385 V768 H0Z" fill="#cdeeb0"/><path d="M0 450 Q220 380 440 440 T820 425 T1024 450 V768 H0Z" fill="#b4e394"/>';
+  let body;
+  if (k === 'home' || k === 'start') {
+    const waves = [[120, 500], [380, 540], [640, 505], [860, 545]].map(([x, y]) => `<path class="wave" d="M${x} ${y} q20 -12 40 0 t40 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`).join('');
+    body = hills + `<path d="M0 470 Q256 450 512 468 T1024 462 V620 H0Z" fill="url(#wt)"/>${waves}<path d="M0 590 Q256 555 512 582 T1024 572 V768 H0Z" fill="#9dd97c"/><path d="M0 640 Q300 612 600 636 T1024 628 V768 H0Z" fill="#8fd070"/>` + flowers + tree(90, 400, .9) + tree(950, 395, .8);
+  } else if (k === 'meadow') {
+    body = hills + '<path d="M0 330 Q300 290 620 322 T1024 310 V768 H0Z" fill="#a6dd84"/><path d="M0 560 Q300 520 620 552 T1024 540 V768 H0Z" fill="#98d578"/>' + flowers + tree(70, 300, .8) + tree(960, 290, .7);
+  } else {
+    body = '<path d="M0 560 Q200 500 420 548 T820 530 T1024 556 V768 H0Z" fill="#cdeeb0"/><path d="M0 640 Q300 590 640 630 T1024 620 V768 H0Z" fill="#b4e394"/>';
+  }
+  return `<svg class="scene" viewBox="0 0 1024 768">${sky}${clouds}${body}</svg>`;
+}
+function screen(cls, html) {
+  if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+  stage.className = 'plush';
+  stage.innerHTML = `<div class="scr ${cls}">${sceneSVG(cls)}${html}</div>`;
+  return stage.firstChild;
+}
+function btn(label, x, y, fn, cls = '', w) {
+  const b = document.createElement('button');
+  b.className = 'btn ' + cls; b.innerHTML = zh(label);
+  b.style.left = x + 'px'; b.style.top = y + 'px'; if (w) b.style.width = w + 'px';
+  b.onclick = e => { SND.pop(); if (/[一-鿿]/.test(label)) say(label); fn(e); };
+  return b;
+}
+function put(parent, el) { parent.appendChild(el); return el; }
+function overlay(title, bodyHtml, onClose) {
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="panel"><h2>${zh(title)}</h2><div class="pb">${bodyHtml}</div></div>`;
+  stage.appendChild(o);
+  const c = btn('關閉', 700, 640, () => { o.remove(); onClose && onClose(); }, 'go');
+  o.appendChild(c);
+  return o;
+}
+function dialog(lines, cb) {
+  let i = 0;
+  const o = document.createElement('div'); o.className = 'overlay'; stage.appendChild(o);
+  const next = () => {
+    if (i >= lines.length) { o.remove(); cb && cb(); return; }
+    const [em, who, text, snd] = lines[i++];
+    o.innerHTML = `<div class="portrait">${em}</div>
+      <div class="dlg"><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
+    if (snd && SND[snd]) SND[snd]();
+    say(who + ',' + text);
+  };
+  o.onclick = next; next();
+}
+function toast(msg, ms = 1800) {
+  const t = document.createElement('div'); t.className = 'say';
+  t.style.cssText = 'left:200px;top:30px;width:620px;z-index:30;text-align:center';
+  t.innerHTML = zh(msg); stage.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+
+/* ===== 鰻的圖 ===== */
+function eelSVG(kind, outfit, w = 200) {
+  const id = 'k' + Math.random().toString(36).slice(2, 8);
+  const orange = kind === 'a';
+  const defs = `<clipPath id="${id}"><rect x="60" y="90" width="80" height="262" rx="40"/><ellipse cx="100" cy="112" rx="54" ry="48"/></clipPath>
+    <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#7a5a2a" stop-opacity=".3"/></linearGradient>
+    <pattern id="${id}p" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".9" fill="#a88a5a"/></pattern>`;
+  const OR = '#ffa23a', BODY = '#fffdf6', INK = '#4a3826';
+  const bands = [[178, 22], [222, 30], [276, 34]].map(([y, h]) => `<rect x="40" y="${y}" width="130" height="${h}" fill="${OR}"/>`).join('');
+  const spots = `<ellipse cx="80" cy="112" rx="15" ry="19" fill="${INK}"/><circle cx="88" cy="200" r="8" fill="${INK}"/><ellipse cx="82" cy="270" rx="17" ry="13" fill="${INK}"/><circle cx="112" cy="235" r="5" fill="${INK}"/><circle cx="76" cy="160" r="5" fill="${INK}"/><circle cx="116" cy="170" r="6" fill="${INK}"/>`;
+  const art = `<g clip-path="url(#${id})"><rect width="200" height="360" fill="${BODY}"/>${orange ? `<rect x="40" y="40" width="130" height="118" fill="${OR}"/>${bands}` : spots}
+    <rect class="shade" width="200" height="360" fill="url(#${id}g)"/><rect class="tex" width="200" height="360" fill="url(#${id}p)" opacity=".05"/>
+    <ellipse class="shade" cx="78" cy="215" rx="9" ry="84" fill="#fff" opacity=".4"/><ellipse class="shade" cx="84" cy="92" rx="22" ry="11" fill="#fff" opacity=".5"/></g>`;
+  const eye = orange ? '<circle cx="122" cy="106" r="17" fill="#fff" stroke="#d8cfc0" stroke-width="2"/>' : '<circle cx="122" cy="106" r="18" fill="#ffd400"/>';
+  const face = eye + `<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" r="4.5" fill="#fff"/><circle cx="117" cy="112" r="2.2" fill="#fff"/>
+    <ellipse cx="138" cy="130" rx="10" ry="6.5" fill="#ff9db1" opacity=".65"/><path d="M110 138 Q126 150 146 138" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  const OF = {
+    帽子: '<path d="M58 84 Q100 6 146 84 Z" fill="#e53935"/><circle cx="102" cy="26" r="9" fill="#fff"/>',
+    蝴蝶結: '<path d="M100 160 L66 142 L66 178 Z M100 160 L134 142 L134 178 Z" fill="#ff7eb6"/><circle cx="100" cy="160" r="8" fill="#e91e8c"/>',
+    圍巾: '<rect x="54" y="150" width="92" height="22" rx="11" fill="#43a047"/><rect x="108" y="160" width="18" height="46" rx="8" fill="#2e7d32"/>',
+    墨鏡: '<rect x="100" y="94" width="48" height="24" rx="10" fill="#111" opacity=".92"/>'
+  };
+  const ol = '<g class="ol"><rect x="60" y="90" width="80" height="262" rx="40"/><ellipse cx="100" cy="112" rx="54" ry="48"/></g>';
+  return `<svg class="eel" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs>${art}${ol}${face}${outfit ? OF[outfit] || '' : ''}</svg>`;
+}
+
+/* ===== 開始畫面 ===== */
+function start() {
+  S = null;
+  const list = names();
+  const sc = screen('bg-start', `
+    <div class="title" style="top:50px;font-size:62px">${zh('花園鰻大冒險')}</div>
+    <div style="position:absolute;left:90px;top:190px;width:150px;height:215px;overflow:hidden" class="wiggle">${eelSVG('a', null, 150)}</div>
+    <div class="mound" style="left:75px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
+    <div style="position:absolute;left:780px;top:190px;width:150px;height:215px;overflow:hidden" class="wiggle">${eelSVG('b', null, 150)}</div>
+    <div class="mound" style="left:765px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
+    <div class="say" style="left:290px;top:210px;width:450px;text-align:center">${zh('請輸入你的名字')}<br>
+      <input id="nm" style="font-size:36px;width:380px;text-align:center;border:3px solid #7fd0f0;border-radius:16px;padding:6px" maxlength="8" autocomplete="off"></div>`);
+  put(sc, btn('開始', 400, 400, () => {
+    const name = document.getElementById('nm').value.trim();
+    if (!name) { SND.bad(); toast('請先輸入名字'); return; }
+    const old = loadSave(name);
+    if (old) { S = old; home(true); } else pick(name);
+  }, 'big go'));
+  if (list.length) {
+    put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我是:') + list.map(n => `<button class="btn" style="position:static;margin:4px">${n}</button>`).join('') }));
+    const box = sc.lastChild; box.style.cssText += ';left:200px;top:540px;width:620px;text-align:center';
+    box.querySelectorAll('button').forEach((b, i) => b.onclick = () => { document.getElementById('nm').value = list[i]; SND.pop(); });
+  }
+}
+function pick(name) {
+  const sc = screen('bg-start', `<div class="title" style="top:50px">${zh('選一隻鰻來冒險')}</div>`);
+  [['a', '橘橘', 180], ['b', '小斑', 600]].forEach(([k, n, x]) => {
+    const c = document.createElement('div'); c.className = 'card'; c.style.cssText = `left:${x}px;top:170px;width:240px;height:500px`;
+    c.innerHTML = `<div class="wiggle" style="margin-top:20px">${eelSVG(k, null, 170)}</div><div>${zh(k === 'a' ? '橘白條紋鰻' : '白底黑斑鰻')}</div>`;
+    c.onclick = () => {
+      const nm = prompt('幫牠取個名字吧!', n) || n;
+      const other = k === 'a' ? '白白' : '橘橘';
+      S = { name, style: 'plush', active: k, eels: { a: mkEel(k === 'a' ? nm : other), b: mkEel(k === 'b' ? nm : other) }, inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, prog: {}, shards: 0, t: Date.now() };
+      SND.eel(); save(); home(true);
+    };
+    sc.appendChild(c);
+  });
+}
+
+/* ===== 家 ===== */
+let calledAt = 0;
+function home(fresh) {
+  if (fresh) {
+    const hrs = Math.min(4, (Date.now() - (S.t || Date.now())) / 36e5);
+    ['a', 'b'].forEach(k => ['hunger', 'thirst', 'sleep', 'energy'].forEach(s => add(S.eels[k], s, -Math.round(hrs * 6))));
+  }
+  const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
+  const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 62}px">${ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
+  const sc = screen('bg-home', `
+    <div class="say" style="left:20px;top:14px;font-size:26px;padding:2px 22px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐${zh('感情')}❤️${e.love}</div>
+    ${bars}
+    <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
+    <div class="mound" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
+    <div class="eelw small" id="ot" style="left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
+    <div class="mound" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
+    <div class="say" style="left:745px;top:470px;font-size:22px;padding:0 18px">${zh(o.name)}</div>
+    <div class="say" style="left:735px;top:520px;font-size:20px;padding:0 16px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
+  document.getElementById('me').onclick = () => { SND.eel(); say(e.name); };
+  document.getElementById('ot').onclick = () => { S.active = ok; save(); SND.eel(); home(); };
+  document.getElementById('en').onclick = () => { const n = prompt('改名字', e.name); if (n) { e.name = n.slice(0, 6); save(); home(); } };
+  const bs = [
+    ['🍙 吃東西', feedMenu, ''], ['💧 喝水', () => { add(e, 'thirst', 45); add(e, 'mood', 5); SND.ok(); save(); home(); }, ''],
+    ['😴 睡覺', () => { add(e, 'sleep', 60); add(e, 'energy', 40); SND.soft(); toast('呼~睡得好舒服'); save(); setTimeout(home, 900); }, ''],
+    ['🎈 玩耍', () => { if (e.energy < 15) { SND.bad(); toast('體力不夠,先休息一下吧'); return; } add(e, 'mood', 25); add(e, 'energy', -10); add(e, 'hunger', -5); e.love += 1; SND.ok(); save(); home(); }, ''],
+    ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['📖 收藏', collection, ''],
+    ['🧭 出門冒險', map, 'go']
+  ];
+  const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
+  bs.forEach(([l, f, c]) => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); });
+  if (e.skills.includes('醫療魔法')) put(sc, btn('✨ 醫療魔法', 20, 530, () => { STATS.forEach(([k]) => add(e, k, 30)); SND.ok(); toast('傷腦筋都好了!'); save(); home(); }, 'ok'));
+  // 鰻主動說出需求
+  const low = STATS.map(([k]) => k).filter(k => e[k] < 35).sort((a, b) => e[a] - e[b])[0];
+  const t = setTimeout(() => {
+    const m = low ? NEEDS[low] : '早安!我們今天要去哪裡玩?';
+    const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:660px;top:120px'; b.innerHTML = zh(m);
+    sc.appendChild(b); SND.eel(); say(m);
+  }, 600);
+  cleanup = () => clearTimeout(t);
+}
+function feedMenu() {
+  const e = S.eels[S.active];
+  let h = BASICS.map((b, i) => `<div class="row"><span style="font-size:40px">${ico(b.n)}</span>${zh(b.n)}<button class="btn" data-b="${i}">${zh('吃')}</button></div>`).join('');
+  h += Object.keys(S.dishes).filter(k => S.dishes[k] > 0).map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.dishes[k]}<button class="btn" data-d="${k}">${zh('吃')}</button></div>`).join('');
+  const o = overlay('吃什麼?', h);
+  o.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { add(e, 'hunger', BASICS[b.dataset.b].hun); SND.ok(); save(); o.remove(); home(); });
+  o.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.dishes[b.dataset.d]--; add(e, 'hunger', 40); add(e, 'mood', 20); e.love += 2; SND.ok(); save(); o.remove(); home(); });
+}
+function cookMenu() {
+  const h = S.recipes.length ? S.recipes.map(r => {
+    const R = RECIPES[r], can = Object.keys(R.need).every(k => (S.inv[k] || 0) >= R.need[k]);
+    return `<div class="row"><span style="font-size:40px">${ico(R.n)}</span>${zh(R.n)} <small>${Object.keys(R.need).map(k => ico(k) + zh(k) + (S.inv[k] || 0) + '/' + R.need[k]).join(' ')}</small><button class="btn" data-r="${r}" ${can ? '' : 'disabled style="opacity:.4"'}>${zh('做')}</button></div>`;
+  }).join('') : `<div>${zh('還沒有食譜,出門冒險就會得到!')}</div>`;
+  const o = overlay('料理', h);
+  o.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+    const R = RECIPES[b.dataset.r]; if (!Object.keys(R.need).every(k => (S.inv[k] || 0) >= R.need[k])) return;
+    Object.keys(R.need).forEach(k => S.inv[k] -= R.need[k]);
+    S.dishes[R.n] = (S.dishes[R.n] || 0) + 1; SND.ok(); save(); o.remove(); toast(R.n + '做好了!'); cookMenu();
+  });
+}
+function outfitMenu() {
+  const e = S.eels[S.active];
+  const h = `<div class="row">${zh('不穿')}<button class="btn" data-o="">${zh('選')}</button></div>` + (S.outfits.length ? S.outfits.map(x => `<div class="row">${zh(x)}<button class="btn" data-o="${x}">${zh('穿')}</button></div>`).join('') : `<div>${zh('冒險過關就會得到衣服!')}</div>`);
+  const o = overlay('換裝', h);
+  o.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { e.outfit = b.dataset.o || null; save(); o.remove(); home(); });
+}
+function collection() {
+  const st = LOCS.map(l => `<span style="font-size:46px;opacity:${S.stamps.includes(l.id) ? 1 : .2}">${l.e}</span>`).join('');
+  const fr = S.friends.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin-right:14px"><span style="font-size:46px">${FRIENDS[f].e}</span>${zh(FRIENDS[f].n)}</span>`).join('') || zh('還沒有朋友');
+  const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0).map(k => `<span style="display:inline-block;margin-right:10px">${ico(k)}${zh(k)}x${S.inv[k]}</span>`).join('') || zh('空空的');
+  const sk = Object.keys(S.eels).map(k => zh(S.eels[k].name) + ':' + (S.eels[k].skills.map(zh).join('、') || zh('尚未學會')) ).join('<br>');
+  const cards = Object.keys(S.cards || {});
+  const pc = cards.length ? cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh(S.cards[k].t)}</div></div>`).join('') : zh('完成明信片上色,就會收藏在這裡!');
+  const ov = overlay('收藏', `<div>${zh('紀念章')}<br>${st}</div><div style="margin-top:12px">${zh('朋友')}(${zh('點一下聽自我介紹')})<br>${fr}</div><div style="margin-top:12px">${zh('明信片')}(${zh('點一下放大')})<br>${pc}</div><div style="margin-top:12px">${zh('食材')}:${inv}</div><div style="margin-top:12px">${zh('技能')}<br>${sk}</div><div style="margin-top:12px">${zh('魔法碎片')}:💎x${S.shards}</div>`);
+  ov.querySelectorAll('.fr').forEach(el => el.onclick = () => introduce(el.dataset.f));
+  ov.querySelectorAll('.pcard').forEach(el => el.onclick = () => {
+    const c = S.cards[el.dataset.k], v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 50;
+    v.innerHTML = `<svg viewBox="0 0 600 400" width="900" height="600" class="frame" style="position:absolute;left:62px;top:70px">${c.svg}</svg><div class="say" style="left:62px;top:8px;font-size:30px;padding:0 24px">${zh(c.t)}</div>`;
+    v.appendChild(btn('關閉', 800, 690, () => v.remove(), 'go')); stage.appendChild(v);
+  });
+}
+
+/* ===== 地圖與關卡 ===== */
+function map() {
+  const sc = screen('bg-map', `<div class="title" style="top:20px">${zh('台灣·淡水河')}</div>`);
+  LOCS.forEach((l, i) => {
+    const c = document.createElement('div'); c.className = 'card';
+    const x = 60 + (i % 3) * 320, y = 120 + Math.floor(i / 3) * 280;
+    const done = S.stamps.includes(l.id);
+    c.style.cssText = `left:${x}px;top:${y}px;width:280px;height:240px`;
+    c.innerHTML = `<div class="em">${l.e}</div><div>${zh(l.n)}</div><div style="font-size:28px">${done ? '✅' : '⭐'}</div>`;
+    c.onclick = () => { SND.pop(); say(l.n); setTimeout(() => runLevel(l), 400); };
+    sc.appendChild(c);
+  });
+  put(sc, btn('🏠 回家', 700, 540, () => home(), 'go'));
+  put(sc, btn('🔄 換鰻', 700, 640, () => { S.active = S.active === 'a' ? 'b' : 'a'; SND.eel(); toast(S.eels[S.active].name + '出發!'); }, ''));
+}
+function runLevel(loc) {
+  const p = S.prog[loc.id] || 0, first = p < loc.games.length;
+  const g = first ? loc.games[p] : rand(loc.games);
+  dialog(loc.pre, () => playGame(loc, g, () => {
+    if (first) S.prog[loc.id] = p + 1;
+    dialog(loc.post, () => reward(loc, first));
+  }));
+}
+function playGame(loc, g, done) {
+  const T = { diff: '找不同', quiz: '知識問答', lock: '密碼鎖', bridge: '畫線滾球', sketch: '風景素描', cross: '過馬路', ferry: '載客', race: '划船競速' };
+  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh(loc.n + '·' + T[g])}</div><div id="play"></div>`);
+  put(sc, btn('🏠', 14, 14, () => map(), '', 70));
+  const play = sc.querySelector('#play');
+  let H;
+  put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
+  H = GAMES[g](play, () => { SND.ok(); setTimeout(done, 900); });
+  cleanup = () => H && H.stop && H.stop();
+}
+function reward(loc, first) {
+  const got = [];
+  for (let i = 0; i < 2; i++) { const it = rand(loc.loot); S.inv[it] = (S.inv[it] || 0) + 1; got.push('🥕' + it); }
+  const un = loc.recipes.filter(r => !S.recipes.includes(r));
+  if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); got.push('📜食譜:' + RECIPES[un[0]].n); }
+  const ou = OUTFITS.filter(x => !S.outfits.includes(x));
+  if (ou.length && Math.random() < .4) { const x = rand(ou); S.outfits.push(x); got.push('👕' + x); }
+  S.shards++; got.push('💎魔法碎片');
+  const ups = [];
+  Object.values(S.eels).forEach(e => {
+    const before = lv(e); e.exp++;
+    STATS.forEach(([k]) => { if (k !== 'mood') add(e, k, -(5 + Math.floor(Math.random() * 8))); });
+    add(e, 'mood', 12);
+    if (lv(e) > before) { const sk = SKILLS[lv(e) - 2]; if (sk && !e.skills.includes(sk)) { e.skills.push(sk); ups.push(e.name + '學會了' + sk + '!'); } }
+  });
+  let stampMsg = '';
+  if (S.prog[loc.id] >= loc.games.length && !S.stamps.includes(loc.id)) { S.stamps.push(loc.id); stampMsg = '🏅得到' + loc.n + '紀念章!'; }
+  save();
+  const o = overlay('過關了!🎉', got.map(g => `<div class="row">${zh(g)}</div>`).join('') + [stampMsg, ...ups].filter(Boolean).map(g => `<div class="row" style="background:#fff0b3">${zh(g)}</div>`).join(''), () => meet(loc));
+  SND.ok(); say('過關了!' + got.join(','));
+}
+function meet(loc) {
+  const nf = loc.friends.filter(f => !S.friends.includes(f));
+  if (!nf.length) { home(); return; }
+  const f = nf[0], F = FRIENDS[f];
+  dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => postcard(f, () => {
+    S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
+    toast('和' + F.n + '成為朋友了!'); setTimeout(() => meet(loc), 1200);
+  }));
+}
+
+/* ===== 小遊戲 ===== */
+const GAMES = {};
+
+
+start();
