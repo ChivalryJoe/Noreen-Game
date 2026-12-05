@@ -23,7 +23,7 @@ const QLOCAL = {
 淡水是在哪一個縣市?|新北市|台南市|高雄市|花蓮縣`,
   fort: `紅毛城是什麼顏色的?|紅色|藍色|綠色|黃色
 以前的人把荷蘭人叫做什麼毛?|紅毛|黑毛|白毛|藍毛
-紅毛城旁邊有一棟紅磚小白宮,以前是誰住的?|英國領事|國王|海盜|漁夫
+紅毛城旁邊有一棟紅磚的領事官邸,以前是誰住的?|英國領事|國王|海盜|漁夫
 紅毛城是用什麼蓋的?|磚頭和石頭|冰塊|紙|積木
 紅毛城上有古老的什麼,可以保護城堡?|大砲|氣球|花瓶|溜滑梯
 從紅毛城可以看到哪一條河?|淡水河|黃河|長江|萊茵河
@@ -68,7 +68,7 @@ const QLOCAL = {
 八里在哪一個縣市?|新北市|台北市|高雄市|台南市
 搭船時要怎麼做?|坐好,聽船長的話|在船上跑跳|爬到船邊|往水裡丟東西
 每艘船載客的重量,為什麼不能超過?|超過了船會不安全|船會變漂亮|船會唱歌|船會飛起來
-觀音山在八里的哪一邊?|河的對岸,就在旁邊|在國外|在海底|在天上`,
+從淡水老街看過去,觀音山在河的哪裡?|河的對岸|在國外|在海底|在天上`,
   taipei101: `台北101 曾經是世界上最什麼的大樓?|最高|最矮|最小|最舊
 台北101 在台北市的哪一區?|信義區|萬華區|北投區|士林區
 台北101 裡面有什麼地方,可以逛街買東西?|購物中心|游泳池|動物園|火車站
@@ -257,7 +257,7 @@ const QFRIEND = {
 白鷺鷥在河邊等什麼?|魚|雪|火車|電話
 白鷺鷥的腿是什麼樣子?|細細長長的|短短的|粗粗的|沒有腿
 白鷺鷥站著不動,是在做什麼?|等魚靠近|睡覺|唱歌|跳舞`,
-  cow: `牛吃什麼?|草|肉|魚|糖果
+  cowHolstein: `牛吃什麼?|草|肉|魚|糖果
 牛會發出什麼叫聲?|哞|喵|汪|呱
 乳牛身上有什麼斑?|黑白斑塊|彩色條紋|紅色點點|綠色格子
 牛吃飽了會怎麼樣?|趴下來休息|飛起來|跳舞|游泳`,
@@ -385,10 +385,12 @@ function autoQuiz(loc) {
   const allF = Object.keys(FRIENDS);
   loc.friends.forEach(f => {
     const F = FRIENDS[f]; if (!F) return;
-    out.push({ q: '在' + loc.n + '遇到的朋友是誰?', o: [F.n, ...seededShuffle(allF.filter(k => k !== f), seed + 7).slice(0, 3).map(k => FRIENDS[k].n)], a: 0 });
-    const plant = ['pen', 'cabbage'].includes(f) || F.plant;
-    out.push({ q: F.n + '是動物還是植物?', o: [plant ? '植物' : '動物', plant ? '動物' : '植物', '石頭', '機器人'], a: 0 });
-    const cry = CRY_NAME[F.snd];
+    // 同一個景點可能有好幾位朋友:題目只出一次,錯誤選項也不能是這個景點的其他朋友
+    if (f === loc.friends[0]) out.push({ q: '在' + loc.n + '遇到的朋友是誰?', o: [F.n, ...seededShuffle(allF.filter(k => !loc.friends.includes(k)), seed + 7).slice(0, 3).map(k => FRIENDS[k].n)], a: 0 });
+    const plant = ['pen'].includes(f) || F.plant;
+    if (f !== 'cabbage') out.push({ q: F.n + '是動物還是植物?', o: [plant ? '植物' : '動物', plant ? '動物' : '植物', '石頭', '機器人'], a: 0 });   // 翠玉白菜是玉雕,不出這題
+    // 只有真的會這樣叫的動物才出「叫聲」題(蝴蝶、貝類、樹、烏龜、熊、鹿、羊…不出)
+    const cry = (['meow', 'bark', 'moo', 'quack', 'hoot', 'bird'].includes(F.snd) && !['goat'].includes(f)) || ['bat', 'macaque'].includes(f) ? CRY_NAME[F.snd] : null;
     if (cry) out.push({ q: F.n + '的叫聲,是哪一種聲音?', o: [cry, ...Object.values(CRY_NAME).filter(x => x !== cry).slice(0, 3)], a: 0 });
   });
   return out;

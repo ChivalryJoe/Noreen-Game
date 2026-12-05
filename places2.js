@@ -95,7 +95,7 @@ const PLACES2 = [
   ['kenting', '墾丁', '🏖️', 21.9470, 120.7960, '屏東縣', '墾丁是台灣最南邊的度假勝地,海邊有椰子樹,墾丁森林裡住著梅花鹿。', 'race', 'beach', ['sikaDeer', 'palm'], '椰子冰', { 椰子: 1, 冰糖: 1 }, [
     ['墾丁在台灣的哪個方向?', '最南邊', '最北邊', '最東邊', '最西邊'], ['墾丁海邊常看到什麼樹?', '椰子樹', '楓樹', '松樹', '櫻花樹'], ['梅花鹿身上有什麼?', '像梅花的白色斑點', '黑色條紋', '藍色圓圈', '紅色星星']]],
   ['eluanbi', '鵝鑾鼻燈塔', '🗼', 21.9020, 120.8530, '屏東縣', '鵝鑾鼻是台灣最南邊的燈塔,附近的草叢和樹林裡藏著大大的椰子蟹。', 'lock', 'lighthouse', ['coconutCrab'], '洋蔥圈', { 洋蔥: 1, 麵粉: 1 }, [
-    ['鵝鑾鼻是台灣最什麼的地方?', '最南邊', '最北邊', '最高', '最冷'], ['燈塔可以幫助誰?', '海上的船', '天上的飛機', '地下的蟲', '山上的鳥'], ['恆春有名的蔬菜之一是什麼?', '洋蔥', '香蕉', '荔枝', '鳳梨']]],
+    ['鵝鑾鼻燈塔在台灣的哪個方向?', '南邊', '北邊', '東北邊', '西北邊'], ['燈塔可以幫助誰?', '海上的船', '天上的飛機', '地下的蟲', '山上的鳥'], ['恆春有名的蔬菜之一是什麼?', '洋蔥', '香蕉', '荔枝', '鳳梨']]],
   ['xiaoliuqiu', '小琉球', '🐢', 22.3460, 120.3700, '屏東縣', '小琉球是一座珊瑚礁小島,海裡可以看到海龜,有人說玳瑁也常常來玩。', 'ferry', 'island', ['hawksbill'], '花枝丸', { 魷魚: 1, 麵粉: 1 }, [
     ['到小琉球要坐什麼?', '船', '飛機', '火車', '汽車'], ['小琉球的海裡可以看到什麼動物?', '海龜', '企鵝', '北極熊', '獅子'], ['小琉球是什麼樣的島?', '珊瑚礁島', '火山島', '沙漠', '冰山']]],
   ['sandimen', '三地門', '🏺', 22.7110, 120.6400, '屏東縣', '三地門是排灣族和魯凱族的家,山裡有石板屋和美麗的琉璃珠,傳說有神祕的雲豹。', 'lock', 'mountain', ['cloudLeopard'], '吉拿富', { 小米: 1, 粽葉: 1 }, [
@@ -125,7 +125,7 @@ const PLACES2 = [
   ['hualienport', '花蓮賞鯨', '🐋', 23.9770, 121.6200, '花蓮縣', '花蓮的外海很深,坐船出去可以看到鯨魚和海豚,有時候還能看到抹香鯨。', 'ferry', 'harbor', ['sperm'], '生薑魚湯', { 活魚: 1, 薑: 1 }, [
     ['鯨魚是魚類還是哺乳類?', '哺乳類', '魚類', '鳥類', '昆蟲'], ['賞鯨要坐什麼?', '船', '飛機', '火車', '腳踏車'], ['鯨魚用什麼呼吸?', '肺', '鰓', '鼻子和耳朵', '皮膚']]],
   ['chishang', '池上伯朗大道', '🌾', 23.1200, 121.2200, '台東縣', '池上有一大片綠油油的稻田,金黃色的稻穗在風中搖,還有好吃的池上便當。', 'race', 'farm', [], '池上便當', { 白飯: 1, 雞蛋: 1 }, [
-    ['池上最有名的農作物是什麼?', '稻米', '香蕉', '椰子', '蘋果'], ['稻子長[ㄓㄤˇ]大以後會變成什麼?', '白米飯', '麵粉', '糖', '牛奶'], ['池上在哪個縣市?', '台東縣', '基隆市', '澎湖縣', '連江縣']]],
+    ['池上最有名的農作物是什麼?', '稻米', '香蕉', '椰子', '蘋果'], ['稻穀去掉外殼,會變成什麼?', '白米', '麵粉', '糖', '牛奶'], ['池上在哪個縣市?', '台東縣', '基隆市', '澎湖縣', '連江縣']]],
   ['zhiben', '知本溫泉', '♨️', 22.7010, 121.0360, '台東縣', '知本是台東很有名的溫泉區,森林裡有金黃色的黃裳鳳蝶,還有甜甜的釋迦。', 'quiz', 'spring', ['bfBirdwing'], '釋迦冰', { 釋迦: 1, 牛奶: 1 }, [
     ['台東有名的水果是什麼?', '釋迦', '蘋果', '榴槤', '葡萄'], ['知本最有名的是什麼?', '溫泉', '滑雪', '沙漠', '雪山'], ['知本在哪個縣市?', '台東縣', '基隆市', '連江縣', '宜蘭縣']]],
   ['sanxiantai', '三仙台', '🌉', 23.1260, 121.4140, '台東縣', '三仙台有一座彎彎曲曲的拱橋連到小島,海邊的礁石很特別,太陽升起時超美。', 'bridge', 'bridge', [], '花枝燒', { 魷魚: 1, 醬油: 1 }, [
@@ -155,7 +155,9 @@ const PLACES2 = [
   ['nangan', '南竿', '🏝️', 26.1520, 119.9490, '連江縣', '南竿是馬祖最大的島,夏天的夜晚海邊會出現藍藍的「藍眼淚」,像星星掉進海裡。', 'race', 'island', [], '魚麵', { 魚漿: 1, 麵粉: 1 }, [
     ['馬祖的海邊夜晚會出現什麼?', '藍眼淚', '極光', '雪花', '彩虹'], ['藍眼淚是什麼?', '會發光的小浮游生物', '真的眼淚', '星星', '螢火蟲'], ['馬祖是哪個縣?', '連江縣', '澎湖縣', '金門縣', '花蓮縣']]],
   ['dongyin', '東引燈塔', '🗼', 26.3700, 120.4890, '連江縣', '東引是馬祖最北邊的島,白色的燈塔在海崖上,夏天會有很稀有的黑嘴端鳳頭燕鷗來這裡生寶寶。', 'lock', 'lighthouse', ['tern'], '淡菜湯', { 淡菜: 1, 蔥: 1 }, [
-    ['東引是馬祖的哪一邊?', '最北邊', '最南邊', '最東邊', '最西邊'], ['燈塔可以幫助誰?', '海上的船', '天上的飛機', '山上的鳥', '地下的蟲'], ['黑嘴端鳳頭燕鷗是什麼鳥?', '很稀有的海鳥', '一種雞', '一種鴨', '一種鴿子']]]
+    ['東引是馬祖的哪一邊?', '最北邊', '最南邊', '最東邊', '最西邊'], ['燈塔可以幫助誰?', '海上的船', '天上的飛機', '山上的鳥', '地下的蟲'], ['黑嘴端鳳頭燕鷗是什麼鳥?', '很稀有的海鳥', '一種雞', '一種鴨', '一種鴿子']]],
+  ['wangan', '望安綠蠵龜保護區', '🐢', 23.3600, 119.5000, '澎湖縣', '望安是澎湖的小島,沙灘很安靜,夏天的晚上,綠蠵龜媽媽會爬上岸,挖洞生蛋,大家都在保護牠們。', 'quiz', 'island', ['turtle'], '鮮蝦粥', { 白飯: 1, 蝦: 1 }, [
+    ['綠蠵龜媽媽會在哪裡生蛋?', '沙灘上的洞', '樹上', '雲上面', '水池裡'], ['望安在哪個縣市?', '澎湖縣', '金門縣', '基隆市', '連江縣'], ['看到海龜在沙灘上,我們應該怎麼做?', '安靜看,不去打擾', '大聲尖叫', '抓起來帶回家', '用手電筒一直照']]]
 ];
 
 // 台北、新北原有景點,加入新朋友(貓、狗、蝴蝶),一次通關認識一位
@@ -164,8 +166,35 @@ const PLACE_FRIENDS_ADD = {
   dadaocheng: ['dogPoodle', 'dogMaltese'], beitou: ['dogAkita', 'dogShiba'], zoo: ['dogCorgi', 'dogDachshund'], jiufen: ['dogTaiwan'], chiang: ['dogBeagle'],
   bitan: ['dogGolden', 'dogLab'], wulai: ['dogHusky', 'dogSamoyed'], yehliu: ['dogBulldog', 'dogFrenchie'], jinshan: ['dogChihuahua', 'dogPomeranian'],
   sanxia: ['bfPurpleEmperor', 'bfLeaf', 'dogYorkie', 'dogSchnauzer'], fulong: ['dogBorder', 'dogGsd'], yingge: ['dogDalmatian', 'dogPug'], pingxi: ['dogStBernard', 'dogBichon', 'dogShihTzu'],
-  yangming: ['bfSwallowtail', 'bfCabbage', 'bfYellow']
+  yangming: ['cowYellow', 'bfSwallowtail', 'bfCabbage', 'bfYellow']
 };
+// 第三批:牛、魚、貝類、常見的鳥(依景點特色放入;一次通關認識一位)
+const PLACE_FRIENDS_ADD3 = {
+  chishang: ['cowWater', 'fieldsnail'], luye: ['cowHolstein'], qingjing: ['cowJersey'], guanziling: ['cowWagyu', 'chicken'],
+  qigu: ['milkfish', 'bass'], sunmoonlake: ['tilapia'], fulong: ['mackerel', 'abalone'], hualienport: ['marlin'], cijin: ['tuna'], anping: ['mullet'],
+  keelung: ['cutlass', 'kite'], liyu: ['carp'], longshan: ['koi'], nmmba: ['clown'], yuli: ['fighter'], wulai: ['chub', 'woodpecker'],
+  penghubridge: ['seabream'], penghu_qimei: ['grouper'], dongshi: ['oyster'], gaomei: ['clam', 'moorhen'], beigang: ['shijimi'], nanliao: ['venus'],
+  dongyin: ['mussel'], jibei: ['scallop'], ludao: ['conch'], xiaoliuqiu: ['giantclam'], lanyu: ['turban'],
+  daxi: ['whiteeye'], alishan: ['blackbulbul'], baguashan: ['dove'], lukang: ['pigeon'], dadaocheng: ['myna'], lalashan: ['drongo'], lotus: ['nightHeron'],
+  taipingshan: ['mandarin'], xitou: ['serpentEagle'], juguang: ['cormorant'], fenqihu: ['bambooPartridge'], beipu: ['goose'], chiayi: ['turkey'], bitan: ['mallard']
+};
+Object.keys(PLACE_FRIENDS_ADD3).forEach(k => { PLACE_FRIENDS_ADD[k] = (PLACE_FRIENDS_ADD[k] || []).concat(PLACE_FRIENDS_ADD3[k]); });
+/* 同一位朋友可以出現在好幾個景點(在當地常見的動植物),每個景點也可以有好幾位。
+   新增:在下面加一行「景點: [朋友…]」;朋友已經在別的景點也沒關係。第一次認識後,其他景點就不會再重複送。 */
+const PLACE_FRIENDS_MULTI = {
+  oldst: ['egret', 'gull'], mangrove: ['egret', 'nightHeron'], wharf: ['gull'],
+  jiufen: ['mochi', 'catTabby'], lukang: ['mochi', 'swallow'], daxi: ['mochi', 'bulbul'], beipu: ['mochi', 'firefly'],
+  fengchia: ['catOrange', 'catTabby', 'dogShiba'], chikan: ['catTabby', 'catBlack', 'swallow'], anping: ['catOrange', 'gull', 'catWhite'],
+  luodong: ['catCalico', 'dogTaiwan', 'duck'], foguang: ['dogTaiwan', 'butterfly', 'bfSwallowtail'], rainbow: ['catWhite', 'dogShiba'], chiayi: ['catOrange', 'dogTaiwan'],
+  sicao: ['tide', 'mud', 'pen', 'egret', 'nightHeron'], gaomei: ['tide', 'mud', 'egret'], qigu: ['egret', 'tide'], dongshi: ['gull', 'egret'],
+  jiaoxi: ['egret', 'dove', 'duck'], suao: ['mackerel', 'cutlass', 'gull'], qingshui: ['kite', 'goat', 'turtle'], sanxiantai: ['turtle', 'seabream', 'gull'],
+  mazu: ['seabream', 'cactus', 'gaillardia', 'gull'], beigan: ['tern', 'mussel', 'gull'], nangan: ['tern', 'mussel', 'gull'],
+  baguashan: ['bulbul', 'lanque'], xitou: ['bulbul', 'owl', 'lanque'], yangming: ['bulbul', 'barbet'], wulai: ['barbet', 'civet', 'muntjac', 'lanque'],
+  taroko: ['muntjac', 'macaque', 'swinhoe'], taipingshan: ['muntjac', 'bulbul'], alishan: ['lanque', 'owl'], jinshan: ['duck'], bitan: ['duck'], sunmoonlake: ['duck'],
+  kenting: ['hermit', 'sikaDeer'], penghu_qimei: ['hermit'], xiaoliuqiu: ['turtle', 'hermit'], gukeng: ['cowWater'], qingjing: ['cowHolstein'], chishang: ['egret'],
+  houtong: ['bat'], shilin: ['catOrange', 'dogTaiwan']
+};
+Object.keys(PLACE_FRIENDS_MULTI).forEach(k => { PLACE_FRIENDS_ADD[k] = (PLACE_FRIENDS_ADD[k] || []).concat(PLACE_FRIENDS_MULTI[k]); });
 const CITY_NAME = { 1: '台北市', 2: '新北市' };
 
 PLACES2.forEach(p => {
@@ -194,7 +223,7 @@ LOCS.forEach(l => {
   if (!l.wantFriends.length) return;
   l.wantFriends.forEach(f => { if (FRIENDS[f]) { if (!l.friends.includes(f)) l.friends.push(f); FRIEND_BG[f] = 'loc_' + l.id; } });
   const g = l.pre.find(x => x[1] === '小嚮導');
-  if (g) { l.baseGuide = g; l.dynPre = true; }
+  l.baseGuide = g || ['🧭', '小嚮導', '歡迎來到' + l.n + '!' + (l.blurb || ''), null]; l.dynPre = true;   // 原本沒有小嚮導的舊景點(淡水)也改成:壞壞要抓的是還沒認識的下一位朋友
   if (!l.post.some(x => x[1] === '壞壞')) { const vq = VILLAIN_POST[LOCS.indexOf(l) % VILLAIN_POST.length]; l.post = [['🥸', '壞壞', vq, null]].concat(l.post); }
 });
 // 每次出發,壞壞要抓的是「還沒認識」的下一位朋友

@@ -304,4 +304,94 @@ SP2.bamboo = {
   regs: [['竹節', '<rect x="78" y="10" width="44" height="46" rx="8"/><rect x="78" y="62" width="44" height="46" rx="8"/><rect x="78" y="114" width="44" height="46" rx="8"/><rect x="78" y="166" width="44" height="30" rx="8"/>', '#8ccf5a'], ['葉子', '<path d="M122 40 Q170 16 188 40 Q150 54 122 48Z"/><path d="M78 92 Q30 70 14 92 Q50 108 78 100Z"/>', '#5fb04a']],
   extra: EYE(92, 36, 5) + EYE(108, 36, 5) + SMILE(100, 48, 6) + BLUSH(84, 44) + BLUSH(116, 44) + '<path d="M78 58 H122 M78 110 H122 M78 162 H122" stroke-width="2"/>'
 };
+/* ===== 第三批:牛(5 種)、魚(15 種)、貝類(11 種)、常見的鳥(18 種) ===== */
+// 牛:以原本的乳牛圖為底,換顏色與角(順序:尾巴、身體、斑塊、腳、角、耳朵、頭、頭斑、鼻口)
+const cowRecolor = (c) => {
+  const base = SPECIES.cow, ix = { tail: 0, body: 1, patch: 2, leg: 3, horn: 4, ear: 5, head: 6, hpatch: 7, nose: 8 };
+  const regs = base.regs.map(r => r.slice());
+  Object.keys(c).forEach(k => { if (k !== 'hornPath' && ix[k] !== undefined) regs[ix[k]][2] = c[k]; });
+  if (c.hornPath) regs[4][1] = c.hornPath;
+  return { regs, extra: base.extra };
+};
+SP2.cowHolstein = { regs: SPECIES.cow.regs.map(r => r.slice()), extra: SPECIES.cow.extra };
+SP2.cowYellow = cowRecolor({ tail: '#a8742a', body: '#e0b050', patch: '#e0b050', leg: '#e0b050', ear: '#e0b050', head: '#e0b050', hpatch: '#e0b050', nose: '#f2c0a8' });
+SP2.cowWater = cowRecolor({ tail: '#3a3e46', body: '#6a707a', patch: '#6a707a', leg: '#555b64', ear: '#6a707a', head: '#6a707a', hpatch: '#6a707a', nose: '#9a8a90', horn: '#e8dcc0',
+  hornPath: '<path d="M58 62 Q24 52 12 80 Q36 64 68 74Z"/><path d="M142 62 Q176 52 188 80 Q164 64 132 74Z"/>' });
+SP2.cowJersey = cowRecolor({ tail: '#8a5a38', body: '#b8825a', patch: '#b8825a', leg: '#b8825a', ear: '#b8825a', head: '#b8825a', hpatch: '#a2704a', nose: '#f3dcc8' });
+SP2.cowWagyu = cowRecolor({ tail: '#1a1a20', body: '#2a2a30', patch: '#2a2a30', leg: '#2a2a30', ear: '#2a2a30', head: '#2a2a30', hpatch: '#2a2a30', nose: '#5a5a62', horn: '#d8d0c0' });
+
+// 魚(同一個身體,換顏色與花紋)
+const WAVES = (c) => `<path d="M70 72 Q80 62 90 74 M98 66 Q108 56 118 68 M126 62 Q136 54 146 66" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+const BARS = (c) => `<path d="M84 64 Q92 100 84 140 M108 60 Q116 100 108 142 M132 58 Q140 100 132 142" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" opacity=".55"/>`;
+const SPOTS = (c) => `<circle cx="84" cy="80" r="4" fill="${c}"/><circle cx="104" cy="74" r="4" fill="${c}"/><circle cx="124" cy="76" r="4" fill="${c}"/><circle cx="96" cy="96" r="4" fill="${c}"/><circle cx="118" cy="98" r="4" fill="${c}"/><circle cx="140" cy="92" r="4" fill="${c}"/>`;
+SP2.milkfish = fishArt({ body: '#c9d3da', belly: '#f3f5f7', fin: '#8f9ca8', marks: '<path d="M60 96 Q110 76 190 92" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity=".7"/>', mc: 'none' });
+SP2.tilapia = fishArt({ body: '#93a08a', belly: '#e6ead8', fin: '#d86a6a', marks: BARS('#5a6a52'), mc: 'none' });
+SP2.mackerel = fishArt({ body: '#3f86a6', belly: '#e9f0f4', fin: '#2b5a74', marks: WAVES('#1d3a4a'), mc: 'none' });
+SP2.tuna = fishArt({ body: '#2c4a7a', belly: '#c8d4e4', fin: '#1c3050', extra: '<path d="M44 92 L52 84 L56 96 L66 88 L66 100Z" fill="#f2d03a" stroke="none"/>' });
+SP2.marlin = fishArt({ body: '#3a6aa8', belly: '#dce6f2', fin: '#22407c', extra: '<path d="M62 62 Q100 4 152 56 Q108 46 62 62Z" fill="#2a4a8c"/><path d="M196 96 L212 90 L200 106Z" fill="#6a7a8a"/>' });
+SP2.mullet = fishArt({ body: '#8a9aa8', belly: '#f4f4f0', fin: '#66768a', marks: '<path d="M58 92 H186 M60 104 H180" fill="none" stroke="#b8c4cc" stroke-width="3" opacity=".8"/>', mc: 'none' });
+SP2.cutlass = fishArt({ body: '#dfe6ea', belly: '#ffffff', fin: '#c0ccd4', marks: '<path d="M60 100 Q110 84 190 100" fill="none" stroke="#a8b6c0" stroke-width="3"/>', mc: 'none' });
+SP2.bass = fishArt({ body: '#9ab0a0', belly: '#f2f4ee', fin: '#6a806c', marks: SPOTS('#2e3a32'), mc: 'none' });
+SP2.carp = fishArt({ body: '#d6a85a', belly: '#f2dca4', fin: '#c8742a', extra: '<path d="M190 104 Q204 110 198 120 M186 110 Q196 120 190 128" fill="none"/>' });
+SP2.koi = fishArt({ body: '#ffffff', belly: '#fffaf6', fin: '#ffd8c0', marks: '<path d="M70 80 Q96 62 124 74 Q110 98 78 98Z" fill="#e8402a" stroke="none"/><path d="M134 90 Q158 80 172 96 Q158 112 138 108Z" fill="#2b2b2b" stroke="none"/>', mc: 'none' });
+SP2.clown = fishArt({ body: '#ff8a1c', belly: '#ff9e3a', fin: '#ff8a1c', marks: '<path d="M96 56 Q106 100 96 144 L112 144 Q122 100 112 56Z" fill="#ffffff"/><path d="M150 62 Q158 100 150 138 L162 136 Q170 100 162 64Z" fill="#ffffff"/>', mc: 'none' });
+SP2.fighter = fishArt({ body: '#4a8ac8', belly: '#a8d0f0', fin: '#e8403a', marks: '<path d="M64 84 H176 M66 100 H180 M70 116 H172" fill="none" stroke="#e8403a" stroke-width="5" opacity=".75"/>', mc: 'none' });
+SP2.chub = fishArt({ body: '#9ab8c4', belly: '#eaf2f4', fin: '#e8883a', marks: BARS('#3a86a6'), mc: 'none' });
+SP2.seabream = fishArt({ body: '#ee7a7a', belly: '#fbd8d4', fin: '#e85a5a', marks: '<circle cx="90" cy="84" r="3" fill="#6aa8ff"/><circle cx="108" cy="78" r="3" fill="#6aa8ff"/><circle cx="126" cy="82" r="3" fill="#6aa8ff"/><circle cx="100" cy="96" r="3" fill="#6aa8ff"/>', mc: 'none' });
+SP2.grouper = fishArt({ body: '#b8785a', belly: '#e8c8a8', fin: '#a05a3a', marks: SPOTS('#6a3a24'), mc: 'none' });
+
+// 貝類:雙殼貝(扇形、圓形、不規則…)與螺
+const shellFace = (y) => EYE(80, y, 6) + EYE(120, y, 6) + SMILE(100, y + 18, 9) + BLUSH(64, y + 14) + BLUSH(136, y + 14);
+const RIBS = (c, n) => `<path d="${[...Array(n)].map((_, i) => { const x = 40 + i * (120 / (n - 1)); return `M100 160 L${x} 50`; }).join(' ')}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity=".6"/>`;
+const RINGS = (c) => `<path d="M44 108 Q100 70 156 108 M36 126 Q100 82 164 126 M54 90 Q100 62 146 90" fill="none" stroke="${c}" stroke-width="3.5" opacity=".6"/>`;
+const bivalve = (o) => ({
+  regs: [['殼', o.path, o.shell], ['殼紋', o.deco, 'none'], ...(o.more || [])],
+  extra: shellFace(o.fy || 108)
+});
+const FAN = '<path d="M20 150 Q20 50 100 40 Q180 50 180 150 Q100 176 20 150Z"/>';
+SP2.oyster = bivalve({ path: '<path d="M30 130 Q18 70 70 50 Q110 28 152 54 Q192 90 170 140 Q130 178 70 170 Q36 160 30 130Z"/>', shell: '#b6ab98', deco: '<path d="M44 120 Q50 80 86 66 M62 150 Q60 100 100 78 M96 160 Q100 110 140 84 M130 156 Q144 120 166 108" fill="none" stroke="#8a806c" stroke-width="4" stroke-linecap="round"/>', more: [['殼邊', '<path d="M40 150 Q100 176 164 144 Q150 168 100 172 Q56 170 40 150Z"/>', '#e8e0d0']] });
+SP2.clam = bivalve({ path: '<ellipse cx="100" cy="106" rx="78" ry="64"/>', shell: '#e0c9a0', deco: RINGS('#a8865a'), fy: 100 });
+SP2.shijimi = bivalve({ path: '<ellipse cx="100" cy="108" rx="62" ry="58"/>', shell: '#8a7a62', deco: '<path d="M52 110 Q100 76 148 110 M58 130 Q100 94 142 130 M66 92 Q100 70 134 92" fill="none" stroke="#7a6e5c" stroke-width="3.5"/>', fy: 100 });
+SP2.venus = bivalve({ path: '<path d="M24 140 Q26 66 100 56 Q174 66 176 140 Q100 168 24 140Z"/>', shell: '#d6c2a6', deco: '<path d="M100 150 L56 70 M100 150 L78 62 M100 150 L100 58 M100 150 L122 62 M100 150 L144 70" fill="none" stroke="#9a8264" stroke-width="3.5" opacity=".7"/>', more: [['斑紋', '<circle cx="60" cy="120" r="5"/><circle cx="140" cy="120" r="5"/><circle cx="100" cy="82" r="5"/>', '#8a6e50']], fy: 106 });
+SP2.abalone = bivalve({ path: '<path d="M22 122 Q26 62 100 50 Q176 58 182 122 Q178 172 100 178 Q28 172 22 122Z"/>', shell: '#8a6a8e', deco: '<path d="M44 120 Q60 80 100 70 M60 150 Q80 100 130 90" fill="none" stroke="#b49abc" stroke-width="5" stroke-linecap="round" opacity=".7"/>', more: [['殼上的孔', '<circle cx="138" cy="66" r="5"/><circle cx="154" cy="78" r="5"/><circle cx="166" cy="94" r="5"/><circle cx="172" cy="112" r="5"/>', '#2b2530']], fy: 112 });
+SP2.mussel = bivalve({ path: '<path d="M40 150 Q26 76 96 42 Q152 30 178 92 Q190 142 122 164 Q72 172 40 150Z"/>', shell: '#5a6f96', deco: '<path d="M60 140 Q56 90 100 62 M82 154 Q80 108 130 76 M110 160 Q116 120 158 96" fill="none" stroke="#56688a" stroke-width="4" stroke-linecap="round" opacity=".8"/>', fy: 108 });
+SP2.scallop = bivalve({ path: '<path d="M100 30 Q30 40 22 140 Q100 178 178 140 Q170 40 100 30Z"/>', shell: '#f0a07a', deco: RIBS('#c8643c', 7), more: [['殼耳', '<path d="M64 36 L100 28 L136 36 L128 54 L72 54Z"/>', '#f6b896']], fy: 112 });
+SP2.giantclam = bivalve({ path: '<path d="M20 140 Q14 100 30 80 Q36 50 60 48 Q80 30 100 40 Q120 30 140 48 Q164 50 170 80 Q186 100 180 140 Q100 174 20 140Z"/>', shell: '#e8dcc8', deco: '<path d="M100 150 Q64 100 60 52 M100 150 Q88 96 100 42 M100 150 Q112 96 140 52" fill="none" stroke="#b8a888" stroke-width="5" stroke-linecap="round"/>', more: [['彩色的邊', '<path d="M34 138 Q100 168 166 138 Q176 148 164 154 Q100 184 36 154 Q24 148 34 138Z"/>', '#2a9ad8']], fy: 104 });
+// 螺
+const snail = (o) => ({
+  regs: [
+    ['腳', '<ellipse cx="100" cy="168" rx="76" ry="20"/>', o.foot],
+    ['頭', '<ellipse cx="158" cy="132" rx="30" ry="28"/>', o.foot],
+    ['觸角', '<path d="M154 108 L158 78 M172 112 L190 88" fill="none" stroke="' + o.foot + '" stroke-width="7" stroke-linecap="round"/>', 'none'],
+    ['殼', o.cone ? '<path d="M24 152 Q30 76 96 56 L110 18 L124 58 Q178 78 176 136 Q150 172 90 168 Q38 164 24 152Z"/>' : '<circle cx="88" cy="106" r="66"/>', o.shell],
+    ['殼紋', o.cone ? '<path d="M44 130 Q96 112 150 130 M52 104 Q100 88 146 104 M70 80 Q104 68 128 80" fill="none" stroke="' + o.line + '" stroke-width="5" stroke-linecap="round"/><path d="M96 56 L108 26 M126 70 L142 54 M156 92 L176 84" fill="none" stroke="' + o.line + '" stroke-width="6" stroke-linecap="round"/>' : '<path d="M88 106 m0 0 a10 10 0 1 1 10 10 a22 22 0 1 1 -22 -22 a36 36 0 1 1 36 36 a50 50 0 1 1 -50 -50" fill="none" stroke="' + o.line + '" stroke-width="5" stroke-linecap="round"/>', 'none'],
+    ...(o.more || [])],
+  extra: EYE(166, 126, 5) + SMILE(160, 142, 7) + BLUSH(148, 140)
+});
+SP2.fieldsnail = snail({ foot: '#9a8a6a', shell: '#6a5a3a', line: '#a8946a' });
+SP2.conch = snail({ foot: '#f2c8b0', shell: '#f6dcc0', line: '#d88a5a', cone: true });
+SP2.turban = snail({ foot: '#8aa090', shell: '#7a9a6a', line: '#4a6a3a', more: [['突起', '<circle cx="46" cy="96" r="5"/><circle cx="60" cy="58" r="5"/><circle cx="96" cy="42" r="5"/><circle cx="132" cy="62" r="5"/>', '#e8dcc0']] });
+
+// 常見的鳥
+const legsY = (c) => `<path d="M88 168 V190 M110 168 V190 M78 192 H98 M100 192 H120" stroke="${c}"/>`;
+const HOOK = '<path d="M174 74 L196 82 Q190 98 174 94Z"/>', FORK = '<path d="M52 128 L2 160 L16 128 L2 106 L48 108Z"/>';
+SP2.whiteeye = birdArt({ body: '#9ac85a', belly: '#f2f0d8', wing: '#7aa83e', head: '#9ac85a', bc: '#6a6a50', more: [['白眼圈', '<circle cx="152" cy="72" r="13"/>', '#ffffff']] });
+SP2.blackbulbul = birdArt({ body: '#3a3a42', belly: '#4a4a52', wing: '#2b2b32', head: '#3a3a42', bc: '#e8403a', legs: legsY('#e8403a'), more: [['冠羽', '<path d="M124 54 Q120 22 152 36 Q140 40 142 56Z"/>', '#3a3a42']] });
+SP2.dove = birdArt({ body: '#b89a82', belly: '#e6d4c4', wing: '#9a7e66', head: '#c8aa96', bc: '#4a3a30', more: [['頸環', '<path d="M104 100 Q126 92 146 108 Q124 124 104 116Z"/>', '#3a3a3a'], ['珍珠斑', '<circle cx="112" cy="102" r="3.5"/><circle cx="126" cy="100" r="3.5"/><circle cx="118" cy="112" r="3.5"/><circle cx="134" cy="108" r="3.5"/>', '#ffffff']], legs: legsY('#e8788a') });
+SP2.pigeon = birdArt({ body: '#8a96a8', belly: '#a8b2c0', wing: '#6a7688', head: '#7a8698', bc: '#e8a8a0', legs: legsY('#e8788a'), more: [['頸部閃光', '<path d="M108 98 Q128 90 146 106 Q126 120 108 114Z"/>', '#58b8a0'], ['翅膀橫紋', '<path d="M74 114 Q96 104 114 114 L112 120 Q94 112 76 122Z"/>', '#4a5668']] });
+SP2.myna = birdArt({ body: '#2f2f36', belly: '#3a3a42', wing: '#26262c', head: '#2f2f36', bc: '#ffcc33', legs: legsY('#ffcc33'), more: [['白翅斑', '<path d="M72 116 Q94 106 112 116 Q94 128 72 124Z"/>', '#ffffff'], ['額頭羽', '<path d="M170 56 Q176 38 158 44Z"/>', '#2f2f36']] });
+SP2.drongo = birdArt({ body: '#26262e', belly: '#2e2e38', wing: '#1e1e26', head: '#26262e', bc: '#555560', tail: FORK, tc: '#1e1e26', legs: legsY('#333') });
+SP2.nightHeron = birdArt({ body: '#8a9aa8', belly: '#e8ecee', wing: '#6a7a88', head: '#2c3a48', bc: '#2b2b2b', legs: legsY('#e8c23a'), more: [['白羽', '<path d="M112 52 Q90 46 80 60 Q100 58 114 68Z"/>', '#ffffff']] });
+SP2.moorhen = birdArt({ body: '#3a4252', belly: '#4a5262', wing: '#2e3644', head: '#2a3040', bc: '#ffd23a', legs: legsY('#b8d84a'), more: [['紅額', '<path d="M164 54 Q176 52 178 66 Q168 70 160 66Z"/>', '#e8403a'], ['白線', '<path d="M62 134 Q88 128 112 132 L112 138 Q88 136 62 142Z"/>', '#ffffff']] });
+SP2.mandarin = birdArt({ body: '#e8883a', belly: '#ffffff', wing: '#2a4a8a', head: '#2f8a6a', bc: '#e8403a', legs: legsY('#f2a23a'), more: [['白眉', '<path d="M136 62 Q160 54 176 70 L172 74 Q156 62 136 68Z"/>', '#ffffff'], ['橘羽', '<path d="M116 70 Q104 58 92 78 Q110 80 120 86Z"/>', '#f2a23a']] });
+SP2.kite = birdArt({ body: '#6a4a32', belly: '#8a6a4a', wing: '#4a3222', head: '#7a5a3e', bc: '#f2c23a', beak: HOOK, tail: FORK, tc: '#4a3222', legs: legsY('#f2c23a') });
+SP2.serpentEagle = birdArt({ body: '#7a5a3a', belly: '#d8c4a6', wing: '#5a3e26', head: '#6a4a30', bc: '#f2c23a', beak: HOOK, legs: legsY('#f2c23a'), more: [['腹部斑點', '<circle cx="96" cy="140" r="3.5"/><circle cx="110" cy="132" r="3.5"/><circle cx="118" cy="146" r="3.5"/><circle cx="100" cy="152" r="3.5"/>', '#5a3a22'], ['黑白冠羽', '<path d="M122 52 Q112 20 146 34 Q134 38 134 54Z"/><path d="M108 56 Q94 38 126 40Z"/>', '#2b2b2b']] });
+SP2.cormorant = birdArt({ body: '#26303a', belly: '#303a44', wing: '#1e2830', head: '#26303a', bc: '#c8a850', beak: HOOK, legs: legsY('#333'), more: [['黃臉', '<ellipse cx="160" cy="86" rx="14" ry="9"/>', '#f2c23a'], ['白臉頰', '<ellipse cx="140" cy="94" rx="10" ry="7"/>', '#ffffff']] });
+SP2.bambooPartridge = birdArt({ body: '#8a7050', belly: '#8a98a8', wing: '#6a5238', head: '#8a98a8', bc: '#6a5a4a', legs: legsY('#c86a4a'), more: [['白眉', '<path d="M126 66 H162 V72 H126Z"/>', '#ffffff'], ['背上花紋', '<circle cx="76" cy="108" r="4"/><circle cx="94" cy="100" r="4"/><circle cx="112" cy="106" r="4"/>', '#4a3a2a']] });
+SP2.chicken = birdArt({ body: '#f2f0ea', belly: '#ffffff', wing: '#e8e0d0', head: '#f2f0ea', bc: '#f2a23a', legs: legsY('#f2a23a'), tail: '<path d="M52 128 L18 76 L36 108 L30 66 L52 106Z"/>', tc: '#d8cdb8', more: [['雞冠', '<path d="M128 48 Q134 24 146 40 Q152 22 160 42 Q168 30 170 52 Q150 60 128 56Z"/>', '#e8403a'], ['肉垂', '<ellipse cx="170" cy="106" rx="8" ry="12"/>', '#e8403a']] });
+SP2.goose = birdArt({ body: '#ffffff', belly: '#ffffff', wing: '#eef0f2', head: '#ffffff', bc: '#f2a23a', legs: legsY('#f2a23a'), more: [['橘色凸起', '<ellipse cx="174" cy="66" rx="9" ry="7"/>', '#f2a23a']] });
+SP2.turkey = birdArt({ body: '#6a4a32', belly: '#8a6a4a', wing: '#4a3222', head: '#6aa8d8', bc: '#e8a23a', legs: legsY('#e8788a'), tail: '<path d="M52 132 L-4 170 L2 102 L22 138 L18 78 L52 108Z"/>', tc: '#8a5a3a', more: [['紅肉垂', '<ellipse cx="172" cy="104" rx="8" ry="14"/>', '#e8403a']] });
+SP2.woodpecker = birdArt({ body: '#6a6a68', belly: '#e8e4da', wing: '#3a3a3a', head: '#7a7a78', bc: '#3a3a3a', beak: '<path d="M174 76 L208 84 L174 92Z"/>', legs: legsY('#555'), more: [['白斑', '<circle cx="80" cy="114" r="4"/><circle cx="98" cy="106" r="4"/><circle cx="116" cy="114" r="4"/>', '#ffffff']] });
+SP2.mallard = birdArt({ body: '#8a7a6a', belly: '#d8d0c4', wing: '#6a5e50', head: '#1f8a5a', bc: '#ffd23a', beak: '<path d="M174 78 L208 84 Q208 96 174 94Z"/>', legs: legsY('#f2a23a'), more: [['白頸圈', '<path d="M116 100 Q138 112 152 100 L152 108 Q138 118 116 108Z"/>', '#ffffff']] });
+
 Object.keys(SP2).forEach(k => { FRIEND_ART[k] = SP2[k]; });

@@ -7,11 +7,11 @@ const uniqFriends = () => [...new Set(S.friends)].filter(f => FRIENDS[f]);
 /* ---------- 睡覺:像「摸摸我」一樣,可以和鰻互動 ---------- */
 const SLEEP_LINES = {
   fanOn: ['涼涼的風,好舒服!', '電風扇轉呀轉,好涼快!'], fanOff: ['電風扇關掉了。'],
-  acOn: ['冷氣好涼喔!', '涼颼颼,好舒服!'], acOff: ['冷氣關掉了。'],
+  acOn: ['冷氣好涼喔!', '涼颼颼,好舒服!'], acOff: ['冷暖氣關掉了。'],
   heatOn: ['暖氣暖呼呼的,好舒服!', '身體暖暖的,好幸福!'], heatOff: ['暖氣關掉了。'],
   lightOff: ['關燈了,好安靜喔。', '黑黑的,好好睡喔。'], lightOn: ['燈亮了,好亮喔!'],
   blanketOn: ['被被好軟好暖喔!', '蓋好被被,好舒服!'], blanketOff: ['把被子拿開了。'],
-  storyEnd: ['好好聽的故事!', '謝謝你說故事給我聽!'], jokeEnd: ['哈哈哈,好好笑!', '嘻嘻,太好笑了!'],
+  storyEnd: ['好好聽的故事!', '謝謝你說故事給我聽!'], whyEnd: ['原來是這樣!', '哇,我又學到一件事了!'], jokeEnd: ['哈哈哈,好好笑!', '嘻嘻,太好笑了!'],
   goodnight: ['晚安,明天見!', '晚安,做個好夢!'], sleepy: ['我好想睡覺了……', '呼~好舒服喔!']
 };
 function sleepRoom() {
@@ -21,15 +21,13 @@ function sleepRoom() {
     <style>
       @keyframes spinf{to{transform:rotate(360deg)}} @keyframes wind{0%{transform:translateX(0);opacity:0}30%{opacity:.9}100%{transform:translateX(150px);opacity:0}}
       @keyframes snowf{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(120px);opacity:0}} @keyframes zz{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(-70px) scale(1.4);opacity:0}}
-      @keyframes glow{0%,100%{opacity:.5}50%{opacity:.9}} .sl{position:absolute}
+      @keyframes airf{0%{transform:translateY(-30px);opacity:0}25%{opacity:.95}100%{transform:translateY(90px);opacity:0}} .sl{position:absolute}
     </style>
     <div class="title" style="top:14px;font-size:42px">${zh('睡覺時間')}</div>
     <div class="sl" id="fan" style="left:60px;top:200px;font-size:100px">🌀</div>
     <div class="sl" id="fanw" style="left:170px;top:240px;font-size:34px;display:none">💨 💨</div>
-    <div class="sl" id="ac" style="left:770px;top:190px;width:230px;height:70px;border-radius:14px;background:#e8f1f8;border:4px solid #9bb7cc;box-sizing:border-box;text-align:center;font-size:36px;line-height:62px">❄️ ${zh('冷氣')}</div>
-    <div class="sl" id="acw" style="left:785px;top:265px;width:200px;font-size:30px;display:none;text-align:center">❄️ ❄️ ❄️</div>
-    <div class="sl" id="ht" style="left:790px;top:380px;font-size:90px">🔥</div>
-    <div class="sl" id="htg" style="left:690px;top:300px;width:330px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(255,150,60,.55),rgba(255,150,60,0) 70%);display:none;pointer-events:none"></div>
+    <div class="sl" id="ac" style="left:770px;top:170px;width:240px;height:90px"></div>
+    <div class="sl" id="acw" style="left:780px;top:262px;width:220px;height:130px;overflow:hidden;display:none"></div>
     <div class="sl" style="left:300px;top:330px;width:430px;height:210px"><svg viewBox="0 0 430 210" width="430" height="210"><rect x="10" y="90" width="410" height="110" rx="26" fill="#a97b50"/><rect x="26" y="40" width="378" height="92" rx="40" fill="#fff8ec" stroke="#e6d6b8" stroke-width="4"/><rect x="26" y="130" width="378" height="30" fill="#8c6038"/></svg></div>
     <div class="eelw wiggle sl" id="bed" style="left:392px;top:215px;width:200px;height:250px;overflow:hidden">${eelSVG(S.active, e.outfit, 200)}</div>
     <div class="sl" id="qlt" style="left:330px;top:400px;width:370px;height:140px;border-radius:26px;background:repeating-linear-gradient(45deg,#8ec5e8 0 22px,#bfe0f4 22px 44px);border:5px solid #6aa7cb;box-sizing:border-box;display:none;text-align:center;font-size:60px;line-height:130px;opacity:.96">🛏️</div>
@@ -38,15 +36,27 @@ function sleepRoom() {
     <div class="say sl" id="sm" style="left:230px;top:100px;width:560px;text-align:center;font-size:26px;z-index:3;padding:0 18px">${zh('和' + e.name + '一起準備睡覺吧!')}</div>`);
   const $ = id => sc.querySelector('#' + id);
   const react = (arr, bonus = 5) => { const t = rand(arr); $('sm').innerHTML = zh(t); SND.eel(); say(t, key); add(e, 'sleep', bonus); add(e, 'mood', 2); st.n++; save(); };
+  const airSVG = () => {   // 掛在牆上的冷暖氣機:冷氣吹藍色的風,暖氣吹橘紅色的風
+    const warm = st.heat, on = st.ac || st.heat, led = !on ? '#b8c4ce' : warm ? '#ff7a2a' : '#3aa8ff', txt = !on ? '' : warm ? '☀ 28°' : '❄ 24°';
+    return `<svg viewBox="0 0 240 90" width="240" height="90"><rect x="4" y="4" width="232" height="62" rx="18" fill="#f6f9fb" stroke="#9fb4c6" stroke-width="4"/><rect x="18" y="14" width="74" height="24" rx="7" fill="#26313c"/><text x="55" y="32" font-size="15" font-weight="700" text-anchor="middle" fill="${warm ? '#ffb070' : '#7fd4ff'}">${txt}</text><circle cx="212" cy="26" r="7" fill="${led}"/><rect x="18" y="46" width="204" height="9" rx="4.5" fill="#d3dee8"/><path d="M16 56 L224 56 L${on ? 214 : 224} ${on ? 74 : 60} L${on ? 26 : 16} ${on ? 74 : 60}Z" fill="#aebdca"/></svg>`;
+  };
+  const airFlow = () => {
+    const c = st.heat ? '#ff8a3a' : '#5ab8ff', c2 = st.heat ? '#ffc04a' : '#a8e0ff';
+    return `<svg viewBox="0 0 220 130" width="220" height="130">${[30, 110, 190].map((x, k) => `<g style="animation:airf 1.5s linear infinite;animation-delay:${k * .4}s"><path d="M${x} 0 q10 12 0 24 q-10 12 0 24 q10 12 0 24" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M${x + 16} 8 q8 10 0 20 q-8 10 0 20" fill="none" stroke="${c2}" stroke-width="5" stroke-linecap="round"/></g>`).join('')}</svg>`;
+  };
   const cool = () => { const d = $('fan'); d.style.animation = st.fan ? 'spinf .5s linear infinite' : 'none'; $('fanw').style.display = st.fan ? 'block' : 'none'; $('fanw').style.animation = st.fan ? 'wind 1s infinite' : 'none';
-    $('acw').style.display = st.ac ? 'block' : 'none'; $('acw').style.animation = st.ac ? 'snowf 1.4s infinite' : 'none'; $('htg').style.display = st.heat ? 'block' : 'none'; $('htg').style.animation = st.heat ? 'glow 1.6s infinite' : 'none';
-    $('ht').style.opacity = st.heat ? 1 : .35; $('ac').style.opacity = st.ac ? 1 : .55; $('fan').style.opacity = st.fan ? 1 : .55; $('dark').style.display = st.light ? 'none' : 'block'; $('qlt').style.display = st.blanket ? 'block' : 'none'; $('zz').style.display = !st.light && st.blanket ? 'block' : 'none'; };
+    $('ac').innerHTML = airSVG(); $('acw').innerHTML = st.ac || st.heat ? airFlow() : ''; $('acw').style.display = st.ac || st.heat ? 'block' : 'none';
+    $('fan').style.opacity = st.fan ? 1 : .55; $('dark').style.display = st.light ? 'none' : 'block'; $('qlt').style.display = st.blanket ? 'block' : 'none'; $('zz').style.display = !st.light && st.blanket ? 'block' : 'none'; };
   const B = [
     () => ['🌀 ' + (st.fan ? '關電扇' : '開電扇'), () => { st.fan = !st.fan; if (st.fan) { st.ac = false; st.heat = false; } cool(); react(st.fan ? SLEEP_LINES.fanOn : SLEEP_LINES.fanOff); }],
-    () => ['❄️ ' + (st.ac ? '關冷氣' : '開冷氣'), () => { st.ac = !st.ac; if (st.ac) { st.fan = false; st.heat = false; } cool(); react(st.ac ? SLEEP_LINES.acOn : SLEEP_LINES.acOff); }],
-    () => ['🔥 ' + (st.heat ? '關暖氣' : '開暖氣'), () => { st.heat = !st.heat; if (st.heat) { st.fan = false; st.ac = false; } cool(); react(st.heat ? SLEEP_LINES.heatOn : SLEEP_LINES.heatOff); }],
+    () => [!st.ac && !st.heat ? '❄️ 開冷氣' : st.ac ? '🔥 切換成暖氣' : '⏻ 關冷暖氣', () => {   // 冷氣 → 暖氣 → 關,一個按鈕輪流切換
+      if (!st.ac && !st.heat) { st.ac = true; st.fan = false; cool(); react(SLEEP_LINES.acOn); }
+      else if (st.ac) { st.ac = false; st.heat = true; st.fan = false; cool(); react(SLEEP_LINES.heatOn); }
+      else { st.heat = false; cool(); react(SLEEP_LINES.acOff); }
+    }],
     () => [(st.light ? '🌙 關燈' : '💡 開燈'), () => { st.light = !st.light; cool(); react(st.light ? SLEEP_LINES.lightOn : SLEEP_LINES.lightOff); }],
     () => ['📖 說故事', () => storyTime(sc, e, key, () => react(SLEEP_LINES.storyEnd, 10))],
+    () => ['❓ 十萬個為什麼', () => whyTime(sc, e, key, () => react(SLEEP_LINES.whyEnd, 8))],
     () => ['😆 說笑話', () => jokeTime(sc, e, key, () => react(SLEEP_LINES.jokeEnd, 6))],
     () => ['🛏️ ' + (st.blanket ? '拿開棉被' : '蓋棉被'), () => { st.blanket = !st.blanket; cool(); react(st.blanket ? SLEEP_LINES.blanketOn : SLEEP_LINES.blanketOff, st.blanket ? 8 : 0); }],
     () => ['🌛 說晚安', () => {
@@ -58,7 +68,7 @@ function sleepRoom() {
     }]
   ];
   const btns = [];
-  const draw = () => B.forEach((mk, i) => { const [l, f] = mk(); btns[i].innerHTML = zh(l); btns[i].onclick = () => { SND.pop(); f(); draw(); }; });
+  const draw = () => B.forEach((mk, i) => { const [l, f] = mk(); btns[i].innerHTML = zh(l); btns[i].style.fontSize = l.replace(/[^一-鿿]/g, '').length > 4 ? '20px' : '24px'; btns[i].onclick = () => { SND.pop(); f(); draw(); }; });
   B.forEach((mk, i) => { const b = put(sc, btn('x', 22 + (i % 4) * 250, 590 + Math.floor(i / 4) * 84, () => { }, '', 236)); b.style.padding = '4px 6px'; b.style.fontSize = '24px'; b.style.zIndex = 4; btns.push(b); });
   draw(); cool();
   put(sc, btn('🏠 回主畫面', 790, 14, () => home(), 'go')).style.zIndex = 4;
@@ -77,6 +87,19 @@ function storyTime(sc, e, key, done) {
   put(o, btn('好了,我聽完了', 380, 640, fin, 'go'));
   put(o, btn('🔄 換一個', 80, 640, () => { stopVoice(); o.remove(); storyTime(sc, e, key, done); }, ''));
   say(text, 'guide');
+}
+// 十萬個為什麼:隨機一題,先問再答
+function whyTime(sc, e, key, done) {
+  const [q, a] = rand(WHYS);
+  const o = document.createElement('div'); o.className = 'overlay'; o.style.zIndex = 30; o.style.background = '#dff2ff';
+  o.innerHTML = `<div class="title" style="top:24px;font-size:44px">❓ ${zh('十萬個為什麼')}</div>
+    <div class="say" style="left:62px;top:130px;width:900px;box-sizing:border-box;font-size:40px;line-height:2.1;text-align:center;padding:10px 30px;background:#e6f4ff">${zh(q)}</div>
+    <div class="say" id="ans" style="left:62px;top:310px;width:900px;box-sizing:border-box;font-size:30px;line-height:2;text-align:center;padding:10px 30px;background:#ffe9a0;opacity:0;transition:opacity .6s">${zh(a)}</div>`;
+  sc.appendChild(o);
+  setTimeout(() => { const x = o.querySelector('#ans'); if (x) x.style.opacity = 1; }, 2600);
+  put(o, btn('我知道了!', 380, 660, () => { stopVoice(); o.remove(); done && done(); }, 'go'));
+  put(o, btn('🔄 再問一個', 80, 660, () => { stopVoice(); o.remove(); whyTime(sc, e, key, done); }, ''));
+  say(q + a, 'guide');
 }
 // 說笑話:隨機一則,先問再答
 function jokeTime(sc, e, key, done) {

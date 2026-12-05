@@ -72,7 +72,7 @@ function credits() {
 // 點擊動植物:先叫聲,再念自我介紹(內容請對照景點導覽說明修改)
 const INTRO = {
   mochi: '我是麻糬,是一隻麻雀。我的頭頂是咖啡色,臉頰有一塊黑色的點點,常常成群在屋簷和樹上跳來跳去喔!',
-  biscuit: '我是餅乾,是一隻粉紅色的蠑螈。我的頭兩邊有像羽毛的外鰓,可以在水裡呼吸,我一輩子都住在水裡喔!',
+  biscuit: '我是餅乾,是一隻粉紅色的墨西哥鈍口螈,也叫六角恐龍。我的頭兩邊有像羽毛的外鰓,可以在水裡呼吸,我一輩子都住在水裡喔!',
   dot: '我是點點,是一隻三點蟹。我的背上有三個紅色的點點,最後一對腳像船槳,很會游泳喔!',
   tide: '我是招潮蟹。男生招潮蟹有一隻特別大的螯,會揮一揮來吸引女生。我們住在河口泥灘的小洞裡。',
   pen: '我是水筆仔,是紅樹林裡的樹。我的種子在樹上就先長[ㄓㄤˇ]成像筆的樣子,再掉進泥巴裡生根喔!',
@@ -177,10 +177,11 @@ function loadSave(name) {
   try {
     const s = localStorage.getItem('eel_' + name); if (!s) return null;
     const d = JSON.parse(s);
-    d.friends = (d.friends || []).map(f => f === 'majji' ? 'mochi' : f); // 舊存檔改名相容
+    d.friends = (d.friends || []).map(f => f === 'majji' ? 'mochi' : f === 'cow' ? 'cowYellow' : f); // 舊存檔改名相容(舊的「牛」改成黃牛)
     d.friends = [...new Set(d.friends)];
     d.recipeSrc = d.recipeSrc || {};
     d.cards = d.cards || {};
+    if (d.cards.cow && !d.cards.cowYellow) { d.cards.cowYellow = d.cards.cow; delete d.cards.cow; }
     d.settings = d.settings || { mute: false };
     // 存檔版本與遷移:之後新增欄位時,在這裡依版本補上預設值
     d.ver = d.ver || 1;
@@ -667,6 +668,7 @@ function meet(loc) {
     return;
   }
   const f = nf[0], F = FRIENDS[f];
+  if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => postcard(f, () => {
     if (!S.friends.includes(f)) S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
     toast('和' + F.n + '成為朋友了!'); setTimeout(() => home(), 1200);   // 一次通關只認識一位新朋友
