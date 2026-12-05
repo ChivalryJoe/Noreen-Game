@@ -14,6 +14,33 @@ function makeDrag(el, onEnd) {
 const svgPoint = (svg, e, vw, vh) => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * vw / r.width, (e.clientY - r.top) * vh / r.height]; };
 
 /* ===== 上色(風景素描、明信片共用),寫實質感:高光、紙張顆粒、暗角 ===== */
+// 同一個顏色區塊裡,如果有互相分開的幾個物件(例如兩朵雲),拆成各自獨立的物件,小朋友才點得到每一朵
+function splitRegions(svg) {   // 明信片上色與找不同都會用到
+  [...svg.querySelectorAll('.rg')].forEach(g => {
+    // 朋友明信片的每個區塊外面包了一層縮放用的 <g transform>,先攤平,裡面的東西才分得開
+    const w = g.children.length === 1 ? g.children[0] : null;
+    if (w && w.tagName === 'g' && w.getAttribute('transform') && !g.getAttribute('transform') && w.attributes.length === 1) { g.setAttribute('transform', w.getAttribute('transform')); while (w.firstChild) g.insertBefore(w.firstChild, w); w.remove(); }
+    // 一條 <path> 裡如果用 M 畫了好幾個分開的形狀(例如兩隻海鷗、兩棟大樓),先拆成一個一個,後面再依位置分組
+    [...g.children].forEach(k => {
+      if (k.tagName !== 'path') return; const d = k.getAttribute('d') || '';
+      if (/[m]/.test(d) || (d.match(/M/g) || []).length < 2) return;
+      d.split(/(?=M)/).filter(x => x.trim()).forEach(x => { const n = k.cloneNode(false); n.setAttribute('d', x); n._orig = k; g.insertBefore(n, k); }); k.remove();
+    });
+    const kids = [...g.children]; if (kids.length < 2) return;
+    const bbox = k => {      // 物件自己的 transform(移動、縮放)也要算進去,不然每朵雲都會疊在原點
+      const b = k.getBBox(), t = k.transform && k.transform.baseVal.numberOfItems ? k.transform.baseVal.consolidate() : null; if (!t) return b;
+      const m = t.matrix, xs = [], ys = []; [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(([x, y]) => { xs.push(m.a * x + m.c * y + m.e); ys.push(m.b * x + m.d * y + m.f); });
+      return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+    };
+    const bb = kids.map(bbox), root = kids.map((_, i) => i), find = i => root[i] === i ? i : (root[i] = find(root[i]));
+    const near = (a, b) => a.x < b.x + b.width + 8 && b.x < a.x + a.width + 8 && a.y < b.y + b.height + 8 && b.y < a.y + a.height + 8;
+    for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) if (near(bb[i], bb[j])) root[find(j)] = find(i);
+    const parts = new Map(); kids.forEach((k, i) => { const r = find(i); if (!parts.has(r)) parts.set(r, []); parts.get(r).push(k); });
+    if (parts.size < 2) { const by = new Map(); kids.forEach(k => { if (!k._orig) return; if (by.has(k._orig)) { const f = by.get(k._orig); f.setAttribute('d', f.getAttribute('d') + k.getAttribute('d')); k.remove(); } else by.set(k._orig, k); }); return; }
+    let n = 0; parts.forEach(list => { const ng = g.cloneNode(false); if (g.dataset && g.dataset.i !== undefined) ng.dataset.i = g.dataset.i + '.' + (n++); const by = new Map(); list.forEach(k => { if (k._orig && by.has(k._orig)) { const f = by.get(k._orig); f.setAttribute('d', f.getAttribute('d') + k.getAttribute('d')); } else { if (k._orig) by.set(k._orig, k); ng.appendChild(k); } }); g.parentNode.insertBefore(ng, g); });
+    g.remove();
+  });
+}
 function colorGame(play, done, regs, extra, init) {
   const filled = new Set(); let col = PAL[0], tool = 'fill', size = 7; const strokes = [];
   play.innerHTML = `<svg id="sv" class="frame" viewBox="0 0 600 400" width="720" height="480" style="position:absolute;left:28px;top:18px;background:#fffdf6">
@@ -27,6 +54,7 @@ function colorGame(play, done, regs, extra, init) {
     <g id="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></g>
     <rect width="600" height="400" filter="url(#grain)" opacity=".2" style="pointer-events:none"/><rect width="600" height="400" fill="url(#vig)" style="pointer-events:none"/></svg>
     <div id="pal" style="position:absolute;left:790px;top:18px;width:206px;display:flex;flex-wrap:wrap;gap:4px"></div>`;
+  splitRegions(document.getElementById('sv'));
   const pal = document.getElementById('pal');
   PAL.forEach((c, i) => {
     const b = document.createElement('button');
@@ -65,8 +93,10 @@ function colorGame(play, done, regs, extra, init) {
   // 繼續編輯:還原先前的顏色與畫過的線
   const strokeD = pts => `M${f1(pts[0][0])} ${f1(pts[0][1])}l.01 0` + pts.slice(1).map(p => `L${f1(p[0])} ${f1(p[1])}`).join('');
   if (init) {
-    const gs = play.querySelectorAll('.rg');
-    Object.keys(init.fills || {}).forEach(i => { if (gs[i]) { gs[i].setAttribute('fill', init.fills[i]); filled.add(String(i)); } });
+    const gs = [...play.querySelectorAll('.rg')];
+    Object.keys(init.fills || {}).forEach(i => {      // 舊的明信片整塊同色:拆開後,每一小塊都套用原本的顏色
+      gs.filter(g => g.dataset.i === String(i) || g.dataset.i.startsWith(i + '.')).forEach(g => { g.setAttribute('fill', init.fills[i]); filled.add(g.dataset.i); });
+    });
     (init.strokes || []).forEach(s => {
       if (!s.p || !s.p.length) return;
       const el = document.createElementNS(NS, 'path'); el.setAttribute('stroke', s.c); el.setAttribute('stroke-width', s.w);
@@ -100,8 +130,7 @@ function colorGame(play, done, regs, extra, init) {
   say('選一個顏色。點圖案填色,也可以用畫筆自己畫畫。不需要每個地方都上色,畫好了就按完成');
   return {
     hint() {
-      const k = regs.findIndex((r, i) => !filled.has(String(i))); if (k < 0) return;
-      const g = play.querySelectorAll('.rg')[k];
+      const g = [...play.querySelectorAll('.rg')].find(x => !filled.has(x.dataset.i)); if (!g) return;
       g.setAttribute('stroke', '#ffb02e'); g.setAttribute('stroke-width', 6);
       setTimeout(() => { g.setAttribute('stroke', '#3a3a3a'); g.setAttribute('stroke-width', 1.8); }, 1800);
       say('這裡還沒有顏色喔');
@@ -183,9 +212,9 @@ GAMES.diff = (play, done, loc) => {
     const out = [], far = (x, y) => out.every(d => Math.hypot(d.x - x, d.y - y) > 90);
     for (const c of cand) {
       if (out.length >= Math.ceil(n * .65)) break; if (!far(c.x, c.y)) continue;
-      const rad = Math.max(24, Math.min(46, Math.max(c.w, c.h) / 2));
-      if (c.w * c.h < 9000 && Math.random() < .45) { rg[c.i].style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad }); }
-      else { rg[c.i].setAttribute('fill', rand(NEWC)); out.push({ x: c.x, y: c.y, r: rad }); }
+      const rad = Math.max(24, Math.min(70, Math.max(c.w, c.h) / 2 + 4));   // 整個物件都要點得到(例如一整棟房子)
+      if (c.w * c.h < 9000 && Math.random() < .45) { rg[c.i].style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
+      else { rg[c.i].setAttribute('fill', rand(NEWC)); out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
     }
     for (let k = 0; out.length < n && k < 80; k++) {
       const x = rnd(70, 530), y = rnd(60, 330); if (!far(x, y)) continue;
@@ -196,11 +225,14 @@ GAMES.diff = (play, done, loc) => {
   function round() {
     play.innerHTML = `<div style="position:absolute;left:20px;top:70px">${pic()}</div><div style="position:absolute;left:524px;top:70px">${pic()}</div>
       <div class="say" id="cnt" style="left:300px;top:470px;font-size:30px;padding:0 24px"></div>`;
+    play.querySelectorAll('svg').forEach(splitRegions);
     diffs = build(ROUNDS[r]); found = new Set();
     const cnt = () => { document.getElementById('cnt').innerHTML = zh('第' + (r + 1) + '關') + '  ' + zh('找到') + ` ${found.size}/${diffs.length}`; }; cnt();
     play.querySelectorAll('svg').forEach(s => s.onpointerdown = e => {
       const [x, y] = svgPoint(s, e, 600, 400);
-      const hit = diffs.findIndex((d, k) => !found.has(k) && Math.hypot(d.x - x, d.y - y) < d.r + 12);
+      let hit = -1, best = 1e9;     // 點在圓圈內,或點在那個物件的範圍內都算;多個符合就選最近的
+      diffs.forEach((d, k) => { if (found.has(k)) return; const dist = Math.hypot(d.x - x, d.y - y);
+        if ((dist < d.r + 12 || (d.w && Math.abs(d.x - x) < d.w / 2 + 8 && Math.abs(d.y - y) < d.h / 2 + 8)) && dist < best) { best = dist; hit = k; } });
       if (hit < 0) { SND.soft(); play.querySelectorAll('svg').forEach(v => { v.insertAdjacentHTML('beforeend', `<text class="xx" x="${x - 10}" y="${y + 10}" font-size="30" fill="#e53935">✖</text>`); setTimeout(() => v.querySelectorAll('.xx').forEach(n => n.remove()), 500); }); return; }
       found.add(hit); SND.pop(); const d = diffs[hit];
       play.querySelectorAll('svg').forEach(v => v.insertAdjacentHTML('beforeend', `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="none" stroke="#2ecc71" stroke-width="6"/>`));

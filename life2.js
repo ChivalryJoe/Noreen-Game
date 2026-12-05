@@ -22,17 +22,21 @@ function sleepRoom() {
       @keyframes spinf{to{transform:rotate(360deg)}} @keyframes wind{0%{transform:translateX(0);opacity:0}30%{opacity:.9}100%{transform:translateX(150px);opacity:0}}
       @keyframes snowf{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(120px);opacity:0}} @keyframes zz{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(-70px) scale(1.4);opacity:0}}
       @keyframes airf{0%{transform:translateY(-30px);opacity:0}25%{opacity:.95}100%{transform:translateY(90px);opacity:0}} .sl{position:absolute}
+      @keyframes breeze{0%{stroke-dashoffset:70;opacity:0}20%{opacity:.9}100%{stroke-dashoffset:-260;opacity:0}}
+      @keyframes blin{from{transform:translateY(-50px) scale(.96);opacity:0}to{transform:none;opacity:1}} @keyframes breathe{from{transform:scaleY(1)}to{transform:scaleY(1.03)}}
+      @keyframes nlg{from{opacity:.8;transform:scale(.96)}to{opacity:1;transform:scale(1.04)}}
     </style>
     <div class="title" style="top:14px;font-size:42px">${zh('睡覺時間')}</div>
     <div class="sl" id="fan" style="left:60px;top:200px;font-size:100px">🌀</div>
-    <div class="sl" id="fanw" style="left:170px;top:240px;font-size:34px;display:none">💨 💨</div>
-    <div class="sl" id="ac" style="left:770px;top:170px;width:240px;height:90px"></div>
-    <div class="sl" id="acw" style="left:780px;top:262px;width:220px;height:130px;overflow:hidden;display:none"></div>
+    <div class="sl" id="fanw" style="left:160px;top:225px;width:170px;height:120px;display:none;pointer-events:none"></div>
+    <div class="sl" id="ac" style="left:770px;top:272px;width:240px;height:90px"></div>
+    <div class="sl" id="acw" style="left:545px;top:352px;width:230px;height:120px;display:none;pointer-events:none"></div>
     <div class="sl" style="left:300px;top:330px;width:430px;height:210px"><svg viewBox="0 0 430 210" width="430" height="210"><rect x="10" y="90" width="410" height="110" rx="26" fill="#a97b50"/><rect x="26" y="40" width="378" height="92" rx="40" fill="#fff8ec" stroke="#e6d6b8" stroke-width="4"/><rect x="26" y="130" width="378" height="30" fill="#8c6038"/></svg></div>
     <div class="eelw wiggle sl" id="bed" style="left:392px;top:215px;width:200px;height:250px;overflow:hidden">${eelSVG(S.active, e.outfit, 200)}</div>
-    <div class="sl" id="qlt" style="left:330px;top:400px;width:370px;height:140px;border-radius:26px;background:repeating-linear-gradient(45deg,#8ec5e8 0 22px,#bfe0f4 22px 44px);border:5px solid #6aa7cb;box-sizing:border-box;display:none;text-align:center;font-size:60px;line-height:130px;opacity:.96">🛏️</div>
+    <div class="sl" id="qlt" style="left:312px;top:390px;width:400px;height:175px;display:none;transform-origin:50% 100%"><svg viewBox="0 0 400 175" width="400" height="175"><path d="M10 42Q60 22 120 36T240 30T390 40L396 152Q396 171 376 171L24 171Q4 171 4 152Z" fill="#ff9fc0" stroke="#d9668f" stroke-width="4" stroke-linejoin="round"/><path d="M10 42Q60 22 120 36T240 30T390 40L392 66Q300 80 200 70T8 68Z" fill="#ffd3e2" stroke="#d9668f" stroke-width="3" stroke-linejoin="round"/>${[[50, 110], [130, 140], [215, 105], [300, 142], [360, 108], [90, 90], [265, 92]].map(([x, y], i) => i % 2 ? `<text x="${x}" y="${y}" font-size="26" fill="#fff" text-anchor="middle" opacity=".9">♥</text>` : `<circle cx="${x}" cy="${y}" r="8" fill="#fff" opacity=".75"/>`).join('')}<path d="M22 158H378" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".85"/></svg></div>
     <div class="sl" id="zz" style="left:560px;top:260px;font-size:44px;display:none;animation:zz 2s infinite">💤</div>
-    <div class="sl" id="dark" style="inset:0;background:rgba(8,12,48,.62);display:none;pointer-events:none;z-index:2"></div>
+    <div class="sl" id="dark" style="inset:0;background:rgba(8,12,48,.66);opacity:0;transition:opacity .9s ease;pointer-events:none;z-index:2"></div>
+    <div class="sl" id="nl" style="left:150px;top:300px;width:230px;height:260px;opacity:0;transition:opacity .9s ease .3s;pointer-events:none;z-index:3"><div style="position:absolute;left:-130px;top:-60px;width:480px;height:420px;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,206,120,.62),rgba(255,170,80,.22) 45%,transparent 70%);mix-blend-mode:screen;animation:nlg 3.2s ease-in-out infinite alternate"></div><svg viewBox="0 0 70 110" width="70" height="110" style="position:absolute;left:84px;top:140px"><ellipse cx="35" cy="102" rx="24" ry="7" fill="#8a6a46"/><rect x="31" y="62" width="8" height="40" rx="4" fill="#a98250"/><path d="M10 64 Q14 22 35 20 Q56 22 60 64Z" fill="#ffd26b" stroke="#e0a030" stroke-width="3"/><ellipse cx="35" cy="64" rx="25" ry="5" fill="#fff0b0"/></svg></div>
     <div class="say sl" id="sm" style="left:230px;top:100px;width:560px;text-align:center;font-size:26px;z-index:3;padding:0 18px">${zh('和' + e.name + '一起準備睡覺吧!')}</div>`);
   const $ = id => sc.querySelector('#' + id);
   const react = (arr, bonus = 5) => { const t = rand(arr); $('sm').innerHTML = zh(t); SND.eel(); say(t, key); add(e, 'sleep', bonus); add(e, 'mood', 2); st.n++; save(); };
@@ -40,13 +44,21 @@ function sleepRoom() {
     const warm = st.heat, on = st.ac || st.heat, led = !on ? '#b8c4ce' : warm ? '#ff7a2a' : '#3aa8ff', txt = !on ? '' : warm ? '☀ 28°' : '❄ 24°';
     return `<svg viewBox="0 0 240 90" width="240" height="90"><rect x="4" y="4" width="232" height="62" rx="18" fill="#f6f9fb" stroke="#9fb4c6" stroke-width="4"/><rect x="18" y="14" width="74" height="24" rx="7" fill="#26313c"/><text x="55" y="32" font-size="15" font-weight="700" text-anchor="middle" fill="${warm ? '#ffb070' : '#7fd4ff'}">${txt}</text><circle cx="212" cy="26" r="7" fill="${led}"/><rect x="18" y="46" width="204" height="9" rx="4.5" fill="#d3dee8"/><path d="M16 56 L224 56 L${on ? 214 : 224} ${on ? 74 : 60} L${on ? 26 : 16} ${on ? 74 : 60}Z" fill="#aebdca"/></svg>`;
   };
-  const airFlow = () => {
-    const c = st.heat ? '#ff8a3a' : '#5ab8ff', c2 = st.heat ? '#ffc04a' : '#a8e0ff';
-    return `<svg viewBox="0 0 220 130" width="220" height="130">${[30, 110, 190].map((x, k) => `<g style="animation:airf 1.5s linear infinite;animation-delay:${k * .4}s"><path d="M${x} 0 q10 12 0 24 q-10 12 0 24 q10 12 0 24" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M${x + 16} 8 q8 10 0 20 q-8 10 0 20" fill="none" stroke="${c2}" stroke-width="5" stroke-linecap="round"/></g>`).join('')}</svg>`;
+  const breeze = (dir, c, c2) => {   // 柔和的風線:一條一條彎彎的線,慢慢飄過去再淡掉
+    const s = dir < 0 ? -1 : 1, w = `q${14 * s} -10 ${28 * s} 0` + ` t${28 * s} 0`.repeat(4);
+    const mk = (x, y, k, col, sw) => `<path d="M${x} ${y} ${w}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="70 220" style="animation:breeze 2.4s ease-in-out infinite;animation-delay:${k * .5}s"/>`;
+    const x0 = dir < 0 ? 224 : 6;
+    return `<svg viewBox="0 0 230 120" width="230" height="120">${[16, 44, 72, 100].map((y, k) => mk(x0, y, k, c, 6) + mk(x0, y + 5, k + .25, c2, 3)).join('')}</svg>`;
   };
-  const cool = () => { const d = $('fan'); d.style.animation = st.fan ? 'spinf .5s linear infinite' : 'none'; $('fanw').style.display = st.fan ? 'block' : 'none'; $('fanw').style.animation = st.fan ? 'wind 1s infinite' : 'none';
+  const airFlow = () => breeze(-1, st.heat ? '#ffb066' : '#8fd0ff', st.heat ? '#fff0c8' : '#ffffff');
+  let blOn = false;
+  const blanketShow = () => {   // 蓋上棉被:從上面落下來蓋住,之後跟著呼吸輕輕起伏
+    const q = $('qlt'); if (st.blanket === blOn) return; blOn = st.blanket; q.style.display = blOn ? 'block' : 'none';
+    if (blOn) { q.style.animation = 'none'; void q.offsetWidth; q.style.animation = 'blin .55s cubic-bezier(.2,1.3,.4,1), breathe 4s ease-in-out .55s infinite alternate'; }
+  };
+  const cool = () => { const d = $('fan'); d.style.animation = st.fan ? 'spinf .5s linear infinite' : 'none'; $('fanw').style.display = st.fan ? 'block' : 'none'; $('fanw').innerHTML = st.fan ? breeze(1, '#8fd0ff', '#ffffff') : '';
     $('ac').innerHTML = airSVG(); $('acw').innerHTML = st.ac || st.heat ? airFlow() : ''; $('acw').style.display = st.ac || st.heat ? 'block' : 'none';
-    $('fan').style.opacity = st.fan ? 1 : .55; $('dark').style.display = st.light ? 'none' : 'block'; $('qlt').style.display = st.blanket ? 'block' : 'none'; $('zz').style.display = !st.light && st.blanket ? 'block' : 'none'; };
+    $('fan').style.opacity = st.fan ? 1 : .55; $('dark').style.opacity = st.light ? 0 : 1; $('nl').style.opacity = st.light ? 0 : 1; blanketShow(); $('zz').style.display = !st.light && st.blanket ? 'block' : 'none'; };
   const B = [
     () => ['🌀 ' + (st.fan ? '關電扇' : '開電扇'), () => { st.fan = !st.fan; if (st.fan) { st.ac = false; st.heat = false; } cool(); react(st.fan ? SLEEP_LINES.fanOn : SLEEP_LINES.fanOff); }],
     () => [!st.ac && !st.heat ? '❄️ 開冷氣' : st.ac ? '🔥 切換成暖氣' : '⏻ 關冷暖氣', () => {   // 冷氣 → 暖氣 → 關,一個按鈕輪流切換

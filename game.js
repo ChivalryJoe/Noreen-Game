@@ -49,6 +49,7 @@ const SND = {
   ok: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .15, 'sine', i * .11)),
   soft: () => { tone(330, .2, 'sine'); tone(262, .25, 'sine', .15); },
   pop: () => tone(800, .07, 'sine'),
+  shy: () => { tone(900, .06, 'sine', 0); tone(1250, .08, 'sine', .07); tone(1000, .09, 'sine', .15); tone(1500, .12, 'sine', .62); tone(1800, .1, 'sine', .72); },   // 縮進去「咻」,探出頭「噗啾」
   bad: () => { tone(500, .15, 'triangle'); tone(420, .2, 'triangle', .12); }
 };
 
@@ -202,11 +203,15 @@ function names() { try { return JSON.parse(localStorage.getItem('eel_names') || 
 /* ===== 畫面工具 ===== */
 const stage = document.getElementById('stage');
 function fit() {
-  const s = Math.min(innerWidth / 1024, innerHeight / 768);
-  stage.style.transform = `translate(${(innerWidth - 1024 * s) / 2}px,${(innerHeight - 768 * s) / 2}px) scale(${s})`;
+  // 扣掉 iPad 邊框、圓角、Home 橫條的安全區,舞台縮放後置中
+  const cs = getComputedStyle(document.getElementById('sa')), n = p => parseFloat(cs[p]) || 0;
+  const l = n('paddingLeft'), t = n('paddingTop'), aw = innerWidth - l - n('paddingRight'), ah = innerHeight - t - n('paddingBottom');
+  const s = Math.min(aw / 1024, ah / 768);
+  stage.style.transform = `translate(${l + (aw - 1024 * s) / 2}px,${t + (ah - 768 * s) / 2}px) scale(${s})`;
   window.SC = s;
 }
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
+document.addEventListener('gesturestart', e => e.preventDefault());   // iPad 雙指捏合不要放大整個頁面
 let cleanup = null;
 // 柔和粉彩的風景背景(天空、雲、草丘、河流、花、樹)
 // 現實時間:早上、白天、傍晚、晚上,天空會跟著變
@@ -232,7 +237,7 @@ function sceneSVG(cls) {
   let body;
   if (k === 'home' || k === 'start') {
     const waves = [[120, 500], [380, 540], [640, 505], [860, 545]].map(([x, y]) => `<path class="wave" d="M${x} ${y} q20 -12 40 0 t40 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`).join('');
-    body = hills + `<path d="M0 470 Q256 450 512 468 T1024 462 V620 H0Z" fill="url(#wt)"/>${waves}<path d="M0 590 Q256 555 512 582 T1024 572 V768 H0Z" fill="#9dd97c"/><path d="M0 640 Q300 612 600 636 T1024 628 V768 H0Z" fill="#8fd070"/>` + flowers + tree(90, 400, .9) + tree(950, 395, .8);
+    body = hills + `<path d="M0 470 Q256 450 512 468 T1024 462 V620 H0Z" fill="url(#wt)"/>${waves}<g class="bub">${[[170, 560, 0], [330, 590, 1.4], [520, 548, 2.6], [700, 575, .8], [880, 555, 3.4]].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="${6 + d % 3 * 2}" style="animation-delay:${d}s"/>`).join('')}</g><path d="M0 590 Q256 555 512 582 T1024 572 V768 H0Z" fill="#9dd97c"/><path d="M0 640 Q300 612 600 636 T1024 628 V768 H0Z" fill="#8fd070"/>` + flowers + tree(90, 400, .9) + tree(950, 395, .8);
   } else if (k === 'meadow') {
     body = hills + '<path d="M0 330 Q300 290 620 322 T1024 310 V768 H0Z" fill="#a6dd84"/><path d="M0 560 Q300 520 620 552 T1024 540 V768 H0Z" fill="#98d578"/>' + flowers + tree(70, 300, .8) + tree(960, 290, .7);
   } else {
@@ -252,15 +257,16 @@ function btn(label, x, y, fn, cls = '', w) {
   b.className = 'btn ' + cls; b.innerHTML = zh(label);
   b.style.left = x + 'px'; b.style.top = y + 'px'; if (w) b.style.width = w + 'px';
   // 只念文字:表情符號、箭頭不念(由 say 內部清掉)
-  b.onclick = e => { SND.pop(); if (/[一-鿿A-Za-z0-9]/.test(cleanSpeech(label))) say(label); fn(e); };
+  b.onpointerdown = () => SND.pop();   // 一按下去就有聲音,手感比較紮實
+  b.onclick = e => { if (/[一-鿿A-Za-z0-9]/.test(cleanSpeech(label))) say(label); fn(e); };
   return b;
 }
 function put(parent, el) { parent.appendChild(el); return el; }
 function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const o = document.createElement('div'); o.className = 'overlay';
   o.innerHTML = `<div class="panel"><h2>${zh(title)}</h2><div class="pb">${bodyHtml}</div></div>`;
-  stage.appendChild(o);
-  const c = btn(closeLabel, 680, 640, () => { o.remove(); onClose && onClose(); }, 'go');
+  stage.appendChild(o); o.classList.add('fresh'); setTimeout(() => o.classList.remove('fresh'), 400);
+  const c = btn(closeLabel, 680, 640, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); onClose && onClose(); }, 'go');
   o.appendChild(c);
   return o;
 }
@@ -291,6 +297,33 @@ function face(id, px) {
   if (typeof PHOTOS !== 'undefined' && PHOTOS[id]) return `<img src="img/${PHOTOS[id]}" alt="${F.n}" style="width:${px}px;height:${px}px;object-fit:cover;object-position:${POS[id] || '50% 50%'};border-radius:50%;vertical-align:middle" onerror="this.outerHTML=ICONFB('${id}',${px})">`;
   return ICONFB(id, px);
 }
+/* 點擊回饋:果凍擠壓回彈 + 浮動小粒子(composite:add 會疊在原本的位置變形上,不會把東西移位) */
+const FX_SEL = '.card,.toy,.chip,.portrait,.pin:not(.cluster),[data-fx]';
+let fxT = 0;
+function burst(x, y, set = ['💗', '⭐', '🫧', '✨', '+1']) {
+  for (let i = 0; i < 4; i++) {
+    const f = document.createElement('div'); f.className = 'fx'; f.textContent = set[Math.floor(Math.random() * set.length)];
+    f.style.left = x - 14 + 'px'; f.style.top = y - 14 + 'px'; stage.appendChild(f);
+    const dx = (i - 1.5) * 26 + (Math.random() * 14 - 7), dy = -(60 + Math.random() * 40);
+    const an = f.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(1.2)`, opacity: 0 }], { duration: 800 + Math.random() * 300, easing: 'ease-out' });
+    an.onfinish = () => f.remove();
+  }
+}
+stage.addEventListener('pointerdown', e => {
+  const t = e.target.closest && e.target.closest(FX_SEL); if (!t) return;
+  try { t.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.16,.84)', offset: .25 }, { transform: 'scale(.92,1.1)', offset: .55 }, { transform: 'scale(1.03,.98)', offset: .8 }, { transform: 'scale(1,1)' }], { duration: 420, easing: 'ease-out', composite: 'add' }); } catch (x) { }
+  const now = performance.now(); if (now - fxT < 150) return; fxT = now;
+  const r = stage.getBoundingClientRect(); burst((e.clientX - r.left) / SC, (e.clientY - r.top) / SC);
+});
+// 害羞:縮進沙洞一半、停一下、再探出頭,冒出愛心(只動鰻的圖,外框的裁切讓牠看起來像鑽進沙裡)
+function shy(w, after) {
+  if (!w || w._shy) return; w._shy = 1;
+  const sv = w.querySelector('svg.eel') || w.firstElementChild, d = w.offsetHeight * (w.offsetHeight < 200 ? .38 : .52);   // 頭大約沉到沙丘邊緣、露出一半
+  SND.shy();
+  const an = sv.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${d}px)`, offset: .25, easing: 'ease-out' }, { transform: `translateY(${d}px)`, offset: .6 }, { transform: 'translateY(-8px)', offset: .8, easing: 'ease-out' }, { transform: 'translateY(0)' }], { duration: 1500 });
+  setTimeout(() => { const r = w.getBoundingClientRect(), s = stage.getBoundingClientRect(); burst((r.left + r.width / 2 - s.left) / SC, (r.top - s.top) / SC + 40, ['💗', '💖', '💕', '💗', '✨']); }, 950);
+  an.onfinish = () => { w._shy = 0; after && after(); };
+}
 function toast(msg, ms = 1800) {
   const t = document.createElement('div'); t.className = 'say';
   t.style.cssText = 'left:200px;top:30px;width:620px;z-index:30;text-align:center';
@@ -311,7 +344,7 @@ function eelSVG(kind, outfit, w = 200) {
     <rect class="shade" width="200" height="360" fill="url(#${id}g)"/><rect class="tex" width="200" height="360" fill="url(#${id}p)" opacity=".05"/>
     <ellipse class="shade" cx="78" cy="215" rx="9" ry="84" fill="#fff" opacity=".4"/><ellipse class="shade" cx="84" cy="92" rx="22" ry="11" fill="#fff" opacity=".5"/></g>`;
   const eye = orange ? '<circle cx="122" cy="106" r="17" fill="#fff" stroke="#d8cfc0" stroke-width="2"/>' : '<circle cx="122" cy="106" r="18" fill="#ffd400"/>';
-  const face = eye + `<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" r="4.5" fill="#fff"/><circle cx="117" cy="112" r="2.2" fill="#fff"/>
+  const face = `<g class="eyeg" style="animation-delay:-${(Math.random() * 4.5).toFixed(1)}s">${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" r="4.5" fill="#fff"/><circle cx="117" cy="112" r="2.2" fill="#fff"/></g>
     <ellipse cx="138" cy="130" rx="10" ry="6.5" fill="#ff9db1" opacity=".65"/><path d="M110 138 Q126 150 146 138" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
   const OF = {
     帽子: '<path d="M58 84 Q100 6 146 84 Z" fill="#e53935"/><circle cx="102" cy="26" r="9" fill="#fff"/>',
@@ -320,7 +353,7 @@ function eelSVG(kind, outfit, w = 200) {
     墨鏡: '<rect x="100" y="94" width="48" height="24" rx="10" fill="#111" opacity=".92"/>'
   };
   const ol = '<g class="ol"><rect x="60" y="90" width="80" height="262" rx="40"/><ellipse cx="100" cy="112" rx="54" ry="48"/></g>';
-  return `<svg class="eel" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs>${art}${ol}${face}${typeof outfitSVG === 'function' ? outfitSVG(outfit) : ''}</svg>`;
+  return `<svg class="eel" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs>${ol}${art}${face}${typeof outfitSVG === 'function' ? outfitSVG(outfit) : ''}</svg>`;
 }
 
 /* ===== 開始畫面 ===== */
@@ -335,6 +368,7 @@ function start() {
     <div class="mound" style="left:765px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:290px;top:210px;width:450px;text-align:center">${zh('請輸入你的名字')}<br>
       <input id="nm" style="font-size:36px;width:380px;text-align:center;border:3px solid #7fd0f0;border-radius:16px;padding:6px" maxlength="8" autocomplete="off"></div>`);
+  sc.querySelectorAll('.wiggle').forEach(w => { w.onclick = () => shy(w); });
   put(sc, btn('開始', 400, 400, () => {
     const name = document.getElementById('nm').value.trim();
     if (!name) { SND.bad(); toast('請先輸入名字'); return; }
@@ -378,13 +412,13 @@ function home(fresh) {
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
     <div class="mound" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
-    <div class="eelw small" id="ot" style="left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
+    <div class="eelw small wiggle" id="ot" style="animation-delay:-1.3s;left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
     <div class="mound" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:690px;top:470px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
     <div class="say" style="left:700px;top:526px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
-  document.getElementById('me').onclick = () => { SND.eel(); say(e.name, eelKey); };
-  document.getElementById('ot').onclick = () => { S.active = ok; save(); SND.eel(); home(); };
+  document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
+  document.getElementById('ot').onclick = () => { const w = document.getElementById('ot'); if (w._shy) return; shy(w, () => { S.active = ok; save(); home(); }); };
   put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
   const bs = [
     ['🍙 餵食', feedMenu, ''],
