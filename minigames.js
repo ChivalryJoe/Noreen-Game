@@ -15,7 +15,7 @@ const svgPoint = (svg, e, vw, vh) => { const r = svg.getBoundingClientRect(); re
 
 /* ===== 上色(風景素描、明信片共用),寫實質感:高光、紙張顆粒、暗角 ===== */
 function colorGame(play, done, regs, extra, init) {
-  const filled = new Set(); let col = PAL[0];
+  const filled = new Set(); let col = PAL[0], tool = 'fill', size = 7; const strokes = [];
   play.innerHTML = `<svg id="sv" class="frame" viewBox="0 0 600 400" width="720" height="480" style="position:absolute;left:28px;top:18px;background:#fffdf6">
     <defs>
       <filter id="paint" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/><feSpecularLighting in="b" surfaceScale="4" specularConstant=".7" specularExponent="22" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="50"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".45" k4="0"/></filter>
@@ -26,21 +26,19 @@ function colorGame(play, done, regs, extra, init) {
     <g style="pointer-events:none" fill="none" stroke="#3a3a3a" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${extra || ''}</g>
     <g id="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></g>
     <rect width="600" height="400" filter="url(#grain)" opacity=".2" style="pointer-events:none"/><rect width="600" height="400" fill="url(#vig)" style="pointer-events:none"/></svg>
-    <div id="pal" style="position:absolute;left:790px;top:18px;width:206px;display:flex;flex-wrap:wrap;gap:6px"></div>`;
+    <div id="pal" style="position:absolute;left:790px;top:18px;width:206px;display:flex;flex-wrap:wrap;gap:4px"></div>`;
   const pal = document.getElementById('pal');
   PAL.forEach((c, i) => {
     const b = document.createElement('button');
-    b.style.cssText = `width:62px;height:62px;border-radius:50%;border:5px solid ${i ? '#fff' : '#6b5a3a'};background:${c};box-shadow:0 3px 0 rgba(0,0,0,.2);font-size:26px;padding:0`;
-    if (c === '#ffffff') b.textContent = '🧽';
-    b.onclick = () => { col = c; SND.pop(); pal.querySelectorAll('button').forEach(x => x.style.borderColor = '#fff'); b.style.borderColor = '#6b5a3a'; };
+    b.style.cssText = `width:30px;height:30px;border-radius:50%;border:3px solid ${i ? '#fff' : '#6b5a3a'};background:${c};box-shadow:0 2px 0 rgba(0,0,0,.25);padding:0`;
+    b.onclick = () => { col = c; if (tool === 'erase') { tool = 'fill'; mark(); } SND.pop(); pal.querySelectorAll('button').forEach(x => x.style.borderColor = '#fff'); b.style.borderColor = '#6b5a3a'; };
     pal.appendChild(b);
   });
   // 工具:填色(點一下整塊上色)/ 畫筆(自由畫)/ 橡皮擦(擦掉畫的線)
-  let tool = 'fill', size = 7; const strokes = [];
   play.querySelectorAll('.rg').forEach(g => g.onpointerdown = () => {
+    if (tool === 'erase') { g.setAttribute('fill', '#fffdf6'); filled.delete(g.dataset.i); SND.pop(); return; }   // 橡皮擦:把這一塊的顏色擦掉
     if (tool !== 'fill') return;
-    g.setAttribute('fill', col === '#ffffff' ? '#fffdf6' : col); SND.pop();
-    if (col === '#ffffff') filled.delete(g.dataset.i); else filled.add(g.dataset.i);
+    g.setAttribute('fill', col); SND.pop(); filled.add(g.dataset.i);
   });
   const sv = document.getElementById('sv'), ink = sv.querySelector('#ink'), NS = 'http://www.w3.org/2000/svg';
   sv.style.touchAction = 'none';
@@ -88,7 +86,7 @@ function colorGame(play, done, regs, extra, init) {
   const mark = () => { ['fill', 'pen', 'erase'].forEach(k => tb[k].style.boxShadow = k === tool ? '0 0 0 5px #ffb02e' : ''); [3, 7, 14].forEach(s => tb['s' + s].style.boxShadow = s === size ? '0 0 0 5px #ffb02e' : ''); };
   mk('fill', '🪣 填色', () => { tool = 'fill'; mark(); });
   mk('pen', '✏️ 畫筆', () => { tool = 'pen'; mark(); });
-  mk('erase', '🧽 橡皮擦', () => { tool = 'erase'; mark(); });
+  mk('erase', '🧽 橡皮擦', () => { tool = 'erase'; mark(); toast('點一塊顏色擦掉它,或在畫的線上滑動擦掉線', 2200); });
   mk('s3', '· 細', () => { size = 3; if (tool === 'fill') tool = 'pen'; mark(); });
   mk('s7', '● 中', () => { size = 7; if (tool === 'fill') tool = 'pen'; mark(); });
   mk('s14', '⬤ 粗', () => { size = 14; if (tool === 'fill') tool = 'pen'; mark(); });
@@ -96,10 +94,10 @@ function colorGame(play, done, regs, extra, init) {
   mk('clr', '🗑 清除畫筆', () => { strokes.splice(0).forEach(s => s.el.remove()); });
   mark();
   put(play, btn('✅ 完成', 776, 560, () => {
-    if (!filled.size && !strokes.length) { SND.soft(); toast('先塗一點顏色,或畫幾筆吧'); return; }
+    if (!filled.size) { SND.soft(); toast('至少要幫一個地方塗上顏色喔'); return; }   // 不用每一塊都上色,至少一塊就可以完成
     done(document.getElementById('sv').innerHTML, getState());
   }, 'ok'));
-  say('選一個顏色。可以點圖案填色,也可以選畫筆,自己畫畫。畫好了,就按完成');
+  say('選一個顏色。點圖案填色,也可以用畫筆自己畫畫。不需要每個地方都上色,畫好了就按完成');
   return {
     hint() {
       const k = regs.findIndex((r, i) => !filled.has(String(i))); if (k < 0) return;
@@ -129,14 +127,7 @@ function editCard(key) {
   const st = c.st || stateFromSvg(c.svg), back = () => { home(); collection(); };
   if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
   else if (key.startsWith('scene_')) { const l = LOCS.find(x => x.id === key.slice(6)); if (l) scenePostcard(l, back, st, back); }
-  else if (key === 'sketch_wharf') { window.__editInit = st; playGame(LOCS[2], 'sketch', back); }
 }
-
-// 漁人碼頭:風景素描(完成後收藏)
-GAMES.sketch = (play, done) => {
-  const init = window.__editInit; window.__editInit = null;
-  return colorGame(play, (svg, st) => { saveCard('sketch_wharf', '漁人碼頭風景', svg, st); toast('已收藏到收藏冊'); done(); }, SKETCH_WHARF.regs, SKETCH_WHARF.extra, init);
-};
 
 /* ===== 景點明信片:每個景點一張精緻的插圖(scenes.js),完成後收藏 ===== */
 function scenePostcard(loc, done, init, onLeave) {
@@ -169,50 +160,63 @@ function postcard(f, done, init, onLeave) {
   colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
 }
 
-/* ===== 1. 找不同:三回合,差異愈來愈多、愈來愈小 ===== */
-GAMES.diff = (play, done) => {
-  // 差異編號 → [x, y, 半徑]
-  const HS = [[340, 46, 34], [90, 48, 40], [74, 100, 34], [193, 190, 40], [311, 208, 26], [136, 166, 18], [250, 158, 18], [207, 92, 26], [52, 149, 18], [250, 226, 20], [60, 66, 16], [162, 262, 20], [312, 100, 40]];
-  const town = alt => {
-    const a = id => alt.has(id);
-    return `<svg class="frame" viewBox="0 0 400 300" width="480" height="360"><rect width="400" height="300" fill="#bde3ff"/>
-    ${a(0) ? '' : '<circle cx="340" cy="46" r="26" fill="#ffd54a"/>'}
-    ${a(1) ? '' : '<g fill="#fff"><ellipse cx="90" cy="48" rx="34" ry="12"/><circle cx="78" cy="42" r="13"/><circle cx="102" cy="40" r="15"/></g>'}
-    <rect y="236" width="400" height="64" fill="#d8b98a"/>
-    <rect x="26" y="118" width="96" height="118" fill="#e8794a"/><polygon points="16,118 74,76 132,118" fill="${a(2) ? '#4caf50' : '#8d4b2f'}"/>
-    ${a(8) ? '' : '<rect x="40" y="136" width="24" height="26" fill="#fff6c2"/>'}<rect x="82" y="136" width="24" height="26" fill="#fff6c2"/><rect x="52" y="190" width="26" height="46" fill="#7a4a2a"/>
-    <rect x="150" y="146" width="86" height="90" fill="${a(3) ? '#8fd3a0' : '#f2c14e'}"/><polygon points="142,146 193,110 244,146" fill="#8d4b2f"/><rect x="176" y="190" width="34" height="46" fill="#7a4a2a"/>
-    <rect x="262" y="104" width="100" height="132" fill="#e8794a"/><polygon points="252,104 312,62 372,104" fill="#8d4b2f"/>
-    <rect x="296" y="180" width="30" height="56" fill="${a(4) ? '#3f7de0' : '#7a4a2a'}"/><rect x="276" y="124" width="22" height="24" fill="#fff6c2"/><rect x="326" y="124" width="22" height="24" fill="#fff6c2"/>
-    <circle cx="136" cy="166" r="11" fill="${a(5) ? '#3f7de0' : '#e53935'}"/>${a(6) ? '' : '<circle cx="250" cy="158" r="11" fill="#e53935"/>'}
-    ${a(7) ? '<line x1="193" y1="110" x2="193" y2="84" stroke="#333" stroke-width="3"/><polygon points="193,84 220,92 193,100" fill="#e53935"/>' : ''}
-    <circle cx="250" cy="226" r="14" fill="${a(9) ? '#f48fb1' : '#6fc56a'}"/>
-    ${a(10) ? '<text x="52" y="76" font-size="20">🐦</text>' : ''}${a(11) ? '<text x="150" y="268" font-size="24">🐈</text>' : ''}
-    ${a(12) ? '<path d="M270 98 q42 16 84 0" stroke="#e53935" stroke-width="4" fill="none"/>' : ''}</svg>`;
-  };
+/* ===== 1. 找不同:用這個景點的彩色風景圖(有朋友站在裡面),三回合,差異愈來愈多 ===== */
+const DIFF_PASTEL = ['#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff', '#ffadad', '#d4a373', '#b5e48c'];
+function regColor(name, i) {
+  const m = [[/主堡|^塔$/, '#c9573f'], [/房子/, '#f3b985'], [/天空/, '#bfe6ff'], [/太陽/, '#ffd54f'], [/雲/, '#ffffff'], [/樹冠|草|葉/, '#7bc96f'], [/樹幹|木|台階|石/, '#b98c5e'], [/海|河|水|泥/, '#8fd6ec'], [/山/, '#a8d5a0'],
+    [/屋頂|瓦|簷|頂/, '#d9604c'], [/牆|白/, '#f6e7c8'], [/紅/, '#e5675a'], [/燈籠|旗/, '#ef5350'], [/廣場|地面|地/, '#e9dfb8']].find(([re]) => re.test(name));
+  return m ? m[1] : DIFF_PASTEL[i % DIFF_PASTEL.length];
+}
+GAMES.diff = (play, done, loc) => {
+  const make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make();
+  const fid = loc && loc.friends && loc.friends[0];
+  const pic = () => `<svg class="frame" viewBox="0 0 600 400" width="480" height="320" style="background:#fffdf6">
+    ${art.regs.map((r, i) => `<g class="rg" fill="${regColor(r[0], i)}" stroke="#5a4a3a" stroke-opacity=".75" stroke-width="1.4" stroke-linejoin="round">${r[1]}</g>`).join('')}
+    <g fill="none" stroke="#5a4a3a" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${art.extra || ''}</g>
+    ${fid && typeof iconInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${iconInner(fid)}</g>` : ''}</svg>`;
+  const STICK = ['🎈', '🐦', '🦋', '⭐', '🌸', '🍎', '🐞', '🎀', '🍄', '🐝'], NEWC = ['#e53935', '#1e88e5', '#ffd54f', '#8e24aa', '#26a69a', '#ff7043'];
   const ROUNDS = [4, 5, 6]; const RS = loadResume(); let r = RS ? RS.r : 0, found, diffs, stopped = false;
+  function build(n) {        // 在右邊那張圖做出 n 個不一樣的地方:換顏色、少一樣東西、多一樣東西
+    const L = play.querySelectorAll('svg')[0], R = play.querySelectorAll('svg')[1];
+    const lg = [...L.querySelectorAll('.rg')], rg = [...R.querySelectorAll('.rg')];
+    const cand = shuffle(lg.map((g, i) => { const b = g.getBBox(); return { i, x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(c => c.w < 330 && c.h < 260 && c.w * c.h > 500));
+    const out = [], far = (x, y) => out.every(d => Math.hypot(d.x - x, d.y - y) > 90);
+    for (const c of cand) {
+      if (out.length >= Math.ceil(n * .65)) break; if (!far(c.x, c.y)) continue;
+      const rad = Math.max(24, Math.min(46, Math.max(c.w, c.h) / 2));
+      if (c.w * c.h < 9000 && Math.random() < .45) { rg[c.i].style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad }); }
+      else { rg[c.i].setAttribute('fill', rand(NEWC)); out.push({ x: c.x, y: c.y, r: rad }); }
+    }
+    for (let k = 0; out.length < n && k < 80; k++) {
+      const x = rnd(70, 530), y = rnd(60, 330); if (!far(x, y)) continue;
+      R.insertAdjacentHTML('beforeend', `<text x="${x}" y="${y + 12}" font-size="40" text-anchor="middle">${rand(STICK)}</text>`); out.push({ x, y, r: 28 });
+    }
+    return out;
+  }
   function round() {
-    diffs = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, ROUNDS[r]); found = new Set();
-    play.innerHTML = `<div style="position:absolute;left:20px;top:70px">${town(new Set())}</div><div style="position:absolute;left:524px;top:70px">${town(new Set(diffs))}</div>
-      <div class="say" id="cnt" style="left:300px;top:470px;font-size:30px;padding:0 24px">${zh('第' + (r + 1) + '關')}  ${zh('找到')} 0/${diffs.length}</div>`;
+    play.innerHTML = `<div style="position:absolute;left:20px;top:70px">${pic()}</div><div style="position:absolute;left:524px;top:70px">${pic()}</div>
+      <div class="say" id="cnt" style="left:300px;top:470px;font-size:30px;padding:0 24px"></div>`;
+    diffs = build(ROUNDS[r]); found = new Set();
+    const cnt = () => { document.getElementById('cnt').innerHTML = zh('第' + (r + 1) + '關') + '  ' + zh('找到') + ` ${found.size}/${diffs.length}`; }; cnt();
     play.querySelectorAll('svg').forEach(s => s.onpointerdown = e => {
-      const [x, y] = svgPoint(s, e, 400, 300);
-      const hit = diffs.find(id => !found.has(id) && Math.hypot(HS[id][0] - x, HS[id][1] - y) < HS[id][2] + 10);
-      if (hit === undefined) { SND.soft(); play.querySelectorAll('svg').forEach(v => { v.insertAdjacentHTML('beforeend', `<text class="xx" x="${x - 8}" y="${y + 8}" font-size="22" fill="#e53935">✖</text>`); setTimeout(() => v.querySelectorAll('.xx').forEach(n => n.remove()), 500); }); return; }
-      found.add(hit); SND.pop();
-      play.querySelectorAll('svg').forEach(v => v.insertAdjacentHTML('beforeend', `<circle cx="${HS[hit][0]}" cy="${HS[hit][1]}" r="${HS[hit][2]}" fill="none" stroke="#2ecc71" stroke-width="5"/>`));
-      document.getElementById('cnt').innerHTML = zh('第' + (r + 1) + '關') + '  ' + zh('找到') + ` ${found.size}/${diffs.length}`;
+      const [x, y] = svgPoint(s, e, 600, 400);
+      const hit = diffs.findIndex((d, k) => !found.has(k) && Math.hypot(d.x - x, d.y - y) < d.r + 12);
+      if (hit < 0) { SND.soft(); play.querySelectorAll('svg').forEach(v => { v.insertAdjacentHTML('beforeend', `<text class="xx" x="${x - 10}" y="${y + 10}" font-size="30" fill="#e53935">✖</text>`); setTimeout(() => v.querySelectorAll('.xx').forEach(n => n.remove()), 500); }); return; }
+      found.add(hit); SND.pop(); const d = diffs[hit];
+      play.querySelectorAll('svg').forEach(v => v.insertAdjacentHTML('beforeend', `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="none" stroke="#2ecc71" stroke-width="6"/>`));
+      cnt();
       if (found.size === diffs.length) { SND.ok(); r++; if (r >= ROUNDS.length) done(); else { saveResume({ r }); toast('很棒!下一關更多喔'); setTimeout(() => !stopped && round(), 1200); } }
     });
     say('找出左右兩張圖,' + ROUNDS[r] + '個不一樣的地方');
   }
   round();
+  window.__diff = { get diffs() { return diffs; }, get found() { return found; } };
   return {
     stop() { stopped = true; },
     hint() {
-      const id = diffs.find(i => !found.has(i)); if (id === undefined) return;
+      const k = diffs.findIndex((d, i) => !found.has(i)); if (k < 0) return; const d = diffs[k];
       const s = play.querySelectorAll('svg')[1];
-      s.insertAdjacentHTML('beforeend', `<circle class="hn" cx="${HS[id][0]}" cy="${HS[id][1]}" r="${HS[id][2] + 18}" fill="none" stroke="#ffb02e" stroke-width="5" stroke-dasharray="8"/>`);
+      s.insertAdjacentHTML('beforeend', `<circle class="hn" cx="${d.x}" cy="${d.y}" r="${d.r + 18}" fill="none" stroke="#ffb02e" stroke-width="6" stroke-dasharray="8"/>`);
       setTimeout(() => s.querySelectorAll('.hn').forEach(n => n.remove()), 2000); say('看看橘色圈圈的地方');
     }
   };
@@ -295,163 +299,6 @@ GAMES.lock = (play, done) => {
   }
   next();
   return { hint() { const k = Math.floor(Math.random() * 3); say('第' + (k + 1) + '個數字是' + code[k]); toast('第' + (k + 1) + '個數字是 ' + code[k]); } };
-};
-
-/* ===== 4. 畫線保護(像《Draw Cat》):在蜜蜂飛來之前,畫線保護小鰻,撐到時間結束就過關 ===== */
-GAMES.bridge = (play, done) => {
-  const W = 1024, H = 540, GY = 480, EX = 512, EY = GY - 30, ER = 30, BR = 11, LW = 5;
-  const STAGES = [
-    { ink: 650, time: 6, hives: [[110, 110]], n: 5, sp: 1.9 },
-    { ink: 750, time: 7, hives: [[110, 110], [914, 110]], n: 4, sp: 2.1 },
-    { ink: 850, time: 8, hives: [[110, 110], [914, 110], [512, 36]], n: 4, sp: 2.3 }
-  ];
-  const RS = loadResume();
-  let si = RS ? RS.si : 0, lines = [], cur = null, ink, bees = [], phase = 'draw', t0 = 0, sad = 0, stopped = false, raf;
-  play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas>
-    <div class="say" id="inkbar" style="left:20px;top:0;font-size:24px;padding:0 20px;z-index:3"></div>`;
-  const cv = document.getElementById('cv'), g = cv.getContext('2d');
-  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
-  const S0 = () => STAGES[Math.min(si, STAGES.length - 1)];
-  function makeBees() {
-    bees = []; let k = 0;
-    S0().hives.forEach(h => { for (let i = 0; i < S0().n; i++) bees.push({ hx: h[0], hy: h[1], x: h[0] + rnd(-16, 16), y: h[1] + rnd(-14, 14), rel: i * 380 + k * 160, ph: Math.random() * 6 }); k++; });
-  }
-  function showInk() { const n = Math.max(0, Math.round(ink / S0().ink * 12)); document.getElementById('inkbar').innerHTML = zh('第' + (si + 1) + '關') + ' ' + zh('墨水') + ' ' + '▮'.repeat(n) + '▯'.repeat(12 - n); }
-  function reset(keepLines) { phase = 'draw'; makeBees(); if (!keepLines) { lines = []; ink = S0().ink; } showInk(); }
-  cv.onpointerdown = e => { if (phase !== 'draw') return; try { cv.setPointerCapture(e.pointerId); } catch (x) { } cur = [pos(e)]; };
-  cv.onpointermove = e => {
-    if (!cur) return; const p = pos(e), q = cur[cur.length - 1], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
-    if (d < 8 || ink < d) return; ink -= d; cur.push(p); showInk();
-  };
-  cv.onpointerup = cv.onpointercancel = () => { if (cur && cur.length > 1) lines.push(cur); cur = null; };
-  const allSegs = () => { const out = []; lines.forEach(pl => { for (let i = 1; i < pl.length; i++) out.push([pl[i - 1], pl[i]]); }); return out; };
-  function start() {
-    if (phase !== 'draw') return;
-    if (cur) { if (cur.length > 1) lines.push(cur); cur = null; }
-    phase = 'run'; t0 = performance.now(); SND.bird(); say('蜜蜂來了!');
-  }
-  function step(now) {
-    const sg = allSegs(), el = now - t0, dizzy = zapped(), sp = S0().sp;
-    for (const b of bees) {
-      if (el < b.rel) continue;
-      if (dizzy) { b.dz = 1; continue; } b.dz = 0;
-      for (let sub = 0; sub < 2; sub++) {
-        let dx = EX - b.x, dy = EY - b.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-        const w = Math.sin(now / 260 + b.ph) * 1.1;                       // 左右晃一晃,才會繞過線的邊緣
-        b.x += (dx * sp - dy * w) / 2; b.y += (dy * sp + dx * w) / 2;
-        for (const [a, c] of sg) {
-          const ux = c[0] - a[0], uy = c[1] - a[1], l2 = ux * ux + uy * uy || 1;
-          let t = ((b.x - a[0]) * ux + (b.y - a[1]) * uy) / l2; t = Math.max(0, Math.min(1, t));
-          const px = a[0] + t * ux, py = a[1] + t * uy; let nx = b.x - px, ny = b.y - py; const dd = Math.hypot(nx, ny), rr = BR + LW;
-          if (dd < rr) { if (dd < 1e-6) { nx = 0; ny = -1; } else { nx /= dd; ny /= dd; } b.x += nx * (rr - dd); b.y += ny * (rr - dd); }
-        }
-        if (b.y > GY - BR) b.y = GY - BR;
-      }
-      if (Math.hypot(b.x - EX, b.y - EY) < ER + BR - 4) {
-        phase = 'draw'; sad = now + 1400; SND.soft(); toast('哎呀,被叮到了!改一改再試試'); say('哎呀,被叮到了,改一改再試試'); makeBees(); return;
-      }
-    }
-    if (el >= S0().time * 1000) {
-      phase = 'won'; SND.ok(); si++; bees.forEach(b => { b.rel = 1e9; });
-      if (si >= STAGES.length) { toast('三關全部通過!蜜蜂都回家了'); done(); }
-      else { saveResume({ si }); toast('撐住了!蜜蜂回家了,下一關更多喔'); setTimeout(() => { if (!stopped) reset(false); }, 1500); }
-    }
-  }
-  function drawEel(now) {
-    const a = S.active === 'a', happy = now > sad;
-    g.save(); g.translate(EX, EY); g.lineWidth = 3; g.strokeStyle = '#4a3826';
-    g.fillStyle = a ? '#ffa23a' : '#fffdf6'; g.beginPath(); g.arc(0, 0, ER, 0, 7); g.fill(); g.stroke();
-    if (a) { g.strokeStyle = '#fffdf6'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 20, 2.2, 5.2); g.stroke(); }
-    else { g.fillStyle = '#4a3826'; [[-14, -8, 6], [-6, 16, 5], [16, 12, 7], [14, -16, 4]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); }
-    g.fillStyle = '#4a3826'; g.beginPath(); g.arc(-9, -4, 4.5, 0, 7); g.arc(10, -4, 4.5, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(-7.5, -5.5, 1.6, 0, 7); g.arc(11.5, -5.5, 1.6, 0, 7); g.fill();
-    g.strokeStyle = '#4a3826'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath();
-    if (happy) g.arc(1, 5, 8, .2, Math.PI - .2); else g.arc(1, 14, 7, Math.PI + .3, -.3);
-    g.stroke(); g.restore();
-  }
-  function render(now) {
-    g.clearRect(0, 0, W, H);
-    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9edcff'); sky.addColorStop(1, '#e9f9ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#9ad97a'; g.fillRect(0, GY, W, H - GY); g.fillStyle = '#b4e394'; g.fillRect(0, GY, W, 8);
-    // 蜂窩
-    S0().hives.forEach(h => { g.fillStyle = '#e2a73c'; g.beginPath(); g.ellipse(h[0], h[1], 34, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#a8741f'; g.lineWidth = 4; [-12, 0, 12].forEach(o => { g.beginPath(); g.ellipse(h[0], h[1] + o, 32 - Math.abs(o), 6, 0, 0, 7); g.stroke(); }); g.fillStyle = '#5a3a12'; g.beginPath(); g.arc(h[0], h[1] + 8, 7, 0, 7); g.fill(); });
-    // 玩家畫的線
-    g.strokeStyle = '#7b4a1f'; g.lineWidth = LW * 2; g.lineCap = 'round'; g.lineJoin = 'round';
-    [...lines, ...(cur ? [cur] : [])].forEach(pl => { g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
-    drawEel(now);
-    // 蜜蜂
-    g.font = '26px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    bees.forEach(b => {
-      if (phase === 'run' && now - t0 < b.rel) return;
-      const wob = phase === 'draw' ? Math.sin(now / 200 + b.ph) * 4 : 0;
-      g.fillText('🐝', b.x + wob, b.y + (phase === 'draw' ? Math.cos(now / 240 + b.ph) * 3 : 0));
-      if (b.dz) g.fillText('💫', b.x, b.y - 18);
-    });
-    // 倒數條
-    if (phase === 'run') { const f = Math.min(1, (now - t0) / (S0().time * 1000)); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(312, 14, 400, 18); g.fillStyle = '#43a047'; g.fillRect(312, 14, 400 * f, 18); g.strokeStyle = '#6b5a3a'; g.lineWidth = 3; g.strokeRect(312, 14, 400, 18); }
-  }
-  const loop = now => { if (phase === 'run') step(now); render(now); if (!stopped) raf = requestAnimationFrame(loop); };
-  put(play, btn('🐝 放蜜蜂', 540, 600, start, 'go'));
-  put(play, btn('↺ 重畫', 790, 600, () => { if (phase === 'draw') reset(false); }, ''));
-  reset(false); raf = requestAnimationFrame(loop);
-  say('小蜜蜂想找蜂蜜!用手指畫線,擋在小鰻身邊,畫好了就按放蜜蜂。撐到時間結束就過關');
-  return {
-    stop() { stopped = true; cancelAnimationFrame(raf); },
-    hint() { say('畫一個彎彎的屋頂,蓋住小鰻,蜜蜂就叮不到了'); toast('畫一個彎彎的屋頂蓋住小鰻'); }
-  };
-};
-
-/* ===== 5. 招潮蟹過馬路過河(像《Frogger》):躲車子、跳上浮木,掉進水裡或被撞到就回起點 ===== */
-GAMES.cross = (play, done) => {
-  const CELL = 64, COLS = 11, FW = COLS * CELL, ROWS = 10, OFF = 16;
-  const rowY = r => OFF + r * CELL;
-  const roadRows = { 5: 2.2, 6: -3.0, 7: 2.7, 8: -3.6 };
-  const riverRows = { 1: [1.4, 192], 2: [-1.9, 160], 3: [1.1, 224] };
-  const cars = [], logs = []; let col = 5, row = 9, ride = null, hit = false, finished = false, stopped = false, raf, steps = 0;
-  play.innerHTML = `<div id="field" style="position:absolute;left:20px;top:0;width:${FW}px;height:${ROWS * CELL + OFF * 2}px;overflow:hidden;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.15)"></div>
-    <div class="say" style="left:750px;top:10px;font-size:22px;padding:0 16px;width:240px;box-sizing:border-box;line-height:1.7">${zh('過馬路,再跳上浮木過河,到對面的樹下!')}</div>`;
-  const F = document.getElementById('field');
-  let bg = '';
-  for (let r = 0; r < ROWS; r++) {
-    const c = r === 0 ? '#7fd36d' : riverRows[r] ? '#6fd0e4' : roadRows[r] ? '#8b8f9c' : '#9ad97a';
-    bg += `<div style="position:absolute;left:0;top:${rowY(r)}px;width:${FW}px;height:${CELL}px;background:${c};${roadRows[r] ? 'border-top:3px dashed #f1efe6;box-sizing:border-box' : ''}"></div>`;
-  }
-  F.innerHTML = `<div style="position:absolute;inset:0;background:#9ad97a"></div>${bg}<div id="lg"></div><div id="cr"></div><div id="crab" style="position:absolute;font-size:56px;line-height:${CELL}px;width:${CELL}px;text-align:center;transition:left .12s,top .12s">🦀</div><div style="position:absolute;left:${5 * CELL}px;top:${rowY(0)}px;font-size:56px;line-height:${CELL}px;width:${CELL}px;text-align:center">🌳</div>`;
-  const LG = document.getElementById('lg'), CR = document.getElementById('cr'), crab = document.getElementById('crab');
-  Object.keys(riverRows).forEach(r => { const [sp, w] = riverRows[r]; let x = rnd(0, 200); while (x < FW + 200) { const el = document.createElement('div'); el.style.cssText = `position:absolute;top:${rowY(r) + 6}px;width:${w}px;height:${CELL - 12}px;background:linear-gradient(#b98a5a,#8d6a3f);border-radius:20px;box-shadow:0 3px 0 rgba(0,0,0,.2)`; LG.appendChild(el); logs.push({ el, x, w, row: +r, sp }); x += w + rnd(110, 170); } });
-  Object.keys(roadRows).forEach(r => { const sp = roadRows[r]; let x = rnd(0, 150); while (x < FW + 200) { const el = document.createElement('div'); el.style.cssText = `position:absolute;top:${rowY(r)}px;font-size:48px;line-height:${CELL}px;transform:scaleX(${sp > 0 ? -1 : 1})`; el.textContent = rand(['🚗', '🚕', '🚌', '🛵', '🚚']); CR.appendChild(el); cars.push({ el, x, row: +r, sp }); x += rnd(230, 330); } });
-  let cx = col * CELL;
-  const place = () => { crab.style.left = cx + 'px'; crab.style.top = rowY(row) + 'px'; };
-  place();
-  function die(msg, ic) { if (hit) return; hit = true; SND.bad(); crab.textContent = ic; toast(msg); setTimeout(() => { crab.textContent = '🦀'; row = 9; cx = 5 * CELL; ride = null; hit = false; place(); }, 1000); }
-  function move(dx, dy) {
-    if (finished || hit) return; SND.crab();
-    if (dy) { row = Math.max(0, Math.min(9, row + dy)); if (!riverRows[row]) cx = Math.round(cx / CELL) * CELL; }
-    if (dx) cx = Math.max(0, Math.min(FW - CELL, cx + dx * CELL));
-    place();
-    if (row === 0) { finished = true; setTimeout(() => SND.ok(), 200); done(); }
-  }
-  const keyH = e => { const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (k) { e.preventDefault(); move(k[0], k[1]); } };
-  addEventListener('keydown', keyH);
-  const pad = [['⬆️', 870, 250, 0, -1], ['⬅️', 790, 340, -1, 0], ['⬇️', 870, 340, 0, 1], ['➡️', 950, 340, 1, 0]];
-  pad.forEach(([l, x, y, dx, dy]) => { const b = put(play, btn(l, x - 44, y, () => move(dx, dy), 'go', 80)); b.style.padding = '12px 0'; b.style.fontSize = '34px'; b.style.textAlign = 'center'; });
-  const loop = () => {
-    const zp = zapped();
-    cars.forEach(c => { if (!zp) c.x += c.sp; c.el.style.opacity = zp ? .45 : 1; if (c.sp > 0 && c.x > FW + 80) c.x = -120; if (c.sp < 0 && c.x < -120) c.x = FW + 80; c.el.style.left = c.x + 'px'; if (!zp && !hit && !finished && c.row === row && Math.abs(c.x + 28 - (cx + 32)) < 44) die('撞到了!回到起點', '😵'); });
-    let on = null;
-    logs.forEach(l => { l.x += l.sp; if (l.sp > 0 && l.x > FW + 40) l.x = -l.w - 60; if (l.sp < 0 && l.x < -l.w - 40) l.x = FW + 40; l.el.style.left = l.x + 'px'; if (l.row === row && cx + 32 > l.x + 6 && cx + 32 < l.x + l.w - 6) on = l; });
-    if (!hit && !finished && riverRows[row]) {
-      if (on) { cx += on.sp; crab.style.transition = 'top .12s'; crab.style.left = cx + 'px'; if (cx < -20 || cx > FW - 44) die('被水沖走了!回到起點', '💦'); }
-      else die('掉進水裡了!回到起點', '💦');
-    } else crab.style.transition = 'left .12s,top .12s';
-    if (!stopped) raf = requestAnimationFrame(loop);
-  };
-  loop();
-  say('用箭頭按鈕移動。馬路上要躲車子,河裡要跳上浮木,掉進水裡或被撞到就回到起點');
-  return {
-    stop() { stopped = true; cancelAnimationFrame(raf); removeEventListener('keydown', keyH); },
-    hint() { say('先等車子開走再往前。到河邊,看準浮木再跳,浮木會帶著你走'); toast('浮木會帶著你走,要提早跳下來'); }
-  };
 };
 
 /* ===== 6. 渡船裝載(裝箱謎題):每艘船都要剛好坐滿,三關 ===== */

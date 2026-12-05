@@ -52,22 +52,71 @@ function cleanSpeech(t) {
     .replace(/\s+/g, ' ').trim();
 }
 
+/* 每個動植物角色獨特的說話方式:
+   pre / suf = 口頭禪(會加在每句話的前面、後面,畫面上也看得到)
+   chunk     = 一口氣最多念幾個字(小鳥一小段一小段、啾啾跳著說;大樹和牛一長句、慢慢說)
+   cont      = 每一小段的音調高低起伏(像唱歌一樣)
+   rate      = 這個角色再快慢多少 */
+const VSTYLE = {
+  bad: { pre: '嘿嘿嘿!', suf: '哼!', chunk: 6, cont: [0, -.1, .06, -.14], rate: .95 },
+  captain: { pre: '嘿呦!', suf: '出發!', chunk: 8, cont: [0, .06, -.04] },
+  mochi: { pre: '啾啾啾!', suf: '啾!', chunk: 4, cont: [0, .28, .1, .34], rate: 1.1 },
+  biscuit: { pre: '噗嚕~', chunk: 9, cont: [0, .1, -.06, .06], rate: .92 },
+  dot: { pre: '咕嚕嚕~', suf: '', chunk: 5, cont: [0, .18, .04], rate: 1.05 },
+  tide: { pre: '哈囉哈囉!', chunk: 7, cont: [0, .12, -.06] },
+  pen: { pre: '嗯哼,', chunk: 14, cont: [-.05, 0, -.1], rate: .9 },
+  mud: { pre: '跳跳跳!', chunk: 4, cont: [.05, .32, 0, .28], rate: 1.15 },
+  lanque: { pre: '啾啾!', suf: '啾~', chunk: 4, cont: [0, .3, .12, .36] },
+  bulbul: { pre: '嘰嘰喳喳~', chunk: 4, cont: [.1, .34, .0, .3, .16] },
+  swallow: { pre: '喳喳!', suf: '嗖~', chunk: 4, cont: [.1, .4, .0, .3], rate: 1.15 },
+  cabbage: { pre: '嗯~', suf: '', chunk: 14, cont: [-.06, 0, -.1], rate: .88 },
+  bat: { pre: '吱吱!', suf: '吱!', chunk: 3, cont: [.2, .5, .1, .45], rate: 1.25 },
+  barbet: { pre: '叩叩叩!', chunk: 4, cont: [0, .2, 0, .2], rate: 1.0 },
+  panda: { pre: '嗯~', suf: '嚼嚼~', chunk: 12, cont: [-.04, 0, -.08], rate: .85 },
+  civet: { pre: '嗯嗯,', chunk: 8, cont: [0, -.06, .04], rate: .95 },
+  egret: { pre: '噓~', chunk: 12, cont: [0, .06, -.04], rate: .88 },
+  cow: { pre: '哞~', suf: '哞~', chunk: 16, cont: [-.1, -.04, -.12], rate: .78 },
+  heron: { pre: '咕。', chunk: 9, cont: [0, -.06, 0], rate: .9 },
+  firefly: { pre: '閃閃~', chunk: 5, cont: [0, .2, .08], rate: .95 },
+  hermit: { pre: '喀喀!', suf: '喀!', chunk: 5, cont: [0, .16, .0], rate: 1.1 },
+  muntjac: { pre: '那、那個…', chunk: 6, cont: [.1, .2, .05, .18], rate: 1.0 },
+  kingfisher: { pre: '咻!', suf: '咻咻!', chunk: 4, cont: [0, .34, .1], rate: 1.25 },
+  owl: { pre: '呼~呼~', suf: '呼~', chunk: 12, cont: [-.08, 0, -.12], rate: .8 },
+  butterfly: { pre: '呼啦~', chunk: 8, cont: [0, .14, .04, .18], rate: .95 },
+  turtle: { pre: '慢慢來~', suf: '慢~慢~', chunk: 14, cont: [-.1, -.04, -.12], rate: .72 },
+  cat: { pre: '喵~', suf: '喵!', chunk: 7, cont: [.05, .2, .0, .15], rate: 1.0 },
+  duck: { pre: '呱呱!', suf: '呱!', chunk: 6, cont: [0, .14, -.08], rate: 1.05 },
+  gull: { pre: '嘎~', suf: '嘎嘎!', chunk: 6, cont: [0, .2, .06], rate: 1.05 }
+};
+// 把口頭禪加在話的前面和後面(對話畫面顯示的字和唸出來的聲音要一樣)
+function flavor(whoName, text) {
+  const id = VOICE_OF_NAME[cleanSpeech(whoName)], st = VSTYLE[id];
+  if (!st) return text;
+  return (st.pre || '') + text + (st.suf || '');
+}
 function say(text, who) {
   if (MUTE) return;
   const t = cleanSpeech(text); if (!t) return;
   try {
     speechSynthesis.cancel();
-    const P = VOICE_PROFILES[who] || VOICE_PROFILES.guide, v = pickVoice(P.g);
-    // 依標點切成短句,每句稍微有起伏和停頓,聽起來比較不平板
-    const parts = t.match(/[^,。!?!?、;;:]+[,。!?!?、;;:]*/g) || [t];
-    parts.forEach((seg, i) => {
-      const u = new SpeechSynthesisUtterance(seg.trim());
-      u.lang = (v && v.lang) || 'zh-TW'; if (v) u.voice = v;
-      let pitch = P.pitch, rate = P.rate;
-      if (/[!!]$/.test(seg)) { pitch += .12; rate += .04; } else if (/[??]$/.test(seg)) { pitch += .1; }
-      pitch += (i % 2 ? .05 : -.03);
-      u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = Math.max(.5, Math.min(1.6, rate)); u.volume = 1;
-      speechSynthesis.speak(u);
+    const P = VOICE_PROFILES[who] || VOICE_PROFILES.guide, ST = VSTYLE[who] || {}, v = pickVoice(P.g);
+    const chunk = ST.chunk || 18, cont = ST.cont || [0, .06, -.03], rt = P.rate * (ST.rate || 1);
+    // 先依標點切成句子,每句再依角色的節奏切成小段,每一小段音調不同
+    const sentences = t.match(/[^,。!?!?、;;:~…]+[,。!?!?、;;:~…]*/g) || [t];
+    let k = 0;
+    sentences.forEach(sen => {
+      sen = sen.trim(); if (!sen) return;
+      const parts = []; for (let i = 0; i < sen.length; i += chunk) parts.push(sen.slice(i, i + chunk));
+      parts.forEach((seg, pi) => {
+        const u = new SpeechSynthesisUtterance(seg);
+        u.lang = (v && v.lang) || 'zh-TW'; if (v) u.voice = v;
+        let pitch = P.pitch + cont[k % cont.length], rate = rt;
+        const last = pi === parts.length - 1;
+        if (last && /[!!]$/.test(sen)) { pitch += .12; rate += .04; } else if (last && /[??]$/.test(sen)) { pitch += .14; }
+        if (k === 0 && ST.pre) { pitch += .15; rate += .05; }         // 口頭禪念得興奮一點
+        u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = Math.max(.5, Math.min(1.8, rate)); u.volume = 1;
+        speechSynthesis.speak(u); k++;
+      });
     });
   } catch (e) { }
 }
