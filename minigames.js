@@ -24,6 +24,7 @@ function colorGame(play, done, regs, extra) {
     </defs>
     ${regs.map((r, i) => `<g class="rg" data-i="${i}" filter="url(#paint)" fill="#fffdf6" stroke="#3a3a3a" stroke-opacity=".8" stroke-width="1.8" stroke-linejoin="round">${r[1]}</g>`).join('')}
     <g style="pointer-events:none" fill="none" stroke="#3a3a3a" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${extra || ''}</g>
+    <g id="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></g>
     <rect width="600" height="400" filter="url(#grain)" opacity=".2" style="pointer-events:none"/><rect width="600" height="400" fill="url(#vig)" style="pointer-events:none"/></svg>
     <div id="pal" style="position:absolute;left:790px;top:18px;width:206px;display:flex;flex-wrap:wrap;gap:6px"></div>`;
   const pal = document.getElementById('pal');
@@ -34,15 +35,55 @@ function colorGame(play, done, regs, extra) {
     b.onclick = () => { col = c; SND.pop(); pal.querySelectorAll('button').forEach(x => x.style.borderColor = '#fff'); b.style.borderColor = '#6b5a3a'; };
     pal.appendChild(b);
   });
+  // 工具:填色(點一下整塊上色)/ 畫筆(自由畫)/ 橡皮擦(擦掉畫的線)
+  let tool = 'fill', size = 7; const strokes = [];
   play.querySelectorAll('.rg').forEach(g => g.onpointerdown = () => {
+    if (tool !== 'fill') return;
     g.setAttribute('fill', col === '#ffffff' ? '#fffdf6' : col); SND.pop();
     if (col === '#ffffff') filled.delete(g.dataset.i); else filled.add(g.dataset.i);
   });
+  const sv = document.getElementById('sv'), ink = sv.querySelector('#ink'), NS = 'http://www.w3.org/2000/svg';
+  sv.style.touchAction = 'none';
+  let cur = null;
+  const pt = e => svgPoint(sv, e, 600, 400), f1 = n => n.toFixed(1);
+  const eraseAt = p => strokes.slice().forEach(s => { if (s.pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 12)) { s.el.remove(); strokes.splice(strokes.indexOf(s), 1); } });
+  sv.addEventListener('pointerdown', e => {
+    if (tool === 'fill') return;
+    e.preventDefault(); try { sv.setPointerCapture(e.pointerId); } catch (x) { }
+    const p = pt(e);
+    if (tool === 'pen') {
+      const el = document.createElementNS(NS, 'path'); el.setAttribute('stroke', col); el.setAttribute('stroke-width', size);
+      cur = { el, pts: [p], d: `M${f1(p[0])} ${f1(p[1])}l.01 0` }; el.setAttribute('d', cur.d); ink.appendChild(el); strokes.push(cur);
+    } else { eraseAt(p); cur = { erase: true }; }
+  });
+  sv.addEventListener('pointermove', e => {
+    if (!cur) return; const p = pt(e);
+    if (cur.erase) { eraseAt(p); return; }
+    const l = cur.pts[cur.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 1.2) return;
+    cur.pts.push(p); cur.d += `L${f1(p[0])} ${f1(p[1])}`; cur.el.setAttribute('d', cur.d);
+  });
+  const end = () => { cur = null; };
+  sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
+  // 工具列
+  const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:28px;top:512px;width:730px;display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+  play.appendChild(bar);
+  const tb = {};
+  const mk = (key, label, fn) => { const b = btn(label, 0, 0, fn, ''); b.style.position = 'static'; b.style.fontSize = '22px'; b.style.padding = '2px 16px'; bar.appendChild(b); tb[key] = b; return b; };
+  const mark = () => { ['fill', 'pen', 'erase'].forEach(k => tb[k].style.boxShadow = k === tool ? '0 0 0 5px #ffb02e' : ''); [3, 7, 14].forEach(s => tb['s' + s].style.boxShadow = s === size ? '0 0 0 5px #ffb02e' : ''); };
+  mk('fill', '🪣 填色', () => { tool = 'fill'; mark(); });
+  mk('pen', '✏️ 畫筆', () => { tool = 'pen'; mark(); });
+  mk('erase', '🧽 橡皮擦', () => { tool = 'erase'; mark(); });
+  mk('s3', '· 細', () => { size = 3; if (tool === 'fill') tool = 'pen'; mark(); });
+  mk('s7', '● 中', () => { size = 7; if (tool === 'fill') tool = 'pen'; mark(); });
+  mk('s14', '⬤ 粗', () => { size = 14; if (tool === 'fill') tool = 'pen'; mark(); });
+  mk('undo', '↩ 還[ㄏㄨㄢˊ]原', () => { const s = strokes.pop(); if (s) s.el.remove(); });
+  mk('clr', '🗑 清除畫筆', () => { strokes.splice(0).forEach(s => s.el.remove()); });
+  mark();
   put(play, btn('✅ 完成', 776, 560, () => {
-    if (!filled.size) { SND.soft(); toast('先塗一點顏色吧'); return; }
+    if (!filled.size && !strokes.length) { SND.soft(); toast('先塗一點顏色,或畫幾筆吧'); return; }
     done(document.getElementById('sv').innerHTML);
   }, 'ok'));
-  say('選一個顏色,點一點圖案來上色。塗好了,就按完成');
+  say('選一個顏色。可以點圖案填色,也可以選畫筆,自己畫畫。畫好了,就按完成');
   return {
     hint() {
       const k = regs.findIndex((r, i) => !filled.has(String(i))); if (k < 0) return;

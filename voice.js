@@ -48,7 +48,7 @@ function pickVoice(g) {
 // 只念文字:去掉注音標記、表情符號、箭頭等符號
 function cleanSpeech(t) {
   return String(t).replace(/\[[^\]]+\]/g, '')
-    .replace(/\p{Extended_Pictographic}/gu, '').replace(/[️‍▲▼▶◀➡⬆⬇⬅]/g, '')
+    .replace(/\p{Extended_Pictographic}/gu, '').replace(/[️‍▲▼▶◀➡⬆⬇⬅●⬤·↩]/g, '')
     .replace(/\s+/g, ' ').trim();
 }
 

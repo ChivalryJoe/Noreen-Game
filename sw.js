@@ -1,6 +1,6 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v3';
-const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'voice.js', 'art.js', 'mapdata.js', 'game.js', 'map.js', 'minigames.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'img/mochi.jpg', 'img/biscuit.webp', 'img/dot.jpg', 'img/pen.jpg', 'img/mud.jpg'];
+const VERSION = 'eel-v4';
+const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'voice.js', 'art.js', 'mapdata.js', 'game.js', 'map.js', 'minigames.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'img/mochi.jpg', 'img/biscuit.webp', 'img/dot.jpg', 'img/tide.jpg', 'img/pen.jpg', 'img/mud.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

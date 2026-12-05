@@ -62,12 +62,13 @@ const FRIENDS = {
   mud: { n: '彈塗魚', e: '🐟', snd: 'fish', line: '我是彈塗魚,我會在泥巴上跳喔!' }
 };
 // 動植物的真實照片(img/ 資料夾);沒有照片的角色先用表情符號
-const PHOTOS = { mochi: 'mochi.jpg', biscuit: 'biscuit.webp', dot: 'dot.jpg', pen: 'pen.jpg', mud: 'mud.jpg' };
+const PHOTOS = { mochi: 'mochi.jpg', biscuit: 'biscuit.webp', dot: 'dot.jpg', tide: 'tide.jpg', pen: 'pen.jpg', mud: 'mud.jpg' };
 // 圖片來源與授權(Wikimedia Commons)
 const CREDITS = {
   mochi: { n: '麻糬(麻雀)', file: 'Tree Sparrow August 2007 Osaka Japan.jpg', by: 'Laitche', lic: '公有領域 Public domain' },
   biscuit: { n: '餅乾(蠑螈)', file: 'Axolotl-2193331 1280.webp', by: 'LaDameBucolique', lic: 'CC0' },
   dot: { n: '點點(三點蟹)', file: "Three-spot swimming crab (Portunus sanguinolentus), Cox's Bazar, Bangladesh.jpg", by: 'Tanvir Rahat', lic: 'CC BY-SA 4.0' },
+  tide: { n: '招潮蟹', file: 'Uca arcuata by OpenCage.jpg', by: 'OpenCage(上傳者 Daiju Azuma)', lic: 'CC BY-SA 2.5' },
   pen: { n: '水筆仔', file: 'Kandelia obovata Propagules.jpg', by: 'Anonymous Powered', lic: 'CC BY 3.0' },
   mud: { n: '彈塗魚', file: 'Mudskipper Fish (Periophthalmus modestus) (6747999869).jpg', by: 'Thomas Brown', lic: 'CC BY 2.0' }
 };
@@ -253,7 +254,7 @@ function dialog(lines, cb) {
 // 動植物的圖:有真實照片(img/編號.jpg)就用照片,沒有就用表情符號
 function face(id, px) {
   const F = FRIENDS[id]; if (!F) return '';
-  const POS = { mochi: '60% 22%', biscuit: '66% 55%', dot: '45% 50%', pen: '40% 62%', mud: '84% 36%' };   // 讓動物的頭在圓圈中央
+  const POS = { mochi: '60% 22%', biscuit: '66% 55%', dot: '45% 50%', tide: '46% 62%', pen: '40% 62%', mud: '84% 36%' };   // 讓動物的頭在圓圈中央
   if (typeof PHOTOS !== 'undefined' && PHOTOS[id]) return `<img src="img/${PHOTOS[id]}" alt="${F.n}" style="width:${px}px;height:${px}px;object-fit:cover;object-position:${POS[id] || '50% 50%'};border-radius:50%;vertical-align:middle" onerror="this.outerHTML='${F.e}'">`;
   return F.e;
 }
