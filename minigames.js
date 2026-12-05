@@ -128,6 +128,7 @@ function editCard(key) {
   const c = S.cards && S.cards[key]; if (!c) return;
   const st = c.st || stateFromSvg(c.svg), back = () => { home(); collection(); };
   if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
+  else if (key.startsWith('scene_')) { const l = LOCS.find(x => x.id === key.slice(6)); if (l) scenePostcard(l, back, st, back); }
   else if (key === 'sketch_wharf') { window.__editInit = st; playGame(LOCS[2], 'sketch', back); }
 }
 
@@ -136,6 +137,20 @@ GAMES.sketch = (play, done) => {
   const init = window.__editInit; window.__editInit = null;
   return colorGame(play, (svg, st) => { saveCard('sketch_wharf', '漁人碼頭風景', svg, st); toast('已收藏到收藏冊'); done(); }, SKETCH_WHARF.regs, SKETCH_WHARF.extra, init);
 };
+
+/* ===== 景點明信片:每個景點一張精緻的插圖(scenes.js),完成後收藏 ===== */
+function scenePostcard(loc, done, init, onLeave) {
+  const make = SCENES[loc.scene]; if (!make) { done && done(); return; }
+  const art = make();
+  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
+  if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;
+  const play = sc.querySelector('#play');
+  const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
+    <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
+    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${loc.e}</text></g>
+    <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
+  colorGame(play, (svg, st) => { saveCard('scene_' + loc.id, loc.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, art.regs, art.extra + frame, init);
+}
 
 /* ===== 明信片:朋友插圖 + 景點背景 + 郵票郵戳,完成後收藏 ===== */
 const FRIEND_BG = { mochi: 'oldst', biscuit: 'fort', dot: 'wharf', tide: 'mangrove', pen: 'mangrove', mud: 'mangrove' };
@@ -148,7 +163,7 @@ function postcard(f, done, init, onLeave) {
   const regs = bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`]));
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
-    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${F.e}</text></g>
+    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${f === 'biscuit' ? '' : F.e}</text>${f === 'biscuit' ? `<g transform="translate(0 8) scale(.74)" stroke="none">${AXO_G}</g>` : ''}</g>
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
   const extra = bg.extra + frame + `<g transform="${T}">${art.extra}</g>`;
   colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
@@ -204,7 +219,7 @@ GAMES.diff = (play, done) => {
 };
 
 /* ===== 2. 知識問答:八題抽五題,四選一 ===== */
-GAMES.quiz = (play, done) => {
+GAMES.quiz = (play, done, loc) => {
   const POOL = [
     { q: '紅毛城是什麼顏色的?', o: ['紅色', '藍色', '綠色', '黃色'], a: 0 },
     { q: '淡水河最後會流到哪裡?', o: ['沙漠', '大海', '高山', '森林'], a: 1 },
@@ -215,13 +230,13 @@ GAMES.quiz = (play, done) => {
     { q: '種子會在樹上先發芽的樹,叫什麼?', o: ['水筆仔', '椰子樹', '香蕉樹', '松樹'], a: 0 },
     { q: '男生招潮蟹有什麼特別的地方?', o: ['有一隻特別大的螯', '會飛', '有翅膀', '有四隻眼睛'], a: 0 }
   ];
-  const Q = shuffle(POOL).slice(0, 5).map(q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right) }; });
+  const Q = shuffle((loc && loc.quiz && loc.quiz.length) ? loc.quiz : POOL).slice(0, 5).map(q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right) }; });
   let i = 0, mistakes = 0;
   const render = () => {
     const q = Q[i];
     play.innerHTML = `<div class="say" style="left:62px;top:40px;width:900px;text-align:center;font-size:40px;box-sizing:border-box">${zh(q.q)}</div>` +
       q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="left:${[90, 540][k % 2]}px;top:${[220, 400][Math.floor(k / 2)]}px;width:390px;height:130px">${zh(t)}</button>`).join('') +
-      `<div class="say" style="left:370px;top:590px;font-size:26px;padding:0 24px">${zh('第' + (i + 1) + '題')} / ${zh('共5題')}</div>`;
+      `<div class="say" style="left:370px;top:590px;font-size:26px;padding:0 24px">${zh('第' + (i + 1) + '題')} / ${zh('共' + Q.length + '題')}</div>`;
     play.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       say(q.o[b.dataset.k]);
       if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; setTimeout(() => { i++; if (i >= Q.length) { toast(mistakes === 0 ? '全部答對!太厲害了!⭐⭐⭐' : '完成!⭐⭐'); done(); } else render(); }, 800); }

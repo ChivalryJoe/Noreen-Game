@@ -2,7 +2,8 @@
 /* ===== 選關地圖:像 Google 地圖,景點在真實位置上,可拖曳、縮放(離線可用)
    地圖資料 © OpenStreetMap contributors (ODbL),見 mapdata.js ===== */
 const MAP_O = { lon: 121.435, lat: 25.170 }, MAP_Z0 = 14, MAP_W = 256 * Math.pow(2, MAP_Z0);
-const MAP_B = { w: 121.395, e: 121.475, s: 25.135, n: 25.205 };   // 資料範圍
+const MAP_B = { w: 121.395, e: 121.475, s: 25.135, n: 25.205 };   // 淡水一帶的細節資料範圍
+const REG_B = { w: 121.28, e: 122.02, s: 24.67, n: 25.30 };       // 整個台北市+新北市的資料範圍
 const mercX = lon => (lon + 180) / 360;
 const mercY = lat => { const s = Math.sin(lat * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
 const mapProj = (lon, lat) => [(mercX(lon) - mercX(MAP_O.lon)) * MAP_W, (mercY(lat) - mercY(MAP_O.lat)) * MAP_W];
@@ -13,11 +14,17 @@ function seaPolygons(coast, B) {
   let chains = coast.map(f => { const a = []; for (let i = 0; i < f.length; i += 2) a.push([f[i], f[i + 1]]); return a; });
   for (let merged = true; merged;) {
     merged = false;
-    outer: for (let i = 0; i < chains.length; i++) for (let j = 0; j < chains.length; j++) {
-      if (i === j) continue; const a = chains[i], b = chains[j];
-      if (key(a[a.length - 1]) === key(b[0])) { chains[i] = a.concat(b.slice(1)); chains.splice(j, 1); merged = true; break outer; }
+    outer: for (let i = 0; i < chains.length; i++) {
+      if (key(chains[i][0]) === key(chains[i][chains[i].length - 1]) && chains[i].length > 3) continue;   // 已經封閉(島)
+      for (let j = 0; j < chains.length; j++) {
+        if (i === j) continue; const a = chains[i], b = chains[j];
+        if (key(a[a.length - 1]) === key(b[0])) { chains[i] = a.concat(b.slice(1)); chains.splice(j, 1); merged = true; break outer; }
+      }
     }
   }
+  // 封閉的海岸線是島嶼(陸地被海包圍),不是海的邊界,另外收起來畫成陸地
+  const islands = chains.filter(ch => ch.length > 3 && key(ch[0]) === key(ch[ch.length - 1]));
+  chains = chains.filter(ch => !(ch.length > 3 && key(ch[0]) === key(ch[ch.length - 1])));
   const lb = (a, b) => {
     let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
     const p = [-dx, dx, -dy, dy], q = [a[0] - B.w, B.e - a[0], a[1] - B.s, B.n - a[1]];
@@ -46,7 +53,9 @@ function seaPolygons(coast, B) {
       cur.push(r[1]);
     }
     if (cur && cur.length > 1) subs.push(cur);
+    const onB = p => Math.min(Math.abs(p[1] - B.n), Math.abs(p[0] - B.e), Math.abs(p[1] - B.s), Math.abs(p[0] - B.w)) < 1e-6;
     subs.forEach(s => {
+      if (s.length < 8 || !onB(s[0]) || !onB(s[s.length - 1])) return;   // 太短、或沒有接到邊界的零碎線段不要
       const ts = tOf(s[0]), te = tOf(s[s.length - 1]);
       const cw = [], ccw = [];
       let tgt = ts; while (tgt <= te) tgt += PER;
@@ -59,6 +68,7 @@ function seaPolygons(coast, B) {
       out.push(area(A) < 0 ? A : Bp);   // 順時針 = 海在右手邊
     });
   });
+  out.islands = islands;
   return out;
 }
 
@@ -100,27 +110,42 @@ function buildMapSVG() {
   const green = MAPDATA.green.map(f => `<path d="${P(f, true)}" fill="#c8e6b0"/>`).join('');
   const minor = MAPDATA.roadMinor.map(f => P(f)).join('');
   const major = MAPDATA.roadMajor.map(f => P(f)).join('');
-  MAP_SVG = `<svg id="mapsvg" width="1024" height="768" style="position:absolute;left:0;top:0"><g id="mg">${sea}${water}${green}
-    <path d="${minor}" fill="none" stroke="#d6d0c2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${minor}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${major}" fill="none" stroke="#e5a53c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${major}" fill="none" stroke="#ffe39a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  // --- 大台北區域層(較粗略):海、水庫、國家公園、河流、高速公路、行政區界 ---
+  const rSeaPolys = seaPolygons(REGDATA.coast, REG_B);
+  const rSea = rSeaPolys.map(pts => `<path d="${Pp(pts)}" fill="#aadaff"/>`).join('') + rSeaPolys.islands.map(pts => `<path d="${Pp(pts)}" fill="#f2efe9"/>`).join('');
+  const rLake = REGDATA.lakes.map(l => `<path d="${joinRings(l.o).map(Pp).join('')}" fill="#aadaff" fill-rule="evenodd"/>`).join('');
+  const rPark = REGDATA.parks.map(p => `<path d="${joinRings(p.o).map(Pp).join('')}" fill="#cfe8bb" fill-rule="evenodd" opacity=".9"/>`).join('');
+  const rvMaj = REGDATA.rivers.filter(r => r.p.length >= 120).map(r => P(r.p)).join('');
+  const rvMin = REGDATA.rivers.filter(r => r.p.length >= 40 && r.p.length < 120).map(r => P(r.p)).join('');
+  const rRoad = REGDATA.roads.map(f => P(f)).join('');
+  const dBound = REGDATA.dist.map(d => d.w.map(f => P(f)).join('')).join('');
+  const [dx0, dy0] = mapProj(MAP_B.w, MAP_B.n), [dx1, dy1] = mapProj(MAP_B.e, MAP_B.s);
+  const rnd = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  MAP_SVG = `<svg id="mapsvg" width="1024" height="768" style="position:absolute;left:0;top:0"><g id="mg">
+    <g id="reg">${rSea}${rLake}${rPark}
+      <path d="${rvMin}" ${rnd} stroke="#aadaff" stroke-width="1.4"/><path d="${rvMaj}" ${rnd} stroke="#aadaff" stroke-width="3.4"/>
+      <path d="${rRoad}" ${rnd} stroke="#e5a53c" stroke-width="5.5"/><path d="${rRoad}" ${rnd} stroke="#ffe39a" stroke-width="3.5"/>
+    </g>
+    <g id="det" style="display:none"><rect x="${dx0}" y="${dy0}" width="${dx1 - dx0}" height="${dy1 - dy0}" fill="#f2efe9"/>${sea}${water}${green}
+      <path d="${minor}" ${rnd} stroke="#d6d0c2" stroke-width="6"/><path d="${minor}" ${rnd} stroke="#fff" stroke-width="4"/>
+      <path d="${major}" ${rnd} stroke="#e5a53c" stroke-width="9"/><path d="${major}" ${rnd} stroke="#ffe39a" stroke-width="6.5"/>
+    </g>
+    <path d="${dBound}" ${rnd} stroke="#b79f7a" stroke-width="1.3" stroke-dasharray="7 5" opacity=".75"/>
   </g></svg>`;
   return MAP_SVG;
 }
 
-// 地圖上的文字標籤(位置為真實經緯度)
+// 地圖上的文字標籤(位置為真實經緯度);det=1 的只在放大時出現
 const MAP_LABELS = [
-  { t: '淡水河', lon: 121.4268, lat: 25.1655, c: '#4f86b8', it: 1 },
-  { t: '台灣海峽', lon: 121.4040, lat: 25.1950, c: '#4f86b8', it: 1 },
-  { t: '淡水區', lon: 121.4520, lat: 25.1750, c: '#8a8578' },
-  { t: '八里區', lon: 121.4080, lat: 25.1560, c: '#8a8578' }
+  { t: '淡水河', lon: 121.4268, lat: 25.1655, c: '#4f86b8', it: 1, det: 1 },
+  { t: '台灣海峽', lon: 121.45, lat: 25.29, c: '#4f86b8', it: 1 },
+  { t: '太平洋', lon: 121.95, lat: 25.26, c: '#4f86b8', it: 1 }
 ];
 
 function map() {
   buildMapSVG();
   const sc = screen('', `<div id="mapv" style="position:absolute;inset:0;background:#f2efe9;overflow:hidden;touch-action:none">${MAP_SVG}<div id="pins"></div></div>
-    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">🗺️ ${zh('淡水河地圖')}</div>
+    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">🗺️ ${zh('台北·新北地圖')}</div>
     <div style="position:absolute;left:12px;bottom:6px;font-size:13px;color:#777;z-index:6;background:rgba(255,255,255,.7);padding:0 6px;border-radius:6px">© OpenStreetMap contributors</div>`);
   const mv = sc.querySelector('#mapv'), g = sc.querySelector('#mg'), pinsEl = sc.querySelector('#pins');
   // 釘子與標籤
@@ -133,8 +158,14 @@ function map() {
     pinsEl.appendChild(el); items.push({ el, bx, by, i });
   });
   MAP_LABELS.forEach(l => {
-    const [bx, by] = mapProj(l.lon, l.lat), el = document.createElement('div'); el.className = 'maplabel';
+    const [bx, by] = mapProj(l.lon, l.lat), el = document.createElement('div'); el.className = 'maplabel' + (l.det ? ' detl' : '');
     el.style.color = l.c; if (l.it) el.style.fontStyle = 'italic'; el.innerHTML = zh(l.t); pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 });
+  });
+  // 行政區名稱(縮小地圖時顯示,台北市比較粗)
+  REGDATA.dist.forEach(d => {
+    const [bx, by] = mapProj(d.c[0], d.c[1]), el = document.createElement('div'); el.className = 'maplabel distl';
+    el.style.color = d.t === 1 ? '#7a6a4a' : '#9a8f78'; el.style.fontWeight = d.t === 1 ? '700' : '500'; el.innerHTML = zh(d.n);
+    pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 });
   });
   // 下一個建議去的地方:閃一閃
   const nextI = LOCS.findIndex(l => !S.stamps.includes(l.id));
@@ -143,11 +174,12 @@ function map() {
   let k = 1.4, tx = 512, ty = 384, moved = 0, selected = -1;
   const pb = items.filter(x => !x.label).map(x => [x.bx, x.by]);
   const minx = Math.min(...pb.map(p => p[0])), maxx = Math.max(...pb.map(p => p[0])), miny = Math.min(...pb.map(p => p[1])), maxy = Math.max(...pb.map(p => p[1]));
-  k = Math.max(.8, Math.min(3, Math.min(700 / (maxx - minx + 1), 400 / (maxy - miny + 1))));
-  tx = 512 - k * (minx + maxx) / 2; ty = 330 - k * (miny + maxy) / 2;
-  const [LX0, LY1] = mapProj(MAP_B.w, MAP_B.s), [LX1, LY0] = mapProj(MAP_B.e, MAP_B.n);
+  k = Math.max(.06, Math.min(3, Math.min(780 / (maxx - minx + 1), 520 / (maxy - miny + 1))));   // 一開始整個大台北都看得到
+  tx = 512 - k * (minx + maxx) / 2; ty = 350 - k * (miny + maxy) / 2;
+  const [LX0, LY1] = mapProj(REG_B.w, REG_B.s), [LX1, LY0] = mapProj(REG_B.e, REG_B.n);
+  const det = sc.querySelector('#det');
   function clampView() {
-    k = Math.max(.6, Math.min(9, k));
+    k = Math.max(.06, Math.min(9, k));
     const cx = (512 - tx) / k, cy = (384 - ty) / k;
     const ccx = Math.max(LX0, Math.min(LX1, cx)), ccy = Math.max(LY0, Math.min(LY1, cy));
     tx = 512 - ccx * k; ty = 384 - ccy * k;
@@ -156,8 +188,10 @@ function map() {
     clampView();
     g.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
     items.forEach(it => { it.el.style.left = (tx + k * it.bx) + 'px'; it.el.style.top = (ty + k * it.by) + 'px'; });
+    det.style.display = k > .5 ? '' : 'none';                       // 淡水一帶的細節,放大才出現
+    mv.dataset.z = k < .22 ? 'far' : k < .7 ? 'mid' : 'near';        // 依縮放程度決定顯示哪些文字
   }
-  function zoomAt(px, py, f) { const k2 = Math.max(.6, Math.min(9, k * f)); tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2; apply(); }
+  function zoomAt(px, py, f) { const k2 = Math.max(.06, Math.min(9, k * f)); tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2; apply(); }
   function animateTo(nx, ny, nk) {
     const sx = tx, sy = ty, sk = k, t0 = performance.now();
     const step = now => { const u = Math.min(1, (now - t0) / 400), e = 1 - Math.pow(1 - u, 3); k = sk + (nk - sk) * e; tx = sx + (nx - sx) * e; ty = sy + (ny - sy) * e; apply(); if (u < 1) requestAnimationFrame(step); };
@@ -194,7 +228,8 @@ function map() {
   function select(i) {
     closeCard(); selected = i; const l = LOCS[i], it = items.find(x => x.i === i); it.el.classList.add('sel');
     SND.pop(); say(l.n + ',' + l.blurb, 'guide');
-    animateTo(512 - Math.max(k, 2.2) * it.bx, 300 - Math.max(k, 2.2) * it.by, Math.max(k, 2.2));
+    const nk = Math.max(k, 1.2);
+    animateTo(512 - nk * it.bx, 300 - nk * it.by, nk);
     const done = S.stamps.includes(l.id), p = S.prog[l.id] || 0;
     card = document.createElement('div'); card.className = 'say mcard';
     card.style.cssText = 'left:132px;top:560px;width:760px;box-sizing:border-box;z-index:7;padding:8px 28px 14px';

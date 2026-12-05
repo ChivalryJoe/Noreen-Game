@@ -55,14 +55,14 @@ const SND = {
 /* ===== 資料 ===== */
 const FRIENDS = {
   mochi: { n: '麻糬', e: '🐦', snd: 'bird', line: '啾啾!我是麻糬,我們做朋友吧!' },
-  biscuit: { n: '餅乾', e: '🦎', snd: 'newt', line: '我是餅乾,請多多指教!' },
+  biscuit: { n: '餅乾', e: '🩷', snd: 'newt', line: '我是餅乾,請多多指教!' },
   dot: { n: '點點', e: '🦀', snd: 'crab', line: '我是點點,喀喀喀,你好!' },
   tide: { n: '招潮蟹', e: '🦀', snd: 'crab', line: '我是招潮蟹,我會揮大螯打招呼!' },
   pen: { n: '水筆仔', e: '🌱', snd: 'plant', line: '我是水筆仔,歡迎來紅樹林!' },
   mud: { n: '彈塗魚', e: '🐟', snd: 'fish', line: '我是彈塗魚,我會在泥巴上跳喔!' }
 };
 // 動植物的真實照片(img/ 資料夾);沒有照片的角色先用表情符號
-const PHOTOS = { mochi: 'mochi.jpg', biscuit: 'biscuit.webp', dot: 'dot.jpg', tide: 'tide.jpg', pen: 'pen.jpg', mud: 'mud.jpg' };
+const PHOTOS = { mochi: 'mochi.jpg', biscuit: 'biscuit.jpg', dot: 'dot.jpg', tide: 'tide.jpg', pen: 'pen.jpg', mud: 'mud.jpg' };
 // 圖片來源與授權(Wikimedia Commons)
 const CREDITS = {
   mochi: { n: '麻糬(麻雀)', file: 'Tree Sparrow August 2007 Osaka Japan.jpg', by: 'Laitche', lic: '公有領域 Public domain' },
@@ -132,8 +132,8 @@ const LOCS = [
   {
     id: 'fort', n: '紅毛城', e: '🏰', lat: 25.17539, lon: 121.43293, blurb: '紅毛城是一座很古老的紅色城堡。', games: ['quiz', 'lock'], friends: ['biscuit'],
     loot: ['紅豆', '麵粉', '雞蛋', '冰糖'], recipes: ['bean', 'cake'],
-    pre: [['🦎', '餅乾', '這裡是紅毛城,我出五個問題考考你!也要小心,城裡的門鎖著喔!', 'newt']],
-    post: [['🦎', '餅乾', '你好聰明!', 'newt']]
+    pre: [['🩷', '餅乾', '這裡是紅毛城,我出五個問題考考你!也要小心,城裡的門鎖著喔!', 'newt']],
+    post: [['🩷', '餅乾', '你好聰明!', 'newt']]
   },
   {
     id: 'wharf', n: '漁人碼頭', e: '🌉', lat: 25.1820, lon: 121.41861, blurb: '漁人碼頭可以看夕陽,還有一座情人橋。', games: ['bridge', 'sketch'], friends: ['dot'],
@@ -179,6 +179,7 @@ function loadSave(name) {
     d.friends = (d.friends || []).map(f => f === 'majji' ? 'mochi' : f); // 舊存檔改名相容
     d.cards = d.cards || {};
     d.settings = d.settings || { mute: false };
+    Object.values(d.cards).forEach(c => { if (c.svg) c.svg = c.svg.split('🦎').join('🩷'); });   // 舊明信片郵票上的綠蜥蜴 → 粉紅
     return d;
   } catch (e) { return null; }
 }
@@ -251,12 +252,18 @@ function dialog(lines, cb) {
   };
   o.onclick = next; next();
 }
+// 粉紅蠑螈小圖(照片載入失敗或郵票上用,取代綠色蜥蜴符號)
+const AXO_G = '<path d="M14 70 Q2 60 6 78 Q22 86 34 76Z" fill="#f7b6c8"/><ellipse cx="48" cy="68" rx="34" ry="17" fill="#fbd0dc"/><ellipse cx="34" cy="84" rx="7" ry="5" fill="#f7b6c8"/><ellipse cx="62" cy="85" rx="7" ry="5" fill="#f7b6c8"/><g stroke="#ff6f91" stroke-width="5" stroke-linecap="round"><path d="M48 36 L34 24 M46 46 L28 42 M48 56 L32 62"/></g><circle cx="64" cy="50" r="22" fill="#fde3ea"/><circle cx="72" cy="45" r="3.2" fill="#3a2a2a"/><circle cx="73" cy="44" r="1" fill="#fff"/><path d="M62 58 Q70 66 80 56" stroke="#3a2a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="76" cy="54" rx="4.5" ry="3" fill="#ff9db1" opacity=".7"/>';
+function ICONFB(id, px) {
+  if (id === 'biscuit') return `<svg viewBox="0 0 100 100" width="${px}" height="${px}" style="vertical-align:middle">${AXO_G}</svg>`;
+  return FRIENDS[id] ? FRIENDS[id].e : '';
+}
 // 動植物的圖:有真實照片(img/編號.jpg)就用照片,沒有就用表情符號
 function face(id, px) {
   const F = FRIENDS[id]; if (!F) return '';
   const POS = { mochi: '60% 22%', biscuit: '66% 55%', dot: '45% 50%', tide: '46% 62%', pen: '40% 62%', mud: '84% 36%' };   // 讓動物的頭在圓圈中央
-  if (typeof PHOTOS !== 'undefined' && PHOTOS[id]) return `<img src="img/${PHOTOS[id]}" alt="${F.n}" style="width:${px}px;height:${px}px;object-fit:cover;object-position:${POS[id] || '50% 50%'};border-radius:50%;vertical-align:middle" onerror="this.outerHTML='${F.e}'">`;
-  return F.e;
+  if (typeof PHOTOS !== 'undefined' && PHOTOS[id]) return `<img src="img/${PHOTOS[id]}" alt="${F.n}" style="width:${px}px;height:${px}px;object-fit:cover;object-position:${POS[id] || '50% 50%'};border-radius:50%;vertical-align:middle" onerror="this.outerHTML=ICONFB('${id}',${px})">`;
+  return ICONFB(id, px);
 }
 function toast(msg, ms = 1800) {
   const t = document.createElement('div'); t.className = 'say';
@@ -476,7 +483,7 @@ function collection() {
     v.innerHTML = `<svg viewBox="0 0 600 400" width="900" height="600" class="frame" style="position:absolute;left:62px;top:70px">${c.svg}</svg><div class="say" style="left:62px;top:8px;font-size:30px;padding:0 24px">${zh(c.t)}</div>`;
     v.appendChild(btn('關閉', 800, 690, () => v.remove(), 'go'));
     const key = el.dataset.k;
-    if (key.startsWith('card_') || key === 'sketch_wharf') v.appendChild(btn('✏️ 繼續編輯', 520, 690, () => editCard(key), 'ok'));
+    if (key.startsWith('card_') || key.startsWith('scene_') || key === 'sketch_wharf') v.appendChild(btn('✏️ 繼續編輯', 520, 690, () => editCard(key), 'ok'));
     stage.appendChild(v);
   });
 }
@@ -498,7 +505,7 @@ function playGame(loc, g, done) {
   const play = sc.querySelector('#play');
   let H;
   put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
-  H = GAMES[g](play, () => { SND.ok(); setTimeout(done, 900); });
+  H = GAMES[g](play, () => { SND.ok(); setTimeout(done, 900); }, loc);
   cleanup = () => H && H.stop && H.stop();
 }
 function reward(loc, first) {
@@ -524,7 +531,12 @@ function reward(loc, first) {
 }
 function meet(loc) {
   const nf = loc.friends.filter(f => !S.friends.includes(f));
-  if (!nf.length) { home(); return; }
+  if (!nf.length) {
+    // 沒有新朋友時,第一次來這個景點會送一張景點明信片讓小朋友上色
+    if (loc.scene && !(S.cards || {})['scene_' + loc.id]) dialog([['🧭', '小嚮導', '我們來幫' + loc.n + '畫一張明信片吧!', null]], () => scenePostcard(loc, () => home()));
+    else home();
+    return;
+  }
   const f = nf[0], F = FRIENDS[f];
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => postcard(f, () => {
     S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
