@@ -128,14 +128,14 @@ function friendChat(f) {
     [F.e, F.n, answer, null], [S.active === 'a' ? '🟠' : '⚪', who, rep, null], [F.e, F.n, bye, F.snd]], () => { add(e, 'mood', 6); e.love += 1; save(); });
 }
 function friendGrid(q) {
-  const list = uniqFriends().filter(f => !q || FRIENDS[f].n.includes(q));
-  return list.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin:0 14px 10px 0;text-align:center;width:96px"><span style="font-size:46px;display:block;height:64px">${face(f, 60)}</span>${zh(FRIENDS[f].n)}</span>`).join('') || zh(q ? '找不到這個朋友' : '還沒有朋友,先去冒險吧!');
+  const list = uniqFriends().filter(f => (!q || FRIENDS[f].n.includes(q)) && inCtry(friendCtrys(f)));
+  return list.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin:0 14px 10px 0;text-align:center;width:96px"><span style="font-size:46px;display:block;height:64px">${face(f, 60)}</span>${zh(FRIENDS[f].n)}${JP_ENDEMIC.has(f) ? '<small title="日本特有種"> ⭐</small>' : ''}</span>`).join('') || zh(q ? '找不到這個朋友' : '還沒有朋友,先去冒險吧!');
 }
 // 共用:有搜尋框的朋友清單。onPick(f) 是點朋友時要做的事
 function friendBox(title, onPick) {
-  const o = overlay(title, `<div class="row"><span style="font-size:34px">🔍</span><input id="fq" placeholder="${'搜尋朋友的名字'}" style="font-size:26px;flex:1;border:3px solid #c9b48a;border-radius:14px;padding:4px 12px;font-family:inherit"><small id="fc"></small></div><div id="fg" style="margin-top:8px"></div>`);
+  const o = overlay(title, `<div class="row"><span style="font-size:34px">🔍</span><input id="fq" placeholder="${'搜尋朋友的名字'}" style="font-size:26px;flex:1;border:3px solid #c9b48a;border-radius:14px;padding:4px 12px;font-family:inherit"><small id="fc"></small></div><div id="cb" style="margin-top:8px"></div><div id="fg" style="margin-top:8px"></div>`);
   const fg = o.querySelector('#fg'), fq = o.querySelector('#fq');
-  const draw = () => { fg.innerHTML = friendGrid(fq.value.trim()); o.querySelector('#fc').innerHTML = zh(uniqFriends().length + '位'); fg.querySelectorAll('.fr').forEach(el => el.onclick = () => onPick(el.dataset.f)); };
+  const draw = () => { const cb = o.querySelector('#cb'); cb.innerHTML = ctryBar() + (CTRY !== 'tw' ? `<small>⭐ ${zh('= 日本特有種')}</small>` : ''); bindCtryBar(cb, draw); fg.innerHTML = friendGrid(fq.value.trim()); o.querySelector('#fc').innerHTML = zh(uniqFriends().filter(f => inCtry(friendCtrys(f))).length + '位'); fg.querySelectorAll('.fr').forEach(el => el.onclick = () => onPick(el.dataset.f)); };
   fq.oninput = draw; draw();
   return o;
 }

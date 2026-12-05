@@ -119,97 +119,220 @@ function cookStepsOf(R) {
   return [{ t: 'chop', x: '把' + ks.join('和') + '準備好', tm: '' }, { t: 'stirfry', x: '放進鍋子,煮到熟', tm: '' }];
 }
 
-/* ---------- 每一個動作的小動畫 ---------- */
-const CKSTYLE = `<style>
-  @keyframes cpSquish{0%,100%{transform:scale(1.12,.78)}50%{transform:scale(.9,1.12)}}
-  @keyframes cpPress{0%,100%{transform:translateY(-26px)}50%{transform:translateY(58px)}}
-  @keyframes cpStirC{from{transform:rotate(0) translateX(40px) rotate(0)}to{transform:rotate(360deg) translateX(40px) rotate(-360deg)}}
-  @keyframes cpDrop{0%{transform:translateY(-190px) scale(.7);opacity:0}25%{opacity:1}75%{opacity:1}100%{transform:translateY(40px) scale(1);opacity:0}}
-  @keyframes cpHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
-  @keyframes cpShake{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-  @keyframes cpToss{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-70px) rotate(180deg)}}
-  @keyframes cpFlip{0%,35%{transform:rotateX(0)}50%,85%{transform:rotateX(180deg) translateY(-30px)}100%{transform:rotateX(360deg)}}
-  @keyframes cpUp{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:.9}100%{transform:translateY(-120px) scale(1.4);opacity:0}}
-  @keyframes cpFall{0%{transform:translateY(-60px);opacity:0}30%{opacity:1}100%{transform:translateY(90px);opacity:0}}
-  @keyframes cpFlat{0%{transform:scale(1,1)}100%{transform:scale(1.35,.28)}}
-  @keyframes cpRollP{0%,100%{transform:translateX(-90px)}50%{transform:translateX(90px)}}
-  @keyframes cpChop{0%,100%{transform:rotate(-8deg) translateY(-24px)}50%{transform:rotate(14deg) translateY(30px)}}
-  @keyframes cpGlow{0%,100%{opacity:.55}50%{opacity:1}}
-  @keyframes cpWig{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
-  @keyframes cpPour{0%,100%{transform:rotate(0)}50%{transform:rotate(-38deg)}}
-  @keyframes cpFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(18px,-8px)}}
-  .ck{position:absolute;text-align:center;line-height:1}
+/* ---------- 每一個動作的動畫(用手繪向量圖,食材用真實樣子;每個動作都有過程,不只是丟進鍋子) ---------- */
+const CKCSS = `<style>
+@keyframes kPress{0%,100%{transform:translateY(-14px)}50%{transform:translateY(46px)}}
+@keyframes kSquish{0%,100%{transform:scale(1.1,.84)}50%{transform:scale(.93,1.12)}}
+@keyframes kSlide{0%,100%{transform:translateX(-85px)}50%{transform:translateX(85px)}}
+@keyframes kFlatten{from{transform:scale(.7,1.35)}to{transform:scale(1.65,.5)}}
+@keyframes kSpin{to{transform:rotate(360deg)}}
+@keyframes kDrop{0%{transform:translateY(-230px) rotate(-30deg);opacity:0}15%{opacity:1}70%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes kBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes kRise{0%{transform:translateY(0) scale(.5);opacity:0}25%{opacity:.85}100%{transform:translateY(-90px) scale(1.5);opacity:0}}
+@keyframes kFlame{0%,100%{transform:scale(.85,.8)}50%{transform:scale(1.1,1.2)}}
+@keyframes kToss{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-110px) rotate(200deg)}}
+@keyframes kChop{0%,100%{transform:rotate(-16deg) translateY(-34px)}45%{transform:rotate(6deg) translateY(16px)}60%{transform:rotate(4deg) translateY(12px)}}
+@keyframes kPop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes kFade{from{opacity:0}to{opacity:1}}
+@keyframes kFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes kFlip{0%,38%{transform:translateY(0) scaleY(1)}48%{transform:translateY(-70px) scaleY(.15)}58%{transform:translateY(-4px) scaleY(1)}100%{transform:translateY(0) scaleY(1)}}
+@keyframes kBrown{from{filter:brightness(1.3) saturate(.35)}to{filter:brightness(.92) saturate(1.5) sepia(.25)}}
+@keyframes kLid{0%{transform:translateY(-70px)}18%,78%{transform:translateY(0)}92%,100%{transform:translateY(-70px)}}
+@keyframes kLid2{0%,12%{transform:translateY(0)}24%,100%{transform:translateY(-8px)}}
+@keyframes kTilt{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(-46deg)}}
+@keyframes kStream{0%{transform:scaleY(0)}20%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+@keyframes kLevel{from{transform:translateY(34px)}to{transform:translateY(0)}}
+@keyframes kSwell{from{transform:scale(.85)}to{transform:scale(1.28)}}
+@keyframes kFall{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(130px);opacity:0}}
+@keyframes kShake{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+@keyframes kWok{0%,100%{transform:translateX(-10px) rotate(-4deg)}50%{transform:translateX(10px) rotate(4deg)}}
+@keyframes kGrind{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes kRing{from{stroke-dashoffset:176}to{stroke-dashoffset:0}}
+@keyframes kHand{to{transform:rotate(360deg)}}
+@keyframes kZ{0%{transform:translate(0,0) scale(.6);opacity:0}30%{opacity:1}100%{transform:translate(30px,-80px) scale(1.2);opacity:0}}
+@keyframes kHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes kBlend{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+.cks *{transform-box:fill-box}
 </style>`;
-function ckEl(emoji, x, y, size, anim, delay, extra) {
-  return `<div class="ck" style="left:${x}px;top:${y}px;font-size:${size}px;animation:${anim || 'none'};animation-delay:${delay || 0}s;${extra || ''}">${emoji}</div>`;
+const A = (n, d, o = 'ease-in-out infinite', org = '50% 50%') => `style="transform-origin:${org};animation:${n} ${d} ${o}"`;
+const subi = (n, x, y, s, st = '') => `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 64 64" style="overflow:visible;${st}">${(window.ING && ING[n]) || (window.DISHES && DISHES[n]) || ''}</svg>`;
+const TABLE = '<rect x="-60" y="300" width="620" height="100" fill="#d9b27a"/><rect x="-60" y="300" width="620" height="8" fill="#b8905a"/>';
+const HAND = (x, y, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-34" y="0" width="68" height="38" rx="16" fill="#ffd9b0" stroke="#6b4a2e" stroke-width="2.4"/>${[-24, -8, 8, 24].map(dx => `<rect x="${dx - 7}" y="-18" width="14" height="30" rx="7" fill="#ffd9b0" stroke="#6b4a2e" stroke-width="2.4"/>`).join('')}<rect x="-34" y="18" width="68" height="20" rx="10" fill="#ffd9b0"/></g>`;
+const FLAME = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g ${A('kFlame', '.45s', 'ease-in-out infinite', '50% 100%')}><path d="M0 0 Q-16 -18 -6 -42 Q0 -30 6 -44 Q22 -20 0 0Z" fill="#ff8a2a" stroke="#6b4a2e" stroke-width="2"/><path d="M0 0 Q-7 -9 -2 -22 Q6 -12 0 0Z" fill="#ffd23a"/></g></g>`;
+const PUFF = (x, y, n = 3, d = 1.6) => [...Array(n)].map((_, i) => `<circle cx="${x + (i - (n - 1) / 2) * 34}" cy="${y}" r="15" fill="#fff" opacity=".8" ${A('kRise', d + 's', 'ease-out infinite')} style="animation-delay:${(i * d / n).toFixed(2)}s"/>`).join('');
+const BUB = (x0, y, w, n, d = 1) => [...Array(n)].map((_, i) => `<circle cx="${x0 + (i + .5) * w / n}" cy="${y - (i % 2) * 8}" r="${5 + i % 3 * 2}" fill="rgba(255,255,255,.75)" stroke="#6b4a2e" stroke-width="1.2" ${A('kRise', d + 's', 'ease-out infinite')} style="animation-delay:${(i * .23).toFixed(2)}s"/>`).join('');
+const BOWL = (liq, y = 230, rx = 150) => `<path d="M${250 - rx} ${y} Q${250 - rx + 6} ${y + 105} 250 ${y + 105} Q${250 + rx - 6} ${y + 105} ${250 + rx} ${y}Z" fill="#fff" stroke="#6b4a2e" stroke-width="3"/><path d="M${250 - rx + 14} ${y + 50} Q250 ${y + 80} ${250 + rx - 14} ${y + 50} L${250 + rx - 20} ${y + 62} Q250 ${y + 94} ${250 - rx + 20} ${y + 62}Z" fill="#5aa0d8" opacity=".85"/><ellipse cx="250" cy="${y}" rx="${rx}" ry="40" fill="#fff" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="${y}" rx="${rx - 18}" ry="30" fill="${liq}" stroke="#6b4a2e" stroke-width="2"/>`;
+const POT = (water, y = 215) => `<path d="M110 ${y} H390 V${y + 110} Q390 ${y + 135} 365 ${y + 135} H135 Q110 ${y + 135} 110 ${y + 110}Z" fill="#aab4c0" stroke="#6b4a2e" stroke-width="3"/><rect x="92" y="${y + 6}" width="30" height="16" rx="8" fill="#8a96a4" stroke="#6b4a2e" stroke-width="3"/><rect x="378" y="${y + 6}" width="30" height="16" rx="8" fill="#8a96a4" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="${y}" rx="140" ry="30" fill="#c4ccd6" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="${y + 2}" rx="124" ry="23" fill="${water}" stroke="#6b4a2e" stroke-width="2"/>`;
+const doughOf = R => ({ 草仔粿: '#9ac47a', 芋圓: '#c9b0e0', 年糕: '#fff7ee', 桂花糕: '#fbe9a8', 鳳眼糕: '#fff7ee', 野薑花粽: '#fffaf0', 花生麻糬: '#fffaf0', 黑糖糕: '#8a5230', 吉拿富: '#fffaf0', 羊羹: '#8a3d30', 竹筒飯: '#fffaf0', 溫泉饅頭: '#f6e8d0', 小籠包: '#fff6e4', 素水餃: '#fff6e4', 扁食: '#fff6e4' }[R.n] || '#f6dfae');
+const LIQ = { 水蜜桃汁: '#ffb0a0', 芭樂汁: '#efb6c4', 酸梅湯: '#a8382c', 青草茶: '#7c6a2a', 咖啡牛奶: '#c8a078', 鐵觀音茶: '#e8a43a', 日月潭紅茶: '#c0453a', 椰子冰: '#f4fbff', 釋迦冰: '#eef6dc', 仙人掌冰: '#e4f4d0', 芒果冰: '#ffe08a', 冰淇淋: '#ffe6ee', 燒仙草: '#303030', 魚丸湯: '#f3df9e', 牛肉麵: '#b9632e', 安平豆花: '#fffdf4', 擂茶: '#9ac870' };
+function ckFocus(s, R) {   // 這一步在處理哪些食材:先看說明文字有沒有提到,沒有就用料理需要的食材
+  const all = Object.keys(window.ING || {}).sort((a, b) => b.length - a.length), found = [];
+  let t = s.x;
+  all.forEach(k => { const i = t.indexOf(k); if (i >= 0) { found.push([i, k]); t = t.replace(k, '〇'.repeat(k.length)); } });
+  const f = found.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return f.length ? f.slice(0, 4) : Object.keys(R.need).slice(0, 3);
 }
-const CKDOUGH = (x, y, anim) => `<div class="ck" style="left:${x}px;top:${y}px;width:250px;height:170px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4d6,#f2d79a);border:6px solid #e4c283;animation:${anim};transform-origin:50% 100%"></div>`;
-function ckScene(type, R, ing) {
-  const dish = ico(R.n), I = i => ing[i % ing.length] || '🥣';
-  const bubbles = (n, x0, y0, w, a) => [...Array(n)].map((_, i) => ckEl('🫧', x0 + i * (w / n), y0, 40, (a || 'cpUp 1.4s linear infinite'), i * .3)).join('');
-  const steam = (x0, y0) => [0, 1, 2].map(i => ckEl('☁️', x0 + i * 80, y0, 46, 'cpUp 1.4s infinite', i * .4)).join('');
+function ckScene(type, R, s, T) {
+  const F = ckFocus(s, R), f0 = F[0], dc = doughOf(R), dish = R.n, liq = LIQ[R.n] || '#f1d79a';
+  const t = T + 's';
+  let g = '';
   switch (type) {
-    case 'knead': return CKDOUGH(387, 330, 'cpSquish .8s infinite') + ckEl('🤲', 420, 170, 140, 'cpPress .8s infinite');
-    case 'flatten': return CKDOUGH(387, 330, 'cpFlat 2.4s ease-in-out infinite') + ckEl('🥖', 420, 220, 130, 'cpRollP 1.2s ease-in-out infinite');
-    case 'add': return ckEl('🥣', 392, 330, 220, 'cpHop 1.2s infinite') + ing.slice(0, 3).map((g, i) => ckEl(g, 400 + i * 80, 160, 80, 'cpDrop 1.3s ease-in infinite', i * .35)).join('') + (ing.length ? '' : ckEl(dish, 450, 160, 80, 'cpDrop 1.3s infinite'));
-    case 'mix': return ckEl('🥣', 392, 340, 220) + `<div class="ck" style="left:482px;top:280px;width:0;height:0">${ckEl('🥄', -40, -70, 120, 'cpStirC 1.4s linear infinite')}</div>`;
-    case 'grind': return ckEl('🥣', 392, 340, 220) + ckEl('🥢', 480, 170, 160, 'cpChop .6s infinite');
-    case 'roll': return ckEl(dish, 400, 300, 200, 'cpWig .9s ease-in-out infinite') + ckEl('🤲', 410, 170, 130, 'cpPress 1s infinite');
-    case 'fry': return `<div class="ck" style="left:330px;top:380px;width:360px;height:70px;border-radius:50%;background:#3b3b44;border:6px solid #23232a"></div><div class="ck" style="left:690px;top:405px;width:140px;height:22px;border-radius:11px;background:#6a4a2a"></div>`
-      + ckEl(dish, 430, 270, 150, 'cpFlip 2s infinite') + [0, 1, 2].map(i => ckEl('💨', 380 + i * 110, 280, 40, 'cpUp 1s infinite', i * .3)).join('') + ckEl('🔥', 450, 440, 80, 'cpGlow .5s infinite');
-    case 'boil': case 'simmer': return ckEl('🍲', 372, 270, 260, type === 'boil' ? 'cpShake .5s infinite' : 'cpHop 1.4s infinite') + bubbles(4, 400, 300, 220) + steam(380, 200) + ckEl('🔥', 450, 500, 80, 'cpGlow .5s infinite');
-    case 'steam': return ckEl('🧺', 372, 300, 260, 'cpHop 1.6s infinite') + steam(380, 190) + ckEl('♨️', 450, 460, 80, 'cpGlow .8s infinite') + ckEl(dish, 460, 330, 90, 'cpHop 1.6s infinite');
-    case 'bake': return `<div class="ck" style="left:337px;top:230px;width:350px;height:260px;border-radius:26px;background:#9a9aa6;border:8px solid #6a6a76"></div><div class="ck" style="left:372px;top:290px;width:280px;height:160px;border-radius:14px;background:radial-gradient(circle,#ffb44a,#c8501e);animation:cpGlow 1s infinite"></div>` + ckEl(dish, 442, 320, 100, 'cpHop 1.4s infinite');
-    case 'deepfry': return `<div class="ck" style="left:322px;top:370px;width:380px;height:110px;border-radius:0 0 140px 140px;background:#3b3b44;border:6px solid #23232a"></div><div class="ck" style="left:340px;top:372px;width:344px;height:36px;border-radius:50%;background:#f0b43a"></div>`
-      + bubbles(5, 370, 340, 280, 'cpUp 1s linear infinite') + ckEl(dish, 460, 150, 100, 'cpDrop 1.6s ease-in infinite') + ckEl('🔥', 450, 490, 80, 'cpGlow .5s infinite');
-    case 'grill': return `<div class="ck" style="left:322px;top:400px;width:380px;height:16px;border-radius:8px;background:#444"></div>` + ckEl(dish, 440, 280, 130, 'cpHop 1.2s infinite') + [0, 1, 2, 3].map(i => ckEl('🔥', 340 + i * 85, 420, 70, 'cpGlow .5s infinite', i * .12)).join('') + steam(380, 190);
-    case 'stirfry': return ckEl('🥘', 372, 330, 250, 'cpShake .4s infinite') + ing.slice(0, 3).map((g, i) => ckEl(g, 410 + i * 70, 290, 70, 'cpToss .8s ease-in-out infinite', i * .25)).join('') + ckEl('🔥', 450, 520, 80, 'cpGlow .4s infinite');
-    case 'chop': return `<div class="ck" style="left:322px;top:400px;width:380px;height:40px;border-radius:10px;background:#d8aa6a;border:4px solid #b0824a"></div>` + ckEl(I(0), 440, 320, 100) + ckEl('🔪', 500, 220, 150, 'cpChop .5s infinite');
-    case 'cool': return ckEl('🧊', 372, 300, 220, 'cpHop 2s infinite') + [0, 1, 2, 3, 4].map(i => ckEl('❄️', 340 + i * 80, 160, 46, 'cpFall 1.6s linear infinite', i * .3)).join('') + ckEl(dish, 600, 360, 100);
-    case 'blend': return ckEl('🫙', 400, 260, 240, 'cpShake .25s infinite') + ing.slice(0, 2).map((g, i) => ckEl(g, 440 + i * 70, 150, 70, 'cpDrop 1.2s ease-in infinite', i * .4)).join('');
-    case 'soak': return ckEl('🥣', 392, 340, 220) + ing.slice(0, 3).map((g, i) => ckEl(g, 410 + i * 70, 320, 66, 'cpFloat 1.6s ease-in-out infinite', i * .4)).join('') + [0, 1, 2].map(i => ckEl('💧', 420 + i * 70, 180, 40, 'cpFall 1.2s linear infinite', i * .3)).join('');
-    case 'rest': return ckEl(dish, 420, 300, 190, 'cpHop 2s ease-in-out infinite') + ckEl('💤', 600, 220, 90, 'cpUp 1.8s infinite') + ckEl('⏰', 300, 250, 100, 'cpWig .6s infinite');
-    case 'pour': return ckEl('🥣', 420, 360, 200) + ckEl('🫗', 470, 180, 170, 'cpPour 1.6s ease-in-out infinite') + [0, 1, 2].map(i => ckEl('💧', 490, 300, 36, 'cpFall .9s linear infinite', i * .25)).join('');
-    case 'season': return ckEl(dish, 420, 380, 160) + ckEl('🧂', 470, 190, 150, 'cpShake .3s infinite') + [0, 1, 2].map(i => ckEl('✨', 460 + i * 30, 330, 30, 'cpFall .8s linear infinite', i * .2)).join('');
-    case 'roast': return `<div class="ck" style="left:330px;top:400px;width:360px;height:70px;border-radius:50%;background:#3b3b44;border:6px solid #23232a"></div>` + ing.slice(0, 3).map((g, i) => ckEl(g, 410 + i * 70, 320, 70, 'cpToss .8s ease-in-out infinite', i * .25)).join('') + ckEl('🔥', 450, 450, 80, 'cpGlow .4s infinite');
-    default: return ckEl('🍲', 372, 280, 260, 'cpHop .6s infinite') + steam(380, 190);
+    case 'knead': {
+      g = TABLE + `<ellipse cx="250" cy="306" rx="190" ry="20" fill="#fffaf0" opacity=".9"/>
+      <g ${A('kSquish', '.9s', 'ease-in-out infinite', '50% 100%')}><ellipse cx="250" cy="262" rx="95" ry="50" fill="${dc}" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="222" cy="242" rx="38" ry="12" fill="#fff" opacity=".4"/>
+      <g style="animation:kFadeOut ${t} linear forwards">${[[205, 262], [250, 240], [290, 268], [230, 285], [270, 285], [320, 255], [185, 280]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${dc}" stroke="#c8a560" stroke-width="2"/>`).join('')}</g></g>
+      <g ${A('kPress', '.9s')}>${HAND(205, 120)}${HAND(295, 120)}</g>` + [0, 1, 2].map(i => `<circle cx="${170 + i * 80}" cy="300" r="8" fill="#fff" opacity=".8" ${A('kRise', '.9s', 'ease-out infinite')} style="animation-delay:${i * .25}s"/>`).join('');
+      break;
+    }
+    case 'flatten': {
+      g = TABLE + `<ellipse cx="250" cy="306" rx="200" ry="20" fill="#fffaf0" opacity=".9"/>
+      <g style="transform-origin:50% 100%;animation:kFlatten ${t} ease-in-out forwards"><ellipse cx="250" cy="282" rx="82" ry="42" fill="${dc}" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="228" cy="268" rx="30" ry="9" fill="#fff" opacity=".4"/>${dish.includes('蔥') ? [[215, 280], [255, 270], [290, 285], [240, 292], [275, 296]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="2.5" fill="#6fd05a"/>`).join('') : ''}</g>
+      <g ${A('kSlide', '1.4s')}><rect x="190" y="196" width="120" height="30" rx="15" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/><rect x="164" y="204" width="36" height="14" rx="7" fill="#b8864a" stroke="#6b4a2e" stroke-width="3"/><rect x="300" y="204" width="36" height="14" rx="7" fill="#b8864a" stroke="#6b4a2e" stroke-width="3"/></g>`;
+      break;
+    }
+    case 'add': {
+      const items = F.slice(0, 4), n = items.length;
+      g = TABLE + BOWL(R.n === '蔥油餅' || /麵粉|糊|麵團/.test(s.x) ? '#fdf0cf' : liq) + items.map((k, i) => `<g style="animation:kDrop ${(T / n * .9).toFixed(2)}s ease-in ${(i * T / n).toFixed(2)}s both">${subi(k, 215 + (i - (n - 1) / 2) * 36, 120, 70)}</g>`).join('') + items.map((k, i) => `<g style="opacity:0;animation:kFade .3s ease-out ${(i * T / n + T / n * .7).toFixed(2)}s forwards">${subi(k, 212 + (i - (n - 1) / 2) * 32, 205, 40)}</g>`).join('') + [0, 1, 2].map(i => `<circle cx="${210 + i * 40}" cy="215" r="6" fill="#fff" opacity=".8" ${A('kRise', '1.2s', 'ease-out infinite')} style="animation-delay:${i * .3}s"/>`).join('');
+      break;
+    }
+    case 'mix': {
+      const sp = ckFocus(s, R).slice(0, 3);
+      g = TABLE + BOWL(dc === '#f6dfae' ? '#fdf0cf' : dc) + `<g style="transform-origin:250px 230px;animation:kSpin ${Math.max(2.4, T / 2.5)}s linear infinite"><path d="M250 230 m-100 0 a100 30 0 0 1 100 -30 M250 230 m60 10 a70 22 0 0 1 -60 22" fill="none" stroke="rgba(150,100,40,.45)" stroke-width="7" stroke-linecap="round"/>${sp.map((k, i) => subi(k, 190 + i * 38, 210 + (i % 2) * 14, 34)).join('')}</g>
+      <g style="transform-origin:250px 230px;animation:kSpin 1.4s linear infinite"><g transform="translate(300 214) rotate(25)"><rect x="-6" y="-120" width="12" height="120" rx="6" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="0" cy="6" rx="16" ry="11" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/></g></g>`;
+      break;
+    }
+    case 'grind': {
+      g = TABLE + `<path d="M120 230 H380 Q380 330 250 330 Q120 330 120 230Z" fill="#b8b2a8" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="230" rx="130" ry="26" fill="#cfc8bc" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="234" rx="108" ry="18" fill="#e8dcc0"/>${subi(f0, 220, 188, 56)}
+      <g style="transform-origin:250px 236px;animation:kGrind 1.2s linear infinite"><g transform="translate(250 236) rotate(20)"><rect x="-9" y="-130" width="18" height="130" rx="9" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="0" cy="2" rx="14" ry="9" fill="#c89a5a" stroke="#6b4a2e" stroke-width="3"/></g></g>` + [0, 1, 2, 3].map(i => `<circle cx="${200 + i * 34}" cy="240" r="4" fill="#fff6e0" ${A('kRise', '1s', 'ease-out infinite')} style="animation-delay:${i * .25}s"/>`).join('');
+      break;
+    }
+    case 'roll': {
+      g = TABLE + `<ellipse cx="250" cy="282" rx="105" ry="42" fill="${dc}" stroke="#6b4a2e" stroke-width="3" style="transform-origin:50% 100%;animation:kSwell ${t} ease-in reverse forwards"/>
+      <g style="animation:kFadeOut ${t} ease-in forwards">${subi(f0, 220, 232, 60)}</g>
+      <g style="opacity:0;animation:kFade ${(T * .3).toFixed(1)}s ease-out ${(T * .6).toFixed(1)}s forwards">${[...Array(10)].map((_, i) => `<path d="M${250 + 80 * Math.cos(i * .63) - 3} ${270 + 30 * Math.sin(i * .63)} l6 8" stroke="#a88050" stroke-width="3" stroke-linecap="round"/>`).join('')}</g>
+      <g style="opacity:0;transform-origin:50% 100%;animation:kPop .6s ease-out ${(T * .85).toFixed(1)}s forwards">${subi(dish, 205, 200, 90)}</g><g ${A('kPress', '1.2s')}>${HAND(190, 130)}${HAND(310, 130)}</g>`;
+      break;
+    }
+    case 'fry': {
+      g = TABLE + `<path d="M100 280 Q100 330 250 330 Q400 330 400 280Z" fill="#3b3b44" stroke="#23232a" stroke-width="3" transform="translate(0 -20)"/><ellipse cx="250" cy="258" rx="150" ry="32" fill="#4a4a54" stroke="#23232a" stroke-width="3"/><ellipse cx="250" cy="262" rx="128" ry="24" fill="#d8a83a" opacity=".9"/><rect x="396" y="246" width="100" height="22" rx="11" fill="#6a4a2a" stroke="#3a2a1a" stroke-width="3"/>
+      <g style="transform-origin:50% 100%;animation:kFlip ${t} ease-in-out both"><g style="animation:kBrown ${t} linear both">${subi(dish, 190, 168, 120)}</g></g>` + BUB(160, 262, 180, 7, .8) + [0, 1, 2].map(i => `<path d="M${190 + i * 60} 200 q8 -16 0 -30" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7" ${A('kRise', '.9s', 'ease-out infinite')} style="animation-delay:${i * .3}s"/>`).join('') + FLAME(200, 360, 1.2) + FLAME(300, 360, 1.2);
+      break;
+    }
+    case 'deepfry': {
+      g = TABLE + `<path d="M120 190 H380 V320 Q380 350 350 350 H150 Q120 350 120 320Z" fill="#3b3b44" stroke="#23232a" stroke-width="3"/><ellipse cx="250" cy="190" rx="130" ry="26" fill="#4a4a54" stroke="#23232a" stroke-width="3"/><ellipse cx="250" cy="194" rx="112" ry="19" fill="#e8b238"/>
+      <g style="animation:kBob 1.1s ease-in-out infinite"><g style="animation:kBrown ${t} linear both">${subi(dish, 195, 120, 110)}</g></g>` + BUB(160, 200, 180, 8, .7) + FLAME(190, 372, 1.1) + FLAME(250, 372, 1.1) + FLAME(310, 372, 1.1);
+      break;
+    }
+    case 'boil': case 'simmer': {
+      const items = F.slice(0, 3), sp = type === 'boil' ? .5 : 1.3;
+      g = TABLE + POT('#9ad0ee', 215) + items.map((k, i) => `<g ${A('kBob', (1.2 + i * .3) + 's')}>${subi(k, 190 + i * 55, 170, 52)}</g>`).join('') + BUB(150, 218, 200, 6, sp) + PUFF(250, 170, 3, 1.6) + FLAME(190, 372, 1.1) + FLAME(250, 372, 1.1) + FLAME(310, 372, 1.1) + `<g ${A('kLid2', '1.4s')}><rect x="400" y="200" width="62" height="12" rx="6" fill="#c4ccd6" stroke="#6b4a2e" stroke-width="3" transform="rotate(-10 430 206)"/></g>`;
+      break;
+    }
+    case 'steam': {
+      g = TABLE + `<path d="M110 240 H390 V300 Q250 330 110 300Z" fill="#8f9fb0" stroke="#6b4a2e" stroke-width="3"/><path d="M120 180 H380 V245 H120Z" fill="#d8a85a" stroke="#6b4a2e" stroke-width="3"/><path d="M120 120 H380 V185 H120Z" fill="#e0b46a" stroke="#6b4a2e" stroke-width="3"/>${[150, 200, 250, 300, 350].map(x => `<path d="M${x} 126 V180 M${x} 186 V240" stroke="#a8783a" stroke-width="2.4"/>`).join('')}
+      <g style="opacity:.0;animation:kFade .3s ease-out .4s both">${subi(dish, 215, 125, 70)}</g>
+      <g style="animation:kLid ${t} ease-in-out both"><path d="M110 118 Q250 40 390 118Z" fill="#e8c07a" stroke="#6b4a2e" stroke-width="3"/><circle cx="250" cy="70" r="9" fill="#a8783a" stroke="#6b4a2e" stroke-width="3"/></g>` + PUFF(250, 60, 4, 1.4) + FLAME(190, 372, 1) + FLAME(250, 372, 1) + FLAME(310, 372, 1);
+      break;
+    }
+    case 'bake': {
+      g = TABLE + `<rect x="80" y="90" width="340" height="250" rx="26" fill="#aab4c0" stroke="#6b4a2e" stroke-width="3"/><rect x="108" y="130" width="284" height="170" rx="14" fill="#2b2530" stroke="#6b4a2e" stroke-width="3"/><rect x="116" y="138" width="268" height="154" rx="10" fill="#ff9a3a" opacity=".85" ${A('kBob', '1.4s')}/><rect x="116" y="264" width="268" height="6" fill="#7a5a3a"/><rect x="120" y="270" width="260" height="6" fill="#3a2a2a"/>
+      <g style="transform-origin:50% 100%;animation:kSwell ${t} ease-out forwards"><g style="animation:kBrown ${t} linear both">${subi(dish, 205, 190, 90)}</g></g>${[150, 250, 350].map(x => `<path d="M${x} 150 q-10 -14 0 -26 M${x + 10} 150 q-10 -14 0 -26" stroke="#ff7a2a" stroke-width="4" fill="none" opacity=".8" ${A('kRise', '1.1s', 'ease-out infinite')}/>`).join('')}
+      <circle cx="140" cy="108" r="12" fill="#e8e0d0" stroke="#6b4a2e" stroke-width="3"/><circle cx="360" cy="108" r="14" fill="#e8e0d0" stroke="#6b4a2e" stroke-width="3"/><g style="transform-origin:360px 108px;animation:kSpin ${t} linear both"><rect x="358" y="96" width="4" height="14" fill="#6b4a2e"/></g>`;
+      break;
+    }
+    case 'grill': {
+      g = TABLE + `<rect x="100" y="270" width="300" height="70" rx="12" fill="#3b2a24" stroke="#6b4a2e" stroke-width="3"/>${[...Array(7)].map((_, i) => `<circle cx="${130 + i * 40}" cy="318" r="14" fill="#ff7a2a" ${A('kFlame', (.4 + i % 3 * .1) + 's')}/>`).join('')}<path d="M90 262 H410" stroke="#8a8a94" stroke-width="6" stroke-linecap="round"/>${[...Array(9)].map((_, i) => `<path d="M${112 + i * 34} 258 V284" stroke="#8a8a94" stroke-width="4" stroke-linecap="round"/>`).join('')}
+      <g style="transform-origin:50% 100%;animation:kFlip ${t} ease-in-out both"><g style="animation:kBrown ${t} linear both">${subi(f0 && DISHES[dish] ? dish : f0, 190, 150, 120)}</g></g>` + PUFF(250, 150, 3, 1.5);
+      break;
+    }
+    case 'stirfry': case 'roast': {
+      const it = F.slice(0, 4);
+      g = TABLE + `<g ${A('kWok', '.8s', 'ease-in-out infinite', '50% 100%')}><path d="M110 250 Q250 380 390 250Z" fill="#3b3b44" stroke="#23232a" stroke-width="3"/><ellipse cx="250" cy="250" rx="140" ry="22" fill="#4a4a54" stroke="#23232a" stroke-width="3"/><rect x="388" y="238" width="100" height="18" rx="9" fill="#6a4a2a" stroke="#3a2a1a" stroke-width="3"/>${it.map((k, i) => `<g style="animation:kToss ${(.9 + i * .1)}s ease-in-out ${(i * .18)}s infinite;transform-origin:50% 50%">${subi(k, 180 + i * 45, 170, 56)}</g>`).join('')}</g>` + FLAME(210, 372, 1.3) + FLAME(290, 372, 1.3) + (type === 'roast' ? PUFF(250, 150, 3, 1.4) : '') + [0, 1, 2, 3].map(i => `<circle cx="${190 + i * 40}" cy="230" r="3" fill="#ffd23a" ${A('kRise', '.7s', 'ease-out infinite')} style="animation-delay:${i * .17}s"/>`).join('');
+      break;
+    }
+    case 'chop': {
+      const n = 9;
+      g = TABLE + `<rect x="90" y="276" width="320" height="30" rx="10" fill="#e0b878" stroke="#b0824a" stroke-width="4"/>
+      <g style="animation:kFadeOut ${t} ease-in forwards;transform-origin:50% 100%">${subi(f0, 100, 190, 100)}</g>
+      ${[...Array(n)].map((_, i) => `<g style="opacity:0;transform-origin:50% 100%;animation:kPop .35s ease-out ${(T * .08 + i * T * .85 / n).toFixed(2)}s forwards">${subi(f0, 205 + (i % 5) * 34, 232 - (i > 4 ? 22 : 0), 38)}</g>`).join('')}
+      <g style="transform-origin:380px 120px;animation:kChop .55s ease-in-out infinite"><path d="M180 90 L320 90 Q330 90 328 100 L320 150 L180 150 Q170 120 180 90Z" fill="#dfe6ee" stroke="#6b4a2e" stroke-width="3" transform="translate(30 20)"/><rect x="320" y="104" width="86" height="26" rx="12" fill="#a8683a" stroke="#6b4a2e" stroke-width="3" transform="translate(30 20)"/></g>`;
+      break;
+    }
+    case 'cool': {
+      g = TABLE + `<ellipse cx="250" cy="296" rx="130" ry="20" fill="#bfe6f6" stroke="#6b4a2e" stroke-width="3"/>${subi(dish, 190, 170, 120)}<rect x="190" y="170" width="120" height="120" rx="30" fill="#bfeaff" style="animation:kFade ${t} linear forwards;opacity:0" opacity=".0"/>` + [...Array(8)].map((_, i) => `<text x="${130 + i * 36}" y="120" font-size="32" fill="#7ac8ea" ${A('kFall', (1.6 + i % 3 * .3) + 's', 'linear infinite')} style="animation-delay:${i * .25}s">❄</text>`).join('') + `<g ${A('kBob', '1.6s')}><rect x="370" y="150" width="80" height="80" rx="14" fill="#d8f2fc" stroke="#6b4a2e" stroke-width="3"/><path d="M382 168 l24 -6 M382 190 l40 -8" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>`;
+      break;
+    }
+    case 'blend': {
+      const it = F.slice(0, 3);
+      g = TABLE + `<rect x="170" y="300" width="160" height="50" rx="12" fill="#6a7a8c" stroke="#6b4a2e" stroke-width="3"/><g ${A('kBlend', '.12s', 'linear infinite')}><path d="M180 130 H320 L300 296 H200Z" fill="rgba(220,240,250,.85)" stroke="#6b4a2e" stroke-width="3"/><g style="animation:kLevel ${t} ease-out forwards"><path d="M186 190 H314 L300 296 H200Z" fill="${liq}" opacity=".95"/></g><rect x="172" y="118" width="156" height="16" rx="8" fill="#8a96a4" stroke="#6b4a2e" stroke-width="3"/>${it.map((k, i) => `<g style="animation:kDrop ${(T * .3).toFixed(1)}s ease-in ${(i * T * .22).toFixed(1)}s both">${subi(k, 215 + i * 30, 160, 50)}</g>`).join('')}<g style="transform-origin:250px 280px;animation:kSpin .2s linear infinite"><path d="M210 282 H290" stroke="#6b4a2e" stroke-width="6" stroke-linecap="round"/></g></g>`;
+      break;
+    }
+    case 'soak': {
+      g = TABLE + BOWL('#9ad0ee') + `<g style="transform-origin:50% 50%;animation:kSwell ${t} ease-out forwards"><g ${A('kBob', '2s')}>${subi(f0, 205, 175, 90)}</g></g>` + [0, 1, 2].map(i => `<text x="${200 + i * 50}" y="90" font-size="34" ${A('kFall', '1.3s', 'linear infinite')} style="animation-delay:${i * .4}s">💧</text>`).join('') + BUB(190, 250, 120, 5, 1.6);
+      break;
+    }
+    case 'rest': {
+      g = TABLE + `<g style="transform-origin:50% 100%;animation:kSwell ${t} ease-in-out forwards"><path d="M130 300 Q130 190 250 190 Q370 190 370 300Z" fill="${dc}" stroke="#6b4a2e" stroke-width="3"/></g><path d="M115 304 Q135 200 250 186 Q365 200 385 304 Q370 280 340 300 Q310 282 280 302 Q250 282 220 302 Q190 282 160 300 Q135 282 115 304Z" fill="#e8f0fa" stroke="#6b4a2e" stroke-width="3" opacity=".95"/>${[0, 1, 2].map(i => `<text x="${330 + i * 14}" y="${150 - i * 4}" font-size="${34 - i * 4}" fill="#6a8ac8" ${A('kZ', '2s', 'ease-out infinite')} style="animation-delay:${i * .6}s">z</text>`).join('')}
+      <circle cx="90" cy="130" r="48" fill="#fff" stroke="#6b4a2e" stroke-width="4"/><g style="transform-origin:90px 130px;animation:kHand ${(T / 3).toFixed(1)}s linear infinite"><path d="M90 130 V96" stroke="#6b4a2e" stroke-width="5" stroke-linecap="round"/></g><g style="transform-origin:90px 130px;animation:kHand ${(T / 36).toFixed(2)}s linear infinite"><path d="M90 130 V108" stroke="#e5473f" stroke-width="3" stroke-linecap="round"/></g>`;
+      break;
+    }
+    case 'pour': {
+      g = TABLE + BOWL(liq === '#f1d79a' ? '#f6e2a8' : liq, 250, 130) + `<g style="transform-origin:300px 90px;animation:kTilt ${Math.max(2, T / 1.5)}s ease-in-out infinite"><path d="M280 60 H350 L340 160 Q340 172 328 172 H302 Q290 172 290 160Z" fill="#dfe9f2" stroke="#6b4a2e" stroke-width="3"/><path d="M350 70 Q372 66 364 94" fill="none" stroke="#6b4a2e" stroke-width="5"/></g><g style="transform-origin:50% 0;animation:kStream ${Math.max(2, T / 1.5)}s ease-in-out infinite"><rect x="244" y="176" width="10" height="60" rx="5" fill="${liq === '#f1d79a' ? '#f0c878' : liq}"/></g>`;
+      break;
+    }
+    case 'season': {
+      g = TABLE + `<g style="transform-origin:250px 120px;animation:kShake .35s ease-in-out infinite"><path d="M220 60 H280 L286 150 H214Z" fill="#fff" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="60" rx="30" ry="9" fill="#cfd8e0" stroke="#6b4a2e" stroke-width="3"/>${[236, 250, 264].map(x => `<circle cx="${x}" cy="60" r="2.4" fill="#6b4a2e"/>`).join('')}</g>` + [...Array(10)].map((_, i) => `<circle cx="${225 + i * 6}" cy="170" r="3" fill="#fff" stroke="#c0c8d0" ${A('kFall', '.8s', 'linear infinite')} style="animation-delay:${i * .08}s"/>`).join('') + subi(dish, 175, 200, 150);
+      break;
+    }
+    default: g = TABLE + subi(dish, 170, 140, 160, 'animation:kHop .8s infinite') + PUFF(250, 130, 3, 1.5);
   }
+  return `<svg class="cks" viewBox="0 0 500 380" style="position:absolute;left:262px;top:96px;width:500px;height:380px;overflow:visible">${g}</svg>`;
 }
 const CK_NAME = { knead: '揉一揉', flatten: '壓一壓', add: '加進去', mix: '攪一攪', grind: '磨一磨', roll: '捏一捏', fry: '煎一煎', boil: '煮一煮', simmer: '慢慢燉', steam: '蒸一蒸', bake: '烤一烤', deepfry: '炸一炸', grill: '火烤', stirfry: '炒一炒', chop: '切一切', cool: '涼一涼', blend: '打一打', soak: '泡一泡', rest: '等一等', pour: '倒一倒', season: '調調味', roast: '炒香' };
+// 每個動作大約要演多久(秒);簡單的料理演得快一點,複雜的演得久一點
+const CK_BASE = { knead: 8, flatten: 6, add: 5, mix: 6, grind: 6, roll: 7, fry: 8, boil: 7, simmer: 7, steam: 8, bake: 8, deepfry: 7, grill: 8, stirfry: 6, chop: 7, cool: 5, blend: 6, soak: 5, rest: 5, pour: 5, season: 4, roast: 6 };
+function ckFactor(steps) {
+  const long = steps.some(s => /小時/.test(s.tm || ''));
+  return steps.length <= 3 ? .75 : (steps.length >= 6 || long) ? 1.3 : 1;
+}
 
-// 煮菜動畫(取代 game.js 裡原本的簡單版本):一步一步照真實的做法示範
+// 煮菜動畫:一步一步照真實的做法示範,每一步的動作都有細膩的過程
 function cookAnim(R, n, cb) {
-  const ing = Object.keys(R.need).map(k => ico(k)), steps = cookStepsOf(R), dish = ico(R.n);
+  const steps = cookStepsOf(R), dish = ico(R.n), fac = ckFactor(steps);
   const v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 60; v.style.background = '#fff3d6';
-  v.innerHTML = CKSTYLE + `
+  v.innerHTML = CKCSS + `
   <div class="title" id="ckh" style="top:20px;font-size:48px"></div>
+  <div id="ckchips" style="position:absolute;left:84px;top:96px;width:150px;font-size:44px;line-height:1.25"></div>
   <div id="cks" style="position:absolute;left:0;top:0;width:1024px;height:640px"></div>
+  <svg id="ckring" viewBox="0 0 64 64" style="position:absolute;left:800px;top:110px;width:130px;height:130px"><circle cx="32" cy="32" r="28" fill="#fff" stroke="#6b4a2e" stroke-width="3"/><circle id="ckarc" cx="32" cy="32" r="22" fill="none" stroke="#ff9f2a" stroke-width="7" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 32 32)"/><text x="32" y="38" text-anchor="middle" font-size="18">⏱</text></svg>
   <div id="ckbar" style="position:absolute;left:112px;top:566px;width:800px;height:16px;border-radius:8px;background:#f0dfae;overflow:hidden"><div id="ckfill" style="height:100%;width:0;background:#ffb028"></div></div>
   <div class="say" id="ckt" style="left:62px;top:590px;width:900px;box-sizing:border-box;text-align:center;font-size:30px;line-height:1.8;padding:2px 20px"></div>`;
   stage.appendChild(v);
   const skip = btn('⏩ 略過', 770, 20, () => end(), ''); skip.style.zIndex = 5; v.appendChild(skip);
   let i = 0, timer = null, done = false;
+  const chips = Object.keys(R.need).map(k => `<div style="display:inline-block">${ico(k)}</div>`).join('');
+  v.querySelector('#ckchips').innerHTML = chips;
   function show() {
     if (done) return;
     if (i >= steps.length) return finish();
-    const s = steps[i];
+    const s = steps[i], T = Math.max(3, Math.round((CK_BASE[s.t] || 6) * fac));
     v.querySelector('#ckh').innerHTML = zh(`第 ${i + 1} 步:${CK_NAME[s.t] || '做一做'}`);
-    v.querySelector('#cks').innerHTML = ckScene(s.t, R, ing);
-    const txt = s.x + (s.tm ? '(' + s.tm + ')' : '');
+    v.querySelector('#cks').innerHTML = ckScene(s.t, R, s, T);
     v.querySelector('#ckt').innerHTML = zh(s.x) + (s.tm ? `<br><span style="font-size:26px;color:#c0501e">⏱ ${zh(s.tm)}</span>` : '');
-    const f = v.querySelector('#ckfill'); f.style.transition = 'none'; f.style.width = (i / steps.length * 100) + '%'; setTimeout(() => { f.style.transition = 'width 3.4s linear'; f.style.width = ((i + 1) / steps.length * 100) + '%'; }, 30);
+    const arc = v.querySelector('#ckarc'); arc.style.animation = 'none'; void arc.getBoundingClientRect(); arc.style.animation = `kRing ${T}s linear forwards`;
+    const f = v.querySelector('#ckfill'); f.style.transition = 'none'; f.style.width = (i / steps.length * 100) + '%'; setTimeout(() => { f.style.transition = `width ${T}s linear`; f.style.width = ((i + 1) / steps.length * 100) + '%'; }, 30);
     try { SND.pop && SND.pop(); } catch (e) { }
-    say(s.x + (s.tm ? ',' + s.tm.replace(/^(\d)/, '$1') : ''), 'guide');
-    clearTimeout(timer); timer = setTimeout(() => { i++; show(); }, 3600);
+    say(s.x + (s.tm ? ',' + s.tm : ''), 'guide');
+    clearTimeout(timer); timer = setTimeout(() => { i++; show(); }, T * 1000 + 400);
   }
   function finish() {
     clearTimeout(timer);
-    v.querySelector('#cks').innerHTML = ckEl(dish, 312, 230, 190, 'cpHop .8s infinite') + [0, 1, 2].map(k => ckEl('✨', 330 + k * 150, 190, 60, 'cpUp 1.4s infinite', k * .3)).join('');
+    v.querySelector('#cks').innerHTML = `<svg class="cks" viewBox="0 0 500 380" style="position:absolute;left:262px;top:96px;width:500px;height:380px;overflow:visible"><circle cx="250" cy="200" r="150" fill="#fff" opacity=".7"/><g style="transform-origin:50% 100%;animation:kHop .8s infinite">${(window.DISHES && DISHES[R.n]) ? `<svg x="130" y="80" width="240" height="240" viewBox="0 0 64 64" style="overflow:visible">${DISHES[R.n]}</svg>` : ''}</g>${[0, 1, 2, 3].map(k => `<text x="${110 + k * 100}" y="${90 + k % 2 * 40}" font-size="44" style="animation:kRise 1.4s infinite;animation-delay:${k * .3}s">✨</text>`).join('')}</svg>`;
     v.querySelector('#ckh').innerHTML = zh('好香喔!');
     v.querySelector('#ckfill').style.width = '100%';
-    v.querySelector('#ckt').innerHTML = zh(R.n + '做好了!') + (n > 1 ? '<br>' + zh('點心達人多做了一份!') : '');
-    SND.ok(); say(R.n + '做好了!' + (n > 1 ? '點心達人多做了一份!' : ''), 'guide');
-    timer = setTimeout(end, 2600); v.onclick = end;
+    v.querySelector('#ckt').innerHTML = zh(R.n + '做好了!') + (n > 1 ? '<br>' + zh(moreDish(n)) : '');
+    SND.ok(); say(R.n + '做好了!' + moreDish(n), 'guide');
+    timer = setTimeout(end, 2800); v.onclick = end;
   }
   function end() { if (done) return; done = true; clearTimeout(timer); stopVoice(); v.remove(); cb(); }
   v.onclick = e => { if (e.target.closest('button')) return; clearTimeout(timer); i++; show(); };   // 點一下畫面,換下一步

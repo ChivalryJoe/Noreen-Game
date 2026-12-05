@@ -4,6 +4,7 @@
 const MAP_O = { lon: 121.435, lat: 25.170 }, MAP_Z0 = 14, MAP_W = 256 * Math.pow(2, MAP_Z0);
 const MAP_B = { w: 121.395, e: 121.475, s: 25.135, n: 25.205 };   // 淡水一帶的細節資料範圍
 const REG_B = { w: 121.28, e: 122.02, s: 24.67, n: 25.30 };       // 整個台北市+新北市的資料範圍
+const JP_B = { w: 122.5, e: 146.5, s: 24.0, n: 46.0 };            // 全日本(北海道到沖繩)
 const TW_B = { w: 118.0, e: 122.2, s: 21.8, n: 26.5 };            // 全台灣(含金門、馬祖、澎湖、蘭嶼)
 const mercX = lon => (lon + 180) / 360;
 const mercY = lat => { const s = Math.sin(lat * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
@@ -124,8 +125,9 @@ function buildMapSVG() {
   const rnd = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
   const twLand = TWDATA.map(c => c.r.map(r => `<path d="${P(r, true)}" fill="#f2efe9" stroke="#b79f7a" stroke-width="1.3" stroke-opacity=".7" stroke-linejoin="round"/>`).join('')).join('');
   const [tx0, ty0] = mapProj(REG_B.w, REG_B.n), [tx1, ty1] = mapProj(REG_B.e, REG_B.s);
+  const jpLand = JPDATA.map(c => c.r.map(r => `<path d="${P(r, true)}" fill="#f2efe9" stroke="#b79f7a" stroke-width="1.3" stroke-opacity=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('')).join('');
   MAP_SVG = `<svg id="mapsvg" width="1024" height="768" style="position:absolute;left:0;top:0"><g id="mg">
-    <g id="tw">${twLand}</g><rect x="${tx0}" y="${ty0}" width="${tx1 - tx0}" height="${ty1 - ty0}" fill="#f2efe9"/>
+    <g id="jp" style="display:none">${jpLand}</g><g id="twall"><g id="tw">${twLand}</g><rect x="${tx0}" y="${ty0}" width="${tx1 - tx0}" height="${ty1 - ty0}" fill="#f2efe9"/>
     <g id="reg">${rSea}${rLake}${rPark}
       <path d="${rvMin}" ${rnd} stroke="#aadaff" stroke-width="1.4"/><path d="${rvMaj}" ${rnd} stroke="#aadaff" stroke-width="3.4"/>
       <path d="${rRoad}" ${rnd} stroke="#e5a53c" stroke-width="5.5"/><path d="${rRoad}" ${rnd} stroke="#ffe39a" stroke-width="3.5"/>
@@ -135,7 +137,7 @@ function buildMapSVG() {
       <path d="${major}" ${rnd} stroke="#e5a53c" stroke-width="9"/><path d="${major}" ${rnd} stroke="#ffe39a" stroke-width="6.5"/>
     </g>
     <path d="${dBound}" ${rnd} stroke="#b79f7a" stroke-width="1.3" stroke-dasharray="7 5" opacity=".75"/>
-  </g></svg>`;
+  </g></g></svg>`;
   return MAP_SVG;
 }
 
@@ -146,49 +148,60 @@ const MAP_LABELS = [
   { t: '太平洋', lon: 121.95, lat: 25.26, c: '#4f86b8', it: 1 }
 ];
 
+// 日本地圖上的文字(海、島、地方)
+const JP_REGIONS = [{ t: '北海道', lon: 142.9, lat: 43.6 }, { t: '本州', lon: 138.3, lat: 37.6 }, { t: '四國', lon: 133.4, lat: 33.7 }, { t: '九州', lon: 131.0, lat: 32.8 }, { t: '沖繩', lon: 127.9, lat: 26.5 }];
+const JP_LABELS = [
+  { t: '太平洋', lon: 144.5, lat: 35.0, c: '#4f86b8', it: 1 }, { t: '日本海', lon: 134.5, lat: 40.5, c: '#4f86b8', it: 1 },
+  { t: '東海', lon: 124.5, lat: 29.5, c: '#4f86b8', it: 1 }, { t: '鄂霍次克海', lon: 145.5, lat: 45.0, c: '#4f86b8', it: 1 }
+];
+
 function map() {
   buildMapSVG();
   const sc = screen('', `<div id="mapv" style="position:absolute;inset:0;background:#aadaff;overflow:hidden;touch-action:none">${MAP_SVG}<div id="pins"></div></div>
-    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">🗺️ ${zh('台灣地圖')}</div>
+    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">🗺️ ${zh(MAPC === 'jp' ? '日本地圖' : '台灣地圖')}</div>
     <div style="position:absolute;left:12px;bottom:6px;font-size:13px;color:#777;z-index:6;background:rgba(255,255,255,.7);padding:0 6px;border-radius:6px">© OpenStreetMap contributors</div>`);
   const mv = sc.querySelector('#mapv'), g = sc.querySelector('#mg'), pinsEl = sc.querySelector('#pins');
   // 釘子與標籤
   const items = [];
   LOCS.forEach((l, i) => {
+    if (l.country !== MAPC) return;
     const [bx, by] = mapProj(l.lon, l.lat), done = S.stamps.includes(l.id);
     const el = document.createElement('div'); el.className = 'pin' + (done ? ' done' : '');
     el.innerHTML = `<div class="pinbody"><svg width="46" height="58" viewBox="0 0 46 58"><path d="M23 56 C23 56 4 34 4 22 A19 19 0 1 1 42 22 C42 34 23 56 23 56Z" fill="${done ? '#43a047' : '#ea4335'}" stroke="#fff" stroke-width="3"/><circle cx="23" cy="22" r="14" fill="#fff"/></svg><span>${l.e}</span>${done ? '<b class="ck">✓</b>' : ''}</div><div class="pinlabel">${zh(l.n)}</div>`;
     el.onclick = () => { if (moved < 8) select(i); };
     pinsEl.appendChild(el); items.push({ el, bx, by, i });
   });
-  MAP_LABELS.forEach(l => {
+  (MAPC === 'jp' ? JP_LABELS : MAP_LABELS).forEach(l => {
     const [bx, by] = mapProj(l.lon, l.lat), el = document.createElement('div'); el.className = 'maplabel' + (l.det ? ' detl' : '');
     el.style.color = l.c; if (l.it) el.style.fontStyle = 'italic'; el.innerHTML = zh(l.t); pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 });
   });
   // 縣市名稱(整個台灣縮小時顯示)
-  TWDATA.forEach(c => {
-    const [bx, by] = mapProj(c.c[0], c.c[1]), el = document.createElement('div'); el.className = 'maplabel ctyl';
+  (MAPC === 'jp' ? JPDATA : TWDATA).forEach(c => {
+    const [bx, by] = mapProj(c.c[0], c.c[1]), el = document.createElement('div'); el.className = 'maplabel ' + (MAPC === 'jp' ? 'distl' : 'ctyl');
     el.style.color = '#7a6a4a'; el.innerHTML = zh(c.n.replace('台', '台')); pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 });
   });
+  if (MAPC === 'jp') JP_REGIONS.forEach(r => { const [bx, by] = mapProj(r.lon, r.lat), el = document.createElement('div'); el.className = 'maplabel ctyl'; el.style.color = '#6a5a3a'; el.style.fontSize = '26px'; el.style.fontWeight = '700'; el.innerHTML = zh(r.t); pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 }); });
   // 行政區名稱(縮小地圖時顯示,台北市比較粗)
-  REGDATA.dist.forEach(d => {
+  (MAPC === 'jp' ? [] : REGDATA.dist).forEach(d => {
     const [bx, by] = mapProj(d.c[0], d.c[1]), el = document.createElement('div'); el.className = 'maplabel distl';
     el.style.color = d.t === 1 ? '#7a6a4a' : '#9a8f78'; el.style.fontWeight = d.t === 1 ? '700' : '500'; el.innerHTML = zh(d.n);
     pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 });
   });
   // 下一個建議去的地方:閃一閃
-  const nextI = LOCS.findIndex(l => !S.stamps.includes(l.id));
+  const nextI = LOCS.findIndex(l => l.country === MAPC && !S.stamps.includes(l.id));
   if (nextI >= 0) items.find(x => x.i === nextI).el.classList.add('pulse');
 
+  sc.querySelector('#jp').style.display = MAPC === 'jp' ? '' : 'none'; sc.querySelector('#twall').style.display = MAPC === 'jp' ? 'none' : '';
+  const KMIN = MAPC === 'jp' ? .0012 : .008;
   let k = 1.4, tx = 512, ty = 384, moved = 0, selected = -1;
   const pb = items.filter(x => !x.label).map(x => [x.bx, x.by]);
   const minx = Math.min(...pb.map(p => p[0])), maxx = Math.max(...pb.map(p => p[0])), miny = Math.min(...pb.map(p => p[1])), maxy = Math.max(...pb.map(p => p[1]));
-  k = Math.max(.008, Math.min(3, Math.min(780 / (maxx - minx + 1), 520 / (maxy - miny + 1))));   // 一開始整個大台北都看得到
+  k = Math.max(KMIN, Math.min(3, Math.min(780 / (maxx - minx + 1), 520 / (maxy - miny + 1))));   // 一開始整個大台北(或整個日本)都看得到
   tx = 512 - k * (minx + maxx) / 2; ty = 350 - k * (miny + maxy) / 2;
-  const [LX0, LY1] = mapProj(TW_B.w, TW_B.s), [LX1, LY0] = mapProj(TW_B.e, TW_B.n);
+  const BB = MAPC === 'jp' ? JP_B : TW_B, [LX0, LY1] = mapProj(BB.w, BB.s), [LX1, LY0] = mapProj(BB.e, BB.n);
   const det = sc.querySelector('#det');
   function clampView() {
-    k = Math.max(.008, Math.min(9, k));
+    k = Math.max(KMIN, Math.min(9, k));
     const cx = (512 - tx) / k, cy = (384 - ty) / k;
     const ccx = Math.max(LX0, Math.min(LX1, cx)), ccy = Math.max(LY0, Math.min(LY1, cy));
     tx = 512 - ccx * k; ty = 384 - ccy * k;
@@ -197,10 +210,10 @@ function map() {
     clampView();
     g.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
     items.forEach(it => { it.el.style.left = (tx + k * it.bx) + 'px'; it.el.style.top = (ty + k * it.by) + 'px'; });
-    det.style.display = k > .5 ? '' : 'none';                       // 淡水一帶的細節,放大才出現
-    mv.dataset.z = k < .05 ? 'country' : k < .22 ? 'far' : k < .7 ? 'mid' : 'near';        // 依縮放程度決定顯示哪些文字
+    det.style.display = MAPC !== 'jp' && k > .5 ? '' : 'none';                       // 淡水一帶的細節,放大才出現
+    mv.dataset.z = MAPC === 'jp' ? (k < .005 ? 'country' : k < .04 ? 'far' : 'mid') : (k < .05 ? 'country' : k < .22 ? 'far' : k < .7 ? 'mid' : 'near');        // 依縮放程度決定顯示哪些文字
   }
-  function zoomAt(px, py, f) { const k2 = Math.max(.008, Math.min(9, k * f)); tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2; apply(); }
+  function zoomAt(px, py, f) { const k2 = Math.max(KMIN, Math.min(9, k * f)); tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2; apply(); }
   function animateTo(nx, ny, nk) {
     const sx = tx, sy = ty, sk = k, t0 = performance.now();
     const step = now => { const u = Math.min(1, (now - t0) / 400), e = 1 - Math.pow(1 - u, 3); k = sk + (nk - sk) * e; tx = sx + (nx - sx) * e; ty = sy + (ny - sy) * e; apply(); if (u < 1) requestAnimationFrame(step); };
@@ -229,6 +242,7 @@ function map() {
   // 按鈕
   put(sc, btn('🏠 回家', 840, 90, () => home(), 'go')).style.zIndex = 6;
   put(sc, btn('🧑‍🤝‍🧑 朋友', 840, 166, friendList, 'ok')).style.zIndex = 6;
+  put(sc, btn(MAPC === 'jp' ? '🏝️ 台灣' : '🗾 日本', 840, 242, () => { MAPC = MAPC === 'jp' ? 'tw' : 'jp'; SND.pop(); map(); }, '')).style.zIndex = 6;
   const zp = put(sc, btn('＋', 940, 560, () => zoomAt(512, 384, 1.5), '', 64)); zp.style.zIndex = 6; zp.style.padding = '0'; zp.style.fontSize = '36px';
   const zm = put(sc, btn('－', 940, 640, () => zoomAt(512, 384, 1 / 1.5), '', 64)); zm.style.zIndex = 6; zm.style.padding = '0'; zm.style.fontSize = '36px';
 

@@ -368,11 +368,37 @@ function seededShuffle(arr, seed) {
 }
 const CRY_NAME = { bird: '鳥叫聲', crab: '喀喀聲', plant: '沙沙聲', squeak: '吱吱聲', moo: '哞哞聲', meow: '喵喵聲', hoot: '呼呼聲', quack: '呱呱聲', bug: '嗡嗡聲', bark: '汪汪聲', roll: '咕嚕聲' };
 
+const QJAPAN = `日本是一個什麼樣的國家?|由很多島組成的島國|沙漠國家|在雪山上的國家|在雲上的國家
+日本最高的山是哪一座?|富士山|玉山|聖母峰|阿里山
+日本的國花,常常指哪一種花?|櫻花|玫瑰|向日葵|仙人掌
+日本人吃飯前會說什麼?|我開動了|晚安|再見|謝謝光臨
+日本人見面打招呼,常常會做什麼?|鞠躬|倒立|跳舞|吹口哨
+日本人進家門時,要把什麼脫掉?|鞋子|帽子|眼鏡|圍巾
+壽司主要的食材是什麼?|醋飯和魚|麵包和果醬|冰塊和糖|紙和膠水
+日本人吃拉麵,常常搭配什麼?|筷子和湯匙|刀子|斧頭|鉗子
+日本的首都是哪裡?|東京|台北|北京|巴黎
+日本最北邊的大島是哪裡?|北海道|沖繩|九州|四國
+日本最南邊的縣是哪裡?|沖繩縣|北海道|長野縣|京都府
+日本新幹線是什麼?|很快的火車|飛機|船|腳踏車
+日本的溫泉,是怎麼來的?|地底下的熱水|工廠煮的|冰塊融化的|雨水
+日本的傳統服裝,叫做什麼?|和服|旗袍|披風|太空衣
+日本人把有鹿的地方,最有名的是哪裡?|奈良|沙漠|北極|海底
+日本的春天,大家最喜歡看什麼花?|櫻花|仙人掌|玉米花|向日葵
+日本的秋天,葉子會變成什麼顏色?|紅色和黃色|藍色|粉紅色|彩虹色
+日本人把煮熟的米飯捏成三角形,叫做什麼?|飯糰|蛋糕|餅乾|麵包
+日本人的味噌湯,是用什麼做的?|味噌|巧克力|糖果|汽水
+抹茶是把什麼磨成粉?|綠茶葉|綠色的石頭|菠菜|青蛙
+日本人看到有人幫忙,會說什麼?|謝謝|再見|晚安|好無聊
+日本和台灣中間,隔著什麼?|海|沙漠|山|草原
+日本的文字,有什麼?|平假名和漢字|只有數字|只有英文|沒有文字
+日本人一年有一個很熱鬧的夏日祭典,叫做什麼?|煙火大會和祭典|萬聖節|期末考|開學典禮
+日本的哪一種動物,冬天會泡溫泉?|獼猴|大象|企鵝|長頸鹿`;
+
 // 依遊戲內的資料自動出題(城市、朋友、料理、食材、圖示、叫聲)
 function autoQuiz(loc) {
-  const out = [], seed = hashStr(loc.id), others = seededShuffle(LOCS.filter(l => l !== loc), seed);
+  const out = [], seed = hashStr(loc.id), others = seededShuffle(LOCS.filter(l => l !== loc && l.country === loc.country), seed);
   const wrongNames = n => others.slice(0, n).map(l => l.n);
-  { const cn = loc.cn || (loc.city === 1 ? '台北市' : '新北市'); out.push({ q: loc.n + '在哪一個縣市?', o: [cn, ...['台北市', '新北市', '高雄市', '台中市', '花蓮縣', '澎湖縣', '宜蘭縣', '台南市'].filter(x => x !== cn).slice(0, 3)], a: 0 }); }
+  { const cn = loc.cn || (loc.city === 1 ? '台北市' : '新北市'); out.push({ q: loc.n + (loc.country === 'jp' ? '在日本的哪裡?' : '在哪一個縣市?'), o: [cn, ...(loc.country === 'jp' ? ['北海道', '東京都', '京都府', '大阪府', '沖繩縣', '福岡縣', '長野縣', '愛知縣'] : ['台北市', '新北市', '高雄市', '台中市', '花蓮縣', '澎湖縣', '宜蘭縣', '台南市']).filter(x => x !== cn).slice(0, 3)], a: 0 }); }
   out.push({ q: loc.e + ' 是哪一個景點的圖示?', o: [loc.n, ...wrongNames(3)], a: 0 });
   const ing = allLoot();
   loc.recipes.forEach(rid => {
@@ -404,7 +430,8 @@ function buildQuiz(loc) {
   if (QLOCAL[loc.id]) add(parseQ(QLOCAL[loc.id]));
   loc.friends.forEach(f => QFRIEND[f] && add(parseQ(QFRIEND[f])));
   add(autoQuiz(loc));
-  add(seededShuffle(parseQ(QGENERAL), hashStr(loc.id)));
+  if (loc.country === 'jp') add(seededShuffle(parseQ(QJAPAN), hashStr(loc.id) + 1));
+  add(seededShuffle(parseQ(QGENERAL).filter(q => loc.country !== 'jp' || !/台灣|縣市/.test(q.q)), hashStr(loc.id)));
   return out;
 }
 LOCS.forEach(l => { l.quiz = buildQuiz(l); });

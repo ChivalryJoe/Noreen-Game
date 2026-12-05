@@ -101,3 +101,5 @@ input,select{font-family:inherit;color:var(--ink)}
 @keyframes floatup{from{opacity:1;transform:translateY(0) scale(.8)}to{opacity:0;transform:translateY(-90px) scale(1.4)}}
 @keyframes happy{0%{transform:scale(1,1)}30%{transform:scale(1.1,.9)}60%{transform:scale(.94,1.07)}100%{transform:scale(1,1)}}
 .toy{position:absolute;font-size:56px;line-height:1;cursor:grab;touch-action:none;user-select:none;z-index:15}
+
+.ic{width:1em;height:1em;display:inline-block;vertical-align:-.14em;overflow:visible}

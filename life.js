@@ -10,11 +10,12 @@ function clockHTML() {
   const d = new Date(), h12 = d.getHours() % 12 || 12;
   return `🕒 ${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${zh('週' + WEEK[d.getDay()])} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
-const HOLIDAYS = [[1, 1, '新年快樂!'], [2, 14, '情人節快樂!'], [4, 4, '兒童節快樂!'], [10, 10, '國慶日快樂!'], [10, 31, '萬聖節快樂!'], [12, 25, '聖誕節快樂!'], [12, 31, '跨年快樂!']];
+const HOLIDAYS = [[2, 14, '情人節快樂!'], [10, 31, '萬聖節快樂!'], [12, 25, '聖誕節快樂!'], [12, 31, '跨年快樂!']];
 function specialToday() {
   const d = new Date(), m = d.getMonth() + 1, day = d.getDate(), out = [];
   if (S && S.settings && S.settings.bm === m && S.settings.bd === day) out.push({ t: S.name + ',生日快樂!', birthday: true });
   HOLIDAYS.forEach(([hm, hd, t]) => { if (hm === m && hd === day) out.push({ t }); });
+  if (typeof festivalsToday === 'function') festivalsToday(d).forEach(x => out.push({ t: festText(x.f, x.day).greet, fest: x }));   // 放假的節慶(見 festival.js)
   return out;
 }
 // 鰻看到現實時間說的話
@@ -38,15 +39,21 @@ function dailyCheck() {
   const pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), got = [];
   for (let i = 0; i < 2; i++) { const it = rand(lack.length ? lack : pool); S.inv[it] = (S.inv[it] || 0) + 1; got.push(ico(it) + it); }
   const sp = specialToday(); let extra = '';
+  const fes = sp.filter(x => x.fest).map(x => x.fest); fes.forEach(x => festRecord(x.f, x.day));   // 放假的節慶:記進收藏
+  const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
+  if (ou.length && (fes.length || Math.random() < .35)) { const x = rand(ou); S.outfits.push(x); got.push('👕新衣服:' + x); }
   if (streak % 7 === 0) { S.shards++; got.push('💎魔法碎片'); extra = '連續來玩 ' + streak + ' 天,好棒!'; }
   if (sp.length) { S.shards++; got.push('💎魔法碎片'); }
   save();
   const d = new Date();
   const body = `<div class="row" style="background:#fff7d6">${zh('今天是' + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WEEK[d.getDay()])}</div>` +
-    sp.map(x => `<div class="row" style="background:#ffe0ec">🎉 ${zh(x.t)}</div>`).join('') +
+    sp.filter(x => !x.fest).map(x => `<div class="row" style="background:#ffe0ec">🎉 ${zh(x.t)}</div>`).join('') +
     `<div class="row">${zh('連續來玩第 ' + streak + ' 天')} ${extra ? '⭐ ' + zh(extra) : ''}</div>` + got.map(g => `<div class="row">${zh(g)}</div>`).join('');
-  overlay('今天的禮物', body, null, '收下禮物');
-  SND.ok(); say(sp.length ? sp[0].t : '早安,這是今天的禮物!', S.active === 'a' ? 'eelA' : 'eelB');
+  const showGift = () => {
+    overlay('今天的禮物', body, null, '收下禮物');
+    SND.ok(); say(sp.length && !fes.length ? sp[0].t : '早安,這是今天的禮物!', S.active === 'a' ? 'eelA' : 'eelB');
+  };
+  if (fes.length) showFestivalChain(fes, showGift); else showGift();   // 節慶當天,先看節慶的介紹,再收禮物
 }
 
 /* ---------- 玩耍:摸摸鰻、丟球、丟玩具 ---------- */
@@ -163,64 +170,3 @@ function miniReward(g) {
   SND.ok(); say('玩得好開心!', S.active === 'a' ? 'eelA' : 'eelB');
 }
 
-/* ---------- 開心農場:把食材種下、定時澆水、收成更多 ---------- */
-const FARM_INTERVAL = 3 * 60 * 1000;     // 每隔 3 分鐘(現實時間)要澆一次水
-const FARM_STAGES = 3;                   // 澆 3 次水就長大
-function farmInit() {
-  if (S.farm) return false;
-  S.farm = { plots: Array(6).fill(null) };
-  S.inv['蔥'] = (S.inv['蔥'] || 0) + 2; save(); return true;   // 第一次來,送兩個可以種的食材
-}
-const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); };
-function farm() {
-  const first = farmInit(), e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
-  const sc = screen('bg-map', `<div class="title" style="top:14px;font-size:50px">${zh('開心農場')}</div>
-    <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('點空地種食材,每隔一段時間澆水,長大就能收成更多!')}</div>
-    <div id="plots"></div>
-    <div class="eelw wiggle" style="left:870px;top:260px;width:110px;height:160px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
-  const box = sc.querySelector('#plots'), now = () => Date.now();
-  const PX = [70, 320, 570], PY = [185, 415];
-  function view(p, i) {
-    const x = PX[i % 3], y = PY[Math.floor(i / 3)];
-    let top = '🪴', label = zh('種東西'), sub = '', glow = '';
-    if (p) {
-      const wait = FARM_INTERVAL - (now() - p.last), thirsty = p.w < FARM_STAGES && wait <= 0;
-      if (p.w >= FARM_STAGES) { top = ico(p.k); label = zh(p.k); sub = '🎉 ' + zh('點我收成'); glow = 'box-shadow:0 0 0 6px #ffe27a,0 0 24px #ffd54f;'; }
-      else { top = ['🌰', '🌱', '🌿'][p.w]; label = zh(p.k); sub = thirsty ? '💧 ' + zh('點我澆水') : '⏳ ' + mmss(wait); }
-      if (thirsty) glow = 'box-shadow:0 0 0 6px #7fd0f0;';
-    }
-    return `<div class="plot" data-i="${i}" style="position:absolute;left:${x}px;top:${y}px;width:220px;height:210px;cursor:pointer;text-align:center">
-      <div style="position:absolute;left:0;top:70px;width:220px;height:130px;border-radius:50%;background:#a8743c;border:6px solid #8a5a2a;box-sizing:border-box;${glow}"></div>
-      <div style="position:absolute;left:0;top:20px;width:220px;font-size:76px;line-height:1.2">${top}</div>
-      <div style="position:absolute;left:0;top:146px;width:220px;font-size:22px;color:#fff;text-shadow:0 2px 0 #5a3a18">${label}</div>
-      <div style="position:absolute;left:0;top:176px;width:220px;font-size:20px;color:#fff;text-shadow:0 2px 0 #5a3a18">${sub}</div></div>`;
-  }
-  function render() { box.innerHTML = S.farm.plots.map(view).join(''); }
-  function seedPicker(i) {
-    const items = Object.keys(S.inv).filter(k => S.inv[k] > 0);
-    const o = overlay('種什麼?', items.length ? items.map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.inv[k]}<button class="btn" data-k="${k}">${zh('種')}</button></div>`).join('') : `<div>${zh('還沒有食材,出門冒險就會得到!')}</div>`);
-    o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-      const k = b.dataset.k; if (!(S.inv[k] > 0) || S.farm.plots[i]) return;
-      S.inv[k]--; S.farm.plots[i] = { k, w: 0, last: now() - FARM_INTERVAL, t: now() }; save(); SND.pop(); o.remove(); render();
-      toast('種下' + k + '了!先澆水吧'); say('種下' + k + '了,先澆水吧');
-    });
-  }
-  box.onclick = ev => {
-    const el = ev.target.closest('.plot'); if (!el) return; const i = +el.dataset.i, p = S.farm.plots[i];
-    if (!p) { seedPicker(i); return; }
-    if (p.w >= FARM_STAGES) {
-      const n = 3 + (Math.random() < .25 ? 1 : 0);
-      S.inv[p.k] = (S.inv[p.k] || 0) + n; S.farm.plots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
-      toast(`收成了!得到 ${n} 個${p.k}`, 2200); say(`收成了,得到${n}個${p.k}`, key); return;
-    }
-    const wait = FARM_INTERVAL - (now() - p.last);
-    if (wait > 0) { SND.soft(); toast('還不渴,' + mmss(wait) + ' 後再來澆水'); return; }
-    p.w++; p.last = now(); save(); SND.pop(); tone(900, .1, 'sine', .08); render();
-    if (p.w >= FARM_STAGES) { SND.ok(); toast(p.k + '長大了,可以收成!', 2000); say(p.k + '長大了,可以收成了', key); } else { toast('咕嚕咕嚕~澆好水了'); say('澆好水了,要慢慢長大喔', key); }
-  };
-  put(sc, btn('🏠 回家', 840, 12, () => home(), 'go'));
-  render();
-  const iv = setInterval(render, 1000);
-  cleanup = () => clearInterval(iv);
-  say(first ? '歡迎來到開心農場!送你兩個蔥,種下去試試看吧' : '歡迎來到開心農場!', key);
-}
