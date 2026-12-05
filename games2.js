@@ -308,17 +308,17 @@ GAMES.stars = (play, done) => {
 /* ===== 馬戲團(像紅白機《馬戲團》):三關由易到難,按跳躍鍵跳過火盆、穿過火圈、跳過空隙 ===== */
 function circusLevels() {
   const R = mulb(2024), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
-  const L1 = { name: '騎獅子穿火圈', v: 290, len: 4300, plat: [[-400, 4900, 0]], obs: [['pot', 800], ['hoop', 1250], ['pot', 1750], ['hoop', 2200], ['pot', 2600], ['pot', 2850], ['hoop', 3300], ['pot', 3800]], ride: '🦁' };
+  const L1 = { name: '騎獅子穿火圈', v: 235, len: 4300, plat: [[-400, 4900, 0]], obs: [['pot', 800], ['hoop', 1250], ['pot', 1750], ['hoop', 2200], ['pot', 2600], ['pot', 2850], ['hoop', 3300], ['pot', 3800]], ride: '🦁' };
   const plat2 = [], obs2 = []; let x = -400;
-  for (let i = 0; i < 6; i++) { const w = i ? ri(520, 760) : 1000; plat2.push([x, w, 0]); if (i) obs2.push(['monkey', x + ri(240, w - 180)]); x += w + ri(150, 185); }
-  const L2 = { name: '走鋼索', v: 330, len: x - 700, plat: plat2, obs: obs2, ride: '' };
+  for (let i = 0; i < 6; i++) { const w = i ? ri(520, 760) : 1000; plat2.push([x, w, 0]); if (i) obs2.push(['monkey', x + ri(240, w - 180)]); x += w + ri(110, 140); }
+  const L2 = { name: '走鋼索', v: 270, len: x - 700, plat: plat2, obs: obs2, ride: '' };
   const plat3 = []; let x3 = -400; const yo = [0, -35, 25, -15, 30, -30, 10, -40];
-  for (let i = 0; i < 22; i++) { const w = i ? 140 : 700; plat3.push([x3, w, yo[i % yo.length]]); x3 += w + (i ? ri(90, 150) : 100); }
-  const L3 = { name: '跳大球', v: 350, len: x3 - 500, plat: plat3, obs: [], ride: '' };
+  for (let i = 0; i < 22; i++) { const w = i ? 105 : 700; plat3.push([x3, w, yo[i % yo.length] * .6]); x3 += w + (i ? ri(60, 100) : 100); }
+  const L3 = { name: '跳大球', v: 290, len: x3 - 500, plat: plat3, obs: [], ride: '' };
   return [L1, L2, L3];
 }
 GAMES.circus = (play, done) => {
-  const RS = loadResume(), LV = circusLevels(), W = 1024, H = 540, GY = 400, SX = 230, EW = 40, EH = 72, G = 2600, J0 = 930;
+  const RS = loadResume(), LV = circusLevels(), W = 1024, H = 540, GY = 400, SX = 230, EW = 30, EH = 54, G = 2600, J0 = 930;
   let li = RS ? RS.li : 0, Lc, X, feet, vy, onP, inv, stopped = false, raf, last = 0, jumpReq = false, fin = false, lastGround, msgUntil = 0;
   const eelIm = eelImage(EH);
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="cl" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
@@ -351,8 +351,8 @@ GAMES.circus = (play, done) => {
     } else feet = GY + onP[2];
     if (!inv) for (const [t, ox] of Lc.obs) {
       const p = platUnder(ox); if (!p) continue; const py = GY + p[2];
-      if (t === 'hoop') { if (Math.abs(X - ox) < 12) { const cy = py - 118, top = feet - EH, bot = feet; if (!(bot < cy + 70 && top > cy - 70)) { toast('哎呀!碰到火圈了'); respawn(Math.max(0, X - ox + 300)); break; } } }
-      else if (Math.abs(X - ox) < 14 + 20 && feet > py - 52) { toast(t === 'pot' ? '哎呀!碰到火盆了' : '哎呀!碰到小猴子了'); respawn(Math.max(0, X - ox + 300)); break; }
+      if (t === 'hoop') { if (Math.abs(X - ox) < 30) { const top = feet - EH; if (!(feet < py - 36 && top > py - 230)) { toast('哎呀!碰到火圈了'); respawn(Math.max(0, X - ox + 300)); break; } } }
+      else if (Math.abs(X - ox) < 24 && feet > py - 42) { toast(t === 'pot' ? '哎呀!碰到火盆了' : '哎呀!碰到小猴子了'); respawn(Math.max(0, X - ox + 300)); break; }
     }
     if (X >= Lc.len) {
       fin = true; SND.ok(); li++;
@@ -386,7 +386,7 @@ GAMES.circus = (play, done) => {
     g.font = '60px serif'; g.fillText('🏁', sx(Lc.len), GY - 30);
     // 小鰻(騎在獅子上 / 走鋼索 / 站在大球上)
     g.save(); g.translate(SX, feet);
-    if (Lc.ride) { g.font = '82px serif'; g.fillText(Lc.ride, 0, 34); }
+    if (Lc.ride) { g.font = '66px serif'; g.fillText(Lc.ride, 0, 28); }
     if (inv && Math.floor(now / 120) % 2) g.globalAlpha = .45;
     g.rotate(onP ? Math.sin(now / 150) * .04 : Math.max(-.25, Math.min(.25, vy / 4000)));
     if (imgReady(eelIm)) g.drawImage(eelIm, -EW / 2, -EH + 6, EW, EH); else { g.fillStyle = '#ffa23a'; g.fillRect(-EW / 2, -EH, EW, EH); }

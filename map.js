@@ -4,6 +4,7 @@
 const MAP_O = { lon: 121.435, lat: 25.170 }, MAP_Z0 = 14, MAP_W = 256 * Math.pow(2, MAP_Z0);
 const MAP_B = { w: 121.395, e: 121.475, s: 25.135, n: 25.205 };   // 淡水一帶的細節資料範圍
 const REG_B = { w: 121.28, e: 122.02, s: 24.67, n: 25.30 };       // 整個台北市+新北市的資料範圍
+const TW_B = { w: 118.0, e: 122.2, s: 21.8, n: 26.5 };            // 全台灣(含金門、馬祖、澎湖、蘭嶼)
 const mercX = lon => (lon + 180) / 360;
 const mercY = lat => { const s = Math.sin(lat * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
 const mapProj = (lon, lat) => [(mercX(lon) - mercX(MAP_O.lon)) * MAP_W, (mercY(lat) - mercY(MAP_O.lat)) * MAP_W];
@@ -121,7 +122,10 @@ function buildMapSVG() {
   const dBound = REGDATA.dist.map(d => d.w.map(f => P(f)).join('')).join('');
   const [dx0, dy0] = mapProj(MAP_B.w, MAP_B.n), [dx1, dy1] = mapProj(MAP_B.e, MAP_B.s);
   const rnd = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  const twLand = TWDATA.map(c => c.r.map(r => `<path d="${P(r, true)}" fill="#f2efe9" stroke="#b79f7a" stroke-width="1.3" stroke-opacity=".7" stroke-linejoin="round"/>`).join('')).join('');
+  const [tx0, ty0] = mapProj(REG_B.w, REG_B.n), [tx1, ty1] = mapProj(REG_B.e, REG_B.s);
   MAP_SVG = `<svg id="mapsvg" width="1024" height="768" style="position:absolute;left:0;top:0"><g id="mg">
+    <g id="tw">${twLand}</g><rect x="${tx0}" y="${ty0}" width="${tx1 - tx0}" height="${ty1 - ty0}" fill="#f2efe9"/>
     <g id="reg">${rSea}${rLake}${rPark}
       <path d="${rvMin}" ${rnd} stroke="#aadaff" stroke-width="1.4"/><path d="${rvMaj}" ${rnd} stroke="#aadaff" stroke-width="3.4"/>
       <path d="${rRoad}" ${rnd} stroke="#e5a53c" stroke-width="5.5"/><path d="${rRoad}" ${rnd} stroke="#ffe39a" stroke-width="3.5"/>
@@ -144,8 +148,8 @@ const MAP_LABELS = [
 
 function map() {
   buildMapSVG();
-  const sc = screen('', `<div id="mapv" style="position:absolute;inset:0;background:#f2efe9;overflow:hidden;touch-action:none">${MAP_SVG}<div id="pins"></div></div>
-    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">🗺️ ${zh('台北·新北地圖')}</div>
+  const sc = screen('', `<div id="mapv" style="position:absolute;inset:0;background:#aadaff;overflow:hidden;touch-action:none">${MAP_SVG}<div id="pins"></div></div>
+    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">🗺️ ${zh('台灣地圖')}</div>
     <div style="position:absolute;left:12px;bottom:6px;font-size:13px;color:#777;z-index:6;background:rgba(255,255,255,.7);padding:0 6px;border-radius:6px">© OpenStreetMap contributors</div>`);
   const mv = sc.querySelector('#mapv'), g = sc.querySelector('#mg'), pinsEl = sc.querySelector('#pins');
   // 釘子與標籤
@@ -161,6 +165,11 @@ function map() {
     const [bx, by] = mapProj(l.lon, l.lat), el = document.createElement('div'); el.className = 'maplabel' + (l.det ? ' detl' : '');
     el.style.color = l.c; if (l.it) el.style.fontStyle = 'italic'; el.innerHTML = zh(l.t); pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 });
   });
+  // 縣市名稱(整個台灣縮小時顯示)
+  TWDATA.forEach(c => {
+    const [bx, by] = mapProj(c.c[0], c.c[1]), el = document.createElement('div'); el.className = 'maplabel ctyl';
+    el.style.color = '#7a6a4a'; el.innerHTML = zh(c.n.replace('台', '台')); pinsEl.appendChild(el); items.push({ el, bx, by, label: 1 });
+  });
   // 行政區名稱(縮小地圖時顯示,台北市比較粗)
   REGDATA.dist.forEach(d => {
     const [bx, by] = mapProj(d.c[0], d.c[1]), el = document.createElement('div'); el.className = 'maplabel distl';
@@ -174,12 +183,12 @@ function map() {
   let k = 1.4, tx = 512, ty = 384, moved = 0, selected = -1;
   const pb = items.filter(x => !x.label).map(x => [x.bx, x.by]);
   const minx = Math.min(...pb.map(p => p[0])), maxx = Math.max(...pb.map(p => p[0])), miny = Math.min(...pb.map(p => p[1])), maxy = Math.max(...pb.map(p => p[1]));
-  k = Math.max(.06, Math.min(3, Math.min(780 / (maxx - minx + 1), 520 / (maxy - miny + 1))));   // 一開始整個大台北都看得到
+  k = Math.max(.008, Math.min(3, Math.min(780 / (maxx - minx + 1), 520 / (maxy - miny + 1))));   // 一開始整個大台北都看得到
   tx = 512 - k * (minx + maxx) / 2; ty = 350 - k * (miny + maxy) / 2;
-  const [LX0, LY1] = mapProj(REG_B.w, REG_B.s), [LX1, LY0] = mapProj(REG_B.e, REG_B.n);
+  const [LX0, LY1] = mapProj(TW_B.w, TW_B.s), [LX1, LY0] = mapProj(TW_B.e, TW_B.n);
   const det = sc.querySelector('#det');
   function clampView() {
-    k = Math.max(.06, Math.min(9, k));
+    k = Math.max(.008, Math.min(9, k));
     const cx = (512 - tx) / k, cy = (384 - ty) / k;
     const ccx = Math.max(LX0, Math.min(LX1, cx)), ccy = Math.max(LY0, Math.min(LY1, cy));
     tx = 512 - ccx * k; ty = 384 - ccy * k;
@@ -189,9 +198,9 @@ function map() {
     g.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
     items.forEach(it => { it.el.style.left = (tx + k * it.bx) + 'px'; it.el.style.top = (ty + k * it.by) + 'px'; });
     det.style.display = k > .5 ? '' : 'none';                       // 淡水一帶的細節,放大才出現
-    mv.dataset.z = k < .22 ? 'far' : k < .7 ? 'mid' : 'near';        // 依縮放程度決定顯示哪些文字
+    mv.dataset.z = k < .05 ? 'country' : k < .22 ? 'far' : k < .7 ? 'mid' : 'near';        // 依縮放程度決定顯示哪些文字
   }
-  function zoomAt(px, py, f) { const k2 = Math.max(.06, Math.min(9, k * f)); tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2; apply(); }
+  function zoomAt(px, py, f) { const k2 = Math.max(.008, Math.min(9, k * f)); tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2; apply(); }
   function animateTo(nx, ny, nk) {
     const sx = tx, sy = ty, sk = k, t0 = performance.now();
     const step = now => { const u = Math.min(1, (now - t0) / 400), e = 1 - Math.pow(1 - u, 3); k = sk + (nk - sk) * e; tx = sx + (nx - sx) * e; ty = sy + (ny - sy) * e; apply(); if (u < 1) requestAnimationFrame(step); };
@@ -219,6 +228,7 @@ function map() {
 
   // 按鈕
   put(sc, btn('🏠 回家', 840, 90, () => home(), 'go')).style.zIndex = 6;
+  put(sc, btn('🧑‍🤝‍🧑 朋友', 840, 166, friendList, 'ok')).style.zIndex = 6;
   const zp = put(sc, btn('＋', 940, 560, () => zoomAt(512, 384, 1.5), '', 64)); zp.style.zIndex = 6; zp.style.padding = '0'; zp.style.fontSize = '36px';
   const zm = put(sc, btn('－', 940, 640, () => zoomAt(512, 384, 1 / 1.5), '', 64)); zm.style.zIndex = 6; zm.style.padding = '0'; zm.style.fontSize = '36px';
 

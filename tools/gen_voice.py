@@ -23,6 +23,13 @@ V = {
   'owl': (YY, '-25%', '-20Hz'), 'butterfly': (TW_C, '-5%', '+40Hz'), 'turtle': (YX, '-25%', '-22Hz'),
   'cat': (XX, '+0%', '+30Hz'), 'duck': (YX, '+10%', '+20Hz'), 'gull': (YJ, '+5%', '+10Hz'),
 }
+# 第二批朋友(貓、狗、蝴蝶、台灣特有種…)的聲音:依性別、音調、語速從聲音庫挑
+fvj = root / 'friend_voice.json'
+if fvj.exists():
+    FVF, FVM = [XY, XX, TW_C, TW_Y, YXA], [YX, YY, TW_J, YJ, LN]
+    for i, (fid, (g, p, r, grp)) in enumerate(json.loads(fvj.read_text(encoding='utf-8')).items()):
+        pool = FVF if g == 'f' else FVM
+        V[fid] = (pool[(i * 3 + len(fid)) % len(pool)], '%+d%%' % round((r - 1) * 100), '%+dHz' % round((p - 1) * 55))
 def h32(s, seed):
     h = seed
     u = s.encode('utf-16-le')
@@ -56,6 +63,8 @@ async def one(sem, who, text, key):
 
 async def main():
     items = json.loads((root / 'say_list.json').read_text(encoding='utf-8'))
+    ex = root / 'extra_say.json'    # 睡覺故事、笑話、朋友聊天等後來新增的句子
+    if ex.exists(): items += json.loads(ex.read_text(encoding='utf-8'))
     sem = asyncio.Semaphore(8)
     await asyncio.gather(*[one(sem, w, t, vkey(w, t)) for w, t in items])
     keys = sorted(vkey(w, t) for w, t in items if (out / (vkey(w, t) + '.mp3')).exists())

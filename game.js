@@ -178,6 +178,8 @@ function loadSave(name) {
     const s = localStorage.getItem('eel_' + name); if (!s) return null;
     const d = JSON.parse(s);
     d.friends = (d.friends || []).map(f => f === 'majji' ? 'mochi' : f); // 舊存檔改名相容
+    d.friends = [...new Set(d.friends)];
+    d.recipeSrc = d.recipeSrc || {};
     d.cards = d.cards || {};
     d.settings = d.settings || { mute: false };
     // 存檔版本與遷移:之後新增欄位時,在這裡依版本補上預設值
@@ -380,8 +382,8 @@ function home(fresh) {
   document.getElementById('ot').onclick = () => { S.active = ok; save(); SND.eel(); home(); };
   put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
   const bs = [
-    ['🍙 吃東西', feedMenu, ''], ['💧 喝水', () => { add(e, 'thirst', 45); add(e, 'mood', 5); SND.ok(); save(); home(); }, ''],
-    ['😴 睡覺', () => { add(e, 'sleep', 60); add(e, 'energy', 40); SND.soft(); toast('呼~睡得好舒服'); save(); setTimeout(home, 900); }, ''],
+    ['🍙 餵食', feedMenu, ''],
+    ['😴 睡覺', sleepRoom, ''],
     ['🎈 玩耍', playMenu, ''],
     ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['💎 魔法', magicMenu, ''], ['🌱 農場', farm, ''], ['📖 收藏', collection, ''],
     ['🧭 出門冒險', map, 'go']
@@ -404,16 +406,22 @@ function home(fresh) {
 // 餵食:可以一直點,吃飽了會說「我吃飽了」;按「回主畫面」才離開
 function feedMenu() {
   const e = S.eels[S.active], eelKey = S.active === 'a' ? 'eelA' : 'eelB';
-  const o = overlay('吃什麼?', '', () => home(), '回主畫面');
+  const o = overlay('餵食', '', () => home(), '回主畫面');
   const pb = o.querySelector('.pb');
   function render() {
     const keep = o.querySelector('.panel').scrollTop;
     let h = `<div class="row" style="background:#fff7d6"><span style="font-size:36px">${S.active === 'a' ? '🟠' : '⚪'}</span>${zh(e.name)}
       <div class="bar ${e.hunger < 35 ? 'low' : ''}" style="position:static;width:300px;margin-left:auto">${zh('飽足')} ${Math.round(e.hunger)}%<i><b style="width:${e.hunger}%"></b></i></div></div>`;
+    h += `<div class="row" style="background:#e8f6ff"><span style="font-size:40px">💧</span>${zh('水')}
+      <div class="bar ${e.thirst < 35 ? 'low' : ''}" style="position:static;width:260px;margin-left:12px">${zh('水分')} ${Math.round(e.thirst)}%<i><b style="width:${e.thirst}%"></b></i></div><button class="btn" data-w="1">${zh('喝')}</button></div>`;
     h += BASICS.map((b, i) => `<div class="row"><span style="font-size:40px">${ico(b.n)}</span>${zh(b.n)}<button class="btn" data-b="${i}">${zh('吃')}</button></div>`).join('');
     h += Object.keys(S.dishes).filter(k => S.dishes[k] > 0).map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.dishes[k]}<button class="btn" data-d="${k}">${zh('吃')}</button></div>`).join('');
     pb.innerHTML = h;
     o.querySelector('.panel').scrollTop = keep;
+    pb.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
+      if (e.thirst >= 98) { SND.soft(); toast('我不渴了!'); say('我不渴了,謝謝你!', eelKey); return; }
+      add(e, 'thirst', 45); add(e, 'mood', 5); SND.ok(); save(); const w = rand(['咕嚕咕嚕,好好喝!', '水好好喝!']); toast(w, 1100); say(w, eelKey); render();
+    });
     pb.querySelectorAll('[data-b]').forEach(b => b.onclick = () => eat(() => add(e, 'hunger', BASICS[b.dataset.b].hun)));
     pb.querySelectorAll('[data-d]').forEach(b => b.onclick = () => eat(() => { S.dishes[b.dataset.d]--; add(e, 'hunger', 40); add(e, 'mood', 20); e.love += 2; }));
   }
@@ -480,18 +488,52 @@ function celebrate(cb) {
   setTimeout(() => say(praise, eelKey), 700);
   put(sc, btn('🎁 領取獎勵', 380, 676, cb, 'go'));
 }
+const recipeSrc = r => (S.recipeSrc || {})[r] || (LOCS.find(l => l.recipes.includes(r)) || {}).n || '升級獎勵';
+let cookFilter = 'all';     // all 全部 / can 只看能做的 / hide 隱藏能做的
 function cookMenu() {
-  const h = S.recipes.length ? S.recipes.map(r => {
-    const R = RECIPES[r], can = Object.keys(R.need).every(k => (S.inv[k] || 0) >= R.need[k]);
-    return `<div class="row"><span style="font-size:40px">${ico(R.n)}</span>${zh(R.n)} <small>${Object.keys(R.need).map(k => ico(k) + zh(k) + (S.inv[k] || 0) + '/' + R.need[k]).join(' ')}</small><button class="btn" data-r="${r}" ${can ? '' : 'disabled style="opacity:.4"'}>${zh('做')}</button></div>`;
-  }).join('') : `<div>${zh('還沒有食譜,出門冒險就會得到!')}</div>`;
-  const o = overlay('料理', h);
+  const canMake = R => Object.keys(R.need).every(k => (S.inv[k] || 0) >= R.need[k]);
+  const list = S.recipes.filter(r => cookFilter === 'all' || (cookFilter === 'can') === canMake(RECIPES[r]));
+  const rows = list.map(r => {
+    const R = RECIPES[r], can = canMake(R);
+    return `<div class="row"><span style="font-size:40px">${ico(R.n)}</span>${zh(R.n)} <small style="color:#8a6a2a">${zh('來源:' + recipeSrc(r))}</small> <small>${Object.keys(R.need).map(k => ico(k) + zh(k) + (S.inv[k] || 0) + '/' + R.need[k]).join(' ')}</small><button class="btn" data-r="${r}" ${can ? '' : 'disabled style="opacity:.4"'}>${zh('做')}</button></div>`;
+  }).join('') || `<div>${zh(S.recipes.length ? '這裡沒有食譜喔,換個篩選看看!' : '還沒有食譜,出門冒險就會得到!')}</div>`;
+  const F = [['all', '全部'], ['can', '只看能做的'], ['hide', '隱藏能做的']];
+  const bar = `<div style="margin-bottom:8px">${F.map(([k, t]) => `<button class="btn" data-f="${k}" style="position:static;padding:0 12px;margin-right:8px;font-size:20px;${cookFilter === k ? 'background:#ffd54f' : 'opacity:.8'}">${zh(t)}</button>`).join('')}</div>`;
+  const o = overlay('料理', bar + rows);
+  o.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cookFilter = b.dataset.f; o.remove(); cookMenu(); });
   o.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
-    const R = RECIPES[b.dataset.r]; if (!Object.keys(R.need).every(k => (S.inv[k] || 0) >= R.need[k])) return;
+    const R = RECIPES[b.dataset.r]; if (!canMake(R)) return;
     Object.keys(R.need).forEach(k => S.inv[k] -= R.need[k]);
     const n = hasSkill('點心達人') ? 2 : 1;
-    S.dishes[R.n] = (S.dishes[R.n] || 0) + n; SND.ok(); save(); o.remove(); toast(R.n + '做好了!' + (n > 1 ? '點心達人多做了一份!' : '')); cookMenu();
+    S.dishes[R.n] = (S.dishes[R.n] || 0) + n; save(); o.remove();
+    cookAnim(R, n, () => { toast(R.n + '做好了!' + (n > 1 ? '點心達人多做了一份!' : '')); cookMenu(); });
   });
+}
+// 煮菜動畫:食材一個一個丟進鍋子,冒煙、攪一攪,最後端出料理
+function cookAnim(R, n, cb) {
+  const ing = Object.keys(R.need).map(k => ico(k)).join('');
+  const v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 60; v.style.background = 'rgba(255,243,214,.97)';
+  v.innerHTML = `<style>
+    @keyframes ckDrop{0%{transform:translateY(-220px) scale(.6);opacity:0}60%{opacity:1}100%{transform:translateY(60px) scale(1);opacity:0}}
+    @keyframes ckStir{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+    @keyframes ckSteam{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:.9}100%{transform:translateY(-130px) scale(1.4);opacity:0}}
+    @keyframes ckHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+    @keyframes ckOut{0%{transform:scale(0) rotate(-30deg);opacity:0}70%{transform:scale(1.35) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+    .ck{position:absolute;text-align:center}
+  </style>
+  <div class="title" style="top:50px;font-size:60px">${zh('煮菜中…')}</div>
+  <div class="ck" style="left:362px;top:300px;width:300px;font-size:150px;animation:ckHop .5s infinite">🍲</div>
+  <div class="ck" style="left:360px;top:200px;width:300px;font-size:60px;letter-spacing:14px;animation:ckDrop 1.1s ease-in 2 both">${ing}</div>
+  <div class="ck" style="left:560px;top:230px;font-size:80px;transform-origin:50% 100%;animation:ckStir .6s infinite">🥄</div>
+  ${[0, 1, 2].map(i => `<div class="ck" style="left:${400 + i * 90}px;top:290px;font-size:46px;animation:ckSteam 1.2s ${i * .35}s infinite">☁️</div>`).join('')}
+  <div class="ck" id="ckr" style="left:312px;top:300px;width:400px;font-size:150px;opacity:0">${ico(R.n)}</div>
+  <div class="say" id="ckt" style="left:112px;top:620px;width:800px;box-sizing:border-box;text-align:center;font-size:36px;opacity:0">${zh(R.n + '做好了!')}${n > 1 ? '<br>' + zh('點心達人多做了一份!') : ''}</div>`;
+  stage.appendChild(v);
+  try { SND.pop && SND.pop(); } catch (e) {}
+  const t1 = setTimeout(() => { v.querySelectorAll('.ck').forEach(x => { if (x.id !== 'ckr') x.style.display = 'none'; }); v.querySelector('.title').innerHTML = zh('好香喔!'); const r = v.querySelector('#ckr'); r.style.opacity = 1; r.style.animation = 'ckOut .6s both'; v.querySelector('#ckt').style.opacity = 1; SND.ok(); say(R.n + '做好了!'); }, 2300);
+  const t2 = setTimeout(end, 4200);
+  function end() { clearTimeout(t1); clearTimeout(t2); if (!v.parentNode) return; v.remove(); cb(); }
+  v.onclick = end;
 }
 // 魔法:用魔法碎片兌換,每隻鰻各自學
 function magicMenu() {
@@ -516,13 +558,14 @@ function outfitMenu() {
 }
 function collection() {
   const st = LOCS.map(l => `<span style="font-size:46px;opacity:${S.stamps.includes(l.id) ? 1 : .2}">${l.e}</span>`).join('');
-  const fr = S.friends.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin-right:14px;text-align:center"><span style="font-size:46px;display:block;height:64px">${face(f, 60)}</span>${zh(FRIENDS[f].n)}</span>`).join('') || zh('還沒有朋友');
+  const fr = `<div class="row" style="padding:2px 10px"><span style="font-size:30px">🔍</span><input id="fq" style="font-size:24px;flex:1;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit"></div><div id="fg" style="margin-top:6px">${friendGrid('')}</div>`;
   const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0).map(k => `<span style="display:inline-block;margin-right:10px">${ico(k)}${zh(k)}x${S.inv[k]}</span>`).join('') || zh('空空的');
   const sk = Object.keys(S.eels).map(k => zh(S.eels[k].name) + ':' + (S.eels[k].skills.map(zh).join('、') || zh('尚未學會')) ).join('<br>');
   const cards = Object.keys(S.cards || {});
   const pc = cards.length ? cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh(S.cards[k].t)}</div></div>`).join('') : zh('完成明信片上色,就會收藏在這裡!');
   const ov = overlay('收藏', `<div>${zh('紀念章')}<br>${st}</div><div style="margin-top:12px">${zh('朋友')}(${zh('點一下聽自我介紹')})<br>${fr}</div><div style="margin-top:12px">${zh('明信片')}(${zh('點一下放大')})<br>${pc}</div><div style="margin-top:12px">${zh('食材')}:${inv}</div><div style="margin-top:12px">${zh('技能')}<br>${sk}</div><div style="margin-top:12px">${zh('魔法碎片')}:💎x${S.shards}</div>`);
-  ov.querySelectorAll('.fr').forEach(el => el.onclick = () => introduce(el.dataset.f));
+  const fgd = () => { const g = ov.querySelector('#fg'); g.innerHTML = friendGrid(ov.querySelector('#fq').value.trim()); g.querySelectorAll('.fr').forEach(el => el.onclick = () => introduce(el.dataset.f)); };
+  ov.querySelector('#fq').oninput = fgd; fgd();
   const cr = btn('圖片來源', 60, 640, credits, ''); cr.style.fontSize = '20px'; ov.appendChild(cr);
   ov.querySelectorAll('.pcard').forEach(el => el.onclick = () => {
     const c = S.cards[el.dataset.k], v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 50;
@@ -554,7 +597,7 @@ function runLevel(loc) {
     S.prog[loc.id] = Math.max(S.prog[loc.id] || 0, pl.length);
     celebrate(() => dialog(loc.post, () => reward(loc, first)));
   });
-  if (rs) { toast('接著上次玩到的地方繼續!'); go(); } else dialog(loc.pre.concat([['🧭', '小嚮導', GAME_LINE[g], null]]), go);
+  if (rs) { toast('接著上次玩到的地方繼續!'); go(); } else dialog(locPre(loc).concat([['🧭', '小嚮導', GAME_LINE[g], null]]), go);
 }
 // 中途存檔:小遊戲每過一個回合就記下進度,離開再回來可以接著玩
 const RES = { loc: null, g: null };
@@ -593,7 +636,7 @@ function reward(loc, first) {
   const nLoot = 2 + (BONUS.n || 0); BONUS.n = 0;
   for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; S.inv[it] = (S.inv[it] || 0) + 1; got.push('🥕' + it); }
   const un = loc.recipes.filter(r => !S.recipes.includes(r));
-  if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); got.push('📜食譜:' + RECIPES[un[0]].n); }
+  if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); (S.recipeSrc = S.recipeSrc || {})[un[0]] = loc.n; got.push('📜食譜:' + RECIPES[un[0]].n); }
   const ou = OUTFITS.filter(x => !S.outfits.includes(x));
   if (ou.length && Math.random() < .4) { const x = rand(ou); S.outfits.push(x); got.push('👕' + x); }
   S.shards++; got.push('💎魔法碎片');
@@ -606,7 +649,7 @@ function reward(loc, first) {
     if (lv(e) > before) {
       ups.push(e.name + '升到' + lv(e) + '級了!');
       const sk = SKILLS[lv(e) - 2]; if (sk && !e.skills.includes(sk)) { e.skills.push(sk); ups.push(e.name + '學會了' + sk + '!'); }
-      const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); ups.push(e.name + '學會做' + RECIPES[r].n + '!'); }
+      const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push(e.name + '學會做' + RECIPES[r].n + '!'); }
     }
   });
   let stampMsg = '';
@@ -625,8 +668,8 @@ function meet(loc) {
   }
   const f = nf[0], F = FRIENDS[f];
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => postcard(f, () => {
-    S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
-    toast('和' + F.n + '成為朋友了!'); setTimeout(() => meet(loc), 1200);
+    if (!S.friends.includes(f)) S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
+    toast('和' + F.n + '成為朋友了!'); setTimeout(() => home(), 1200);   // 一次通關只認識一位新朋友
   }));
 }
 

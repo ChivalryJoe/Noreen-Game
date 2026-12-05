@@ -70,7 +70,11 @@ input,select{font-family:inherit;color:var(--ink)}
 .ti{font-size:28px;border:3px solid var(--edge);border-radius:16px;padding:4px 12px;width:200px;margin-left:auto;background:#fff;box-sizing:border-box}
 /* 地圖釘子與標籤 */
 #mg path{vector-effect:non-scaling-stroke}
-#mapv[data-z=far] .pinlabel{display:none}
+#mapv[data-z=far] .pinlabel,#mapv[data-z=country] .pinlabel{display:none}
+#mapv[data-z=country] .pinbody{transform:scale(.5)}
+#mapv:not([data-z=country]) .ctyl{display:none}
+#mapv[data-z=country] .distl{display:none}
+.ctyl{font-size:20px;letter-spacing:2px}
 #mapv[data-z=far] .pinbody{transform:scale(.72)}
 #mapv[data-z=near] .distl{display:none}
 #mapv:not([data-z=near]) .detl{display:none}

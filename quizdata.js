@@ -372,7 +372,7 @@ const CRY_NAME = { bird: '鳥叫聲', crab: '喀喀聲', plant: '沙沙聲', squ
 function autoQuiz(loc) {
   const out = [], seed = hashStr(loc.id), others = seededShuffle(LOCS.filter(l => l !== loc), seed);
   const wrongNames = n => others.slice(0, n).map(l => l.n);
-  out.push({ q: loc.n + '在哪一個城市?', o: [loc.city === 1 ? '台北市' : '新北市', loc.city === 1 ? '新北市' : '台北市', '高雄市', '台中市'], a: 0 });
+  { const cn = loc.cn || (loc.city === 1 ? '台北市' : '新北市'); out.push({ q: loc.n + '在哪一個縣市?', o: [cn, ...['台北市', '新北市', '高雄市', '台中市', '花蓮縣', '澎湖縣', '宜蘭縣', '台南市'].filter(x => x !== cn).slice(0, 3)], a: 0 }); }
   out.push({ q: loc.e + ' 是哪一個景點的圖示?', o: [loc.n, ...wrongNames(3)], a: 0 });
   const ing = allLoot();
   loc.recipes.forEach(rid => {
@@ -386,7 +386,7 @@ function autoQuiz(loc) {
   loc.friends.forEach(f => {
     const F = FRIENDS[f]; if (!F) return;
     out.push({ q: '在' + loc.n + '遇到的朋友是誰?', o: [F.n, ...seededShuffle(allF.filter(k => k !== f), seed + 7).slice(0, 3).map(k => FRIENDS[k].n)], a: 0 });
-    const plant = ['pen', 'cabbage'].includes(f);
+    const plant = ['pen', 'cabbage'].includes(f) || F.plant;
     out.push({ q: F.n + '是動物還是植物?', o: [plant ? '植物' : '動物', plant ? '動物' : '植物', '石頭', '機器人'], a: 0 });
     const cry = CRY_NAME[F.snd];
     if (cry) out.push({ q: F.n + '的叫聲,是哪一種聲音?', o: [cry, ...Object.values(CRY_NAME).filter(x => x !== cry).slice(0, 3)], a: 0 });

@@ -8,7 +8,7 @@ const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)
 function periodName(h) { return h < 5 ? '深夜' : h < 9 ? '早上' : h < 12 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'; }
 function clockHTML() {
   const d = new Date(), h12 = d.getHours() % 12 || 12;
-  return `🕒 ${zh(periodName(d.getHours()))}${h12}:${pad2(d.getMinutes())} ${d.getMonth() + 1}/${d.getDate()} ${zh('星期' + WEEK[d.getDay()])}`;
+  return `🕒 ${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${zh('週' + WEEK[d.getDay()])} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 const HOLIDAYS = [[1, 1, '新年快樂!'], [2, 14, '情人節快樂!'], [4, 4, '兒童節快樂!'], [10, 10, '國慶日快樂!'], [10, 31, '萬聖節快樂!'], [12, 25, '聖誕節快樂!'], [12, 31, '跨年快樂!']];
 function specialToday() {
@@ -134,24 +134,24 @@ function playTime() {
 function playMenu() {
   const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('玩耍')}</div>`);
   const e = S.eels[S.active];
-  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🌀', '迷宮', '拖著小鰻走到星星', () => playMini('maze')], ['⭐', '接星星', '接越多,得到的食材越多', () => playMini('stars')], ['🎪', '馬戲團', '騎獅子、走鋼索、跳大球', () => playMini('circus')]]
+  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🌀', '迷宮', '拖著小鰻走到星星', () => playMini('maze')], ['⭐', '接星星', '接越多,得到的食材越多', () => playMini('stars')], ['🎪', '馬戲團', '騎獅子、走鋼索、跳大球', () => playMini('circus')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
     .forEach(([em, n, d, fn], i) => {
       const c = document.createElement('div'); c.className = 'card';
-      c.style.cssText = `left:${40 + i * 240}px;top:170px;width:220px;height:340px`;
-      c.innerHTML = `<div class="em" style="margin-top:40px">${em}</div><div style="margin-top:16px;font-size:32px;font-weight:700">${zh(n)}</div><div style="margin:12px 14px 0;font-size:22px;line-height:1.7">${zh(d)}</div>`;
+      c.style.cssText = `left:${20 + i * 196}px;top:170px;width:184px;height:340px`;
+      c.innerHTML = `<div class="em" style="margin-top:40px">${em}</div><div style="margin-top:16px;font-size:30px;font-weight:700">${zh(n)}</div><div style="margin:12px 8px 0;font-size:20px;line-height:1.7">${zh(d)}</div>`;
       c.onclick = () => { SND.pop(); say(n, 'guide'); fn(); }; sc.appendChild(c);
     });
   put(sc, btn('🏠 回主畫面', 390, 600, () => home(), 'go'));
   say('今天想玩什麼?', 'guide');
 }
 // 玩耍裡的小遊戲:玩完會讓鰻心情變好,還會得到一點食材
-function playMini(g) {
-  const T = { maze: '迷宮', stars: '接星星', circus: '馬戲團' };
+function playMini(g, loc) {
+  const T = { maze: '迷宮', stars: '接星星', circus: '馬戲團', quiz: '知識問答' };
   RES.loc = null; RES.g = null; ZAP.until = 0; BONUS.n = 0;
-  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh('玩耍·' + T[g])}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
   put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
   let H; put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
-  H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, null);
+  H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null);
   cleanup = () => H && H.stop && H.stop();
 }
 function miniReward(g) {
