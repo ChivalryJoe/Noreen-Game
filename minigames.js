@@ -14,7 +14,7 @@ function makeDrag(el, onEnd) {
 const svgPoint = (svg, e, vw, vh) => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * vw / r.width, (e.clientY - r.top) * vh / r.height]; };
 
 /* ===== 上色(風景素描、明信片共用),寫實質感:高光、紙張顆粒、暗角 ===== */
-function colorGame(play, done, regs, extra) {
+function colorGame(play, done, regs, extra, init) {
   const filled = new Set(); let col = PAL[0];
   play.innerHTML = `<svg id="sv" class="frame" viewBox="0 0 600 400" width="720" height="480" style="position:absolute;left:28px;top:18px;background:#fffdf6">
     <defs>
@@ -64,6 +64,22 @@ function colorGame(play, done, regs, extra) {
   });
   const end = () => { cur = null; };
   sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
+  // 繼續編輯:還原先前的顏色與畫過的線
+  const strokeD = pts => `M${f1(pts[0][0])} ${f1(pts[0][1])}l.01 0` + pts.slice(1).map(p => `L${f1(p[0])} ${f1(p[1])}`).join('');
+  if (init) {
+    const gs = play.querySelectorAll('.rg');
+    Object.keys(init.fills || {}).forEach(i => { if (gs[i]) { gs[i].setAttribute('fill', init.fills[i]); filled.add(String(i)); } });
+    (init.strokes || []).forEach(s => {
+      if (!s.p || !s.p.length) return;
+      const el = document.createElementNS(NS, 'path'); el.setAttribute('stroke', s.c); el.setAttribute('stroke-width', s.w);
+      const d = strokeD(s.p); el.setAttribute('d', d); ink.appendChild(el); strokes.push({ el, pts: s.p, d });
+    });
+  }
+  // 目前的內容(每區塊顏色 + 每一筆的軌跡),收藏時一起存起來,下次才能接著編輯
+  const getState = () => ({
+    fills: Object.fromEntries([...play.querySelectorAll('.rg')].map((g, i) => [i, g.getAttribute('fill')]).filter(([i, f]) => f !== '#fffdf6')),
+    strokes: strokes.map(s => ({ c: s.el.getAttribute('stroke'), w: +s.el.getAttribute('stroke-width'), p: s.pts.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]) }))
+  });
   // 工具列
   const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:28px;top:512px;width:730px;display:flex;gap:10px;flex-wrap:wrap;align-items:center';
   play.appendChild(bar);
@@ -81,7 +97,7 @@ function colorGame(play, done, regs, extra) {
   mark();
   put(play, btn('✅ 完成', 776, 560, () => {
     if (!filled.size && !strokes.length) { SND.soft(); toast('先塗一點顏色,或畫幾筆吧'); return; }
-    done(document.getElementById('sv').innerHTML);
+    done(document.getElementById('sv').innerHTML, getState());
   }, 'ok'));
   say('選一個顏色。可以點圖案填色,也可以選畫筆,自己畫畫。畫好了,就按完成');
   return {
@@ -94,16 +110,39 @@ function colorGame(play, done, regs, extra) {
     }
   };
 }
-function saveCard(key, title, svg) { S.cards = S.cards || {}; S.cards[key] = { t: title, svg }; save(); }
+function saveCard(key, title, svg, st) { S.cards = S.cards || {}; S.cards[key] = { t: title, svg, st }; save(); }
+
+// 舊版收藏沒有存「顏色與筆畫」,從存下來的圖形裡讀回來,讓舊的明信片也能繼續編輯
+function stateFromSvg(svg) {
+  const box = document.createElement('div'); box.innerHTML = `<svg>${svg}</svg>`;
+  const fills = {}; box.querySelectorAll('.rg').forEach(g => { const f = g.getAttribute('fill'); if (f && f !== '#fffdf6' && f !== '#fff') fills[g.dataset.i] = f; });
+  const strokes = [];
+  box.querySelectorAll('#ink path').forEach(p => {
+    const pts = []; (p.getAttribute('d') || '').replace(/([ML])\s*(-?[\d.]+)[ ,](-?[\d.]+)/g, (m, c, x, y) => { pts.push([+x, +y]); return m; });
+    if (pts.length) strokes.push({ c: p.getAttribute('stroke'), w: +p.getAttribute('stroke-width'), p: pts });
+  });
+  return { fills, strokes };
+}
+// 從收藏回到編輯畫面;完成後存回同一張,並回到收藏
+function editCard(key) {
+  const c = S.cards && S.cards[key]; if (!c) return;
+  const st = c.st || stateFromSvg(c.svg), back = () => { home(); collection(); };
+  if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
+  else if (key === 'sketch_wharf') { window.__editInit = st; playGame(LOCS[2], 'sketch', back); }
+}
 
 // 漁人碼頭:風景素描(完成後收藏)
-GAMES.sketch = (play, done) => colorGame(play, svg => { saveCard('sketch_wharf', '漁人碼頭風景', svg); toast('已收藏到收藏冊'); done(); }, SKETCH_WHARF.regs, SKETCH_WHARF.extra);
+GAMES.sketch = (play, done) => {
+  const init = window.__editInit; window.__editInit = null;
+  return colorGame(play, (svg, st) => { saveCard('sketch_wharf', '漁人碼頭風景', svg, st); toast('已收藏到收藏冊'); done(); }, SKETCH_WHARF.regs, SKETCH_WHARF.extra, init);
+};
 
 /* ===== 明信片:朋友插圖 + 景點背景 + 郵票郵戳,完成後收藏 ===== */
 const FRIEND_BG = { mochi: 'oldst', biscuit: 'fort', dot: 'wharf', tide: 'mangrove', pen: 'mangrove', mud: 'mangrove' };
-function postcard(f, done) {
+function postcard(f, done, init, onLeave) {
   const F = FRIENDS[f], art = FRIEND_ART[f], bg = BG_ART[FRIEND_BG[f]];
-  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px">${zh('幫' + F.n + '的明信片上色')}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
+  if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;   // 編輯舊明信片時,可以不存檔就離開
   const play = sc.querySelector('#play');
   const T = 'translate(160 62) scale(1.4)';
   const regs = bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`]));
@@ -112,7 +151,7 @@ function postcard(f, done) {
     <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${F.e}</text></g>
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
   const extra = bg.extra + frame + `<g transform="${T}">${art.extra}</g>`;
-  colorGame(play, svg => { saveCard('card_' + f, F.n + '的明信片', svg); SND.ok(); toast('明信片已收藏!'); setTimeout(done, 900); }, regs, extra);
+  colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
 }
 
 /* ===== 1. 找不同:三回合,差異愈來愈多、愈來愈小 ===== */

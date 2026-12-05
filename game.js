@@ -474,7 +474,10 @@ function collection() {
   ov.querySelectorAll('.pcard').forEach(el => el.onclick = () => {
     const c = S.cards[el.dataset.k], v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 50;
     v.innerHTML = `<svg viewBox="0 0 600 400" width="900" height="600" class="frame" style="position:absolute;left:62px;top:70px">${c.svg}</svg><div class="say" style="left:62px;top:8px;font-size:30px;padding:0 24px">${zh(c.t)}</div>`;
-    v.appendChild(btn('關閉', 800, 690, () => v.remove(), 'go')); stage.appendChild(v);
+    v.appendChild(btn('關閉', 800, 690, () => v.remove(), 'go'));
+    const key = el.dataset.k;
+    if (key.startsWith('card_') || key === 'sketch_wharf') v.appendChild(btn('✏️ 繼續編輯', 520, 690, () => editCard(key), 'ok'));
+    stage.appendChild(v);
   });
 }
 
