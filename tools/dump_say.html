@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><body><div id="stage"></div><pre id="out"></pre>
+<script>window.requestAnimationFrame=()=>0;</script>
+<script src="../zhuyin.js"></script>
+<script src="../voice.js"></script>
+<script src="../art.js"></script>
+<script src="../mapdata.js"></script>
+<script src="../regdata.js"></script>
+<script src="../game.js"></script>
+<script src="../places.js"></script>
+<script src="../map.js"></script>
+<script src="../scenes.js"></script>
+<script src="../minigames.js"></script>
+<script src="../species.js"></script>
+<script src="../extras.js"></script>
+<script src="../life.js"></script>
+<script src="../quizdata.js"></script>
+<script src="../games2.js"></script>
+<script src="raw_say.js"></script>
+<script>
+S={name:'x',active:'a',eels:{a:mkEel('甲'),b:mkEel('乙')},inv:{},recipes:[],dishes:{},outfits:[],stamps:[],friends:[],cards:{},settings:{},prog:{},played:{},t:0};
+const L=new Map(); const addL=(who,t)=>{const c=cleanSpeech(t); if(c) L.set(who+'|'+c,[who,c]);};
+LOCS.forEach(l=>{[...l.pre,...l.post].forEach(([em,who,text])=>addL(voiceKeyFor(who),flavor(who,text))); Object.values(GAME_LINE).forEach(t=>addL('guide',t)); addL('guide',l.n+','+l.blurb);
+  l.quiz.forEach(q=>{addL('guide',q.q); q.o.forEach(o=>addL('guide',o));});});
+Object.keys(FRIENDS).forEach(f=>{const F=FRIENDS[f]; addL(f,flavor(F.n,F.line)); addL(f,flavor(F.n,INTRO[f])); addL(f,F.n);});
+Object.keys(RECIPES).forEach(k=>addL('guide',RECIPES[k].n)); Object.keys(ICON).forEach(k=>addL('guide',k));
+RAW.forEach(([w,t])=>{ if(w==='eel'){addL('eelA',t);addL('eelB',t);} else addL(w,t); });
+['eelA','eelB'].forEach(k=>['我吃飽了,謝謝你!'].forEach(t=>addL(k,t)));
+['摸摸與丟球','迷宮','接星星','馬戲團','今天想玩什麼?','玩得好開心!'].forEach(t=>addL('guide',t)); addL('eelA','玩得好開心!'); addL('eelB','玩得好開心!');
+document.getElementById('out').textContent=JSON.stringify([...L.values()]);
+</script>

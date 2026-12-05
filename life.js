@@ -130,6 +130,39 @@ function playTime() {
   cleanup = () => { stopped = true; cancelAnimationFrame(raf); save(); };
 }
 
+/* ---------- 玩耍選單:摸摸與丟球、迷宮、接星星、馬戲團 ---------- */
+function playMenu() {
+  const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('玩耍')}</div>`);
+  const e = S.eels[S.active];
+  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🌀', '迷宮', '拖著小鰻走到星星', () => playMini('maze')], ['⭐', '接星星', '接越多,得到的食材越多', () => playMini('stars')], ['🎪', '馬戲團', '騎獅子、走鋼索、跳大球', () => playMini('circus')]]
+    .forEach(([em, n, d, fn], i) => {
+      const c = document.createElement('div'); c.className = 'card';
+      c.style.cssText = `left:${40 + i * 240}px;top:170px;width:220px;height:340px`;
+      c.innerHTML = `<div class="em" style="margin-top:40px">${em}</div><div style="margin-top:16px;font-size:32px;font-weight:700">${zh(n)}</div><div style="margin:12px 14px 0;font-size:22px;line-height:1.7">${zh(d)}</div>`;
+      c.onclick = () => { SND.pop(); say(n, 'guide'); fn(); }; sc.appendChild(c);
+    });
+  put(sc, btn('🏠 回主畫面', 390, 600, () => home(), 'go'));
+  say('今天想玩什麼?', 'guide');
+}
+// 玩耍裡的小遊戲:玩完會讓鰻心情變好,還會得到一點食材
+function playMini(g) {
+  const T = { maze: '迷宮', stars: '接星星', circus: '馬戲團' };
+  RES.loc = null; RES.g = null; ZAP.until = 0; BONUS.n = 0;
+  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh('玩耍·' + T[g])}</div><div id="play"></div>`);
+  put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
+  let H; put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
+  H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, null);
+  cleanup = () => H && H.stop && H.stop();
+}
+function miniReward(g) {
+  const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), n = g === 'stars' ? Math.max(1, BONUS.n) : 1, got = [];
+  BONUS.n = 0;
+  for (let i = 0; i < n; i++) { const it = rand(lack.length ? lack : pool); S.inv[it] = (S.inv[it] || 0) + 1; got.push(ico(it) + it); }
+  add(e, 'mood', 15); add(e, 'energy', -5); e.love += 1; save();
+  overlay('玩得好開心!', `<div class="row">${zh(e.name + '的心情變好了')} 😊</div>` + got.map(x => `<div class="row">${zh(x)}</div>`).join(''), () => playMenu(), '再玩一次');
+  SND.ok(); say('玩得好開心!', S.active === 'a' ? 'eelA' : 'eelB');
+}
+
 /* ---------- 開心農場:把食材種下、定時澆水、收成更多 ---------- */
 const FARM_INTERVAL = 3 * 60 * 1000;     // 每隔 3 分鐘(現實時間)要澆一次水
 const FARM_STAGES = 3;                   // 澆 3 次水就長大

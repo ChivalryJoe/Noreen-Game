@@ -400,9 +400,9 @@ GAMES.circus = (play, done) => {
   return { stop() { stopped = true; cancelAnimationFrame(raf); removeEventListener('keydown', keyH); }, hint() { say('看到火盆或火圈,要在前面按跳躍鍵'); toast('看到火盆,提早按跳!'); } };
 };
 
-/* ===== 每個景點都可能玩到所有的小遊戲 =====
+/* ===== 每個景點都可能玩到所有出門冒險的小遊戲 =====
    第一次來:先玩這個景點的特色小遊戲;之後優先玩還沒玩過的,都玩過了就隨機。 */
-const ALLG = ['diff', 'quiz', 'lock', 'bridge', 'ferry', 'race', 'maze', 'stars', 'circus'];
+const ALLG = ['diff', 'quiz', 'lock', 'bridge', 'ferry', 'race'];      // 出門冒險的小遊戲(迷宮、接星星、馬戲團放在主畫面的「玩耍」)
 LOCS.forEach(l => { const f = (l.games || []).find(x => ALLG.includes(x)) || 'diff'; l.games = [f, ...ALLG.filter(x => x !== f)]; });
 
 // 口頭禪裡比較少見的字,補上注音

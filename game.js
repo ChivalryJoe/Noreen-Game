@@ -366,15 +366,15 @@ function home(fresh) {
   const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
   const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 62}px">${ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
   const sc = screen('bg-home', `
-    <div class="say" style="left:380px;top:14px;font-size:26px;padding:2px 22px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐${zh('感情')}❤️${e.love}</div>
+    <div class="say" style="left:376px;top:14px;max-width:465px;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
     <div class="say" id="clk" style="left:14px;top:14px;font-size:21px;padding:0 14px;line-height:1.7;z-index:2"></div>
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
     <div class="mound" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
     <div class="eelw small" id="ot" style="left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
     <div class="mound" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
-    <div class="say" style="left:745px;top:470px;font-size:22px;padding:0 18px">${zh(o.name)}</div>
-    <div class="say" style="left:735px;top:520px;font-size:20px;padding:0 16px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
+    <div class="say" style="left:690px;top:470px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
+    <div class="say" style="left:700px;top:526px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   document.getElementById('me').onclick = () => { SND.eel(); say(e.name, eelKey); };
   document.getElementById('ot').onclick = () => { S.active = ok; save(); SND.eel(); home(); };
@@ -382,7 +382,7 @@ function home(fresh) {
   const bs = [
     ['🍙 吃東西', feedMenu, ''], ['💧 喝水', () => { add(e, 'thirst', 45); add(e, 'mood', 5); SND.ok(); save(); home(); }, ''],
     ['😴 睡覺', () => { add(e, 'sleep', 60); add(e, 'energy', 40); SND.soft(); toast('呼~睡得好舒服'); save(); setTimeout(home, 900); }, ''],
-    ['🎈 玩耍', playTime, ''],
+    ['🎈 玩耍', playMenu, ''],
     ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['💎 魔法', magicMenu, ''], ['🌱 農場', farm, ''], ['📖 收藏', collection, ''],
     ['🧭 出門冒險', map, 'go']
   ];
@@ -393,7 +393,7 @@ function home(fresh) {
   const low = STATS.map(([k]) => k).filter(k => e[k] < 35).sort((a, b) => e[a] - e[b])[0];
   const t = setTimeout(() => {
     const m = low ? NEEDS[low] : greeting(e);
-    const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:660px;top:120px'; b.innerHTML = zh(m);
+    const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:650px;top:84px;width:360px;box-sizing:border-box;font-size:24px;line-height:1.7;z-index:3'; b.innerHTML = zh(m);
     sc.appendChild(b); SND.eel(); say(m, eelKey);
   }, 600);
   const tick = () => { const c = document.getElementById('clk'); if (c) c.innerHTML = clockHTML(); };
@@ -435,9 +435,10 @@ function settings() {
     <div class="row">🎂 ${zh('生日')}<input id="bm" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="12" placeholder="月" value="${S.settings.bm || ''}">${zh('月')}<input id="bd" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="31" placeholder="日" value="${S.settings.bd || ''}">${zh('日')}</div>
     <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
     <div style="font-size:20px;line-height:2;margin-top:8px">
-      女聲 <select id="vf" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">試聽</button><br>
-      男聲 <select id="vm" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">試聽</button><br>
-      <small style="line-height:1.5;display:block;margin-top:6px">覺得聲音太機械?請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」或「進階」版的聲音,再回來這裡選擇。</small></div>`;
+      ${zh('女聲')} <select id="vf" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
+      ${zh('男聲')} <select id="vm" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
+      <button class="btn" id="dl" style="position:static;padding:0 14px;font-size:20px">⬇️ ${zh('下載全部配音(沒有網路也能聽)')}</button> <span id="dlp"></span><br>
+      <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>`;
   const o = overlay('設定', body, () => {
     const a = o.querySelector('#na').value.trim(), b = o.querySelector('#nb').value.trim();
     if (a) S.eels.a.name = a.slice(0, 6); if (b) S.eels.b.name = b.slice(0, 6);
@@ -451,6 +452,10 @@ function settings() {
   };
   o.querySelector('#vf').onchange = e => { S.settings.voiceF = e.target.value || null; save(); };
   o.querySelector('#vm').onchange = e => { S.settings.voiceM = e.target.value || null; save(); };
+  o.querySelector('#dl').onclick = () => {
+    const p = o.querySelector('#dlp'); p.textContent = '下載中…';
+    downloadVoices((n, t) => { p.textContent = n + ' / ' + t; }).then(() => { p.textContent = '好了!'; }).catch(() => { p.textContent = '需要連上網路'; });
+  };
   o.querySelector('#tf').onclick = () => say('哈囉,我是你的小夥伴,今天一起去冒險吧!', 'guide');
   o.querySelector('#tm').onclick = () => say('哈囉,我是壞壞,嘿嘿嘿!', 'bad');
 }
@@ -472,7 +477,7 @@ function celebrate(cb) {
     conf.appendChild(s);
   }
   SND.ok(); setTimeout(() => SND.ok(), 500);
-  setTimeout(() => say(S.name + ',' + praise, eelKey), 700);
+  setTimeout(() => say(praise, eelKey), 700);
   put(sc, btn('🎁 領取獎勵', 380, 676, cb, 'go'));
 }
 function cookMenu() {

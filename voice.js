@@ -94,33 +94,52 @@ function flavor(whoName, text) {
   if (!st) return text;
   return (st.pre || '') + text + (st.suf || '');
 }
+/* ===== 配音檔(神經網路語音,事先用 tools/gen_voice.py 做好,放在 audio/)=====
+   有配音檔就播放配音檔(每個角色聲音不同,離線也能用);
+   沒有配音檔的句子(例如有小朋友名字、數字的句子)才用裝置內建的語音。 */
+let AUDIO_SET = null, curAudio = null;
+function h32(s, seed) { let h = seed; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function vkey(who, t) { const s = who + '|' + t; return h32(s, 0x811c9dc5).toString(16).padStart(8, '0') + h32(s, 0x1234567).toString(16).padStart(8, '0'); }
+try { fetch('audio/index.json').then(r => r.json()).then(a => { AUDIO_SET = new Set(a); }).catch(() => { }); } catch (e) { }
+function stopVoice() { try { speechSynthesis.cancel(); } catch (e) { } if (curAudio) { try { curAudio.pause(); } catch (e) { } curAudio = null; } }
 function say(text, who) {
   if (MUTE) return;
   const t = cleanSpeech(text); if (!t) return;
+  stopVoice();
+  const k = vkey(who || 'guide', t);
+  if (AUDIO_SET && AUDIO_SET.has(k)) {
+    const a = new Audio('audio/' + k + '.mp3'); curAudio = a;
+    a.onerror = () => { if (curAudio === a) speakDevice(t, who); };
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (curAudio === a) speakDevice(t, who); });
+    return;
+  }
+  speakDevice(t, who);
+}
+// 裝置內建語音(備用):整句念,不亂切,只依角色調整音調和語速
+function speakDevice(t, who) {
   try {
-    speechSynthesis.cancel();
     const P = VOICE_PROFILES[who] || VOICE_PROFILES.guide, ST = VSTYLE[who] || {}, v = pickVoice(P.g);
-    const chunk = ST.chunk || 18, cont = ST.cont || [0, .06, -.03], rt = P.rate * (ST.rate || 1);
-    // 先依標點切成句子,每句再依角色的節奏切成小段,每一小段音調不同
-    const sentences = t.match(/[^,。!?!?、;;:~…]+[,。!?!?、;;:~…]*/g) || [t];
-    let k = 0;
+    const sentences = t.match(/[^,。!?!?;;:]+[,。!?!?;;:]*/g) || [t];
     sentences.forEach(sen => {
       sen = sen.trim(); if (!sen) return;
-      const parts = []; for (let i = 0; i < sen.length; i += chunk) parts.push(sen.slice(i, i + chunk));
-      parts.forEach((seg, pi) => {
-        const u = new SpeechSynthesisUtterance(seg);
-        u.lang = (v && v.lang) || 'zh-TW'; if (v) u.voice = v;
-        let pitch = P.pitch + cont[k % cont.length], rate = rt;
-        const last = pi === parts.length - 1;
-        if (last && /[!!]$/.test(sen)) { pitch += .12; rate += .04; } else if (last && /[??]$/.test(sen)) { pitch += .14; }
-        if (k === 0 && ST.pre) { pitch += .15; rate += .05; }         // 口頭禪念得興奮一點
-        u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = Math.max(.5, Math.min(1.8, rate)); u.volume = 1;
-        speechSynthesis.speak(u); k++;
-      });
+      const u = new SpeechSynthesisUtterance(sen);
+      u.lang = (v && v.lang) || 'zh-TW'; if (v) u.voice = v;
+      let pitch = P.pitch, rate = P.rate * (ST.rate || 1);
+      if (/[!!]$/.test(sen)) pitch += .08; else if (/[??]$/.test(sen)) pitch += .1;
+      u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = Math.max(.6, Math.min(1.5, rate)); u.volume = 1;
+      speechSynthesis.speak(u);
     });
   } catch (e) { }
 }
-function setMute(on) { MUTE = !!on; if (MUTE) { try { speechSynthesis.cancel(); } catch (e) { } } }
+// 下載全部配音檔到這個裝置,之後沒有網路也有好聽的配音
+async function downloadVoices(onProgress) {
+  const idx = await (await fetch('audio/index.json')).json(); let n = 0;
+  for (let i = 0; i < idx.length; i += 6) {
+    await Promise.all(idx.slice(i, i + 6).map(k => fetch('audio/' + k + '.mp3').catch(() => { })));
+    n = Math.min(idx.length, i + 6); onProgress && onProgress(n, idx.length);
+  }
+}
+function setMute(on) { MUTE = !!on; if (MUTE) stopVoice(); }
 // 對話中的說話者 → 聲音代號(鰻的名字由玩家取,依目前存檔判斷)
 function voiceKeyFor(name) {
   const n = cleanSpeech(name);
