@@ -163,7 +163,7 @@ function postcard(f, done, init, onLeave) {
   const regs = bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`]));
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
-    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${f === 'biscuit' ? '' : F.e}</text>${f === 'biscuit' ? `<g transform="translate(0 8) scale(.74)" stroke="none">${AXO_G}</g>` : ''}</g>
+    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><g transform="translate(5 21) scale(.3)">${iconInner(f)}</g></g>
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
   const extra = bg.extra + frame + `<g transform="${T}">${art.extra}</g>`;
   colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
@@ -190,7 +190,7 @@ GAMES.diff = (play, done) => {
     ${a(10) ? '<text x="52" y="76" font-size="20">🐦</text>' : ''}${a(11) ? '<text x="150" y="268" font-size="24">🐈</text>' : ''}
     ${a(12) ? '<path d="M270 98 q42 16 84 0" stroke="#e53935" stroke-width="4" fill="none"/>' : ''}</svg>`;
   };
-  const ROUNDS = [4, 5, 6]; let r = 0, found, diffs, stopped = false;
+  const ROUNDS = [4, 5, 6]; const RS = loadResume(); let r = RS ? RS.r : 0, found, diffs, stopped = false;
   function round() {
     diffs = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, ROUNDS[r]); found = new Set();
     play.innerHTML = `<div style="position:absolute;left:20px;top:70px">${town(new Set())}</div><div style="position:absolute;left:524px;top:70px">${town(new Set(diffs))}</div>
@@ -202,7 +202,7 @@ GAMES.diff = (play, done) => {
       found.add(hit); SND.pop();
       play.querySelectorAll('svg').forEach(v => v.insertAdjacentHTML('beforeend', `<circle cx="${HS[hit][0]}" cy="${HS[hit][1]}" r="${HS[hit][2]}" fill="none" stroke="#2ecc71" stroke-width="5"/>`));
       document.getElementById('cnt').innerHTML = zh('第' + (r + 1) + '關') + '  ' + zh('找到') + ` ${found.size}/${diffs.length}`;
-      if (found.size === diffs.length) { SND.ok(); r++; if (r >= ROUNDS.length) done(); else { toast('很棒!下一關更多喔'); setTimeout(() => !stopped && round(), 1200); } }
+      if (found.size === diffs.length) { SND.ok(); r++; if (r >= ROUNDS.length) done(); else { saveResume({ r }); toast('很棒!下一關更多喔'); setTimeout(() => !stopped && round(), 1200); } }
     });
     say('找出左右兩張圖,' + ROUNDS[r] + '個不一樣的地方');
   }
@@ -230,8 +230,9 @@ GAMES.quiz = (play, done, loc) => {
     { q: '種子會在樹上先發芽的樹,叫什麼?', o: ['水筆仔', '椰子樹', '香蕉樹', '松樹'], a: 0 },
     { q: '男生招潮蟹有什麼特別的地方?', o: ['有一隻特別大的螯', '會飛', '有翅膀', '有四隻眼睛'], a: 0 }
   ];
-  const Q = shuffle((loc && loc.quiz && loc.quiz.length) ? loc.quiz : POOL).slice(0, 5).map(q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right) }; });
-  let i = 0, mistakes = 0;
+  const RS = loadResume();
+  const Q = RS ? RS.Q : shuffle((loc && loc.quiz && loc.quiz.length) ? loc.quiz : POOL).slice(0, 5).map(q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right) }; });
+  let i = RS ? RS.i : 0, mistakes = 0;
   const render = () => {
     const q = Q[i];
     play.innerHTML = `<div class="say" style="left:62px;top:40px;width:900px;text-align:center;font-size:40px;box-sizing:border-box">${zh(q.q)}</div>` +
@@ -239,7 +240,7 @@ GAMES.quiz = (play, done, loc) => {
       `<div class="say" style="left:370px;top:590px;font-size:26px;padding:0 24px">${zh('第' + (i + 1) + '題')} / ${zh('共' + Q.length + '題')}</div>`;
     play.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       say(q.o[b.dataset.k]);
-      if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; setTimeout(() => { i++; if (i >= Q.length) { toast(mistakes === 0 ? '全部答對!太厲害了!⭐⭐⭐' : '完成!⭐⭐'); done(); } else render(); }, 800); }
+      if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; setTimeout(() => { i++; if (i >= Q.length) { toast(mistakes === 0 ? '全部答對!太厲害了!⭐⭐⭐' : '完成!⭐⭐'); done(); } else { saveResume({ Q, i }); render(); } }, 800); }
       else { SND.soft(); mistakes++; b.classList.add('shake'); b.style.opacity = .4; b.disabled = true; setTimeout(() => b.classList.remove('shake'), 400); toast('再想想看喔'); }
     });
     say(q.q);
@@ -250,7 +251,7 @@ GAMES.quiz = (play, done, loc) => {
 
 /* ===== 3. 密碼鎖(像《12 locks》):兩道鎖,找線索、算出密碼 ===== */
 GAMES.lock = (play, done) => {
-  let stage = 0, code, tries = 0; const dig = [0, 0, 0];
+  const RS = loadResume(); let stage = RS ? RS.stage : 0, code, tries = 0; const dig = [0, 0, 0];
   function draw(clueHTML, title, tip) {
     play.innerHTML = `<div class="say" style="left:28px;top:6px;font-size:28px;padding:0 24px">${zh(title)}</div>
       <div id="clue" style="position:absolute;left:28px;top:70px;width:560px;height:340px">${clueHTML}</div>
@@ -268,7 +269,7 @@ GAMES.lock = (play, done) => {
       col.append(up, num, dn); row.appendChild(col);
     }
     const open = btn('🔓 開鎖', 0, 0, () => {
-      if (dig.join('') === code.join('')) { SND.ok(); toast('喀啦!鎖打開了!'); stage++; if (stage >= 2) done(); else setTimeout(next, 1300); }
+      if (dig.join('') === code.join('')) { SND.ok(); toast('喀啦!鎖打開了!'); stage++; if (stage >= 2) done(); else { saveResume({ stage }); setTimeout(next, 1300); } }
       else { tries++; SND.bad(); d.classList.add('shake'); setTimeout(() => d.classList.remove('shake'), 400); toast('密碼不對喔,再數一數、算一算'); }
     }, 'go'); open.style.position = 'static'; open.style.marginTop = '14px'; d.appendChild(open);
   }
@@ -296,84 +297,107 @@ GAMES.lock = (play, done) => {
   return { hint() { const k = Math.floor(Math.random() * 3); say('第' + (k + 1) + '個數字是' + code[k]); toast('第' + (k + 1) + '個數字是 ' + code[k]); } };
 };
 
-/* ===== 4. 畫線滾球(像《Draw to Save》):畫路讓小球滾到旗子,墨水有限 ===== */
+/* ===== 4. 畫線保護(像《Draw Cat》):在蜜蜂飛來之前,畫線保護小鰻,撐到時間結束就過關 ===== */
 GAMES.bridge = (play, done) => {
-  const W = 1024, H = 540, R = 16;
+  const W = 1024, H = 540, GY = 480, EX = 512, EY = GY - 30, ER = 30, BR = 11, LW = 5;
   const STAGES = [
-    { ink: 760, ball: [50, 150], poly: [[[0, 190], [250, 290], [300, 292], [300, H]], [[724, 322], [1024, 322]], [[724, 322], [724, H]]], goal: [850, 322] },
-    { ink: 820, ball: [50, 110], poly: [[[0, 150], [260, 300], [300, 302], [300, H]], [[724, 250], [1024, 250]], [[724, 250], [724, H]]], goal: [860, 250] },
-    { ink: 700, ball: [50, 40], poly: [[[0, 90], [260, 300], [300, 302], [300, H]], [[480, 268], [540, 268]], [[480, 268], [480, H]], [[540, 268], [540, H]], [[724, 300], [1024, 300]], [[724, 300], [724, H]]], goal: [870, 300] }
+    { ink: 650, time: 6, hives: [[110, 110]], n: 5, sp: 1.9 },
+    { ink: 750, time: 7, hives: [[110, 110], [914, 110]], n: 4, sp: 2.1 },
+    { ink: 850, time: 8, hives: [[110, 110], [914, 110], [512, 36]], n: 4, sp: 2.3 }
   ];
-  let si = 0, lines = [], cur = null, ink, ball, running = false, stopped = false, raf;
-  play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px"></canvas>
+  const RS = loadResume();
+  let si = RS ? RS.si : 0, lines = [], cur = null, ink, bees = [], phase = 'draw', t0 = 0, sad = 0, stopped = false, raf;
+  play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas>
     <div class="say" id="inkbar" style="left:20px;top:0;font-size:24px;padding:0 20px;z-index:3"></div>`;
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
   const S0 = () => STAGES[Math.min(si, STAGES.length - 1)];
-  function reset(keep) { const s = S0(); ball = { x: s.ball[0], y: s.ball[1], vx: 0, vy: 0 }; running = false; if (!keep) { lines = []; ink = s.ink; } showInk(); }
-  function showInk() { document.getElementById('inkbar').innerHTML = zh('第' + (si + 1) + '關') + ' ' + zh('墨水') + ' ' + '▮'.repeat(Math.max(0, Math.round(ink / S0().ink * 12))) + '▯'.repeat(12 - Math.max(0, Math.round(ink / S0().ink * 12))); }
-  cv.onpointerdown = e => { if (running) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { } cur = [pos(e)]; };
+  function makeBees() {
+    bees = []; let k = 0;
+    S0().hives.forEach(h => { for (let i = 0; i < S0().n; i++) bees.push({ hx: h[0], hy: h[1], x: h[0] + rnd(-16, 16), y: h[1] + rnd(-14, 14), rel: i * 380 + k * 160, ph: Math.random() * 6 }); k++; });
+  }
+  function showInk() { const n = Math.max(0, Math.round(ink / S0().ink * 12)); document.getElementById('inkbar').innerHTML = zh('第' + (si + 1) + '關') + ' ' + zh('墨水') + ' ' + '▮'.repeat(n) + '▯'.repeat(12 - n); }
+  function reset(keepLines) { phase = 'draw'; makeBees(); if (!keepLines) { lines = []; ink = S0().ink; } showInk(); }
+  cv.onpointerdown = e => { if (phase !== 'draw') return; try { cv.setPointerCapture(e.pointerId); } catch (x) { } cur = [pos(e)]; };
   cv.onpointermove = e => {
     if (!cur) return; const p = pos(e), q = cur[cur.length - 1], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
-    if (d < 8) return; if (ink < d) { return; } ink -= d; cur.push(p); showInk();
+    if (d < 8 || ink < d) return; ink -= d; cur.push(p); showInk();
   };
-  cv.onpointerup = () => { if (cur && cur.length > 1) lines.push(cur); cur = null; };
-  function segs() {
-    const out = []; S0().poly.forEach(pl => { for (let i = 1; i < pl.length; i++) out.push([pl[i - 1], pl[i]]); });
-    lines.forEach(pl => { for (let i = 1; i < pl.length; i++) out.push([pl[i - 1], pl[i]]); });
-    return out;
+  cv.onpointerup = cv.onpointercancel = () => { if (cur && cur.length > 1) lines.push(cur); cur = null; };
+  const allSegs = () => { const out = []; lines.forEach(pl => { for (let i = 1; i < pl.length; i++) out.push([pl[i - 1], pl[i]]); }); return out; };
+  function start() {
+    if (phase !== 'draw') return;
+    if (cur) { if (cur.length > 1) lines.push(cur); cur = null; }
+    phase = 'run'; t0 = performance.now(); SND.bird(); say('蜜蜂來了!');
   }
-  function physics() {
-    const all = segs(), SUB = 4;
-    for (let s = 0; s < SUB; s++) {
-      ball.vy += .5 / SUB; ball.x += ball.vx / SUB; ball.y += ball.vy / SUB;
-      for (const [a, b] of all) {
-        const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
-        let t = ((ball.x - a[0]) * dx + (ball.y - a[1]) * dy) / l2; t = Math.max(0, Math.min(1, t));
-        const px = a[0] + t * dx, py = a[1] + t * dy; let nx = ball.x - px, ny = ball.y - py; const d = Math.hypot(nx, ny), rr = R + 4;
-        if (d < rr) {
-          if (d < 1e-6) { nx = 0; ny = -1; } else { nx /= d; ny /= d; }
-          ball.x += nx * (rr - d); ball.y += ny * (rr - d);
-          const vn = ball.vx * nx + ball.vy * ny;
-          if (vn < 0) { ball.vx -= 1.1 * vn * nx; ball.vy -= 1.1 * vn * ny; ball.vx *= .999; ball.vy *= .999; }
+  function step(now) {
+    const sg = allSegs(), el = now - t0, dizzy = zapped(), sp = S0().sp;
+    for (const b of bees) {
+      if (el < b.rel) continue;
+      if (dizzy) { b.dz = 1; continue; } b.dz = 0;
+      for (let sub = 0; sub < 2; sub++) {
+        let dx = EX - b.x, dy = EY - b.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+        const w = Math.sin(now / 260 + b.ph) * 1.1;                       // 左右晃一晃,才會繞過線的邊緣
+        b.x += (dx * sp - dy * w) / 2; b.y += (dy * sp + dx * w) / 2;
+        for (const [a, c] of sg) {
+          const ux = c[0] - a[0], uy = c[1] - a[1], l2 = ux * ux + uy * uy || 1;
+          let t = ((b.x - a[0]) * ux + (b.y - a[1]) * uy) / l2; t = Math.max(0, Math.min(1, t));
+          const px = a[0] + t * ux, py = a[1] + t * uy; let nx = b.x - px, ny = b.y - py; const dd = Math.hypot(nx, ny), rr = BR + LW;
+          if (dd < rr) { if (dd < 1e-6) { nx = 0; ny = -1; } else { nx /= dd; ny /= dd; } b.x += nx * (rr - dd); b.y += ny * (rr - dd); }
         }
+        if (b.y > GY - BR) b.y = GY - BR;
+      }
+      if (Math.hypot(b.x - EX, b.y - EY) < ER + BR - 4) {
+        phase = 'draw'; sad = now + 1400; SND.soft(); toast('哎呀,被叮到了!改一改再試試'); say('哎呀,被叮到了,改一改再試試'); makeBees(); return;
       }
     }
-    if (ball.vx > 14) ball.vx = 14; if (ball.vx < -14) ball.vx = -14;
-    const gl = S0().goal;
-    if (Math.abs(ball.x - gl[0]) < 70 && ball.y > gl[1] - 90 && ball.y < gl[1] + 4) {
-      running = false; SND.ok(); si++;
-      if (si >= STAGES.length) { toast('三關全部通過!'); done(); }
-      else { toast('過關!下一關更難喔'); setTimeout(() => { if (!stopped) reset(); }, 1100); }
+    if (el >= S0().time * 1000) {
+      phase = 'won'; SND.ok(); si++; bees.forEach(b => { b.rel = 1e9; });
+      if (si >= STAGES.length) { toast('三關全部通過!蜜蜂都回家了'); done(); }
+      else { saveResume({ si }); toast('撐住了!蜜蜂回家了,下一關更多喔'); setTimeout(() => { if (!stopped) reset(false); }, 1500); }
     }
-    if (ball.y > H + 60 || ball.x < -60 || ball.x > W + 60) { SND.soft(); toast('掉下去了!再試一次'); reset(true); }
   }
-  function render() {
+  function drawEel(now) {
+    const a = S.active === 'a', happy = now > sad;
+    g.save(); g.translate(EX, EY); g.lineWidth = 3; g.strokeStyle = '#4a3826';
+    g.fillStyle = a ? '#ffa23a' : '#fffdf6'; g.beginPath(); g.arc(0, 0, ER, 0, 7); g.fill(); g.stroke();
+    if (a) { g.strokeStyle = '#fffdf6'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 20, 2.2, 5.2); g.stroke(); }
+    else { g.fillStyle = '#4a3826'; [[-14, -8, 6], [-6, 16, 5], [16, 12, 7], [14, -16, 4]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); }
+    g.fillStyle = '#4a3826'; g.beginPath(); g.arc(-9, -4, 4.5, 0, 7); g.arc(10, -4, 4.5, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(-7.5, -5.5, 1.6, 0, 7); g.arc(11.5, -5.5, 1.6, 0, 7); g.fill();
+    g.strokeStyle = '#4a3826'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath();
+    if (happy) g.arc(1, 5, 8, .2, Math.PI - .2); else g.arc(1, 14, 7, Math.PI + .3, -.3);
+    g.stroke(); g.restore();
+  }
+  function render(now) {
     g.clearRect(0, 0, W, H);
     const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9edcff'); sky.addColorStop(1, '#e9f9ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#6fd0e4'; g.fillRect(0, H - 50, W, 50); g.fillStyle = 'rgba(255,255,255,.6)'; for (let x = 0; x < W; x += 90) g.fillRect(x + (Date.now() / 40 % 90), H - 36, 36, 4);
-    // 地形
-    g.lineJoin = 'round';
-    S0().poly.forEach(pl => { g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.strokeStyle = '#e2c08a'; g.lineWidth = 12; g.stroke(); g.strokeStyle = '#8fdc78'; g.lineWidth = 5; g.stroke(); });
-    // 填色地面
-    g.fillStyle = '#e2c08a'; S0().poly.forEach(pl => { g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.lineTo(pl[pl.length - 1][0], H); g.lineTo(pl[0][0], H); g.closePath(); g.fill(); });
-    // 玩家的線
-    g.strokeStyle = '#7b4a1f'; g.lineWidth = 9; g.lineCap = 'round';
+    g.fillStyle = '#9ad97a'; g.fillRect(0, GY, W, H - GY); g.fillStyle = '#b4e394'; g.fillRect(0, GY, W, 8);
+    // 蜂窩
+    S0().hives.forEach(h => { g.fillStyle = '#e2a73c'; g.beginPath(); g.ellipse(h[0], h[1], 34, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#a8741f'; g.lineWidth = 4; [-12, 0, 12].forEach(o => { g.beginPath(); g.ellipse(h[0], h[1] + o, 32 - Math.abs(o), 6, 0, 0, 7); g.stroke(); }); g.fillStyle = '#5a3a12'; g.beginPath(); g.arc(h[0], h[1] + 8, 7, 0, 7); g.fill(); });
+    // 玩家畫的線
+    g.strokeStyle = '#7b4a1f'; g.lineWidth = LW * 2; g.lineCap = 'round'; g.lineJoin = 'round';
     [...lines, ...(cur ? [cur] : [])].forEach(pl => { g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
-    // 旗子
-    const gl = S0().goal; g.fillStyle = '#6b5a3a'; g.fillRect(gl[0] - 2, gl[1] - 70, 4, 70); g.fillStyle = '#e53935'; g.beginPath(); g.moveTo(gl[0] + 2, gl[1] - 70); g.lineTo(gl[0] + 40, gl[1] - 56); g.lineTo(gl[0] + 2, gl[1] - 42); g.fill();
-    // 球(捲成一團的鰻)
-    g.save(); g.translate(ball.x, ball.y); g.fillStyle = '#ffa23a'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, R * .6, 0, 7); g.fill(); g.fillStyle = '#ffa23a'; g.beginPath(); g.arc(0, 0, R * .3, 0, 7); g.fill(); g.restore();
-    g.font = '24px serif'; g.fillText('🥁'.slice(0, 0), 0, 0);
+    drawEel(now);
+    // 蜜蜂
+    g.font = '26px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    bees.forEach(b => {
+      if (phase === 'run' && now - t0 < b.rel) return;
+      const wob = phase === 'draw' ? Math.sin(now / 200 + b.ph) * 4 : 0;
+      g.fillText('🐝', b.x + wob, b.y + (phase === 'draw' ? Math.cos(now / 240 + b.ph) * 3 : 0));
+      if (b.dz) g.fillText('💫', b.x, b.y - 18);
+    });
+    // 倒數條
+    if (phase === 'run') { const f = Math.min(1, (now - t0) / (S0().time * 1000)); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(312, 14, 400, 18); g.fillStyle = '#43a047'; g.fillRect(312, 14, 400 * f, 18); g.strokeStyle = '#6b5a3a'; g.lineWidth = 3; g.strokeRect(312, 14, 400, 18); }
   }
-  const loop = () => { if (running) physics(); render(); if (!stopped) raf = requestAnimationFrame(loop); };
-  put(play, btn('▶ 開始滾', 560, 600, () => { if (running) return; running = true; }, 'go'));
-  put(play, btn('↺ 重畫', 790, 600, () => reset(false), ''));
-  reset(false); loop();
-  say('用手指畫路,讓小球滾到旗子那邊。墨水有限,要省著用,畫好了再按開始滾');
+  const loop = now => { if (phase === 'run') step(now); render(now); if (!stopped) raf = requestAnimationFrame(loop); };
+  put(play, btn('🐝 放蜜蜂', 540, 600, start, 'go'));
+  put(play, btn('↺ 重畫', 790, 600, () => { if (phase === 'draw') reset(false); }, ''));
+  reset(false); raf = requestAnimationFrame(loop);
+  say('小蜜蜂想找蜂蜜!用手指畫線,擋在小鰻身邊,畫好了就按放蜜蜂。撐到時間結束就過關');
   return {
     stop() { stopped = true; cancelAnimationFrame(raf); },
-    hint() { say('先從高的地方畫一條斜斜的路,連到對面的平台'); toast('畫一條從左邊連到對面的路'); }
+    hint() { say('畫一個彎彎的屋頂,蓋住小鰻,蜜蜂就叮不到了'); toast('畫一個彎彎的屋頂蓋住小鰻'); }
   };
 };
 
@@ -412,7 +436,8 @@ GAMES.cross = (play, done) => {
   const pad = [['⬆️', 870, 250, 0, -1], ['⬅️', 790, 340, -1, 0], ['⬇️', 870, 340, 0, 1], ['➡️', 950, 340, 1, 0]];
   pad.forEach(([l, x, y, dx, dy]) => { const b = put(play, btn(l, x - 44, y, () => move(dx, dy), 'go', 80)); b.style.padding = '12px 0'; b.style.fontSize = '34px'; b.style.textAlign = 'center'; });
   const loop = () => {
-    cars.forEach(c => { c.x += c.sp; if (c.sp > 0 && c.x > FW + 80) c.x = -120; if (c.sp < 0 && c.x < -120) c.x = FW + 80; c.el.style.left = c.x + 'px'; if (!hit && !finished && c.row === row && Math.abs(c.x + 28 - (cx + 32)) < 44) die('撞到了!回到起點', '😵'); });
+    const zp = zapped();
+    cars.forEach(c => { if (!zp) c.x += c.sp; c.el.style.opacity = zp ? .45 : 1; if (c.sp > 0 && c.x > FW + 80) c.x = -120; if (c.sp < 0 && c.x < -120) c.x = FW + 80; c.el.style.left = c.x + 'px'; if (!zp && !hit && !finished && c.row === row && Math.abs(c.x + 28 - (cx + 32)) < 44) die('撞到了!回到起點', '😵'); });
     let on = null;
     logs.forEach(l => { l.x += l.sp; if (l.sp > 0 && l.x > FW + 40) l.x = -l.w - 60; if (l.sp < 0 && l.x < -l.w - 40) l.x = FW + 40; l.el.style.left = l.x + 'px'; if (l.row === row && cx + 32 > l.x + 6 && cx + 32 < l.x + l.w - 6) on = l; });
     if (!hit && !finished && riverRows[row]) {
@@ -437,7 +462,7 @@ GAMES.ferry = (play, done) => {
     { caps: [12, 9, 7], w: [7, 6, 5, 4, 3, 2, 1], sol: [[7, 5], [6, 3], [4, 2, 1]] }
   ];
   const EMO = ['🐧', '🐼', '🐰', '🦊', '🐤', '🐻', '🐸', '🐨'];
-  let si = 0, stopped = false;
+  const RS = loadResume(); let si = RS ? RS.si : 0, stopped = false;
   function stage() {
     const S2 = STAGES[si], n = S2.caps.length, bw = Math.floor((960 - (n - 1) * 20) / n);
     play.innerHTML = `<div class="say" style="left:62px;top:8px;width:900px;text-align:center;font-size:30px;box-sizing:border-box;padding:0 20px">${zh('第' + (si + 1) + '關')}  ${zh('每艘船都要剛好坐滿')}</div>`;
@@ -466,7 +491,7 @@ GAMES.ferry = (play, done) => {
         const s = B.items.reduce((a, c) => a + c.w, 0); B.el.querySelector('.sm').textContent = s;
         B.el.style.borderColor = s === B.cap ? '#43a047' : s > B.cap ? '#e53935' : '#8d4b1f'; if (s === B.cap) ok++;
       });
-      if (ok === boats.length) { SND.ok(); si++; if (si >= STAGES.length) { toast('全部坐好了!'); done(); } else { toast('太棒了!下一關更難'); setTimeout(() => !stopped && stage(), 1400); } }
+      if (ok === boats.length) { SND.ok(); si++; if (si >= STAGES.length) { toast('全部坐好了!'); done(); } else { saveResume({ si }); toast('太棒了!下一關更難'); setTimeout(() => !stopped && stage(), 1400); } }
     }
     say('把小動物拖到船上,讓每艘船的位子剛好坐滿');
     window.__ferryHint = () => {

@@ -92,3 +92,8 @@ input,select{font-family:inherit;color:var(--ink)}
 @keyframes popin{from{transform:scale(0)}to{transform:scale(1)}}
 .jump{animation:jmp 1s ease-in-out infinite;transform-origin:50% 100%}
 @keyframes jmp{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+/* 玩耍:愛心、玩具、撒嬌動畫 */
+.heart{position:absolute;font-size:34px;pointer-events:none;animation:floatup 1.2s ease-out forwards;z-index:20}
+@keyframes floatup{from{opacity:1;transform:translateY(0) scale(.8)}to{opacity:0;transform:translateY(-90px) scale(1.4)}}
+@keyframes happy{0%{transform:scale(1,1)}30%{transform:scale(1.1,.9)}60%{transform:scale(.94,1.07)}100%{transform:scale(1,1)}}
+.toy{position:absolute;font-size:56px;line-height:1;cursor:grab;touch-action:none;user-select:none;z-index:15}
