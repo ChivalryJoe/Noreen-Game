@@ -30,6 +30,7 @@ const plain = t => String(t).replace(/\[[^\]]+\]/g, '');
 /* ===== 聲音 ===== */
 let AC;
 function tone(f, d, type = 'sine', at = 0, v = .12) {
+  if (MUTE) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
@@ -50,13 +51,6 @@ const SND = {
   pop: () => tone(800, .07, 'sine'),
   bad: () => { tone(500, .15, 'triangle'); tone(420, .2, 'triangle', .12); }
 };
-function say(t) {
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(plain(t));
-    u.lang = 'zh-TW'; u.rate = .9; speechSynthesis.speak(u);
-  } catch (e) { }
-}
 
 /* ===== 資料 ===== */
 const FRIENDS = {
@@ -84,7 +78,7 @@ function introduce(f) {
   b.style.cssText = 'left:150px;top:20px;width:720px;z-index:40;font-size:28px';
   b.innerHTML = `<span style="font-size:50px">${F.e}</span> ${zh(INTRO[f])}`;
   stage.appendChild(b);
-  setTimeout(() => say(INTRO[f]), 900);
+  setTimeout(() => say(INTRO[f], f), 900);
   setTimeout(() => b.remove(), 11000);
 }
 const RECIPES = {
@@ -115,31 +109,31 @@ const OUTFITS = ['帽子', '蝴蝶結', '圍巾', '墨鏡'];
 const SKILLS = ['雷魔法', '醫療魔法', '拍照達人', '點心達人'];
 const LOCS = [
   {
-    id: 'oldst', n: '淡水老街', e: '🏮', games: ['diff'], friends: ['mochi'],
+    id: 'oldst', n: '淡水老街', e: '🏮', lat: 25.1706, lon: 121.4396, blurb: '淡水老街有好多好吃又好玩的小店。', games: ['diff'], friends: ['mochi'],
     loot: ['豆皮', '魚漿', '小魚乾', '麵粉', '雞蛋', '醬油', '烏梅', '冰糖'], recipes: ['agei', 'crisp', 'egg', 'plum'],
     pre: [['🐦', '麻糬', '歡迎來到淡水老街!', 'bird'], ['🥸', '壞壞', '嘿嘿!我要把可愛的小動物抓去賣錢!', null], ['🐦', '麻糬', '快幫我找出兩張圖不一樣的地方!', 'bird']],
     post: [['🥸', '壞壞', '哎呀!被發現了!今天先放過你們!', null]]
   },
   {
-    id: 'fort', n: '紅毛城', e: '🏰', games: ['quiz', 'lock'], friends: ['biscuit'],
+    id: 'fort', n: '紅毛城', e: '🏰', lat: 25.17539, lon: 121.43293, blurb: '紅毛城是一座很古老的紅色城堡。', games: ['quiz', 'lock'], friends: ['biscuit'],
     loot: ['紅豆', '麵粉', '雞蛋', '冰糖'], recipes: ['bean', 'cake'],
     pre: [['🦎', '餅乾', '這裡是紅毛城,我出五個問題考考你!也要小心,城裡的門鎖著喔!', 'newt']],
     post: [['🦎', '餅乾', '你好聰明!', 'newt']]
   },
   {
-    id: 'wharf', n: '漁人碼頭', e: '🌉', games: ['bridge', 'sketch'], friends: ['dot'],
+    id: 'wharf', n: '漁人碼頭', e: '🌉', lat: 25.1820, lon: 121.41861, blurb: '漁人碼頭可以看夕陽,還有一座情人橋。', games: ['bridge', 'sketch'], friends: ['dot'],
     loot: ['蝦', '海苔', '魷魚', '醬油', '麵粉'], recipes: ['roll', 'squid'],
     pre: [['🦀', '點點', '橋斷了!請你畫線,讓小球滾到旗子那邊!', 'crab']],
     post: [['🦀', '點點', '太棒了!', 'crab']]
   },
   {
-    id: 'mangrove', n: '紅樹林', e: '🌳', games: ['cross'], friends: ['tide', 'pen', 'mud'],
+    id: 'mangrove', n: '紅樹林', e: '🌳', lat: 25.15464, lon: 121.45545, blurb: '紅樹林是招潮蟹和彈塗魚的家。', games: ['cross'], friends: ['tide', 'pen', 'mud'],
     loot: ['魚漿', '蔥', '小魚乾', '醬油'], recipes: ['ball', 'soup'],
     pre: [['🥸', '壞壞', '那隻招潮蟹看起來很值錢,我要抓住它!', null], ['🦀', '招潮蟹', '救命!請幫我過馬路,再跳過河,回到家!', 'crab']],
     post: [['🥸', '壞壞', '可惡,又被擋住了!', null]]
   },
   {
-    id: 'bali', n: '八里渡船頭', e: '⛴️', games: ['ferry', 'race'], friends: [],
+    id: 'bali', n: '八里渡船頭', e: '⛴️', lat: 25.15929, lon: 121.43589, blurb: '從八里搭渡輪,就可以過河去淡水。', games: ['ferry', 'race'], friends: [],
     loot: ['麵粉', '冰糖', '蔥', '雞蛋'], recipes: ['peacock', 'scallion'],
     pre: [['🐧', '船長[ㄓㄤˇ]', '每艘船都要剛好坐滿才出發喔!坐好之後,還要來一場划船比賽!', null]],
     post: [['🐧', '船長[ㄓㄤˇ]', '出發囉!', null]]
@@ -169,6 +163,7 @@ function loadSave(name) {
     const d = JSON.parse(s);
     d.friends = (d.friends || []).map(f => f === 'majji' ? 'mochi' : f); // 舊存檔改名相容
     d.cards = d.cards || {};
+    d.settings = d.settings || { mute: false };
     return d;
   } catch (e) { return null; }
 }
@@ -214,15 +209,16 @@ function btn(label, x, y, fn, cls = '', w) {
   const b = document.createElement('button');
   b.className = 'btn ' + cls; b.innerHTML = zh(label);
   b.style.left = x + 'px'; b.style.top = y + 'px'; if (w) b.style.width = w + 'px';
-  b.onclick = e => { SND.pop(); if (/[一-鿿]/.test(label)) say(label); fn(e); };
+  // 只念文字:表情符號、箭頭不念(由 say 內部清掉)
+  b.onclick = e => { SND.pop(); if (/[一-鿿A-Za-z0-9]/.test(cleanSpeech(label))) say(label); fn(e); };
   return b;
 }
 function put(parent, el) { parent.appendChild(el); return el; }
-function overlay(title, bodyHtml, onClose) {
+function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const o = document.createElement('div'); o.className = 'overlay';
   o.innerHTML = `<div class="panel"><h2>${zh(title)}</h2><div class="pb">${bodyHtml}</div></div>`;
   stage.appendChild(o);
-  const c = btn('關閉', 700, 640, () => { o.remove(); onClose && onClose(); }, 'go');
+  const c = btn(closeLabel, 680, 640, () => { o.remove(); onClose && onClose(); }, 'go');
   o.appendChild(c);
   return o;
 }
@@ -232,12 +228,19 @@ function dialog(lines, cb) {
   const next = () => {
     if (i >= lines.length) { o.remove(); cb && cb(); return; }
     const [em, who, text, snd] = lines[i++];
-    o.innerHTML = `<div class="portrait">${em}</div>
+    const fid = FRIEND_BY_NAME[cleanSpeech(who)];
+    o.innerHTML = `<div class="portrait">${fid ? face(fid, 130) : em}</div>
       <div class="dlg"><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
     if (snd && SND[snd]) SND[snd]();
-    say(who + ',' + text);
+    say(text, voiceKeyFor(who));   // 只念這個角色說的話,用這個角色自己的口氣
   };
   o.onclick = next; next();
+}
+// 動植物的圖:有真實照片(img/編號.jpg)就用照片,沒有就用表情符號
+function face(id, px) {
+  const F = FRIENDS[id]; if (!F) return '';
+  if (typeof PHOTOS !== 'undefined' && PHOTOS[id]) return `<img src="img/${PHOTOS[id]}" alt="${F.n}" style="width:${px}px;height:${px}px;object-fit:cover;border-radius:50%" onerror="this.outerHTML='${F.e}'">`;
+  return F.e;
 }
 function toast(msg, ms = 1800) {
   const t = document.createElement('div'); t.className = 'say';
@@ -303,7 +306,7 @@ function pick(name) {
     c.onclick = () => {
       const nm = prompt('幫牠取個名字吧!', n) || n;
       const other = k === 'a' ? '白白' : '橘橘';
-      S = { name, style: 'plush', active: k, eels: { a: mkEel(k === 'a' ? nm : other), b: mkEel(k === 'b' ? nm : other) }, inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, prog: {}, shards: 0, t: Date.now() };
+      S = { name, style: 'plush', active: k, eels: { a: mkEel(k === 'a' ? nm : other), b: mkEel(k === 'b' ? nm : other) }, inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, settings: { mute: false }, prog: {}, shards: 0, t: Date.now() };
       SND.eel(); save(); home(true);
     };
     sc.appendChild(c);
@@ -313,6 +316,7 @@ function pick(name) {
 /* ===== 家 ===== */
 let calledAt = 0;
 function home(fresh) {
+  setMute(S.settings && S.settings.mute);
   if (fresh) {
     const hrs = Math.min(4, (Date.now() - (S.t || Date.now())) / 36e5);
     ['a', 'b'].forEach(k => ['hunger', 'thirst', 'sleep', 'energy'].forEach(s => add(S.eels[k], s, -Math.round(hrs * 6))));
@@ -328,9 +332,10 @@ function home(fresh) {
     <div class="mound" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:745px;top:470px;font-size:22px;padding:0 18px">${zh(o.name)}</div>
     <div class="say" style="left:735px;top:520px;font-size:20px;padding:0 16px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
-  document.getElementById('me').onclick = () => { SND.eel(); say(e.name); };
+  const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
+  document.getElementById('me').onclick = () => { SND.eel(); say(e.name, eelKey); };
   document.getElementById('ot').onclick = () => { S.active = ok; save(); SND.eel(); home(); };
-  document.getElementById('en').onclick = () => { const n = prompt('改名字', e.name); if (n) { e.name = n.slice(0, 6); save(); home(); } };
+  put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
   const bs = [
     ['🍙 吃東西', feedMenu, ''], ['💧 喝水', () => { add(e, 'thirst', 45); add(e, 'mood', 5); SND.ok(); save(); home(); }, ''],
     ['😴 睡覺', () => { add(e, 'sleep', 60); add(e, 'energy', 40); SND.soft(); toast('呼~睡得好舒服'); save(); setTimeout(home, 900); }, ''],
@@ -346,17 +351,81 @@ function home(fresh) {
   const t = setTimeout(() => {
     const m = low ? NEEDS[low] : '早安!我們今天要去哪裡玩?';
     const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:660px;top:120px'; b.innerHTML = zh(m);
-    sc.appendChild(b); SND.eel(); say(m);
+    sc.appendChild(b); SND.eel(); say(m, eelKey);
   }, 600);
   cleanup = () => clearTimeout(t);
 }
+// 餵食:可以一直點,吃飽了會說「我吃飽了」;按「回主畫面」才離開
 function feedMenu() {
-  const e = S.eels[S.active];
-  let h = BASICS.map((b, i) => `<div class="row"><span style="font-size:40px">${ico(b.n)}</span>${zh(b.n)}<button class="btn" data-b="${i}">${zh('吃')}</button></div>`).join('');
-  h += Object.keys(S.dishes).filter(k => S.dishes[k] > 0).map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.dishes[k]}<button class="btn" data-d="${k}">${zh('吃')}</button></div>`).join('');
-  const o = overlay('吃什麼?', h);
-  o.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { add(e, 'hunger', BASICS[b.dataset.b].hun); SND.ok(); save(); o.remove(); home(); });
-  o.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.dishes[b.dataset.d]--; add(e, 'hunger', 40); add(e, 'mood', 20); e.love += 2; SND.ok(); save(); o.remove(); home(); });
+  const e = S.eels[S.active], eelKey = S.active === 'a' ? 'eelA' : 'eelB';
+  const o = overlay('吃什麼?', '', () => home(), '回主畫面');
+  const pb = o.querySelector('.pb');
+  function render() {
+    const keep = o.querySelector('.panel').scrollTop;
+    let h = `<div class="row" style="background:#fff7d6"><span style="font-size:36px">${S.active === 'a' ? '🟠' : '⚪'}</span>${zh(e.name)}
+      <div class="bar ${e.hunger < 35 ? 'low' : ''}" style="position:static;width:300px;margin-left:auto">${zh('飽足')} ${Math.round(e.hunger)}%<i><b style="width:${e.hunger}%"></b></i></div></div>`;
+    h += BASICS.map((b, i) => `<div class="row"><span style="font-size:40px">${ico(b.n)}</span>${zh(b.n)}<button class="btn" data-b="${i}">${zh('吃')}</button></div>`).join('');
+    h += Object.keys(S.dishes).filter(k => S.dishes[k] > 0).map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.dishes[k]}<button class="btn" data-d="${k}">${zh('吃')}</button></div>`).join('');
+    pb.innerHTML = h;
+    o.querySelector('.panel').scrollTop = keep;
+    pb.querySelectorAll('[data-b]').forEach(b => b.onclick = () => eat(() => add(e, 'hunger', BASICS[b.dataset.b].hun)));
+    pb.querySelectorAll('[data-d]').forEach(b => b.onclick = () => eat(() => { S.dishes[b.dataset.d]--; add(e, 'hunger', 40); add(e, 'mood', 20); e.love += 2; }));
+  }
+  function eat(apply) {
+    if (e.hunger >= 98) { SND.soft(); toast('我吃飽了!'); say('我吃飽了,謝謝你!', eelKey); return; }
+    apply(); add(e, 'mood', 3); SND.ok(); save();
+    const word = rand(['好好吃!', '好好吃喔!', '真好吃!', '謝謝你!']); toast(word, 1100); say(word, eelKey);
+    render();
+  }
+  render();
+}
+// 設定:改鰻的名字、開關聲音、選擇比較自然的聲音
+function settings() {
+  refreshVoices();
+  const opt = sel => '<option value="">自動(推薦)</option>' + VOICES.map(v => `<option value="${v.name}" ${v.name === sel ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('');
+  const body = `
+    <div class="row">🟠 ${zh('橘白條紋鰻')}<input id="na" class="ti" value="${S.eels.a.name}" maxlength="6"></div>
+    <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${S.eels.b.name}" maxlength="6"></div>
+    <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
+    <div style="font-size:20px;line-height:2;margin-top:8px">
+      女聲 <select id="vf" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">試聽</button><br>
+      男聲 <select id="vm" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">試聽</button><br>
+      <small style="line-height:1.5;display:block;margin-top:6px">覺得聲音太機械?請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」或「進階」版的聲音,再回來這裡選擇。</small></div>`;
+  const o = overlay('設定', body, () => {
+    const a = o.querySelector('#na').value.trim(), b = o.querySelector('#nb').value.trim();
+    if (a) S.eels.a.name = a.slice(0, 6); if (b) S.eels.b.name = b.slice(0, 6);
+    save(); home();
+  });
+  o.querySelector('#mt').onclick = () => {
+    S.settings.mute = !S.settings.mute; setMute(S.settings.mute); save();
+    o.querySelector('#mi').textContent = MUTE ? '🔇' : '🔊'; o.querySelector('#mt').innerHTML = zh(MUTE ? '關' : '開');
+    if (!MUTE) { SND.ok(); say('聲音打開了', 'guide'); }
+  };
+  o.querySelector('#vf').onchange = e => { S.settings.voiceF = e.target.value || null; save(); };
+  o.querySelector('#vm').onchange = e => { S.settings.voiceM = e.target.value || null; save(); };
+  o.querySelector('#tf').onclick = () => say('哈囉,我是你的小夥伴,今天一起去冒險吧!', 'guide');
+  o.querySelector('#tm').onclick = () => say('哈囉,我是壞壞,嘿嘿嘿!', 'bad');
+}
+// 過關慶祝:彩帶、獎盃、三顆星,還有誇獎的話
+function celebrate(cb) {
+  const e = S.eels[S.active], eelKey = S.active === 'a' ? 'eelA' : 'eelB';
+  const praise = rand(['你好棒喔!', '太厲害了!', '你是最棒的小冒險家!', '哇,好聰明!', '做得太好了!', '我們成功了,好開心!', '好厲害,你真是小天才!']);
+  const sc = screen('bg-map', `<div id="conf" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5"></div>
+    <div class="title" style="top:40px;font-size:80px">${zh('過關了!')}</div>
+    <div class="pop" style="position:absolute;left:0;right:0;top:150px;text-align:center;font-size:70px">🏆</div>
+    <div class="pop2" style="position:absolute;left:0;right:0;top:240px;text-align:center;font-size:56px;letter-spacing:12px">⭐⭐⭐</div>
+    <div class="eelw jump" style="left:405px;top:320px;width:230px;height:260px;overflow:hidden">${eelSVG(S.active, e.outfit, 230)}</div>
+    <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
+    <div class="say" style="left:112px;top:600px;width:800px;box-sizing:border-box;text-align:center;font-size:36px">${zh(S.name + ',' + praise)}</div>`);
+  const conf = sc.querySelector('#conf'), EM = ['🎉', '✨', '⭐', '🎊', '💖', '🌸'];
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('span'); s.className = 'cf'; s.textContent = rand(EM);
+    s.style.cssText = `left:${Math.random() * 100}%;font-size:${24 + Math.random() * 30}px;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 2.5}s`;
+    conf.appendChild(s);
+  }
+  SND.ok(); setTimeout(() => SND.ok(), 500);
+  setTimeout(() => say(S.name + ',' + praise, eelKey), 700);
+  put(sc, btn('🎁 領取獎勵', 380, 676, cb, 'go'));
 }
 function cookMenu() {
   const h = S.recipes.length ? S.recipes.map(r => {
@@ -393,26 +462,13 @@ function collection() {
 }
 
 /* ===== 地圖與關卡 ===== */
-function map() {
-  const sc = screen('bg-map', `<div class="title" style="top:20px">${zh('台灣·淡水河')}</div>`);
-  LOCS.forEach((l, i) => {
-    const c = document.createElement('div'); c.className = 'card';
-    const x = 60 + (i % 3) * 320, y = 120 + Math.floor(i / 3) * 280;
-    const done = S.stamps.includes(l.id);
-    c.style.cssText = `left:${x}px;top:${y}px;width:280px;height:240px`;
-    c.innerHTML = `<div class="em">${l.e}</div><div>${zh(l.n)}</div><div style="font-size:28px">${done ? '✅' : '⭐'}</div>`;
-    c.onclick = () => { SND.pop(); say(l.n); setTimeout(() => runLevel(l), 400); };
-    sc.appendChild(c);
-  });
-  put(sc, btn('🏠 回家', 700, 540, () => home(), 'go'));
-  put(sc, btn('🔄 換鰻', 700, 640, () => { S.active = S.active === 'a' ? 'b' : 'a'; SND.eel(); toast(S.eels[S.active].name + '出發!'); }, ''));
-}
+// 選關地圖在 map.js(像 Google 地圖,依真實位置)
 function runLevel(loc) {
   const p = S.prog[loc.id] || 0, first = p < loc.games.length;
   const g = first ? loc.games[p] : rand(loc.games);
   dialog(loc.pre, () => playGame(loc, g, () => {
     if (first) S.prog[loc.id] = p + 1;
-    dialog(loc.post, () => reward(loc, first));
+    celebrate(() => dialog(loc.post, () => reward(loc, first)));
   }));
 }
 function playGame(loc, g, done) {

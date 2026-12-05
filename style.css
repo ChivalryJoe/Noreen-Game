@@ -66,4 +66,23 @@ html,body{margin:0;height:100%;background:#8fd0a0;overflow:hidden;touch-action:m
 #play{position:absolute;left:0;top:92px;width:1024px;height:676px}
 .frame{border-radius:28px;outline:6px solid #fff;box-shadow:0 8px 0 6px rgba(120,100,60,.2)}
 canvas{touch-action:none;border-radius:28px}
-input{font-family:inherit;color:var(--ink)}
+input,select{font-family:inherit;color:var(--ink)}
+.ti{font-size:28px;border:3px solid var(--edge);border-radius:16px;padding:4px 12px;width:200px;margin-left:auto;background:#fff;box-sizing:border-box}
+/* 地圖釘子與標籤 */
+.pin{position:absolute;width:0;height:0;cursor:pointer;z-index:3}
+.pinbody{position:absolute;left:-23px;top:-58px;width:46px;height:58px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));transition:transform .15s;transform-origin:50% 100%}
+.pinbody span{position:absolute;left:0;right:0;top:9px;text-align:center;font-size:22px;line-height:26px}
+.pinbody .ck{position:absolute;right:-6px;top:-6px;background:#43a047;color:#fff;border-radius:50%;width:22px;height:22px;font-size:15px;line-height:22px;text-align:center;border:2px solid #fff}
+.pinlabel{position:absolute;left:0;top:4px;transform:translateX(-50%);white-space:nowrap;font-size:20px;font-weight:700;color:#4a3826;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 0 6px #fff;pointer-events:none}
+.pin.sel .pinbody{transform:scale(1.25)}
+.pin.pulse .pinbody{animation:pinpulse 1.1s ease-in-out infinite}
+@keyframes pinpulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.maplabel{position:absolute;width:0;height:0;white-space:nowrap;font-size:22px;font-weight:700;letter-spacing:3px;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none;transform:translate(-50%,-50%);z-index:2}
+.mcard{box-shadow:0 8px 0 var(--edge2),0 12px 24px rgba(0,0,0,.25)}
+.cf{position:absolute;top:-60px;animation:cfall linear infinite}
+@keyframes cfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(860px) rotate(540deg)}}
+.pop{animation:popin .7s cubic-bezier(.2,1.6,.4,1) both}
+.pop2{animation:popin .7s .3s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes popin{from{transform:scale(0)}to{transform:scale(1)}}
+.jump{animation:jmp 1s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes jmp{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
