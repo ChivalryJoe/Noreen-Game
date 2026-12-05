@@ -61,6 +61,20 @@ const FRIENDS = {
   pen: { n: '水筆仔', e: '🌱', snd: 'plant', line: '我是水筆仔,歡迎來紅樹林!' },
   mud: { n: '彈塗魚', e: '🐟', snd: 'fish', line: '我是彈塗魚,我會在泥巴上跳喔!' }
 };
+// 動植物的真實照片(img/ 資料夾);沒有照片的角色先用表情符號
+const PHOTOS = { mochi: 'mochi.jpg', biscuit: 'biscuit.webp', dot: 'dot.jpg', pen: 'pen.jpg', mud: 'mud.jpg' };
+// 圖片來源與授權(Wikimedia Commons)
+const CREDITS = {
+  mochi: { n: '麻糬(麻雀)', file: 'Tree Sparrow August 2007 Osaka Japan.jpg', by: 'Laitche', lic: '公有領域 Public domain' },
+  biscuit: { n: '餅乾(蠑螈)', file: 'Axolotl-2193331 1280.webp', by: 'LaDameBucolique', lic: 'CC0' },
+  dot: { n: '點點(三點蟹)', file: "Three-spot swimming crab (Portunus sanguinolentus), Cox's Bazar, Bangladesh.jpg", by: 'Tanvir Rahat', lic: 'CC BY-SA 4.0' },
+  pen: { n: '水筆仔', file: 'Kandelia obovata Propagules.jpg', by: 'Anonymous Powered', lic: 'CC BY 3.0' },
+  mud: { n: '彈塗魚', file: 'Mudskipper Fish (Periophthalmus modestus) (6747999869).jpg', by: 'Thomas Brown', lic: 'CC BY 2.0' }
+};
+function credits() {
+  const rows = Object.keys(CREDITS).map(k => { const c = CREDITS[k]; return `<div class="row" style="font-size:20px;line-height:1.5"><span style="width:50px;height:50px;flex:none">${face(k, 50)}</span><div><b>${zh(c.n)}</b><br><span style="font-size:17px">${c.file}<br>作者:${c.by} ・ ${c.lic} ・ Wikimedia Commons</span></div></div>`; }).join('');
+  overlay('圖片來源', rows + `<div style="font-size:17px;line-height:1.5;margin-top:8px">地圖資料 © OpenStreetMap contributors (ODbL)。照片已縮小尺寸,內容未修改。</div>`);
+}
 // 點擊動植物:先叫聲,再念自我介紹(內容請對照景點導覽說明修改)
 const INTRO = {
   mochi: '我是麻糬,是一隻麻雀。我的頭頂是咖啡色,臉頰有一塊黑色的點點,常常成群在屋簷和樹上跳來跳去喔!',
@@ -76,7 +90,7 @@ function introduce(f) {
   const old = document.getElementById('intro'); if (old) old.remove();
   const b = document.createElement('div'); b.id = 'intro'; b.className = 'say';
   b.style.cssText = 'left:150px;top:20px;width:720px;z-index:40;font-size:28px';
-  b.innerHTML = `<span style="font-size:50px">${F.e}</span> ${zh(INTRO[f])}`;
+  b.innerHTML = `<span style="font-size:50px;display:inline-block;vertical-align:middle">${face(f, 64)}</span> ${zh(INTRO[f])}`;
   stage.appendChild(b);
   setTimeout(() => say(INTRO[f], f), 900);
   setTimeout(() => b.remove(), 11000);
@@ -239,7 +253,8 @@ function dialog(lines, cb) {
 // 動植物的圖:有真實照片(img/編號.jpg)就用照片,沒有就用表情符號
 function face(id, px) {
   const F = FRIENDS[id]; if (!F) return '';
-  if (typeof PHOTOS !== 'undefined' && PHOTOS[id]) return `<img src="img/${PHOTOS[id]}" alt="${F.n}" style="width:${px}px;height:${px}px;object-fit:cover;border-radius:50%" onerror="this.outerHTML='${F.e}'">`;
+  const POS = { mochi: '60% 22%', biscuit: '66% 55%', dot: '45% 50%', pen: '40% 62%', mud: '84% 36%' };   // 讓動物的頭在圓圈中央
+  if (typeof PHOTOS !== 'undefined' && PHOTOS[id]) return `<img src="img/${PHOTOS[id]}" alt="${F.n}" style="width:${px}px;height:${px}px;object-fit:cover;object-position:${POS[id] || '50% 50%'};border-radius:50%;vertical-align:middle" onerror="this.outerHTML='${F.e}'">`;
   return F.e;
 }
 function toast(msg, ms = 1800) {
@@ -447,13 +462,14 @@ function outfitMenu() {
 }
 function collection() {
   const st = LOCS.map(l => `<span style="font-size:46px;opacity:${S.stamps.includes(l.id) ? 1 : .2}">${l.e}</span>`).join('');
-  const fr = S.friends.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin-right:14px"><span style="font-size:46px">${FRIENDS[f].e}</span>${zh(FRIENDS[f].n)}</span>`).join('') || zh('還沒有朋友');
+  const fr = S.friends.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin-right:14px;text-align:center"><span style="font-size:46px;display:block;height:64px">${face(f, 60)}</span>${zh(FRIENDS[f].n)}</span>`).join('') || zh('還沒有朋友');
   const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0).map(k => `<span style="display:inline-block;margin-right:10px">${ico(k)}${zh(k)}x${S.inv[k]}</span>`).join('') || zh('空空的');
   const sk = Object.keys(S.eels).map(k => zh(S.eels[k].name) + ':' + (S.eels[k].skills.map(zh).join('、') || zh('尚未學會')) ).join('<br>');
   const cards = Object.keys(S.cards || {});
   const pc = cards.length ? cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh(S.cards[k].t)}</div></div>`).join('') : zh('完成明信片上色,就會收藏在這裡!');
   const ov = overlay('收藏', `<div>${zh('紀念章')}<br>${st}</div><div style="margin-top:12px">${zh('朋友')}(${zh('點一下聽自我介紹')})<br>${fr}</div><div style="margin-top:12px">${zh('明信片')}(${zh('點一下放大')})<br>${pc}</div><div style="margin-top:12px">${zh('食材')}:${inv}</div><div style="margin-top:12px">${zh('技能')}<br>${sk}</div><div style="margin-top:12px">${zh('魔法碎片')}:💎x${S.shards}</div>`);
   ov.querySelectorAll('.fr').forEach(el => el.onclick = () => introduce(el.dataset.f));
+  const cr = btn('圖片來源', 60, 640, credits, ''); cr.style.fontSize = '20px'; ov.appendChild(cr);
   ov.querySelectorAll('.pcard').forEach(el => el.onclick = () => {
     const c = S.cards[el.dataset.k], v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 50;
     v.innerHTML = `<svg viewBox="0 0 600 400" width="900" height="600" class="frame" style="position:absolute;left:62px;top:70px">${c.svg}</svg><div class="say" style="left:62px;top:8px;font-size:30px;padding:0 24px">${zh(c.t)}</div>`;
