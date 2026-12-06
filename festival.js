@@ -134,7 +134,7 @@ function collection() {
     if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh(S.cards[k].t)}</div></div>`).join(''), '點一下放大');
     else if (!q) h += sec('明信片', zh('完成明信片上色,就會收藏在這裡!'));
     const sks = Object.keys(S.stickers || {}).filter(k => FRIENDS[k] && has(FRIENDS[k].n));
-    if (sks.length) h += sec('貼紙', sks.map(k => `<svg viewBox="150 52 314 300" width="100" height="95" style="margin-right:8px">${S.stickers[k].svg}</svg>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去'); 
+    if (sks.length) h += sec('貼紙', sks.map(k => `<svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="100" height="95" style="margin-right:8px">${stkSvg(S.stickers[k])}</svg>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去'); 
     const fes = CTRY === 'jp' ? [] : FESTIVALS.filter(f => has(f.n) || (q && (f.intro + f.how + f.food).includes(q)));
     if (fes.length) h += sec('節慶', fes.map(f => { const r = (S.festivals || {})[f.id]; return `<span class="fes" data-f="${f.id}" style="display:inline-block;width:150px;margin:0 12px 10px 0;text-align:center;cursor:pointer;vertical-align:top;${r ? '' : 'opacity:.4'}"><span style="font-size:52px;display:block">${r ? f.e : '❔'}</span>${zh(f.n)}${r ? '' : '<br><small>' + zh(f.when) + '</small>'}</span>`; }).join(''), '遇到那一天,就會收進來;點一下再看一次');
     const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0 && has(k) && inCtry(ingCtrys(k)));

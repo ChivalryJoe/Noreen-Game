@@ -41,6 +41,14 @@ function splitRegions(svg) {   // 明信片上色與找不同都會用到
     g.remove();
   });
 }
+const stkSvg = c => c.svg.replace(/ id="(stk|ink)"/g, '');   // 貼紙裡的 id 會和明信片的重複,抓錯地方,先拿掉
+// 貼紙實際佔的範圍 [x,y,寬,高](畫面座標);第一次用到時量一次存起來
+function stkBB(c) {
+  if (c && c.bb) return c.bb;
+  const m = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); m.style.cssText = 'position:absolute;width:0;height:0'; m.innerHTML = stkSvg(c); document.body.appendChild(m);
+  let bb = [150, 52, 314, 300]; try { const q = m.getBBox(); if (q.width > 10) bb = [Math.round(q.x - 4), Math.round(q.y - 4), Math.round(q.width + 8), Math.round(q.height + 8)]; } catch (e) { } m.remove();
+  c.bb = bb; return bb;
+}
 function colorGame(play, done, regs, extra, init, opts) {
   const filled = new Set(); let col = PAL[0], tool = 'fill', size = 7; const strokes = [];
   play.innerHTML = `<svg id="sv" class="frame" viewBox="0 0 600 400" width="720" height="480" style="position:absolute;left:28px;top:18px;background:#fffdf6">
@@ -76,24 +84,24 @@ function colorGame(play, done, regs, extra, init, opts) {
   const eraseAt = p => strokes.slice().forEach(s => { if (s.pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 12)) { s.el.remove(); strokes.splice(strokes.indexOf(s), 1); } });
   // ----- 貼紙:把收藏的貼紙貼到這張明信片,可以拖著移動、用滑桿放大縮小 -----
   const stkG = sv.querySelector('#stk'), stkL = []; let sel = null, drag = null, selEl = null;
-  const stkT = o => `translate(${o.x} ${o.y}) scale(${o.s}) translate(-307 -202)`;
+  const stkT = o => { const b = o.bb; return `translate(${o.x} ${o.y}) scale(${o.s}) translate(${-(b[0] + b[2] / 2)} ${-(b[1] + b[3] / 2)})`; };
   const addStk = (k, x = 300, y = 215, s = .5) => {
-    const c = (S.stickers || {})[k]; if (!c) return null;
-    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'stkg'); g.innerHTML = c.svg;
-    const o = { k, x, y, s, el: g }; g.setAttribute('transform', stkT(o)); stkG.appendChild(g); stkL.push(o); return o;
+    const c = (S.stickers || {})[k]; if (!c) return null; const bb = stkBB(c);
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'stkg'); g.innerHTML = `<rect x="${bb[0]}" y="${bb[1]}" width="${bb[2]}" height="${bb[3]}" fill="#000" fill-opacity="0"/>` + stkSvg(c);   // 透明底板:點到貼紙範圍內任何地方都能拖
+    const o = { k, x, y, s, bb, el: g }; g.setAttribute('transform', stkT(o)); stkG.appendChild(g); stkL.push(o); return o;
   };
-  const tray = document.createElement('div'); tray.style.cssText = 'position:absolute;left:790px;top:170px;width:206px;max-height:330px;overflow:auto;display:none;background:#fff8e0;border:3px solid #c9b48a;border-radius:14px;padding:6px;box-sizing:border-box';
+  const tray = document.createElement('div'); tray.style.cssText = 'position:absolute;left:790px;top:232px;width:206px;max-height:340px;overflow:auto;display:none;background:#fff8e0;border:3px solid #c9b48a;border-radius:14px;padding:6px;box-sizing:border-box';
   play.appendChild(tray);
   function select(o) {
     sel = o; if (selEl) { selEl.remove(); selEl = null; }
-    if (o) { selEl = document.createElementNS(NS, 'rect'); selEl.setAttribute('x', 150); selEl.setAttribute('y', 52); selEl.setAttribute('width', 314); selEl.setAttribute('height', 300); selEl.setAttribute('fill', 'none'); selEl.setAttribute('stroke', '#ffb02e'); selEl.setAttribute('stroke-width', 3 / o.s); selEl.setAttribute('stroke-dasharray', '10 6'); selEl.setAttribute('transform', stkT(o)); selEl.style.pointerEvents = 'none'; sv.appendChild(selEl); }
+    if (o) { selEl = document.createElementNS(NS, 'rect'); selEl.setAttribute('x', o.bb[0]); selEl.setAttribute('y', o.bb[1]); selEl.setAttribute('width', o.bb[2]); selEl.setAttribute('height', o.bb[3]); selEl.setAttribute('fill', 'none'); selEl.setAttribute('stroke', '#ffb02e'); selEl.setAttribute('stroke-width', 3 / o.s); selEl.setAttribute('stroke-dasharray', '10 6'); selEl.setAttribute('transform', stkT(o)); selEl.style.pointerEvents = 'none'; sv.appendChild(selEl); }
     const c = tray.querySelector('#sc'); if (c) { c.style.display = o ? 'block' : 'none'; if (o) tray.querySelector('#ss').value = o.s; }
   }
   const upd = o => { o.el.setAttribute('transform', stkT(o)); if (sel === o && selEl) { selEl.setAttribute('transform', stkT(o)); selEl.setAttribute('stroke-width', 3 / o.s); } };
   function drawTray() {
     const ks = Object.keys(S.stickers || {});
-    tray.innerHTML = ks.length ? `<div style="font-size:18px;margin-bottom:4px">${zh('點一個貼紙貼上去')}</div>` + ks.map(k => `<button data-k="${k}" style="width:76px;height:72px;margin:2px;border:2px solid #c9b48a;border-radius:10px;background:#fff;padding:0"><svg viewBox="150 52 314 300" width="68" height="64">${S.stickers[k].svg}</svg></button>`).join('')
-      + `<div id="sc" style="display:none;margin-top:6px;font-size:18px">${zh('拖著貼紙移動;大小')}<input id="ss" type="range" min=".15" max="1.6" step=".05" style="width:100%"><button id="sd" style="font-size:20px;padding:2px 12px">🗑 ${zh('拿掉')}</button></div>`
+    tray.innerHTML = ks.length ? `<div style="font-size:17px;margin-bottom:4px;line-height:1.4">${zh('點貼紙貼上去,再用手指拖到想要的地方')}</div>` + ks.map(k => `<button data-k="${k}" style="width:76px;height:72px;margin:2px;border:2px solid #c9b48a;border-radius:10px;background:#fff;padding:0"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="68" height="64">${stkSvg(S.stickers[k])}</svg></button>`).join('')
+      + `<div id="sc" style="display:none;margin-top:6px;font-size:18px">${zh('大小')}<input id="ss" type="range" min=".15" max="2" step=".05" style="width:100%"><button id="sd" style="font-size:20px;padding:2px 12px">🗑 ${zh('拿掉')}</button></div>`
       : `<div style="font-size:18px">${zh('還沒有貼紙。認識新朋友、幫他上色,就會有貼紙喔!')}</div>`;
     tray.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const o = addStk(b.dataset.k); if (o) { SND.pop(); select(o); } });
     const ss = tray.querySelector('#ss'); if (ss) { ss.oninput = () => { if (sel) { sel.s = +ss.value; upd(sel); } }; tray.querySelector('#sd').onclick = () => { if (!sel) return; sel.el.remove(); stkL.splice(stkL.indexOf(sel), 1); select(null); SND.pop(); }; }
@@ -218,7 +226,8 @@ function stickerColor(f, done) {
     const box = document.createElement('div'); box.innerHTML = `<svg>${svg}</svg>`;
     box.querySelectorAll('svg > rect').forEach(r => r.remove());   // 紙張顆粒、暗角不要跟著貼紙
     box.querySelectorAll('.rg').forEach(g => g.setAttribute('class', 'sg')); box.querySelectorAll('[id=ink]').forEach(e => e.removeAttribute('id'));
-    S.stickers = S.stickers || {}; S.stickers[f] = { svg: box.firstChild.innerHTML }; save(); SND.ok(); toast(F.n + '變成貼紙了!'); setTimeout(done, 900);
+    S.stickers = S.stickers || {};
+    S.stickers[f] = { svg: box.firstChild.innerHTML.replace(/ id="(stk|ink)"/g, '') }; S.stickers[f].bb = stkBB(S.stickers[f]); save(); SND.ok(); toast(F.n + '變成貼紙了!'); setTimeout(done, 900);
   }, regs, `<g transform="${T}">${art.extra}</g>`, null, { noStk: true });
 }
 function postcard(f, done, init, onLeave) {
@@ -228,12 +237,14 @@ function postcard(f, done, init, onLeave) {
   const play = sc.querySelector('#play');
   const T = 'translate(160 62) scale(1.4)';
   const regs = legacy ? bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`])) : bg.regs;   // 新版:正中央不放朋友,朋友變成右上角的郵票貼紙
-  const stamp = !legacy && stk ? `<g transform="translate(537 67) scale(.2) translate(-307 -202)">${stk.svg}</g>` : `<g transform="translate(5 21) scale(.3)">${iconInner(f)}</g>`;
+  const sb = stkBB(stk), ss = Math.min(64 / sb[2], 80 / sb[3]);
+  const stamp = !legacy && stk ? `<g transform="translate(37 45) scale(${ss.toFixed(3)}) translate(${-(sb[0] + sb[2] / 2)} ${-(sb[1] + sb[3] / 2)})">${stkSvg(stk)}</g>` : `<g transform="translate(5 21) scale(.3)">${iconInner(f)}</g>`;
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
     <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/>${stamp}</g>
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
   const extra = bg.extra + frame + (legacy ? `<g transform="${T}">${art.extra}</g>` : '');
+  if (!legacy && stk && !init) setTimeout(() => toast(F.n + '變成郵票,貼在明信片的右上角了!', 2600), 400);
   colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st, !legacy); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
 }
 
