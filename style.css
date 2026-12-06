@@ -138,3 +138,6 @@ input,select{font-family:inherit;color:var(--ink)}
 @keyframes bubup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-80px) scale(1.1);opacity:0}}
 .fx{position:absolute;pointer-events:none;z-index:40;font-size:30px;line-height:1;font-weight:700;color:#ff8a5c;text-shadow:0 0 4px #fff,0 0 4px #fff;will-change:transform,opacity}
 @media (prefers-reduced-motion:reduce){.bub circle,.cloud,.wave{animation:none}}
+/* 排版修正:面板內容捲到底時不被右下角按鈕壓住,也不出現橫向捲軸 */
+.panel{overflow-x:hidden}
+.panel .pb{padding-bottom:84px}

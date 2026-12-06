@@ -211,7 +211,7 @@ GAMES.stars = (play, done) => {
   const W = 1024, H = 540, eelIm = eelImage(110);
   const choose = () => {
     play.innerHTML = `<div class="say" style="left:162px;top:60px;width:700px;text-align:center;font-size:36px;box-sizing:border-box">${zh('想接多久的星星?')}</div>
-      <div class="say" style="left:162px;top:140px;width:700px;text-align:center;font-size:26px;box-sizing:border-box">${zh('接到愈多星星,得到的食材愈多喔!')}</div>`;
+      <div class="say" style="left:162px;top:175px;width:700px;text-align:center;font-size:26px;box-sizing:border-box">${zh('接到愈多星星,得到的食材愈多喔!')}</div>`;
     [30, 45, 60, 90].forEach((s, i) => put(play, btn(s + ' ' + '秒', 100 + i * 220, 300, () => begin(s), 'go big', 190)));
     say('想接多久的星星?接到愈多星星,得到的食材愈多喔');
   };

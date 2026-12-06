@@ -178,11 +178,11 @@ GAMES.foodchain = (play, done, loc) => {
   function round() {
     const c = pick[r], chain = c.slice(1, 4), decoys = shuffle(CHAINS.filter(x => x !== c).flatMap(x => x.slice(1, 4)).filter(d => !chain.some(y => y[0] === d[0]))).filter((d, i, a) => a.findIndex(z => z[0] === d[0]) === i).slice(0, 3);
     cards = shuffle(chain.map((x, i) => ({ x, i })).concat(decoys.map(x => ({ x, i: -1 })))); at = 0;
-    play.innerHTML = `<div class="say" style="left:62px;top:20px;width:900px;text-align:center;font-size:30px;box-sizing:border-box;white-space:normal">${zh('依序點出食物鏈:被吃的在前面,吃牠的在後面')}</div><div class="say" style="left:20px;top:100px;font-size:22px;padding:0 20px">${zh('第' + (r + 1) + '組') + ' / 3'}</div>
-      <div id="slots" style="position:absolute;left:40px;top:170px;width:944px;display:flex;align-items:center;justify-content:center;gap:10px">${['🌱 生產者', '🐛 初級消費者', '🦅 掠食者'].map((t, i) => `<div class="sl" style="width:260px;height:150px;border:4px dashed #8d6e63;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.6)">${zh(t)}</div>${i < 2 ? '<div style="font-size:44px">➡️</div>' : ''}`).join('')}</div>
-      <div id="cd" style="position:absolute;left:40px;top:380px;width:944px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center"></div>`;
+    play.innerHTML = `<div class="say" style="left:62px;top:20px;width:900px;text-align:center;font-size:22px;box-sizing:border-box;white-space:normal">${zh('依序點出食物鏈:被吃的在前,吃牠的在後')}</div><div class="say" style="left:20px;top:128px;font-size:22px;padding:0 20px">${zh('第' + (r + 1) + '組') + ' / 3'}</div>
+      <div id="slots" style="position:absolute;left:40px;top:195px;width:944px;display:flex;align-items:center;justify-content:center;gap:10px">${['🌱 生產者', '🐛 初級消費者', '🦅 掠食者'].map((t, i) => `<div class="sl" style="width:260px;height:150px;border:4px dashed #8d6e63;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.6)"><div style="text-align:center;line-height:1.5">${zh(t)}</div></div>${i < 2 ? '<div style="font-size:44px">➡️</div>' : ''}`).join('')}</div>
+      <div id="cd" style="position:absolute;left:40px;top:390px;width:944px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center"></div>`;
     const box = play.querySelector('#cd'), slots = [...play.querySelectorAll('.sl')];
-    cards.forEach(cd => { const el = document.createElement('div'); el.style.cssText = g3css(210, 110, '#fff', 30); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:40px">${cd.x[1]}</div><div style="font-size:22px">${zh(cd.x[0])}</div>`; cd.el = el;
+    cards.forEach(cd => { const el = document.createElement('div'); el.style.cssText = g3css(210, 110, '#fff', 30); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:40px">${cd.x[1]}</div><div style="font-size:22px;text-align:center;line-height:1.4">${zh(cd.x[0])}</div>`; cd.el = el;
       el.onclick = () => {
         if (cd.used) return; steps++; say(cd.x[0]);
         if (cd.i === at) { cd.used = 1; el.style.opacity = .3; SND.ok(); slots[at].innerHTML = `<div style="font-size:44px">${cd.x[1]}</div><div style="font-size:24px">${zh(cd.x[0])}</div>`; slots[at].style.background = '#d8f3dc'; slots[at].style.borderStyle = 'solid'; at++;
@@ -205,13 +205,13 @@ GAMES.cooking = (play, done, loc) => {
     const id = picks[r], R = RECIPES[id], need = Object.keys(R.need), pool = shuffle([...new Set([...need, ...(loc ? loc.loot : []), ...allLoot().slice(0, 40)])]), tray = shuffle(need.concat(pool.filter(x => !need.includes(x)).slice(0, 3)));
     let at = 0;
     play.innerHTML = `<div class="say" style="left:62px;top:14px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('第' + (r + 1) + '道:' + R.n)} (${r + 1}/3)</div>
-      <div class="say" style="left:62px;top:84px;width:900px;font-size:22px;padding:0 20px;box-sizing:border-box;white-space:normal">${zh('照順序放進鍋子:')} ${need.map((n, i) => `<b>${i + 1}.</b> ${ico(n)}${zh(n)}`).join('  ')}</div>
+      <div class="say" style="left:62px;top:96px;width:900px;font-size:22px;padding:0 20px;box-sizing:border-box;white-space:normal">${zh('照順序放進鍋子:')} ${need.map((n, i) => `<b>${i + 1}.</b> ${ico(n)}${zh(n)}`).join('  ')}</div>
       <div id="tr" style="position:absolute;left:40px;top:190px;width:944px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center"></div>
       <div id="pot" style="position:absolute;left:380px;top:370px;width:264px;text-align:center;font-size:64px">🍲</div>
       <div id="hb" style="position:absolute;left:162px;top:480px;width:700px;height:44px;border:5px solid #6b5a3a;border-radius:22px;background:#ffd7c2;overflow:hidden;display:none"><div id="gz" style="position:absolute;top:0;height:100%;background:#66bb6a"></div><div id="mk" style="position:absolute;top:-4px;width:12px;height:52px;background:#d84315;border-radius:6px"></div></div>
       <div class="say" id="cm" style="left:380px;top:560px;font-size:24px;padding:0 24px">Combo ${combo}</div>`;
     const box = play.querySelector('#tr');
-    tray.forEach(n => { const el = document.createElement('div'); el.style.cssText = g3css(150, 120, '#fff0d0', 24); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:42px">${ico(n)}</div>${zh(n)}`;
+    tray.forEach(n => { const el = document.createElement('div'); el.style.cssText = g3css(150, 120, '#fff0d0', 24); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:42px">${ico(n)}</div><div style="text-align:center">${zh(n)}</div>`;
       el.onclick = () => { if (el.dataset.u) return; tries++; say(n);
         if (n === need[at]) { good++; combo++; maxc = Math.max(maxc, combo); SND.pop(); el.dataset.u = 1; el.style.opacity = .3; at++; play.querySelector('#cm').textContent = 'Combo ' + combo; if (at === need.length) heat(); }
         else { SND.soft(); if (perfMiss()) { combo = 0; } el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); toast('順序不對喔,看看上面的食譜'); play.querySelector('#cm').textContent = 'Combo ' + combo; } };

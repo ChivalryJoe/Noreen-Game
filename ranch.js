@@ -182,5 +182,6 @@ function factory() {
 function town(tab = 'farm') {
   ({ farm, ranch, factory })[tab]();
   const sc = stage.firstChild;
-  [['farm', '🌱 農場'], ['ranch', '🐄 牧場'], ['factory', '🏭 工廠']].forEach(([k, l], i) => put(sc, btn(l, 12 + i * 128, 14, () => town(k), k === tab ? 'go' : '', 122)));
+  [['farm', '🌱 農場'], ['ranch', '🐄 牧場'], ['factory', '🏭 工廠']].forEach(([k, l], i) => { const b = put(sc, btn(l, 12 + i * 156, 14, () => town(k), k === tab ? 'go' : '', 150)); b.style.fontSize = '22px'; b.style.padding = '2px 6px'; b.style.whiteSpace = 'nowrap'; });
+  const t = sc.querySelector('.title'); if (t) { t.style.cssText += ';left:480px;right:auto;width:340px;font-size:38px;white-space:nowrap'; }
 }

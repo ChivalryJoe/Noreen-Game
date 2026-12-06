@@ -269,7 +269,15 @@ function btn(label, x, y, fn, cls = '', w) {
   b.onclick = e => { if (/[一-鿿A-Za-z0-9]/.test(cleanSpeech(label))) say(label); fn(e); };
   return b;
 }
-function put(parent, el) { parent.appendChild(el); return el; }
+function put(parent, el) {
+  parent.appendChild(el);
+  // 加了注音後按鈕會變寬,右邊超出舞台時往左推回來,不被切掉
+  if (el.classList && el.classList.contains('btn')) requestAnimationFrame(() => {
+    const r = el.offsetLeft + el.offsetWidth;
+    if (el.isConnected && r > 1016 && el.offsetWidth) el.style.left = Math.max(0, 1016 - el.offsetWidth) + 'px';
+  });
+  return el;
+}
 function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const o = document.createElement('div'); o.className = 'overlay';
   o.innerHTML = `<div class="panel"><h2>${zh(title)}</h2><div class="pb">${bodyHtml}</div></div>`;
@@ -497,12 +505,12 @@ function settings() {
     <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${S.eels.b.name}" maxlength="6"></div>
     <div class="row">🎂 ${zh('生日')}<input id="bm" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="12" placeholder="月" value="${S.settings.bm || ''}">${zh('月')}<input id="bd" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="31" placeholder="日" value="${S.settings.bd || ''}">${zh('日')}</div>
     <div class="row">🔤 ${zh('注音')}<button class="btn" id="zt">${zh(ZY_ON ? '開' : '關')}</button></div>
-    <div class="row">🎮 ${zh('小遊戲難度')}${LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}" style="position:static;margin:0 4px;padding:0 14px;font-size:22px;${i === lvl() ? 'outline:5px solid #ffb02e' : ''}">${n.slice(0, 2)}${zh(n.slice(2))}</button>`).join('')}</div>
+    <div class="row" style="flex-wrap:wrap;height:auto;padding-bottom:6px">🎮 ${zh('小遊戲難度')}${LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}" style="position:static;margin:4px 4px;padding:0 10px;font-size:20px;${i === lvl() ? 'outline:5px solid #ffb02e' : ''}">${n.slice(0, 2)}${zh(n.slice(2))}</button>`).join('')}</div>
     <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
     <div style="font-size:20px;line-height:2;margin-top:8px">
-      ${zh('女聲')} <select id="vf" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
-      ${zh('男聲')} <select id="vm" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
-      <button class="btn" id="dl" style="position:static;padding:0 14px;font-size:20px">⬇️ ${zh('下載全部配音(沒有網路也能聽)')}</button> <span id="dlp"></span><br>
+      ${zh('女聲')} <select id="vf" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
+      ${zh('男聲')} <select id="vm" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
+      <button class="btn" id="dl" style="position:static;padding:0 14px;font-size:20px">⬇️ ${zh('下載全部配音')}</button> <span id="dlp"></span><br>
       <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>`;
   const o = overlay('設定', body, () => {
     const a = o.querySelector('#na').value.trim(), b = o.querySelector('#nb').value.trim();
@@ -642,7 +650,9 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   perfStart();
   RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
-  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh(opt.title || loc.n + '·' + T[g])}</div><div id="play"></div>`);
+  const ttl = opt.title || loc.n + '·' + (T[g] || '');   // 標題夾在 🏠(和 📋)與 💡 之間,字多就縮小
+  const tl = opt.extra ? 260 : 100, tw = 720 - tl;
+  const sc = screen('bg-game', `<div class="title" style="top:16px;left:${tl}px;right:auto;width:${tw}px;white-space:nowrap;font-size:${Math.max(18, Math.min(30, Math.floor((tw - 20) / (ttl.length * 1.9))))}px">${zh(ttl)}</div><div id="play"></div>`);
   put(sc, btn('🏠', 14, 14, opt.back || (() => map()), '', 70));
   if (opt.extra) put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], ''));
   const play = sc.querySelector('#play');

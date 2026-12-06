@@ -171,32 +171,40 @@ function miniReward(g) {
 }
 
 
-/* ---------- 小遊戲頁:出門冒險的所有小遊戲排成關卡,依序通關;離開後回來接著玩,可以回頭重玩 ---------- */
-const MG_ORDER = ['diff', 'memory', 'quiz', 'slide', 'lock', 'calc', 'bridge', 'simon', 'ferry', 'lights', 'photo', 'foodchain', 'cooking', 'run', 'maze', 'stars'], MG_ICON = { diff: '🔍', quiz: '🧠', lock: '🔐', bridge: '🐝', ferry: '⛴️', maze: '🌀', stars: '⭐', memory: '🃏', slide: '🧩', calc: '🔢', simon: '🎵', lights: '💡', photo: '📸', foodchain: '🌿', cooking: '🍳', run: '🧭' };
-const mgLoc = n => LOCS[(n - 1) % LOCS.length], mgGame = n => MG_ORDER[(n - 1) % MG_ORDER.length], MG_N = () => LOCS.length;
-function miniGames() { S.mg = S.mg || { next: 1 }; mgPlay(Math.min(S.mg.next, MG_N())); }
-function mgPlay(n) {
-  const loc = mgLoc(n), g = mgGame(n), T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', memory: '記憶翻牌', slide: '滑塊拼圖', calc: '算出目標數', simon: '跟著唱', lights: '關燈', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險' };
-  BONUS.n = 0;
+/* ---------- 小遊戲頁:16 種小遊戲各自一個頁籤,每種 30 關;第一次從第 1 關開始,過關自動跳下一關,離開後回來接著玩,可以點數字回頭重玩 ---------- */
+const MG_TABS = [['diff', '🔍', '找不同'], ['quiz', '🔎', '秘境線索尋寶'], ['lock', '🔐', '密碼鎖'], ['bridge', '🐝', '畫線保護'], ['ferry', '⛴️', '載客'], ['photo', '📸', '生態抓拍大師'], ['foodchain', '🌿', '生態食物鏈拼圖'], ['cooking', '🍳', '料理節奏賽'],
+  ['run', '🧭', '秘境收集與避險'], ['maze', '🌀', '迷宮'], ['stars', '⭐', '接星星'], ['memory', '🃏', '記憶翻牌'], ['slide', '🧩', '滑塊拼圖'], ['calc', '🔢', '算出目標數'], ['simon', '🎵', '跟著唱'], ['lights', '💡', '關燈']];
+const MG_N = 30, mgLoc = (g, n) => LOCS[(n - 1 + MG_TABS.findIndex(t => t[0] === g) * 9) % LOCS.length];
+const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'diff', next: {} }; return S.mg; };
+const mgNext = g => Math.min(MG_N + 1, mgState().next[g] || 1);
+function miniGames() { mgList(mgState().tab); }
+function mgPlay(g, n) {
+  const loc = mgLoc(g, n), T = MG_TABS.find(t => t[0] === g), st = mgState(); st.tab = g; BONUS.n = 0;
   playGame(loc, g, () => {
-    clearResume(); S.mg.next = Math.max(S.mg.next, n + 1);
+    clearResume(); st.next[g] = Math.max(st.next[g] || 1, n + 1);
     const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), it = rand(lack.length ? lack : pool);
     S.inv[it] = (S.inv[it] || 0) + 1; add(e, 'mood', 5); save();
-    celebrate(() => { if (n >= MG_N()) { toast('全部關卡都通過了!太厲害了!', 3000); mgList(); } else { toast(`第 ${n} 關過關!得到 ${ico(it)}${it}`, 2200); mgPlay(n + 1); } });
-  }, { key: 'mg' + n, title: `第${n}關·${loc.n}·${T[g]}`, back: () => home(), extra: ['📋 關卡', () => mgList()] });
+    celebrate(() => { if (n >= MG_N) { toast('這個小遊戲 30 關全部通過了!太厲害了!', 3000); mgList(g); } else { toast(`第 ${n} 關過關!得到 ${ico(it)}${it}`, 2200); mgPlay(g, n + 1); } });
+  }, { key: 'mg' + g + n, title: `${T[2]}·第${n}關`, back: () => home(), extra: ['📋 關卡', () => mgList(g)] });
 }
-function mgList() {
-  S.mg = S.mg || { next: 1 }; const cur = Math.min(S.mg.next, MG_N());
-  const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('小遊戲關卡')}</div><div id="mgl" style="position:absolute;left:20px;top:100px;width:984px;height:470px;overflow-y:auto;display:grid;grid-template-columns:repeat(9,1fr);gap:10px;align-content:start;padding:6px"></div>`);
+function mgList(g) {
+  const st = mgState(); st.tab = g; const nx = mgNext(g), cur = Math.min(nx, MG_N), T = MG_TABS.find(t => t[0] === g);
+  const sc = screen('bg-home', `<div class="title" style="top:90px;font-size:34px">${zh(T[2])} · ${zh('30 關')}</div><div id="mgt" style="position:absolute;left:20px;top:12px;width:984px;display:grid;grid-template-columns:repeat(8,1fr);gap:6px"></div><div id="mgl" style="position:absolute;left:20px;top:200px;width:984px;height:380px;overflow-y:auto;display:grid;grid-template-columns:repeat(10,1fr);gap:8px;align-content:start;padding:6px"></div>`);
+  MG_TABS.forEach(([k, em, nm]) => {      // 頁籤只放圖示(16 個放得下),選中的那一個放大發亮;下方標題寫名字
+    const t = document.createElement('div'), done = Math.min(MG_N, (st.next[k] || 1) - 1);
+    t.style.cssText = `height:34px;border-radius:12px;text-align:center;font-size:24px;line-height:34px;cursor:pointer;border:3px solid ${k === g ? '#ff9800' : '#bbb'};background:${k === g ? '#ffe27a' : '#f4f0e4'}`;
+    t.innerHTML = em + (done ? `<span style="font-size:13px;color:#2e7d32"> ${done}</span>` : ''); t.title = nm;
+    t.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); }; sc.querySelector('#mgt').appendChild(t);
+  });
   const box = sc.querySelector('#mgl');
-  for (let n = 1; n <= MG_N(); n++) {
-    const c = document.createElement('div'), ok = n < S.mg.next, now = n === cur, lock = n > S.mg.next;
+  for (let n = 1; n <= MG_N; n++) {
+    const c = document.createElement('div'), ok = n < nx, now = n === cur && nx <= MG_N, lock = n > nx;
     c.style.cssText = `height:84px;border-radius:16px;text-align:center;font-weight:700;padding-top:8px;box-sizing:border-box;border:3px solid ${now ? '#ff9800' : ok ? '#43a047' : '#999'};background:${now ? '#ffe27a' : ok ? '#d8f3dc' : '#e4e4e4'};opacity:${lock ? .55 : 1};cursor:${lock ? 'default' : 'pointer'}`;
-    c.innerHTML = `<div style="font-size:30px">${n}${ok ? ' ✓' : lock ? ' 🔒' : ''}</div><div style="font-size:24px">${MG_ICON[mgGame(n)]}</div>`;
-    if (!lock) c.onclick = () => { SND.pop(); mgPlay(n); };
-    box.appendChild(c); if (now) setTimeout(() => c.scrollIntoView({ block: 'center' }), 0);
+    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:22px">${ok ? '✓' : lock ? '🔒' : T[1]}</div>`;
+    if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };
+    box.appendChild(c);
   }
   put(sc, btn('🏠 回主畫面', 20, 600, () => home(), ''));
-  put(sc, btn(`▶ 繼續第${cur}關`, 640, 600, () => mgPlay(cur), 'go'));
-  say('點數字就能玩那一關,黃色是下一關', 'guide');
+  put(sc, btn(nx > MG_N ? '🔁 再玩第 30 關' : `▶ 繼續第${cur}關`, 600, 600, () => mgPlay(g, cur), 'go', 400));
+  say(T[2] + ',點數字就能玩那一關,黃色是下一關', 'guide');
 }

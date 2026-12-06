@@ -26,7 +26,7 @@ function sleepRoom() {
       @keyframes blin{from{transform:translateY(-50px) scale(.96);opacity:0}to{transform:none;opacity:1}} @keyframes breathe{from{transform:scaleY(1)}to{transform:scaleY(1.03)}}
       @keyframes nlg{from{opacity:.8;transform:scale(.96)}to{opacity:1;transform:scale(1.04)}}
     </style>
-    <div class="title" style="top:14px;font-size:42px">${zh('睡覺時間')}</div>
+    <div class="title" style="top:14px;left:180px;right:auto;width:440px;font-size:42px">${zh('睡覺時間')}</div>
     <div class="sl" id="fan" style="left:60px;top:200px;font-size:100px">🌀</div>
     <div class="sl" id="fanw" style="left:160px;top:225px;width:170px;height:120px;display:none;pointer-events:none"></div>
     <div class="sl" id="ac" style="left:770px;top:272px;width:240px;height:90px"></div>
@@ -68,7 +68,7 @@ function sleepRoom() {
     }],
     () => [(st.light ? '🌙 關燈' : '💡 開燈'), () => { st.light = !st.light; cool(); react(st.light ? SLEEP_LINES.lightOn : SLEEP_LINES.lightOff); }],
     () => ['📖 說故事', () => storyTime(sc, e, key, () => react(SLEEP_LINES.storyEnd, 10))],
-    () => ['❓ 十萬個為什麼', () => whyTime(sc, e, key, () => react(SLEEP_LINES.whyEnd, 8))],
+    () => ['❓ 為什麼', () => whyTime(sc, e, key, () => react(SLEEP_LINES.whyEnd, 8))],
     () => ['😆 說笑話', () => jokeTime(sc, e, key, () => react(SLEEP_LINES.jokeEnd, 6))],
     () => ['🛏️ ' + (st.blanket ? '拿開棉被' : '蓋棉被'), () => { st.blanket = !st.blanket; cool(); react(st.blanket ? SLEEP_LINES.blanketOn : SLEEP_LINES.blanketOff, st.blanket ? 8 : 0); }],
     () => ['🌛 說晚安', () => {
