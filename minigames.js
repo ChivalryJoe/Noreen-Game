@@ -292,7 +292,7 @@ GAMES.diff = (play, done, loc) => {
       let hit = -1, best = 1e9;     // 點在圓圈內,或點在那個物件的範圍內都算;多個符合就選最近的
       diffs.forEach((d, k) => { if (found.has(k)) return; const dist = Math.hypot(d.x - x, d.y - y);
         if ((dist < d.r + 12 || (d.w && Math.abs(d.x - x) < d.w / 2 + 8 && Math.abs(d.y - y) < d.h / 2 + 8)) && dist < best) { best = dist; hit = k; } });
-      if (hit < 0) { SND.soft(); play.querySelectorAll('svg').forEach(v => { v.insertAdjacentHTML('beforeend', `<text class="xx" x="${x - 10}" y="${y + 10}" font-size="30" fill="#e53935">✖</text>`); setTimeout(() => v.querySelectorAll('.xx').forEach(n => n.remove()), 500); }); return; }
+      if (hit < 0) { perfMiss(); SND.soft(); play.querySelectorAll('svg').forEach(v => { v.insertAdjacentHTML('beforeend', `<text class="xx" x="${x - 10}" y="${y + 10}" font-size="30" fill="#e53935">✖</text>`); setTimeout(() => v.querySelectorAll('.xx').forEach(n => n.remove()), 500); }); return; }
       found.add(hit); SND.pop(); const d = diffs[hit];
       play.querySelectorAll('svg').forEach(v => v.insertAdjacentHTML('beforeend', `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="none" stroke="#2ecc71" stroke-width="6"/>`));
       cnt();
@@ -365,7 +365,7 @@ GAMES.lock = (play, done) => {
     }
     const open = btn('🔓 開鎖', 0, 0, () => {
       if (dig.join('') === code.join('')) { SND.ok(); toast('喀啦!鎖打開了!'); stage++; if (stage >= NST) done(); else { saveResume({ stage }); setTimeout(next, 1300); } }
-      else { tries++; SND.bad(); d.classList.add('shake'); setTimeout(() => d.classList.remove('shake'), 400); toast('密碼不對喔,再數一數、算一算'); }
+      else { tries++; perfMiss(); SND.bad(); d.classList.add('shake'); setTimeout(() => d.classList.remove('shake'), 400); toast('密碼不對喔,再數一數、算一算'); }
     }, 'go'); open.style.position = 'static'; open.style.marginTop = '14px'; d.appendChild(open);
   }
   function next() {

@@ -51,7 +51,7 @@ GAMES.bridge = (play, done) => {
   cv.onpointerup = cv.onpointercancel = () => { if (cur && cur.length > 1) { drawn.push(cur); W.bodies.push(bStroke(cur)); } cur = null; };
   function start() { if (phase !== 'draw') return; if (cur) { if (cur.length > 1) { drawn.push(cur); } cur = null; } phase = 'run'; W = world(); acc = 0; last = performance.now(); SND.bird(); say('蜜蜂來了!'); }
   function lose(now) {
-    phase = 'draw'; sad = now + 1400; SND.soft(); fails++;
+    phase = 'draw'; sad = now + 1400; SND.soft(); fails++; perfMiss();
     if (fails >= 10) {      // 同一關失敗 10 次:換一個隨機、不會更難的關卡
       const cands = Array.from({ length: Math.max(3, lvls[si]) }, (_, i) => i + 1).filter(x => !lvls.includes(x));
       const nl = cands.length ? rand(cands) : rnd(1, 100); lvls[si] = nl; L = bridgeLevel(nl); fails = 0; saveResume({ lv: lvls, si });

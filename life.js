@@ -170,3 +170,33 @@ function miniReward(g) {
   SND.ok(); say('玩得好開心!', S.active === 'a' ? 'eelA' : 'eelB');
 }
 
+
+/* ---------- 小遊戲頁:出門冒險的所有小遊戲排成關卡,依序通關;離開後回來接著玩,可以回頭重玩 ---------- */
+const MG_ORDER = ['diff', 'memory', 'quiz', 'slide', 'lock', 'calc', 'bridge', 'simon', 'ferry', 'lights', 'photo', 'foodchain', 'cooking', 'run', 'maze', 'stars'], MG_ICON = { diff: '🔍', quiz: '🧠', lock: '🔐', bridge: '🐝', ferry: '⛴️', maze: '🌀', stars: '⭐', memory: '🃏', slide: '🧩', calc: '🔢', simon: '🎵', lights: '💡', photo: '📸', foodchain: '🌿', cooking: '🍳', run: '🧭' };
+const mgLoc = n => LOCS[(n - 1) % LOCS.length], mgGame = n => MG_ORDER[(n - 1) % MG_ORDER.length], MG_N = () => LOCS.length;
+function miniGames() { S.mg = S.mg || { next: 1 }; mgPlay(Math.min(S.mg.next, MG_N())); }
+function mgPlay(n) {
+  const loc = mgLoc(n), g = mgGame(n), T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', memory: '記憶翻牌', slide: '滑塊拼圖', calc: '算出目標數', simon: '跟著唱', lights: '關燈', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險' };
+  BONUS.n = 0;
+  playGame(loc, g, () => {
+    clearResume(); S.mg.next = Math.max(S.mg.next, n + 1);
+    const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), it = rand(lack.length ? lack : pool);
+    S.inv[it] = (S.inv[it] || 0) + 1; add(e, 'mood', 5); save();
+    celebrate(() => { if (n >= MG_N()) { toast('全部關卡都通過了!太厲害了!', 3000); mgList(); } else { toast(`第 ${n} 關過關!得到 ${ico(it)}${it}`, 2200); mgPlay(n + 1); } });
+  }, { key: 'mg' + n, title: `第${n}關·${loc.n}·${T[g]}`, back: () => home(), extra: ['📋 關卡', () => mgList()] });
+}
+function mgList() {
+  S.mg = S.mg || { next: 1 }; const cur = Math.min(S.mg.next, MG_N());
+  const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('小遊戲關卡')}</div><div id="mgl" style="position:absolute;left:20px;top:100px;width:984px;height:470px;overflow-y:auto;display:grid;grid-template-columns:repeat(9,1fr);gap:10px;align-content:start;padding:6px"></div>`);
+  const box = sc.querySelector('#mgl');
+  for (let n = 1; n <= MG_N(); n++) {
+    const c = document.createElement('div'), ok = n < S.mg.next, now = n === cur, lock = n > S.mg.next;
+    c.style.cssText = `height:84px;border-radius:16px;text-align:center;font-weight:700;padding-top:8px;box-sizing:border-box;border:3px solid ${now ? '#ff9800' : ok ? '#43a047' : '#999'};background:${now ? '#ffe27a' : ok ? '#d8f3dc' : '#e4e4e4'};opacity:${lock ? .55 : 1};cursor:${lock ? 'default' : 'pointer'}`;
+    c.innerHTML = `<div style="font-size:30px">${n}${ok ? ' ✓' : lock ? ' 🔒' : ''}</div><div style="font-size:24px">${MG_ICON[mgGame(n)]}</div>`;
+    if (!lock) c.onclick = () => { SND.pop(); mgPlay(n); };
+    box.appendChild(c); if (now) setTimeout(() => c.scrollIntoView({ block: 'center' }), 0);
+  }
+  put(sc, btn('🏠 回主畫面', 20, 600, () => home(), ''));
+  put(sc, btn(`▶ 繼續第${cur}關`, 640, 600, () => mgPlay(cur), 'go'));
+  say('點數字就能玩那一關,黃色是下一關', 'guide');
+}

@@ -177,3 +177,10 @@ function factory() {
   cleanup = () => clearInterval(iv);
   say(first ? '歡迎來到快樂工廠!送你兩袋小麥,磨成麵粉試試看吧' : '歡迎來到快樂工廠!', key);
 }
+
+/* ---------- 小鎮:農場、牧場、工廠合在一起,用頁籤切換 ---------- */
+function town(tab = 'farm') {
+  ({ farm, ranch, factory })[tab]();
+  const sc = stage.firstChild;
+  [['farm', '🌱 農場'], ['ranch', '🐄 牧場'], ['factory', '🏭 工廠']].forEach(([k, l], i) => put(sc, btn(l, 12 + i * 128, 14, () => town(k), k === tab ? 'go' : '', 122)));
+}

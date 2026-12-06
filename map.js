@@ -302,6 +302,8 @@ function map() {
   const zp = put(sc, btn('＋', 940, 560, () => zoomAt(512, 384, 1.5), '', 64)); zp.style.zIndex = 6; zp.style.padding = '0'; zp.style.fontSize = '36px';
   const zm = put(sc, btn('－', 940, 640, () => zoomAt(512, 384, 1 / 1.5), '', 64)); zm.style.zIndex = 6; zm.style.padding = '0'; zm.style.fontSize = '36px';
 
+  // 介紹卡只放一句重點(完整介紹很長,按「完整介紹」才看);第一句是「歡迎來到…」的開頭,所以取第二句
+  const blurbShort = l => { const p = (l.blurb || '').split('。').filter(Boolean), t = (p.length > 1 ? p[1] : p[0] || '') + '。'; return t.length > 56 ? t.slice(0, 54) + '…' : t; };
   // 點景點:放大到該處並顯示介紹卡
   let card = null;
   function closeCard() { if (card) { card.remove(); card = null; } selected = -1; items.forEach(x => x.el.classList.remove('sel')); }
@@ -313,8 +315,9 @@ function map() {
     const done = S.stamps.includes(l.id);
     card = document.createElement('div'); card.className = 'say mcard';
     card.style.cssText = 'left:132px;top:560px;width:760px;box-sizing:border-box;z-index:7;padding:8px 28px 14px';
-    card.innerHTML = `<div style="font-size:36px"><b>${zh(l.n)}</b> ${done ? '✅' : ''}</div><div style="font-size:26px">${zh(l.blurb)}</div>`;
+    card.innerHTML = `<div style="font-size:36px"><b>${zh(l.n)}</b> ${done ? '✅' : ''}</div><div style="font-size:26px">${zh(blurbShort(l))}</div>`;
     const go = btn('▶ 出發', 0, 0, () => { runLevel(l); }, 'go'); go.style.position = 'absolute'; go.style.left = 'auto'; go.style.right = '24px'; go.style.top = '20px';
-    card.appendChild(go); sc.appendChild(card);
+    const more = btn('📖 完整介紹', 0, 0, () => { overlay(l.n, `<div style="max-height:420px;overflow-y:auto;font-size:24px;line-height:1.8">${zh(l.blurb)}</div>`, () => { }, '關閉'); say(l.blurb, 'guide'); }, ''); more.style.position = 'absolute'; more.style.left = 'auto'; more.style.right = '24px'; more.style.top = '96px'; more.style.fontSize = '20px';
+    card.appendChild(go); card.appendChild(more); sc.appendChild(card);
   }
 }

@@ -161,7 +161,7 @@ function collection() {
       if (!S.stamps.includes(l.id)) { SND.soft(); toast('在' + l.n + '玩過 3 種不同的小遊戲,就能得到這個紀念章喔!', 2600); return; }
       const fr = (l.friends || []).filter(f => FRIENDS[f]).map(f => face(f, 40) + zh(FRIENDS[f].n)).join('  ');
       const v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 50;
-      v.innerHTML = `<div class="panel" style="left:130px;top:110px;width:760px;padding:24px 34px;font-size:30px;line-height:1.7"><div style="font-size:64px;text-align:center">${l.e}</div><div style="text-align:center;font-size:38px"><b>${zh(l.n)}</b></div><div style="margin-top:10px">${zh(l.blurb || '')}</div>${fr ? `<div style="margin-top:12px;font-size:26px">${zh('在這裡認識的朋友')}:${fr}</div>` : ''}</div>`;
+      v.innerHTML = `<div class="panel" style="left:130px;top:110px;width:760px;padding:24px 34px;font-size:30px;line-height:1.7"><div style="font-size:64px;text-align:center">${l.e}</div><div style="text-align:center;font-size:38px"><b>${zh(l.n)}</b></div><div style="margin-top:10px;max-height:300px;overflow-y:auto;font-size:24px">${zh(l.blurb || '')}</div>${fr ? `<div style="margin-top:12px;font-size:26px">${zh('在這裡認識的朋友')}:${fr}</div>` : ''}</div>`;
       v.appendChild(btn('關閉', 800, 690, () => v.remove(), 'go')); say(l.blurb || l.n);
       stage.appendChild(v);
     });

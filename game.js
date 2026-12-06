@@ -278,15 +278,23 @@ function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   o.appendChild(c);
   return o;
 }
-function dialog(lines, cb) {
-  let i = 0;
+// 很長的對白(例如擴寫後的自我介紹、導覽詞)自動切成好幾頁,每頁不超過 78 字,點一下翻下一頁
+const DLG_MAX = 78;
+function splitDlg(l) {
+  const t = l[2]; if (!t || t.length <= DLG_MAX) return [l];
+  const group = parts => { const out = []; let cur = ''; parts.forEach(p => { if (cur && (cur + p).length > DLG_MAX) { out.push(cur); cur = p; } else cur += p; }); if (cur) out.push(cur); return out; };
+  const pages = group(t.match(/[^。!?;]+[。!?;]?/g) || [t]).flatMap(x => x.length > DLG_MAX ? group(x.match(/[^,]+,?/g) || [x]) : [x]);
+  return pages.map((x, i) => [l[0], l[1], x, i ? null : l[3], 1]);
+}
+function dialog(lines0, cb) {
+  const lines = lines0.flatMap(splitDlg); let i = 0;
   const o = document.createElement('div'); o.className = 'overlay'; stage.appendChild(o);
   const next = () => {
     if (i >= lines.length) { o.remove(); cb && cb(); return; }
-    const [em, who, text0, snd] = lines[i++], text = flavor(who, text0);   // 動植物角色加上自己的口頭禪
+    const [em, who, text0, snd, cut] = lines[i++], text = cut ? text0 : flavor(who, text0);   // 動植物角色加上自己的口頭禪(切頁的長句不加)
     const fid = FRIEND_BY_NAME[cleanSpeech(who)];
     o.innerHTML = `<div class="portrait">${fid ? face(fid, 130) : em}</div>
-      <div class="dlg"><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
+      <div class="dlg" ${text.length > 48 ? 'style="font-size:24px"' : ''}><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
     if (snd && SND[snd]) SND[snd]();
     say(text, voiceKeyFor(who));   // 只念這個角色說的話,用這個角色自己的口氣
   };
@@ -432,7 +440,7 @@ function home(fresh) {
     ['🍙 餵食', feedMenu, ''],
     ['😴 睡覺', sleepRoom, ''],
     ['🎈 玩耍', playMenu, ''],
-    ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['⭐ 技能', magicMenu, ''], ['🌱 農場', farm, ''], ['🐄 牧場', ranch, ''], ['🏭 工廠', factory, ''], ['📖 收藏', collection, ''],
+    ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['⭐ 技能', magicMenu, ''], ['🏡 小鎮', () => town(), ''], ['📖 收藏', collection, ''], ['🎮 小遊戲', miniGames, ''],
     ['🧭 出門冒險', map, 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
@@ -610,30 +618,33 @@ const GAME_LINE = {
 };
 function runLevel(loc) {
   S.played = S.played || {};
-  const pl = S.played[loc.id] || [], first = !pl.length && !(S.prog[loc.id] > 0);
   const rs = S.resume && S.resume.loc === loc.id ? S.resume : null;   // 上次玩到一半的關卡
-  // 每個景點都隨機玩到所有小遊戲:優先抽還沒玩過的,都玩過了就從全部裡隨機
-  const fresh = loc.games.filter(x => !pl.includes(x));
-  const g = rs ? rs.g : rand(fresh.length ? fresh : loc.games);
-  const go = () => playGame(loc, g, () => {
+  if (rs) { toast('接著上次玩到的地方繼續!'); runGame(loc, rs.g); }
+  else dialog(locPre(loc), () => advMenu(loc));      // 先聽導覽,再從選單自由挑選小遊戲(adv.js)
+}
+function runGame(loc, g) {
+  const pl = S.played[loc.id] = S.played[loc.id] || [], first = !pl.length && !(S.prog[loc.id] > 0);
+  playGame(loc, g, res => {
     clearResume();
     if (!pl.includes(g)) { pl.push(g); S.played[loc.id] = pl; }
     S.prog[loc.id] = Math.max(S.prog[loc.id] || 0, pl.length);
-    celebrate(() => dialog(loc.post, () => reward(loc, first)));
+    const ex = advBonus(loc, g, res);
+    celebrate(() => dialog(loc.post, () => reward(loc, first, ex)));
   });
-  if (rs) { toast('接著上次玩到的地方繼續!'); go(); } else dialog(locPre(loc).concat([['🧭', '小嚮導', GAME_LINE[g], null]]), go);
 }
 // 中途存檔:小遊戲每過一個回合就記下進度,離開再回來可以接著玩
 const RES = { loc: null, g: null };
 function saveResume(d) { if (!RES.loc) return; S.resume = { loc: RES.loc, g: RES.g, d }; save(); }
 function loadResume() { return S.resume && S.resume.loc === RES.loc && S.resume.g === RES.g ? S.resume.d : null; }
 function clearResume() { if (S.resume) { S.resume = null; save(); } }
-function playGame(loc, g, done) {
-  const T = { diff: '找不同', quiz: '知識問答', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星' };
-  RES.loc = loc.id; RES.g = g;
+function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, title 標題, back 左上角🏠要去哪, extra 額外按鈕}
+  const T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險' };
+  perfStart();
+  RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
-  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh(loc.n + '·' + T[g])}</div><div id="play"></div>`);
-  put(sc, btn('🏠', 14, 14, () => map(), '', 70));
+  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh(opt.title || loc.n + '·' + T[g])}</div><div id="play"></div>`);
+  put(sc, btn('🏠', 14, 14, opt.back || (() => map()), '', 70));
+  if (opt.extra) put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], ''));
   const play = sc.querySelector('#play');
   let H;
   put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
@@ -643,7 +654,7 @@ function playGame(loc, g, done) {
       ZAP.uses--; ZAP.until = Date.now() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = zh('⚡ 雷魔法 x' + ZAP.uses);
     }, 'ok'));
   }
-  H = GAMES[g](play, () => { SND.ok(); setTimeout(done, 900); }, loc);
+  H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc);
   cleanup = () => H && H.stop && H.stop();
 }
 // 過關掉落:優先給「還缺的食材」,讓料理不會卡關
@@ -655,10 +666,14 @@ function pickLoot(loc, taken) {
   const wanted = lack.filter(k => loc.recipes.some(r => RECIPES[r].need[k]));
   return rand(wanted.length ? wanted : lack.length ? lack : loc.loot);
 }
-function reward(loc, first) {
+function reward(loc, first, ex = {}) {
   const got = [], taken = {};
+  if (ex.grade) got.push('⭐評級:' + ex.grade);
   const nLoot = 2 + (BONUS.n || 0); BONUS.n = 0;
   for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; S.inv[it] = (S.inv[it] || 0) + 1; got.push('🥕' + it); }
+  (ex.items || []).forEach(it => { S.inv[it] = (S.inv[it] || 0) + 1; got.push('🌟' + it); });
+  if (ex.outfit) { const o2 = OUTFIT_NAMES.filter(x => !S.outfits.includes(x)); if (o2.length) { const x = rand(o2); S.outfits.push(x); got.push('👕限定配件:' + x); } }
+  if (ex.shard) { S.shards += ex.shard; got.push('💎魔法碎片 +' + ex.shard); }
   const un = loc.recipes.filter(r => !S.recipes.includes(r));
   if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); (S.recipeSrc = S.recipeSrc || {})[un[0]] = loc.n; got.push('📜食譜:' + RECIPES[un[0]].n); }
   const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
@@ -666,7 +681,7 @@ function reward(loc, first) {
   S.shards++; got.push('💎魔法碎片');
   const ups = [];
   Object.values(S.eels).forEach(e => {
-    const before = lv(e); e.exp++;
+    const before = lv(e); e.exp += 1 + (ex.more && Math.random() < .5 ? 1 : 0); if (ex.love) e.love += ex.love;
     STATS.forEach(([k]) => { if (k !== 'mood') add(e, k, -(5 + Math.floor(Math.random() * 8))); });
     add(e, 'mood', 12);
     if (lv(e) > before) {
@@ -682,6 +697,7 @@ function reward(loc, first) {
   SND.ok(); say('過關了!' + got.join(','));
 }
 function meet(loc) {
+  if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, () => meet(loc)); return; }
   const nf = loc.friends.filter(f => !S.friends.includes(f));
   if (!nf.length) {
     // 沒有新朋友時,第一次來這個景點會送一張景點明信片讓小朋友上色
