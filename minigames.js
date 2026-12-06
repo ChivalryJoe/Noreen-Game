@@ -41,7 +41,7 @@ function splitRegions(svg) {   // 明信片上色與找不同都會用到
     g.remove();
   });
 }
-function colorGame(play, done, regs, extra, init) {
+function colorGame(play, done, regs, extra, init, opts) {
   const filled = new Set(); let col = PAL[0], tool = 'fill', size = 7; const strokes = [];
   play.innerHTML = `<svg id="sv" class="frame" viewBox="0 0 600 400" width="720" height="480" style="position:absolute;left:28px;top:18px;background:#fffdf6">
     <defs>
@@ -51,6 +51,7 @@ function colorGame(play, done, regs, extra, init) {
     </defs>
     ${regs.map((r, i) => `<g class="rg" data-i="${i}" filter="url(#paint)" fill="#fffdf6" stroke="#3a3a3a" stroke-opacity=".8" stroke-width="1.8" stroke-linejoin="round">${r[1]}</g>`).join('')}
     <g style="pointer-events:none" fill="none" stroke="#3a3a3a" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${extra || ''}</g>
+    <g id="stk" style="pointer-events:none"></g>
     <g id="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></g>
     <rect width="600" height="400" filter="url(#grain)" opacity=".2" style="pointer-events:none"/><rect width="600" height="400" fill="url(#vig)" style="pointer-events:none"/></svg>
     <div id="pal" style="position:absolute;left:790px;top:18px;width:206px;display:flex;flex-wrap:wrap;gap:4px"></div>`;
@@ -59,7 +60,7 @@ function colorGame(play, done, regs, extra, init) {
   PAL.forEach((c, i) => {
     const b = document.createElement('button');
     b.style.cssText = `width:30px;height:30px;border-radius:50%;border:3px solid ${i ? '#fff' : '#6b5a3a'};background:${c};box-shadow:0 2px 0 rgba(0,0,0,.25);padding:0`;
-    b.onclick = () => { col = c; if (tool === 'erase') { tool = 'fill'; mark(); } SND.pop(); pal.querySelectorAll('button').forEach(x => x.style.borderColor = '#fff'); b.style.borderColor = '#6b5a3a'; };
+    b.onclick = () => { col = c; if (tool === 'erase' || tool === 'stk') { tool = 'fill'; mark(); } SND.pop(); pal.querySelectorAll('button').forEach(x => x.style.borderColor = '#fff'); b.style.borderColor = '#6b5a3a'; };
     pal.appendChild(b);
   });
   // 工具:填色(點一下整塊上色)/ 畫筆(自由畫)/ 橡皮擦(擦掉畫的線)
@@ -73,7 +74,36 @@ function colorGame(play, done, regs, extra, init) {
   let cur = null;
   const pt = e => svgPoint(sv, e, 600, 400), f1 = n => n.toFixed(1);
   const eraseAt = p => strokes.slice().forEach(s => { if (s.pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 12)) { s.el.remove(); strokes.splice(strokes.indexOf(s), 1); } });
+  // ----- 貼紙:把收藏的貼紙貼到這張明信片,可以拖著移動、用滑桿放大縮小 -----
+  const stkG = sv.querySelector('#stk'), stkL = []; let sel = null, drag = null, selEl = null;
+  const stkT = o => `translate(${o.x} ${o.y}) scale(${o.s}) translate(-307 -202)`;
+  const addStk = (k, x = 300, y = 215, s = .5) => {
+    const c = (S.stickers || {})[k]; if (!c) return null;
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'stkg'); g.innerHTML = c.svg;
+    const o = { k, x, y, s, el: g }; g.setAttribute('transform', stkT(o)); stkG.appendChild(g); stkL.push(o); return o;
+  };
+  const tray = document.createElement('div'); tray.style.cssText = 'position:absolute;left:790px;top:170px;width:206px;max-height:330px;overflow:auto;display:none;background:#fff8e0;border:3px solid #c9b48a;border-radius:14px;padding:6px;box-sizing:border-box';
+  play.appendChild(tray);
+  function select(o) {
+    sel = o; if (selEl) { selEl.remove(); selEl = null; }
+    if (o) { selEl = document.createElementNS(NS, 'rect'); selEl.setAttribute('x', 150); selEl.setAttribute('y', 52); selEl.setAttribute('width', 314); selEl.setAttribute('height', 300); selEl.setAttribute('fill', 'none'); selEl.setAttribute('stroke', '#ffb02e'); selEl.setAttribute('stroke-width', 3 / o.s); selEl.setAttribute('stroke-dasharray', '10 6'); selEl.setAttribute('transform', stkT(o)); selEl.style.pointerEvents = 'none'; sv.appendChild(selEl); }
+    const c = tray.querySelector('#sc'); if (c) { c.style.display = o ? 'block' : 'none'; if (o) tray.querySelector('#ss').value = o.s; }
+  }
+  const upd = o => { o.el.setAttribute('transform', stkT(o)); if (sel === o && selEl) { selEl.setAttribute('transform', stkT(o)); selEl.setAttribute('stroke-width', 3 / o.s); } };
+  function drawTray() {
+    const ks = Object.keys(S.stickers || {});
+    tray.innerHTML = ks.length ? `<div style="font-size:18px;margin-bottom:4px">${zh('點一個貼紙貼上去')}</div>` + ks.map(k => `<button data-k="${k}" style="width:76px;height:72px;margin:2px;border:2px solid #c9b48a;border-radius:10px;background:#fff;padding:0"><svg viewBox="150 52 314 300" width="68" height="64">${S.stickers[k].svg}</svg></button>`).join('')
+      + `<div id="sc" style="display:none;margin-top:6px;font-size:18px">${zh('拖著貼紙移動;大小')}<input id="ss" type="range" min=".15" max="1.6" step=".05" style="width:100%"><button id="sd" style="font-size:20px;padding:2px 12px">🗑 ${zh('拿掉')}</button></div>`
+      : `<div style="font-size:18px">${zh('還沒有貼紙。認識新朋友、幫他上色,就會有貼紙喔!')}</div>`;
+    tray.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const o = addStk(b.dataset.k); if (o) { SND.pop(); select(o); } });
+    const ss = tray.querySelector('#ss'); if (ss) { ss.oninput = () => { if (sel) { sel.s = +ss.value; upd(sel); } }; tray.querySelector('#sd').onclick = () => { if (!sel) return; sel.el.remove(); stkL.splice(stkL.indexOf(sel), 1); select(null); SND.pop(); }; }
+  }
   sv.addEventListener('pointerdown', e => {
+    if (tool === 'stk') {
+      e.preventDefault(); const g = e.target.closest && e.target.closest('.stkg'), o = stkL.find(q => q.el === g) || null; select(o);
+      if (o) { try { sv.setPointerCapture(e.pointerId); } catch (x) { } const p = pt(e); drag = { o, dx: p[0] - o.x, dy: p[1] - o.y }; }
+      return;
+    }
     if (tool === 'fill') return;
     e.preventDefault(); try { sv.setPointerCapture(e.pointerId); } catch (x) { }
     const p = pt(e);
@@ -83,12 +113,13 @@ function colorGame(play, done, regs, extra, init) {
     } else { eraseAt(p); cur = { erase: true }; }
   });
   sv.addEventListener('pointermove', e => {
+    if (drag) { const p = pt(e); drag.o.x = Math.max(0, Math.min(600, p[0] - drag.dx)); drag.o.y = Math.max(0, Math.min(400, p[1] - drag.dy)); upd(drag.o); return; }
     if (!cur) return; const p = pt(e);
     if (cur.erase) { eraseAt(p); return; }
     const l = cur.pts[cur.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 1.2) return;
     cur.pts.push(p); cur.d += `L${f1(p[0])} ${f1(p[1])}`; cur.el.setAttribute('d', cur.d);
   });
-  const end = () => { cur = null; };
+  const end = () => { cur = null; drag = null; };
   sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
   // 繼續編輯:還原先前的顏色與畫過的線
   const strokeD = pts => `M${f1(pts[0][0])} ${f1(pts[0][1])}l.01 0` + pts.slice(1).map(p => `L${f1(p[0])} ${f1(p[1])}`).join('');
@@ -97,6 +128,7 @@ function colorGame(play, done, regs, extra, init) {
     Object.keys(init.fills || {}).forEach(i => {      // 舊的明信片整塊同色:拆開後,每一小塊都套用原本的顏色
       gs.filter(g => g.dataset.i === String(i) || g.dataset.i.startsWith(i + '.')).forEach(g => { g.setAttribute('fill', init.fills[i]); filled.add(g.dataset.i); });
     });
+    (init.stk || []).forEach(o => addStk(o.k, o.x, o.y, o.s));
     (init.strokes || []).forEach(s => {
       if (!s.p || !s.p.length) return;
       const el = document.createElementNS(NS, 'path'); el.setAttribute('stroke', s.c); el.setAttribute('stroke-width', s.w);
@@ -106,6 +138,7 @@ function colorGame(play, done, regs, extra, init) {
   // 目前的內容(每區塊顏色 + 每一筆的軌跡),收藏時一起存起來,下次才能接著編輯
   const getState = () => ({
     fills: Object.fromEntries([...play.querySelectorAll('.rg')].map((g, i) => [i, g.getAttribute('fill')]).filter(([i, f]) => f !== '#fffdf6')),
+    stk: stkL.map(o => ({ k: o.k, x: Math.round(o.x), y: Math.round(o.y), s: +o.s.toFixed(2) })),
     strokes: strokes.map(s => ({ c: s.el.getAttribute('stroke'), w: +s.el.getAttribute('stroke-width'), p: s.pts.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]) }))
   });
   // 工具列
@@ -113,17 +146,19 @@ function colorGame(play, done, regs, extra, init) {
   play.appendChild(bar);
   const tb = {};
   const mk = (key, label, fn) => { const b = btn(label, 0, 0, fn, ''); b.style.position = 'static'; b.style.fontSize = '22px'; b.style.padding = '2px 16px'; bar.appendChild(b); tb[key] = b; return b; };
-  const mark = () => { ['fill', 'pen', 'erase'].forEach(k => tb[k].style.boxShadow = k === tool ? '0 0 0 5px #ffb02e' : ''); [3, 7, 14].forEach(s => tb['s' + s].style.boxShadow = s === size ? '0 0 0 5px #ffb02e' : ''); };
+  const mark = () => { ['fill', 'pen', 'erase', 'stk'].forEach(k => tb[k] && (tb[k].style.boxShadow = k === tool ? '0 0 0 5px #ffb02e' : '')); tray.style.display = tool === 'stk' ? 'block' : 'none'; stkG.style.pointerEvents = tool === 'stk' ? 'all' : 'none'; if (tool !== 'stk') select(null); [3, 7, 14].forEach(s => tb['s' + s].style.boxShadow = s === size ? '0 0 0 5px #ffb02e' : ''); };
   mk('fill', '🪣 填色', () => { tool = 'fill'; mark(); });
   mk('pen', '✏️ 畫筆', () => { tool = 'pen'; mark(); });
   mk('erase', '🧽 橡皮擦', () => { tool = 'erase'; mark(); toast('點一塊顏色擦掉它,或在畫的線上滑動擦掉線', 2200); });
-  mk('s3', '· 細', () => { size = 3; if (tool === 'fill') tool = 'pen'; mark(); });
-  mk('s7', '● 中', () => { size = 7; if (tool === 'fill') tool = 'pen'; mark(); });
-  mk('s14', '⬤ 粗', () => { size = 14; if (tool === 'fill') tool = 'pen'; mark(); });
+  mk('s3', '· 細', () => { size = 3; if (tool === 'fill' || tool === 'stk') tool = 'pen'; mark(); });
+  mk('s7', '● 中', () => { size = 7; if (tool === 'fill' || tool === 'stk') tool = 'pen'; mark(); });
+  mk('s14', '⬤ 粗', () => { size = 14; if (tool === 'fill' || tool === 'stk') tool = 'pen'; mark(); });
+  if (!(opts && opts.noStk)) mk('stk', '🏷️ 貼紙', () => { tool = 'stk'; drawTray(); mark(); });
   mk('undo', '↩ 還[ㄏㄨㄢˊ]原', () => { const s = strokes.pop(); if (s) s.el.remove(); });
   mk('clr', '🗑 清除畫筆', () => { strokes.splice(0).forEach(s => s.el.remove()); });
   mark();
   put(play, btn('✅ 完成', 776, 560, () => {
+    select(null);
     if (!filled.size) { SND.soft(); toast('至少要幫一個地方塗上顏色喔'); return; }   // 不用每一塊都上色,至少一塊就可以完成
     done(document.getElementById('sv').innerHTML, getState());
   }, 'ok'));
@@ -137,7 +172,7 @@ function colorGame(play, done, regs, extra, init) {
     }
   };
 }
-function saveCard(key, title, svg, st) { S.cards = S.cards || {}; S.cards[key] = { t: title, svg, st }; save(); }
+function saveCard(key, title, svg, st, v2) { S.cards = S.cards || {}; S.cards[key] = { t: title, svg, st, v: v2 ? 2 : undefined }; save(); }
 
 // 舊版收藏沒有存「顏色與筆畫」,從存下來的圖形裡讀回來,讓舊的明信片也能繼續編輯
 function stateFromSvg(svg) {
@@ -153,7 +188,7 @@ function stateFromSvg(svg) {
 // 從收藏回到編輯畫面;完成後存回同一張,並回到收藏
 function editCard(key) {
   const c = S.cards && S.cards[key]; if (!c) return;
-  const st = c.st || stateFromSvg(c.svg), back = () => { home(); collection(); };
+  const st = Object.assign({}, c.st || stateFromSvg(c.svg), { legacy: !c.v }), back = () => { home(); collection(); };
   if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
   else if (key.startsWith('scene_')) { const l = LOCS.find(x => x.id === key.slice(6)); if (l) scenePostcard(l, back, st, back); }
 }
@@ -174,19 +209,32 @@ function scenePostcard(loc, done, init, onLeave) {
 
 /* ===== 明信片:朋友插圖 + 景點背景 + 郵票郵戳,完成後收藏 ===== */
 const FRIEND_BG = { mochi: 'oldst', biscuit: 'fort', dot: 'wharf', tide: 'mangrove', pen: 'mangrove', mud: 'mangrove' };
+/* 新朋友:先單獨上色,存成「貼紙」(之後可以貼在任何明信片) */
+function stickerColor(f, done) {
+  const F = FRIENDS[f], art = FRIEND_ART[f], T = 'translate(160 62) scale(1.4)';
+  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px">${zh('幫' + F.n + '上色,變成貼紙')}</div><div id="play"></div>`);
+  const regs = art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`]);
+  colorGame(sc.querySelector('#play'), svg => {
+    const box = document.createElement('div'); box.innerHTML = `<svg>${svg}</svg>`;
+    box.querySelectorAll('svg > rect').forEach(r => r.remove());   // 紙張顆粒、暗角不要跟著貼紙
+    box.querySelectorAll('.rg').forEach(g => g.setAttribute('class', 'sg')); box.querySelectorAll('[id=ink]').forEach(e => e.removeAttribute('id'));
+    S.stickers = S.stickers || {}; S.stickers[f] = { svg: box.firstChild.innerHTML }; save(); SND.ok(); toast(F.n + '變成貼紙了!'); setTimeout(done, 900);
+  }, regs, `<g transform="${T}">${art.extra}</g>`, null, { noStk: true });
+}
 function postcard(f, done, init, onLeave) {
-  const F = FRIENDS[f], art = FRIEND_ART[f], bg = BG_ART[FRIEND_BG[f]];
+  const F = FRIENDS[f], art = FRIEND_ART[f], bg = BG_ART[FRIEND_BG[f]], legacy = !!(init && init.legacy), stk = (S.stickers || {})[f];
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;   // 編輯舊明信片時,可以不存檔就離開
   const play = sc.querySelector('#play');
   const T = 'translate(160 62) scale(1.4)';
-  const regs = bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`]));
+  const regs = legacy ? bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`])) : bg.regs;   // 新版:正中央不放朋友,朋友變成右上角的郵票貼紙
+  const stamp = !legacy && stk ? `<g transform="translate(537 67) scale(.2) translate(-307 -202)">${stk.svg}</g>` : `<g transform="translate(5 21) scale(.3)">${iconInner(f)}</g>`;
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
-    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><g transform="translate(5 21) scale(.3)">${iconInner(f)}</g></g>
+    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/>${stamp}</g>
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
-  const extra = bg.extra + frame + `<g transform="${T}">${art.extra}</g>`;
-  colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
+  const extra = bg.extra + frame + (legacy ? `<g transform="${T}">${art.extra}</g>` : '');
+  colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st, !legacy); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
 }
 
 /* ===== 1. 找不同:用這個景點的彩色風景圖(有朋友站在裡面),三回合,差異愈來愈多 ===== */
@@ -204,7 +252,7 @@ GAMES.diff = (play, done, loc) => {
     <g fill="none" stroke="#5a4a3a" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${art.extra || ''}</g>
     ${fid && typeof iconInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${iconInner(fid)}</g>` : ''}</svg>`;
   const STICK = ['🎈', '🐦', '🦋', '⭐', '🌸', '🍎', '🐞', '🎀', '🍄', '🐝'], NEWC = ['#e53935', '#1e88e5', '#ffd54f', '#8e24aa', '#26a69a', '#ff7043'];
-  const ROUNDS = [4, 5, 6]; const RS = loadResume(); let r = RS ? RS.r : 0, found, diffs, stopped = false;
+  const ROUNDS = [[4, 5, 6], [5, 7, 9], [7, 9, 11]][lvl()]; const RS = loadResume(); let r = RS ? RS.r : 0, found, diffs, stopped = false;
   function build(n) {        // 在右邊那張圖做出 n 個不一樣的地方:換顏色、少一樣東西、多一樣東西
     const L = play.querySelectorAll('svg')[0], R = play.querySelectorAll('svg')[1];
     const lg = [...L.querySelectorAll('.rg')], rg = [...R.querySelectorAll('.rg')];
@@ -239,7 +287,7 @@ GAMES.diff = (play, done, loc) => {
       cnt();
       if (found.size === diffs.length) { SND.ok(); r++; if (r >= ROUNDS.length) done(); else { saveResume({ r }); toast('很棒!下一關更多喔'); setTimeout(() => !stopped && round(), 1200); } }
     });
-    say('找出左右兩張圖,' + ROUNDS[r] + '個不一樣的地方');
+    say('找出左右兩張圖,' + diffs.length + '個不一樣的地方');
   }
   round();
   window.__diff = { get diffs() { return diffs; }, get found() { return found; } };
@@ -267,7 +315,7 @@ GAMES.quiz = (play, done, loc) => {
     { q: '男生招潮蟹有什麼特別的地方?', o: ['有一隻特別大的螯', '會飛', '有翅膀', '有四隻眼睛'], a: 0 }
   ];
   const RS = loadResume();
-  const Q = RS ? RS.Q : shuffle((loc && loc.quiz && loc.quiz.length) ? loc.quiz : POOL).slice(0, 5).map(q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right) }; });
+  const Q = RS ? RS.Q : shuffle((loc && loc.quiz && loc.quiz.length) ? loc.quiz : POOL).slice(0, [5, 8, 10][lvl()]).map(q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right) }; });
   let i = RS ? RS.i : 0, mistakes = 0;
   const render = () => {
     const q = Q[i];
@@ -287,7 +335,7 @@ GAMES.quiz = (play, done, loc) => {
 
 /* ===== 3. 密碼鎖(像《12 locks》):兩道鎖,找線索、算出密碼 ===== */
 GAMES.lock = (play, done) => {
-  const RS = loadResume(); let stage = RS ? RS.stage : 0, code, tries = 0; const dig = [0, 0, 0];
+  const RS = loadResume(); let stage = RS ? RS.stage : 0, code, tries = 0; const NST = [2, 3, 3][lvl()], HI = lvl() === 2, CMAX = [6, 7, 8][lvl()]; const dig = [0, 0, 0];
   function draw(clueHTML, title, tip) {
     play.innerHTML = `<div class="say" style="left:28px;top:6px;font-size:28px;padding:0 24px">${zh(title)}</div>
       <div id="clue" style="position:absolute;left:28px;top:70px;width:560px;height:340px">${clueHTML}</div>
@@ -305,13 +353,13 @@ GAMES.lock = (play, done) => {
       col.append(up, num, dn); row.appendChild(col);
     }
     const open = btn('🔓 開鎖', 0, 0, () => {
-      if (dig.join('') === code.join('')) { SND.ok(); toast('喀啦!鎖打開了!'); stage++; if (stage >= 2) done(); else { saveResume({ stage }); setTimeout(next, 1300); } }
+      if (dig.join('') === code.join('')) { SND.ok(); toast('喀啦!鎖打開了!'); stage++; if (stage >= NST) done(); else { saveResume({ stage }); setTimeout(next, 1300); } }
       else { tries++; SND.bad(); d.classList.add('shake'); setTimeout(() => d.classList.remove('shake'), 400); toast('密碼不對喔,再數一數、算一算'); }
     }, 'go'); open.style.position = 'static'; open.style.marginTop = '14px'; d.appendChild(open);
   }
   function next() {
     if (stage === 0) { // 數一數
-      const n = [rnd(2, 6), rnd(2, 6), rnd(2, 6)]; code = n;
+      const n = [rnd(2, CMAX), rnd(2, CMAX), rnd(2, CMAX)]; code = n;
       const cells = shuffle([...Array(8 * 4).keys()]); let ci = 0, html = '<div style="position:absolute;inset:0;background:#fffbe8;border-radius:24px;border:5px solid #f1e1b0"></div>';
       const put1 = e => { const c = cells[ci++], x = 20 + (c % 8) * 66 + rnd(-6, 6), y = 18 + Math.floor(c / 8) * 78 + rnd(-6, 6); html += `<div class="it" style="position:absolute;left:${x}px;top:${y}px;font-size:46px">${e}</div>`; };
       n.forEach((cnt, k) => { for (let i = 0; i < cnt; i++) put1(['⭐', '🚩', '🌸'][k]); });
@@ -319,12 +367,19 @@ GAMES.lock = (play, done) => {
       draw(html, '第一道鎖:數一數', '數一數,星星、旗子、花朵各有幾個?照順序輸入密碼');
       say('數一數,星星、旗子、花朵各有幾個,照順序輸入密碼');
     } else { // 算一算,信封
-      const a = rnd(1, 5), b = rnd(1, 4), p = rnd(5, 9), q = rnd(1, p), m = rnd(1, 3), n2 = rnd(1, 3);
-      code = [a + b, p - q, m * n2];
-      const notes = [`${a} + ${b} = ?`, `${p} − ${q} = ?`, `${m} × ${n2} = ?`];
+      let notes;
+      if (stage >= 2 || HI) {   // 兩步驟的算式:先算,再加或減(答案都是 0~9)
+        const a = rnd(3, 9), b = rnd(1, a), c = rnd(0, 9 - a + b), m = rnd(2, 3), n2 = rnd(2, 3), r = rnd(0, 9 - m * n2), u = rnd(10, 16), v = rnd(Math.max(1, u - 9), 9), w = rnd(0, 9 - (u - v));
+        code = [a - b + c, m * n2 + r, u - v + w];
+        notes = [`${a} − ${b} + ${c} = ?`, `${m} × ${n2} + ${r} = ?`, `${u} − ${v} + ${w} = ?`];
+      } else {
+        const a = rnd(1, 5), b = rnd(1, 4), p = rnd(5, 9), q = rnd(1, p), m = rnd(1, 3), n2 = rnd(1, 3);
+        code = [a + b, p - q, m * n2];
+        notes = [`${a} + ${b} = ?`, `${p} − ${q} = ?`, `${m} × ${n2} = ?`];
+      }
       let html = '<div style="position:absolute;inset:0;background:#fffbe8;border-radius:24px;border:5px solid #f1e1b0"></div>';
       notes.forEach((t, k) => { html += `<div class="env" data-t="${t}" style="position:absolute;left:${30 + k * 175}px;top:${100 + (k % 2) * 80}px;width:150px;height:110px;background:#ffe9a0;border-radius:16px;border:4px solid #f4b942;text-align:center;font-size:30px;line-height:100px;cursor:pointer;box-shadow:0 5px 0 #e2cf9a">✉️ ${k + 1}</div>`; });
-      draw(html, '第二道鎖:算一算', '點開三封信,算出答案,照順序輸入密碼');
+      draw(html, stage === 1 ? '第二道鎖:算一算' : '第三道鎖:算兩步', '點開三封信,算出答案,照順序輸入密碼');
       play.querySelectorAll('.env').forEach(e => e.onclick = () => { SND.pop(); e.textContent = e.dataset.t; e.style.background = '#fff'; e.style.fontSize = '34px'; say(e.dataset.t.replace('−', '減').replace('×', '乘').replace('+', '加').replace('=', '等於').replace('?', '多少')); });
       say('點開三封信,算出答案,照順序輸入密碼');
     }
@@ -338,8 +393,10 @@ GAMES.ferry = (play, done) => {
   const STAGES = [
     { caps: [8, 7], w: [5, 3, 4, 2, 1], sol: [[5, 3], [4, 2, 1]] },
     { caps: [10, 9, 6], w: [6, 5, 4, 4, 3, 2, 1], sol: [[6, 4], [5, 4], [3, 2, 1]] },
-    { caps: [12, 9, 7], w: [7, 6, 5, 4, 3, 2, 1], sol: [[7, 5], [6, 3], [4, 2, 1]] }
-  ];
+    { caps: [12, 9, 7], w: [7, 6, 5, 4, 3, 2, 1], sol: [[7, 5], [6, 3], [4, 2, 1]] },
+    { caps: [11, 10, 8], w: [7, 4, 6, 3, 1, 5, 3], sol: [[7, 4], [6, 3, 1], [5, 3]] },
+    { caps: [13, 11, 9, 7], w: [8, 5, 7, 4, 6, 3, 4, 3], sol: [[8, 5], [7, 4], [6, 3], [4, 3]] }
+  ].slice(0, [3, 4, 5][lvl()]);
   const EMO = ['🐧', '🐼', '🐰', '🦊', '🐤', '🐻', '🐸', '🐨'];
   const RS = loadResume(); let si = RS ? RS.si : 0, stopped = false;
   function stage() {
@@ -380,47 +437,4 @@ GAMES.ferry = (play, done) => {
   }
   stage();
   return { stop() { stopped = true; }, hint() { window.__ferryHint && window.__ferryHint(); } };
-};
-
-/* ===== 7. 划船競速(像《瑪利歐賽車》):三條水道換道、閃石頭、撿魚加速,要比對手先到 ===== */
-GAMES.race = (play, done) => {
-  const LW = 150, LX = 212, BOATY = 480, D = 7000, VIEW = 520;
-  let lane = 1, p, rv, slow, boost, items, stopped = false, raf, over = false, runId = 0;
-  play.innerHTML = `<div id="rv" style="position:absolute;left:${LX - 10}px;top:0;width:${LW * 3 + 20}px;height:620px;overflow:hidden;border-radius:28px;background:linear-gradient(#5cc3df,#8fe0ee);box-shadow:0 8px 0 rgba(0,0,0,.15)"></div>
-    <div class="say" id="trk" style="left:20px;top:0;width:180px;box-sizing:border-box;font-size:20px;padding:6px 10px;line-height:1.5"></div>
-    <div class="say" style="left:790px;top:10px;font-size:22px;padding:0 16px;width:220px;box-sizing:border-box;line-height:1.7">${zh('點左邊或右邊換水道。閃開石頭,撿小魚會加速!')}</div>`;
-  const R = document.getElementById('rv');
-  for (let i = 1; i < 3; i++) R.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${10 + i * LW}px;top:0;width:3px;height:620px;background:rgba(255,255,255,.5)"></div>`);
-  const boat = document.createElement('div'); boat.style.cssText = `position:absolute;top:${BOATY}px;font-size:64px;line-height:1;transition:left .12s;z-index:3`; boat.textContent = '🚣'; R.appendChild(boat);
-  const setLane = l => { lane = Math.max(0, Math.min(2, l)); boat.style.left = (10 + lane * LW + LW / 2 - 32) + 'px'; };
-  function build() {
-    items && items.forEach(i => i.el.remove()); items = []; let y = 500;
-    while (y < D + 200) { const l = rnd(0, 2), rock = Math.random() < .62; const el = document.createElement('div'); el.style.cssText = 'position:absolute;font-size:50px;line-height:1'; el.textContent = rock ? rand(['🪨', '🪵']) : '🐟'; R.appendChild(el); items.push({ el, y, l, rock, done: false }); y += rnd(150, 260); if (Math.random() < .35) { const l2 = (l + rnd(1, 2)) % 3; const e2 = document.createElement('div'); e2.style.cssText = 'position:absolute;font-size:50px;line-height:1'; e2.textContent = '🐟'; R.appendChild(e2); items.push({ el: e2, y: y - 90, l: l2, rock: false, done: false }); } }
-  }
-  function restart() { p = 0; rv = 0; slow = 0; boost = 0; over = false; build(); setLane(1); }
-  const tap = e => { if (over) return; const r = R.getBoundingClientRect(); setLane(lane + ((e.clientX - r.left) < r.width / 2 ? -1 : 1)); SND.pop(); };
-  R.onpointerdown = tap;
-  const keyH = e => { if (e.key === 'ArrowLeft') setLane(lane - 1); if (e.key === 'ArrowRight') setLane(lane + 1); };
-  addEventListener('keydown', keyH);
-  const loop = () => {
-    if (!over) {
-      let v = 6.6; if (slow > 0) { v *= .45; slow--; } if (boost > 0) { v *= 1.45; boost--; }
-      p += v; rv += 6.5;
-      items.forEach(it => {
-        const sy = BOATY - (it.y - p) + 20; it.el.style.top = sy + 'px'; it.el.style.left = (10 + it.l * LW + LW / 2 - 25) + 'px'; it.el.style.display = sy > -60 && sy < 640 ? 'block' : 'none';
-        if (!it.done && it.l === lane && Math.abs(sy - (BOATY + 14)) < 36) { it.done = true; it.el.style.opacity = .25; if (it.rock) { slow = 45; SND.bad(); } else { boost = 70; SND.pop(); SND.pop(); } }
-      });
-      const pp = Math.min(1, p / D), rr = Math.min(1, rv / D);
-      document.getElementById('trk').innerHTML = `${zh('你')} 🚣 ${Math.round(pp * 100)}%<br>${zh('對手')} 🛶 ${Math.round(rr * 100)}%`;
-      if (p >= D) { over = true; SND.ok(); toast('你贏了!🏆'); done(); }
-      else if (rv >= D) { over = true; SND.soft(); toast('對手先到了!再來一次'); setTimeout(() => !stopped && restart(), 1400); }
-    }
-    if (!stopped) raf = requestAnimationFrame(loop);
-  };
-  restart(); loop();
-  say('划船競速!點左邊或右邊換水道,閃開石頭,撿小魚加速,要比對手先到終點');
-  return {
-    stop() { stopped = true; cancelAnimationFrame(raf); removeEventListener('keydown', keyH); },
-    hint() { say('石頭會讓你變慢,小魚會讓你加速'); toast('閃石頭、撿小魚'); }
-  };
 };

@@ -1,11 +1,12 @@
 'use strict';
 /* ===== 小遊戲(主角都是小朋友現在扮演的鰻)=====
-   畫線保護(100 關,有地形)、迷宮(50 關)、接星星(自選時間)、馬戲團(3 關) */
+   畫線保護(100 關,有地形)、迷宮(50 關)、接星星(自選時間);難度由設定裡的 S.settings.level(0 簡單、1 普通、2 困難)決定 */
 
 const BONUS = { n: 0 };            // 接星星得到的額外食材份數(過關領獎時加上)
 const mulb = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const circleRect = (cx, cy, r, s) => { const nx = Math.max(s[0], Math.min(cx, s[0] + s[2])), ny = Math.max(s[1], Math.min(cy, s[1] + s[3])); return [Math.hypot(cx - nx, cy - ny), nx, ny]; };
-const pickN = (n, max) => shuffle(Array.from({ length: max }, (_, i) => i + 1)).slice(0, n).sort((a, b) => a - b);   // 從 1~max 隨機取 n 關,由易到難
+const pickN = (n, max, min = 1) => shuffle(Array.from({ length: max - min + 1 }, (_, i) => i + min)).slice(0, n).sort((a, b) => a - b);   // 從 min~max 隨機取 n 關,由易到難
+const LV = (a, b, c) => [a, b, c][lvl()];   // 依難度設定取值:簡單、普通、困難
 
 // 目前扮演的鰻(含衣服),縮小成圖片,畫在 canvas 上
 function eelImage(h = 80) {
@@ -61,7 +62,7 @@ function bridgeLevel(n) { for (let t = 0; t < 60; t++) { const L = genBridge(n, 
 GAMES.bridge = (play, done) => {
   const LW = 5, BR = 11;
   const RS = loadResume();
-  const lvls = RS ? RS.lv : pickN(3, 100);
+  const lvls = RS ? RS.lv : pickN(3, ...LV([60, 1], [100, 20], [100, 50]));
   let si = RS ? RS.si : 0, L = bridgeLevel(lvls[si]), lines = [], cur = null, ink, bees = [], phase = 'draw', t0 = 0, sad = 0, stopped = false, raf, fails = 0;
   const eelIm = eelImage(64);
   play.innerHTML = `<canvas id="cv" width="${BW}" height="${BH}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas>
@@ -181,7 +182,7 @@ function mazeLevel(n) {
   return { n, cols, rows, cell, V, Hh, start: [0, flip ? rows - 1 : 0], goal: [cols - 1, flip ? 0 : rows - 1] };
 }
 GAMES.maze = (play, done) => {
-  const RS = loadResume(), lvls = RS ? RS.lv : pickN(3, 50);
+  const RS = loadResume(), lvls = RS ? RS.lv : pickN(3, ...LV([30, 1], [50, 12], [50, 30]));
   let si = RS ? RS.si : 0, M, ox, oy, rects, ex, ey, r, drag = null, off = [0, 0], stopped = false, raf, hintUntil = 0, won = false;
   const W = 1024, H = 540, T = 6, eelIm = eelImage(80);
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="mz" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
@@ -274,7 +275,7 @@ GAMES.stars = (play, done) => {
       const dt = Math.min(.05, (now - last) / 1000); last = now; const prog = Math.min(1, (now - t0) / (T * 1000));
       if (!over) {
         ex += (tx - ex) * Math.min(1, dt * 12); ey += (Math.max(250, Math.min(H - 20, ty)) - ey) * Math.min(1, dt * 12); ex = Math.max(30, Math.min(W - 30, ex));
-        if (now >= nextSpawn) { const gold = Math.random() < .12; stars.push({ x: rnd(40, W - 40), y: -30, v: (150 + 170 * prog) * (.85 + Math.random() * .3), gold, rot: Math.random() * 6 }); nextSpawn = now + (900 - 520 * prog) * (.7 + Math.random() * .6); }
+        if (now >= nextSpawn) { const gold = Math.random() < .12; stars.push({ x: rnd(40, W - 40), y: -30, v: LV(.8, 1.1, 1.4) * (150 + 170 * prog) * (.85 + Math.random() * .3), gold, rot: Math.random() * 6 }); nextSpawn = now + (900 - 520 * prog) * (.7 + Math.random() * .6) / LV(.9, 1.1, 1.4); }
         stars.forEach(s => { s.y += s.v * dt; s.rot += dt * 3; });
         stars = stars.filter(s => {
           if (Math.hypot(s.x - ex, s.y - (ey - 55)) < 52) { const v = s.gold ? 3 : 1; caught += v; fx.push({ x: s.x, y: s.y, t: 0, txt: '+' + v }); SND.pop(); return false; }
@@ -305,104 +306,9 @@ GAMES.stars = (play, done) => {
   return { stop() { stopped = true; cancelAnimationFrame(raf); }, hint() { say(started ? '拖著小鰻,接住掉下來的星星' : '選一個你想挑戰的時間'); } };
 };
 
-/* ===== 馬戲團(像紅白機《馬戲團》):三關由易到難,按跳躍鍵跳過火盆、穿過火圈、跳過空隙 ===== */
-function circusLevels() {
-  const R = mulb(2024), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
-  const L1 = { name: '騎獅子穿火圈', v: 235, len: 4300, plat: [[-400, 4900, 0]], obs: [['pot', 800], ['hoop', 1250], ['pot', 1750], ['hoop', 2200], ['pot', 2600], ['pot', 2850], ['hoop', 3300], ['pot', 3800]], ride: '🦁' };
-  const plat2 = [], obs2 = []; let x = -400;
-  for (let i = 0; i < 6; i++) { const w = i ? ri(520, 760) : 1000; plat2.push([x, w, 0]); if (i) obs2.push(['monkey', x + ri(240, w - 180)]); x += w + ri(110, 140); }
-  const L2 = { name: '走鋼索', v: 270, len: x - 700, plat: plat2, obs: obs2, ride: '' };
-  const plat3 = []; let x3 = -400; const yo = [0, -35, 25, -15, 30, -30, 10, -40];
-  for (let i = 0; i < 22; i++) { const w = i ? 105 : 700; plat3.push([x3, w, yo[i % yo.length] * .6]); x3 += w + (i ? ri(60, 100) : 100); }
-  const L3 = { name: '跳大球', v: 290, len: x3 - 500, plat: plat3, obs: [], ride: '' };
-  return [L1, L2, L3];
-}
-GAMES.circus = (play, done) => {
-  const RS = loadResume(), LV = circusLevels(), W = 1024, H = 540, GY = 400, SX = 230, EW = 30, EH = 54, G = 2600, J0 = 930;
-  let li = RS ? RS.li : 0, Lc, X, feet, vy, onP, inv, stopped = false, raf, last = 0, jumpReq = false, fin = false, lastGround, msgUntil = 0;
-  const eelIm = eelImage(EH);
-  play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="cl" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
-  const cv = document.getElementById('cv'), g = cv.getContext('2d');
-  const platUnder = x => Lc.plat.find(p => x >= p[0] && x <= p[0] + p[1]);
-  function load() {
-    Lc = LV[li]; X = 0; feet = GY; vy = 0; onP = Lc.plat[0]; inv = 0; fin = false; lastGround = { p: onP, X: 0 };
-    document.getElementById('cl').innerHTML = zh('第' + (li + 1) + '關') + ' ' + zh(Lc.name);
-    say(['按跳躍鍵,跳過火盆,穿過火圈', '走鋼索!跳過小猴子和斷掉的地方', '一顆一顆大球,跳過去,不要掉下去'][li]);
-  }
-  function respawn(back) {
-    const p = lastGround.p; X = Math.max(p[0] + 40, lastGround.X - back); feet = GY + p[2]; vy = 0; onP = p; inv = 1.3; SND.soft();
-  }
-  const jump = () => { jumpReq = true; };
-  cv.onpointerdown = e => { e.preventDefault(); jump(); };
-  const keyH = e => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } };
-  addEventListener('keydown', keyH);
-  function update(dt) {
-    if (fin) return;
-    X += Lc.v * dt; inv = Math.max(0, inv - dt);
-    if (jumpReq && onP) { vy = -J0; onP = null; SND.pop(); } jumpReq = false;
-    if (onP) {
-      if (X + 12 < onP[0] || X - 12 > onP[0] + onP[1]) onP = null;     // 走出平台邊緣
-      else { lastGround = { p: onP, X }; }
-    }
-    if (!onP) {
-      const prev = feet; vy += G * dt; feet += vy * dt;
-      if (vy >= 0) for (const p of Lc.plat) { const py = GY + p[2]; if (X + 14 > p[0] && X - 14 < p[0] + p[1] && prev <= py + 6 && feet >= py) { feet = py; vy = 0; onP = p; break; } }
-      if (feet > H + 60) { toast('掉下去了!再試一次'); respawn(260); }
-    } else feet = GY + onP[2];
-    if (!inv) for (const [t, ox] of Lc.obs) {
-      const p = platUnder(ox); if (!p) continue; const py = GY + p[2];
-      if (t === 'hoop') { if (Math.abs(X - ox) < 30) { const top = feet - EH; if (!(feet < py - 36 && top > py - 230)) { toast('哎呀!碰到火圈了'); respawn(Math.max(0, X - ox + 300)); break; } } }
-      else if (Math.abs(X - ox) < 24 && feet > py - 42) { toast(t === 'pot' ? '哎呀!碰到火盆了' : '哎呀!碰到小猴子了'); respawn(Math.max(0, X - ox + 300)); break; }
-    }
-    if (X >= Lc.len) {
-      fin = true; SND.ok(); li++;
-      if (li >= LV.length) { toast('馬戲團表演大成功!🎉'); done(); }
-      else { saveResume({ li }); toast('過關了!下一關更難'); setTimeout(() => { if (!stopped) load(); }, 1500); }
-    }
-  }
-  function render(now) {
-    g.clearRect(0, 0, W, H);
-    const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#ffd6e0'); sk.addColorStop(1, '#fff3d6'); g.fillStyle = sk; g.fillRect(0, 0, W, H);
-    const bx = -((X * .25) % 160);      // 遠處的帳篷旗子,慢慢往後移
-    for (let i = -1; i < 9; i++) { g.fillStyle = i % 2 ? '#ef5350' : '#fff'; g.beginPath(); g.moveTo(bx + i * 160, 0); g.lineTo(bx + i * 160 + 160, 0); g.lineTo(bx + i * 160 + 80, 190); g.closePath(); g.fill(); }
-    g.fillStyle = '#fff3d6'; g.fillRect(0, 190, W, 40);
-    g.font = '30px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let i = 0; i < 12; i++) g.fillText(['🎈', '🎪', '🎠', '🤡'][i % 4], ((i * 190 - X * .5) % 2300 + 2300) % 2300 - 120, 250 + (i % 3) * 18);
-    const sx = wx => SX + (wx - X);
-    // 地面 / 鋼索 / 大球
-    Lc.plat.forEach(p => {
-      const x0 = sx(p[0]), x1 = sx(p[0] + p[1]), y = GY + p[2]; if (x1 < -200 || x0 > W + 200) return;
-      if (li === 0) { g.fillStyle = '#e8c07a'; g.fillRect(x0, y + 50, x1 - x0, H); g.fillStyle = '#d9a95a'; g.fillRect(x0, y + 50, x1 - x0, 10); }
-      else if (li === 1) { g.strokeStyle = '#5d4037'; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillStyle = '#8d6e63'; g.fillRect(x0 - 5, y, 10, 200); g.fillRect(x1 - 5, y, 10, 200); }
-      else { const r = p[1] / 2; g.fillStyle = '#ef5350'; g.beginPath(); g.arc((x0 + x1) / 2, y + r, r, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc((x0 + x1) / 2, y + r, r, Math.PI * 1.1 + now / 400, Math.PI * 1.5 + now / 400); g.lineTo((x0 + x1) / 2, y + r); g.fill(); g.strokeStyle = '#b71c1c'; g.lineWidth = 3; g.beginPath(); g.arc((x0 + x1) / 2, y + r, r, 0, 7); g.stroke(); }
-    });
-    // 障礙
-    Lc.obs.forEach(([t, ox]) => {
-      const p = platUnder(ox); if (!p) return; const py = GY + p[2], x = sx(ox); if (x < -80 || x > W + 80) return;
-      if (t === 'pot') { g.font = '60px serif'; g.fillText('🔥', x, py - 26); g.fillStyle = '#6d4c41'; g.fillRect(x - 22, py - 14, 44, 14); }
-      else if (t === 'monkey') { g.font = '56px serif'; g.fillText('🐒', x, py - 28 - Math.abs(Math.sin(now / 220)) * 8); }
-      else { const cy = py - 118; g.strokeStyle = '#ff7043'; g.lineWidth = 12; g.beginPath(); g.ellipse(x, cy, 18, 100, 0, 0, 7); g.stroke(); g.strokeStyle = '#ffd54f'; g.lineWidth = 5; g.beginPath(); g.ellipse(x, cy, 18, 100, 0, 0, 7); g.stroke(); g.font = '34px serif'; g.fillText('🔥', x, cy - 104); g.fillText('🔥', x, cy + 104); }
-    });
-    g.font = '60px serif'; g.fillText('🏁', sx(Lc.len), GY - 30);
-    // 小鰻(騎在獅子上 / 走鋼索 / 站在大球上)
-    g.save(); g.translate(SX, feet);
-    if (Lc.ride) { g.font = '66px serif'; g.fillText(Lc.ride, 0, 28); }
-    if (inv && Math.floor(now / 120) % 2) g.globalAlpha = .45;
-    g.rotate(onP ? Math.sin(now / 150) * .04 : Math.max(-.25, Math.min(.25, vy / 4000)));
-    if (imgReady(eelIm)) g.drawImage(eelIm, -EW / 2, -EH + 6, EW, EH); else { g.fillStyle = '#ffa23a'; g.fillRect(-EW / 2, -EH, EW, EH); }
-    g.restore();
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(312, 14, 400, 16); g.fillStyle = '#43a047'; g.fillRect(312, 14, 400 * Math.min(1, X / Lc.len), 16); g.strokeStyle = '#6b5a3a'; g.lineWidth = 3; g.strokeRect(312, 14, 400, 16);
-  }
-  const loop = now => { const dt = Math.min(.04, (now - (last || now)) / 1000); last = now; update(dt); render(now); if (!stopped) raf = requestAnimationFrame(loop); };
-  const jb = put(play, btn('⬆️ 跳!', 380, 610, jump, 'go big', 260)); jb.style.zIndex = 5;
-  load(); raf = requestAnimationFrame(loop);
-  window.__circus = { get X() { return X; }, get li() { return li; }, get Lc() { return Lc; }, jump, skip() { X = Lc.len + 1; }, update, get feet() { return feet; } };
-  return { stop() { stopped = true; cancelAnimationFrame(raf); removeEventListener('keydown', keyH); }, hint() { say('看到火盆或火圈,要在前面按跳躍鍵'); toast('看到火盆,提早按跳!'); } };
-};
-
 /* ===== 每個景點都可能玩到所有出門冒險的小遊戲 =====
-   第一次來:先玩這個景點的特色小遊戲;之後優先玩還沒玩過的,都玩過了就隨機。 */
-const ALLG = ['diff', 'quiz', 'lock', 'bridge', 'ferry', 'race'];      // 出門冒險的小遊戲(迷宮、接星星、馬戲團放在主畫面的「玩耍」)
+   每次都隨機:優先抽還沒玩過的,都玩過了就從全部裡隨機。 */
+const ALLG = ['diff', 'quiz', 'lock', 'bridge', 'ferry'];      // 出門冒險的小遊戲(迷宮、接星星放在主畫面的「玩耍」)
 LOCS.forEach(l => { const f = (l.games || []).find(x => ALLG.includes(x)) || 'diff'; l.games = [f, ...ALLG.filter(x => x !== f)]; });
 
 // 口頭禪裡比較少見的字,補上注音

@@ -18,10 +18,16 @@ function zyHTML(c, z) {
   if (m) { tone = m[0]; s = s.slice(0, -1); }
   return `<span class="zy"><span class="c">${c}</span><span class="p"><span class="col">${neutral ? '<span class="n">˙</span>' : ''}<span class="s">${s}</span></span>${tone ? `<span class="t">${tone}</span>` : ''}</span></span>`;
 }
+let ZY_ON = true;   // 設定裡可以關掉注音
 function zh(t) {
-  return String(t).replace(/(.)\[([^\]]+)\]|(.)/gsu, (m, a, b, c) => {
+  t = String(t);
+  if (!ZY_ON) return plain(t);
+  const ov = typeof zctx === 'function' ? zctx(t) : {}; // 上下文讀音(zhuyin3.js)
+  let i = 0;
+  return t.replace(/(.)\[([^\]]+)\]|(.)/gsu, (m, a, b, c) => {
+    const k = i++;
     if (a) return zyHTML(a, b);
-    const z = Zmap[c];
+    const z = ov[k] || Zmap[c];
     return z ? zyHTML(c, z) : c;
   });
 }
@@ -154,7 +160,7 @@ const LOCS = [
     post: [['🥸', '壞壞', '可惡,又被擋住了!', null]]
   },
   {
-    id: 'bali', n: '八里渡船頭', e: '⛴️', lat: 25.15929, lon: 121.43589, blurb: '從八里搭渡輪,就可以過河去淡水。', games: ['ferry', 'race'], friends: [],
+    id: 'bali', n: '八里渡船頭', e: '⛴️', lat: 25.15929, lon: 121.43589, blurb: '從八里搭渡輪,就可以過河去淡水。', games: ['ferry'], friends: [],
     loot: ['麵粉', '冰糖', '蔥', '雞蛋'], recipes: ['peacock', 'scallion'],
     pre: [['🐧', '船長[ㄓㄤˇ]', '歡迎來到八里渡船頭!我們要搭渡輪過河囉!', null]],
     post: [['🐧', '船長[ㄓㄤˇ]', '出發囉!', null]]
@@ -165,6 +171,8 @@ const NEEDS = { hunger: '我肚子餓了', thirst: '我口渴了', sleep: '我�
 
 /* ===== 存檔 ===== */
 let S = null;
+const LEVELS = ['🌱 簡單', '🌿 普通', '🌳 困難'];
+const lvl = () => (S && S.settings && S.settings.level != null ? S.settings.level : 1);   // 小遊戲難度:0 簡單、1 普通(預設)、2 困難
 const mkEel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, love: 0, exp: 0, skills: [], sklv: {}, outfit: null });
 const lv = e => 1 + Math.floor(e.exp / 2);
 const clamp = v => Math.max(0, Math.min(100, v));
@@ -192,7 +200,7 @@ function loadSave(name) {
     d.ver = d.ver || 1;
     if (d.ver < 2) { d.resume = d.resume || null; d.shards = d.shards || 0; d.ver = 2; }
     if (d.ver < 3) { d.farm = d.farm || null; d.daily = d.daily || null; d.ver = 3; }
-    d.played = d.played || {}; d.prog = d.prog || {}; d.inv = d.inv || {}; d.dishes = d.dishes || {}; d.recipes = d.recipes || []; d.outfits = d.outfits || []; d.stamps = d.stamps || [];
+    d.played = d.played || {}; d.prog = d.prog || {}; d.inv = d.inv || {}; d.dishes = d.dishes || {}; d.recipes = d.recipes || []; d.outfits = d.outfits || []; d.stamps = d.stamps || []; d.stickers = d.stickers || {};
     Object.values(d.eels).forEach(e => { e.skills = e.skills || []; e.sklv = e.sklv || {}; SKILLS.forEach(k => { if (e.skills.includes(k) && !e.sklv[k]) e.sklv[k] = 1; }); });
     Object.values(d.cards).forEach(c => { if (c.svg) c.svg = c.svg.split('🦎').join('🩷'); });   // 舊明信片郵票上的綠蜥蜴 → 粉紅
     return d;
@@ -399,7 +407,7 @@ function pick(name) {
 /* ===== 家 ===== */
 let calledAt = 0;
 function home(fresh) {
-  setMute(S.settings && S.settings.mute);
+  setMute(S.settings && S.settings.mute); ZY_ON = !(S.settings && S.settings.zy === false);
   if (fresh) {
     const hrs = Math.min(5, (Date.now() - (S.t || Date.now())) / 36e5);   // 離開多久(現實時間),最多算 5 小時
     ['a', 'b'].forEach(k => ['hunger', 'thirst', 'sleep', 'energy'].forEach(s => add(S.eels[k], s, -Math.round(hrs * 6))));
@@ -480,6 +488,8 @@ function settings() {
     <div class="row">🟠 ${zh('橘白條紋鰻')}<input id="na" class="ti" value="${S.eels.a.name}" maxlength="6"></div>
     <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${S.eels.b.name}" maxlength="6"></div>
     <div class="row">🎂 ${zh('生日')}<input id="bm" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="12" placeholder="月" value="${S.settings.bm || ''}">${zh('月')}<input id="bd" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="31" placeholder="日" value="${S.settings.bd || ''}">${zh('日')}</div>
+    <div class="row">🔤 ${zh('注音')}<button class="btn" id="zt">${zh(ZY_ON ? '開' : '關')}</button></div>
+    <div class="row">🎮 ${zh('小遊戲難度')}${LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}" style="position:static;margin:0 4px;padding:0 14px;font-size:22px;${i === lvl() ? 'outline:5px solid #ffb02e' : ''}">${n.slice(0, 2)}${zh(n.slice(2))}</button>`).join('')}</div>
     <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
     <div style="font-size:20px;line-height:2;margin-top:8px">
       ${zh('女聲')} <select id="vf" class="ti" style="width:380px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
@@ -497,6 +507,8 @@ function settings() {
     o.querySelector('#mi').textContent = MUTE ? '🔇' : '🔊'; o.querySelector('#mt').innerHTML = zh(MUTE ? '關' : '開');
     if (!MUTE) { SND.ok(); say('聲音打開了', 'guide'); }
   };
+  o.querySelector('#zt').onclick = () => { S.settings.zy = !ZY_ON; ZY_ON = S.settings.zy; save(); o.querySelector('#zt').innerHTML = zh(ZY_ON ? '開' : '關'); };
+  o.querySelectorAll('.lv').forEach(b => b.onclick = () => { S.settings.level = +b.dataset.l; save(); o.querySelectorAll('.lv').forEach(x => x.style.outline = x === b ? '5px solid #ffb02e' : ''); SND.pop(); });
   o.querySelector('#vf').onchange = e => { S.settings.voiceF = e.target.value || null; save(); };
   o.querySelector('#vm').onchange = e => { S.settings.voiceM = e.target.value || null; save(); };
   o.querySelector('#dl').onclick = () => {
@@ -593,16 +605,16 @@ function magicMenuOld() {
 // 選關地圖在 map.js(像 Google 地圖,依真實位置)
 const GAME_LINE = {
   diff: '這一關是找不同:左右兩張圖,找出不一樣的地方!', quiz: '這一關是知識問答:我出五個問題考考你!', lock: '這一關是密碼鎖:找線索,算出密碼,打開鎖!',
-  bridge: '這一關是畫線保護:用手指畫線,保護小鰻不被蜜蜂叮到!', ferry: '這一關是載客:每艘船都要剛好坐滿才出發!', race: '這一關是划船競速:要比對手先到終點!',
-  maze: '這一關是迷宮:拖著小鰻,走到星星那裡!', stars: '這一關是接星星:接到愈多星星,得到的食材愈多!', circus: '這一關是馬戲團:跳過火盆、穿過火圈!'
+  bridge: '這一關是畫線保護:用手指畫線,保護小鰻不被蜜蜂叮到!', ferry: '這一關是載客:每艘船都要剛好坐滿才出發!',
+  maze: '這一關是迷宮:拖著小鰻,走到星星那裡!', stars: '這一關是接星星:接到愈多星星,得到的食材愈多!'
 };
 function runLevel(loc) {
   S.played = S.played || {};
   const pl = S.played[loc.id] || [], first = !pl.length && !(S.prog[loc.id] > 0);
   const rs = S.resume && S.resume.loc === loc.id ? S.resume : null;   // 上次玩到一半的關卡
-  // 每個景點都可能玩到所有小遊戲:第一次來玩這個景點的特色小遊戲,之後優先玩還沒玩過的,都玩過就隨機
+  // 每個景點都隨機玩到所有小遊戲:優先抽還沒玩過的,都玩過了就從全部裡隨機
   const fresh = loc.games.filter(x => !pl.includes(x));
-  const g = rs ? rs.g : first ? loc.games[0] : rand(fresh.length ? fresh : loc.games);
+  const g = rs ? rs.g : rand(fresh.length ? fresh : loc.games);
   const go = () => playGame(loc, g, () => {
     clearResume();
     if (!pl.includes(g)) { pl.push(g); S.played[loc.id] = pl; }
@@ -617,7 +629,7 @@ function saveResume(d) { if (!RES.loc) return; S.resume = { loc: RES.loc, g: RES
 function loadResume() { return S.resume && S.resume.loc === RES.loc && S.resume.g === RES.g ? S.resume.d : null; }
 function clearResume() { if (S.resume) { S.resume = null; save(); } }
 function playGame(loc, g, done) {
-  const T = { diff: '找不同', quiz: '知識問答', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', race: '划船競速', maze: '迷宮', stars: '接星星', circus: '馬戲團' };
+  const T = { diff: '找不同', quiz: '知識問答', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星' };
   RES.loc = loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
   const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh(loc.n + '·' + T[g])}</div><div id="play"></div>`);
@@ -679,10 +691,10 @@ function meet(loc) {
   }
   const f = nf[0], F = FRIENDS[f];
   if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
-  dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => postcard(f, () => {
+  dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
     if (!S.friends.includes(f)) S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
     toast('和' + F.n + '成為朋友了!'); setTimeout(() => home(), 1200);   // 一次通關只認識一位新朋友
-  }));
+  })));
 }
 
 /* ===== 小遊戲 ===== */

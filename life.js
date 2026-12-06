@@ -137,14 +137,14 @@ function playTime() {
   cleanup = () => { stopped = true; cancelAnimationFrame(raf); save(); };
 }
 
-/* ---------- 玩耍選單:摸摸與丟球、迷宮、接星星、馬戲團 ---------- */
+/* ---------- 玩耍選單:摸摸與丟球、迷宮、接星星 ---------- */
 function playMenu() {
   const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('玩耍')}</div>`);
   const e = S.eels[S.active];
-  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🌀', '迷宮', '拖著小鰻走到星星', () => playMini('maze')], ['⭐', '接星星', '接越多,得到的食材越多', () => playMini('stars')], ['🎪', '馬戲團', '騎獅子、走鋼索、跳大球', () => playMini('circus')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
+  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🌀', '迷宮', '拖著小鰻走到星星', () => playMini('maze')], ['⭐', '接星星', '接越多,得到的食材越多', () => playMini('stars')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
     .forEach(([em, n, d, fn], i) => {
       const c = document.createElement('div'); c.className = 'card';
-      c.style.cssText = `left:${20 + i * 196}px;top:170px;width:184px;height:340px`;
+      c.style.cssText = `left:${20 + i * 250}px;top:170px;width:234px;height:340px`;
       c.innerHTML = `<div class="em" style="margin-top:40px">${em}</div><div style="margin-top:16px;font-size:30px;font-weight:700">${zh(n)}</div><div style="margin:12px 8px 0;font-size:20px;line-height:1.7">${zh(d)}</div>`;
       c.onclick = () => { SND.pop(); say(n, 'guide'); fn(); }; sc.appendChild(c);
     });
@@ -153,7 +153,7 @@ function playMenu() {
 }
 // 玩耍裡的小遊戲:玩完會讓鰻心情變好,還會得到一點食材
 function playMini(g, loc) {
-  const T = { maze: '迷宮', stars: '接星星', circus: '馬戲團', quiz: '知識問答' };
+  const T = { maze: '迷宮', stars: '接星星', quiz: '知識問答' };
   RES.loc = null; RES.g = null; ZAP.until = 0; BONUS.n = 0;
   const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
   put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
