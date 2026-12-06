@@ -1,10 +1,8 @@
 'use strict';
 /* ===== 小遊戲(主角都是小朋友現在扮演的鰻)=====
-   畫線保護(100 關,有地形)、迷宮(50 關)、接星星(自選時間);難度由設定裡的 S.settings.level(0 簡單、1 普通、2 困難)決定 */
+   畫線保護(500 關,物理)、迷宮(50 關)、接星星(自選時間);難度由設定裡的 S.settings.level(0 簡單、1 普通、2 困難)決定 */
 
 const BONUS = { n: 0 };            // 接星星得到的額外食材份數(過關領獎時加上)
-const mulb = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const circleRect = (cx, cy, r, s) => { const nx = Math.max(s[0], Math.min(cx, s[0] + s[2])), ny = Math.max(s[1], Math.min(cy, s[1] + s[3])); return [Math.hypot(cx - nx, cy - ny), nx, ny]; };
 const pickN = (n, max, min = 1) => shuffle(Array.from({ length: max - min + 1 }, (_, i) => i + min)).slice(0, n).sort((a, b) => a - b);   // 從 min~max 隨機取 n 關,由易到難
 const LV = (a, b, c) => [a, b, c][lvl()];   // 依難度設定取值:簡單、普通、困難
 
@@ -12,154 +10,110 @@ const LV = (a, b, c) => [a, b, c][lvl()];   // 依難度設定取值:簡單、�
 function eelImage(h = 80) {
   const e = S.eels[S.active], w = Math.round(h / 1.8);
   const svg = eelSVG(S.active, e.outfit, w).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ol">', '<g fill="none" stroke="none">');   // 圖片裡讀不到網頁樣式,外框要直接寫成不填色
-  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const im = new Image(w, Math.round(w * 1.8)); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   return im;
 }
 const imgReady = im => im && im.complete && im.naturalWidth > 0;
-
-/* ===== 畫線保護:100 個關卡,每關有不同的地形 ===== */
-const BW = 1024, BH = 540, BG0 = 450;
-function genBridge(n, t) {
-  const R = mulb(n * 7919 + t * 104729 + 13), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pk = a => a[Math.floor(R() * a.length)];
-  const solids = []; let ex = ri(330, 700), ey = BG0;
-  const floor = (x0, x1, y) => solids.push([x0, y, x1 - x0, BH - y]);
-  const tp = pk(n < 8 ? [0, 0, 1] : n < 25 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5, 6]);
-  if (tp === 2) { const pw = ri(130, 180), px = ex - pw / 2; floor(0, px, BG0); floor(px + pw, BW, BG0); solids.push([px, BG0 + 60, pw, BH - BG0 - 60]); ey = BG0 + 60; }
-  else floor(0, BW, BG0);
-  if (tp === 1) { const h = ri(70, 150), pw = ri(170, 260), px = Math.max(20, Math.min(BW - pw - 20, ex - pw / 2)); solids.push([px, BG0 - h, pw, h]); ex = px + pw / 2 + ri(-30, 30); ey = BG0 - h; }
-  if (tp === 3) { const sw = ri(150, 220); solids.push([ex - sw / 2 + ri(-50, 50), BG0 - 64 - ri(40, 90) - 14, sw, 14]); }
-  if (tp === 4) { solids.push([ex - 70, BG0 - 110, 20, 110], [ex + 50, BG0 - 110, 20, 110], [ex - 70 + (R() < .5 ? 0 : 60), BG0 - 132, 80, 22]); ex -= 10; }
-  if (tp === 5) { solids.push([ex - 90, BG0 - 90, 180, 90], [ex - 180, BG0 - 45, 90, 45], [ex + 90, BG0 - 45, 90, 45]); ey = BG0 - 90; }
-  if (tp === 6) { solids.push([ex - 100, 300, 200, 24]); ey = 300; }
-  const eelBox = [ex - 18, ey - 64, 36, 64];
-  for (let k = 0; k < Math.floor(n / 10); k++) {      // 愈後面的關卡,空中的石塊愈多
-    const s = [ri(40, BW - 150), ri(140, 380), ri(50, 110), pk([18, 22, 60])];
-    const r = [s[0], s[1], s[2], s[3]];
-    if (circleRect(ex, ey - 32, 120, r)[0] < 120) continue;
-    solids.push(r);
-  }
-  // 蜂窩位置
-  const spots = shuffle([[90, 100], [934, 100], [512, 50], [250, 190], [774, 190], [90, 270], [934, 270], [420, 130], [610, 130]]);
-  const hives = [], want = 1 + Math.floor((n - 1) / 30);
-  spots.forEach(h => { if (hives.length < want && Math.hypot(h[0] - ex, h[1] - ey) > 260 && !solids.some(s => circleRect(h[0], h[1], 36, s)[0] < 36)) hives.push(h); });
-  // 地形導航圖:蜜蜂繞過地形飛向小鰻(用 20px 方格做距離場)
-  const CS = 20, cols = Math.ceil(BW / CS), rows = Math.ceil(BH / CS), dist = new Int16Array(cols * rows).fill(9999);
-  const blocked = (c, r) => { const x = c * CS + CS / 2, y = r * CS + CS / 2; return solids.some(s => x > s[0] - 12 && x < s[0] + s[2] + 12 && y > s[1] - 12 && y < s[1] + s[3] + 12); };
-  const tc = Math.max(0, Math.min(cols - 1, Math.floor(ex / CS))), tr = Math.max(0, Math.min(rows - 1, Math.floor((ey - 32) / CS)));
-  dist[tr * cols + tc] = 0; const q = [[tc, tr]];
-  for (let i = 0; i < q.length; i++) {
-    const [c, r] = q[i], d = dist[r * cols + c];
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      if (!dx && !dy) continue; const nc = c + dx, nr = r + dy; if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || dist[nr * cols + nc] !== 9999 || blocked(nc, nr)) continue;
-      dist[nr * cols + nc] = d + 1; q.push([nc, nr]);
-    }
-  }
-  const reach = hives.length === want && hives.every(h => dist[Math.floor(h[1] / CS) * cols + Math.floor(h[0] / CS)] < 9999);
-  return { n, tp, solids, ex, ey, hives, nb: 3 + Math.floor(n / 15), sp: 1.6 + n * .014, time: 5 + Math.round(n * .07), ink: 800 - Math.round(n * 3.2), wind: n > 40 ? (R() < .5 ? -1 : 1) * (.12 + n * .003) : 0, dist, cols, rows, CS, ok: reach };
+// 鰻的圖片還沒載入、或這台裝置畫不出來時,改用 canvas 直接畫一隻縮小的鰻(底部中心 x,y;高 h),不要變成色塊
+function miniEel(g, x, y, h) {
+  const w = h / 1.8, orange = S.active === 'a', top = y - h;
+  g.save(); g.lineWidth = Math.max(2, h / 28); g.strokeStyle = '#d9cdb8';
+  g.beginPath(); g.moveTo(x - w * .4, y); g.lineTo(x - w * .4, top + w * .5); g.arc(x, top + w * .5, w * .4, Math.PI, 0); g.lineTo(x + w * .4, y); g.closePath();
+  g.fillStyle = '#fffdf6'; g.fill(); g.save(); g.clip();
+  if (orange) { g.fillStyle = '#ffa23a'; g.fillRect(x - w, top, w * 2, h * .3); [.5, .64, .82].forEach(f => g.fillRect(x - w, top + h * f, w * 2, h * .08)); }
+  else { g.fillStyle = '#4a3826'; [[.12, .25, .1], [.45, .62, .08], [.6, .4, .09], [.8, .55, .1]].forEach(([fy, fx, fr]) => { g.beginPath(); g.arc(x - w * .4 + w * .8 * fx, top + h * fy, h * fr * .6, 0, 7); g.fill(); }); }
+  g.restore(); g.stroke();
+  const ex = x + w * .12, ey = top + w * .55;
+  g.fillStyle = orange ? '#fff' : '#ffd400'; g.beginPath(); g.arc(ex, ey, w * .17, 0, 7); g.fill();
+  g.fillStyle = '#4a3826'; g.beginPath(); g.arc(ex, ey, w * .11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + w * .04, ey - w * .04, w * .04, 0, 7); g.fill();
+  g.strokeStyle = '#4a3826'; g.lineWidth = Math.max(1.5, h / 40); g.beginPath(); g.arc(x + w * .1, top + w * .85, w * .12, .2, Math.PI - .2); g.stroke();
+  g.restore();
 }
-function bridgeLevel(n) { for (let t = 0; t < 60; t++) { const L = genBridge(n, t); if (L.ok) return L; } return genBridge(n, 0); }
 
+/* ===== 畫線保護:500 個關卡(核心在 bee.js)。放出蜜蜂後,畫的線會受重力掉下來,蜜蜂、石頭、荊棘、風、地形都會互動 ===== */
 GAMES.bridge = (play, done) => {
-  const LW = 5, BR = 11;
   const RS = loadResume();
-  const lvls = RS ? RS.lv : pickN(3, ...LV([60, 1], [100, 20], [100, 50]));
-  let si = RS ? RS.si : 0, L = bridgeLevel(lvls[si]), lines = [], cur = null, ink, bees = [], phase = 'draw', t0 = 0, sad = 0, stopped = false, raf, fails = 0;
-  const eelIm = eelImage(64);
+  const lvls = RS ? RS.lv : pickN(3, ...LV([150, 1], [350, 30], [500, 150]));
+  let si = RS ? RS.si : 0, L = bridgeLevel(lvls[si]), drawn = [], cur = null, ink = 0, W, phase = 'draw', sad = 0, stopped = false, raf, fails = 0, acc = 0, last = 0, t0 = 0;
+  const eelIm = eelImage(64), inkFor = L => Math.round(L.hut * Math.max(1.4, 3.2 - 1.4 * L.n / BN + LV(.6, 0, -.4))), kSp = () => LV(.88, 1, 1.12);
   play.innerHTML = `<canvas id="cv" width="${BW}" height="${BH}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas>
     <div class="say" id="inkbar" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * BW / r.width, (e.clientY - r.top) * BH / r.height]; };
-  function makeBees() {
-    bees = []; let k = 0;
-    L.hives.forEach(h => { for (let i = 0; i < L.nb; i++) bees.push({ x: h[0] + rnd(-16, 16), y: h[1] + rnd(-14, 14), rel: i * 330 + k * 150, ph: Math.random() * 6 }); k++; });
-  }
-  function showInk() { const n = Math.max(0, Math.round(ink / L.ink * 12)); document.getElementById('inkbar').innerHTML = zh('第' + (si + 1) + '關') + '·' + zh('關卡') + (lvls[si]) + '/100 ' + zh('墨水') + ' ' + '▮'.repeat(n) + '▯'.repeat(12 - n); }
-  function reset(keepLines) { phase = 'draw'; makeBees(); if (!keepLines) { lines = []; ink = L.ink; } showInk(); }
+  const world = () => bWorld(L, drawn, kSp(), 0);
+  function showInk() { const n = Math.max(0, Math.round(ink / inkFor(L) * 12)); document.getElementById('inkbar').innerHTML = zh('第' + (si + 1) + '關') + '·' + zh('關卡') + L.n + '/' + BN + ' ' + zh('墨水') + ' ' + '▮'.repeat(n) + '▯'.repeat(12 - n); }
+  function reset(keepLines) { phase = 'draw'; if (!keepLines) { drawn = []; ink = inkFor(L); } W = world(); showInk(); }
   cv.onpointerdown = e => { if (phase !== 'draw') return; try { cv.setPointerCapture(e.pointerId); } catch (x) { } cur = [pos(e)]; };
   cv.onpointermove = e => {
     if (!cur) return; const p = pos(e), q = cur[cur.length - 1], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
     if (d < 8 || ink < d) return; ink -= d; cur.push(p); showInk();
   };
-  cv.onpointerup = cv.onpointercancel = () => { if (cur && cur.length > 1) lines.push(cur); cur = null; };
-  const allSegs = () => { const out = []; lines.forEach(pl => { for (let i = 1; i < pl.length; i++) out.push([pl[i - 1], pl[i]]); }); return out; };
-  function start() { if (phase !== 'draw') return; if (cur) { if (cur.length > 1) lines.push(cur); cur = null; } phase = 'run'; t0 = performance.now(); SND.bird(); say('蜜蜂來了!'); }
-  const clear = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 10); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; if (L.solids.some(s => x > s[0] - 10 && x < s[0] + s[2] + 10 && y > s[1] - 10 && y < s[1] + s[3] + 10)) return false; } return true; };
-  function heading(b) {
-    const tx = L.ex, ty = L.ey - 32;
-    if (clear(b.x, b.y, tx, ty)) { const d = Math.hypot(tx - b.x, ty - b.y) || 1; return [(tx - b.x) / d, (ty - b.y) / d]; }
-    const c = Math.max(0, Math.min(L.cols - 1, Math.floor(b.x / L.CS))), r = Math.max(0, Math.min(L.rows - 1, Math.floor(b.y / L.CS)));
-    let best = L.dist[r * L.cols + c], bx = 0, by = 0;
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const nc = c + dx, nr = r + dy; if (nc < 0 || nr < 0 || nc >= L.cols || nr >= L.rows) continue; const d = L.dist[nr * L.cols + nc]; if (d < best) { best = d; bx = dx; by = dy; } }
-    if (!bx && !by) { const d = Math.hypot(tx - b.x, ty - b.y) || 1; return [(tx - b.x) / d, (ty - b.y) / d]; }
-    const m = Math.hypot(bx, by); return [bx / m, by / m];
-  }
+  cv.onpointerup = cv.onpointercancel = () => { if (cur && cur.length > 1) { drawn.push(cur); W.bodies.push(bStroke(cur)); } cur = null; };
+  function start() { if (phase !== 'draw') return; if (cur) { if (cur.length > 1) { drawn.push(cur); } cur = null; } phase = 'run'; W = world(); acc = 0; last = performance.now(); SND.bird(); say('蜜蜂來了!'); }
   function lose(now) {
     phase = 'draw'; sad = now + 1400; SND.soft(); fails++;
-    if (fails >= 10) {      // 同一關失敗 10 次:換一個隨機的關卡(不會比這關更難)
+    if (fails >= 10) {      // 同一關失敗 10 次:換一個隨機、不會更難的關卡
       const cands = Array.from({ length: Math.max(3, lvls[si]) }, (_, i) => i + 1).filter(x => !lvls.includes(x));
-      const nl = cands.length ? rand(cands) : rnd(1, 100); lvls[si] = nl; L = bridgeLevel(nl); fails = 0; lines = []; saveResume({ lv: lvls, si });
+      const nl = cands.length ? rand(cands) : rnd(1, 100); lvls[si] = nl; L = bridgeLevel(nl); fails = 0; saveResume({ lv: lvls, si });
       toast('這一關有一點難,幫你換一關試試看!', 2600); say('這一關有一點難,幫你換一關試試看'); reset(false); return;
     }
-    toast('哎呀,被叮到了!改一改再試試'); say('哎呀,被叮到了,改一改再試試'); makeBees();
+    toast(W.lostBy === 'rock' ? '哎呀,石頭砸到小鰻了!改一改再試試' : '哎呀,被叮到了!改一改再試試'); say(W.lostBy === 'rock' ? '哎呀,石頭砸到小鰻了,改一改再試試' : '哎呀,被叮到了,改一改再試試'); W = world();
   }
-  function step(now) {
-    const sg = allSegs(), el = now - t0, dizzy = zapped(), eb = [L.ex - 18, L.ey - 64, 36, 64];
-    for (const b of bees) {
-      if (el < b.rel) continue;
-      if (dizzy) { b.dz = 1; continue; } b.dz = 0;
-      for (let sub = 0; sub < 2; sub++) {
-        const [hx, hy] = heading(b), w = Math.sin(now / 260 + b.ph) * 1.1;
-        b.x += (hx * L.sp - hy * w + L.wind) / 2; b.y += (hy * L.sp + hx * w) / 2;
-        for (const [a, c] of sg) {
-          const ux = c[0] - a[0], uy = c[1] - a[1], l2 = ux * ux + uy * uy || 1;
-          let t = ((b.x - a[0]) * ux + (b.y - a[1]) * uy) / l2; t = Math.max(0, Math.min(1, t));
-          const px = a[0] + t * ux, py = a[1] + t * uy; let nx = b.x - px, ny = b.y - py; const dd = Math.hypot(nx, ny), rr = BR + LW;
-          if (dd < rr) { if (dd < 1e-6) { nx = 0; ny = -1; } else { nx /= dd; ny /= dd; } b.x += nx * (rr - dd); b.y += ny * (rr - dd); }
-        }
-        for (const s of L.solids) {        // 地形擋住蜜蜂
-          const [dd, nx0, ny0] = circleRect(b.x, b.y, BR, s);
-          if (dd < BR) { let nx = b.x - nx0, ny = b.y - ny0; if (dd < 1e-6) { nx = 0; ny = -1; } else { nx /= dd; ny /= dd; } b.x += nx * (BR - dd); b.y += ny * (BR - dd); }
-        }
-        b.x = Math.max(BR, Math.min(BW - BR, b.x)); b.y = Math.max(BR, Math.min(BH - BR, b.y));
-      }
-      if (circleRect(b.x, b.y, BR, eb)[0] < BR - 2) { lose(now); return; }
-    }
-    if (el >= L.time * 1000) {
-      phase = 'won'; SND.ok(); si++; bees.forEach(b => { b.rel = 1e9; });
-      if (si >= lvls.length) { toast('三關全部通過!蜜蜂都回家了'); done(); }
-      else { saveResume({ lv: lvls, si }); fails = 0; toast('撐住了!蜜蜂回家了,下一關更難'); setTimeout(() => { if (!stopped) { L = bridgeLevel(lvls[si]); reset(false); } }, 1500); }
-    }
+  function win() {
+    phase = 'won'; SND.ok(); si++;
+    if (si >= lvls.length) { toast('三關全部通過!蜜蜂都回家了'); done(); }
+    else { saveResume({ lv: lvls, si }); fails = 0; toast(W.kills ? '過關!還擊退了 ' + W.kills + ' 隻蜜蜂,下一關更難' : '撐住了!蜜蜂回家了,下一關更難'); setTimeout(() => { if (!stopped) { L = bridgeLevel(lvls[si]); reset(false); } }, 1500); }
   }
   function render(now) {
     g.clearRect(0, 0, BW, BH);
     const sky = g.createLinearGradient(0, 0, 0, BH); sky.addColorStop(0, '#9edcff'); sky.addColorStop(1, '#e9f9ff'); g.fillStyle = sky; g.fillRect(0, 0, BW, BH);
+    L.winds.forEach(z => {      // 風區:淡藍色方塊,上面的小箭頭順著風向飄
+      g.fillStyle = 'rgba(120,190,255,.18)'; g.fillRect(z[0], z[1], z[2], z[3]); g.strokeStyle = 'rgba(70,140,220,.5)'; g.lineWidth = 3; g.lineCap = 'round';
+      const m = Math.hypot(z[4], z[5]) || 1, ux = z[4] / m, uy = z[5] / m;
+      for (let i = 0; i < 6; i++) { const f = ((now / 900 + i / 6) % 1), x = z[0] + ((i * 53 + f * z[2] * ux * 1) % z[2] + z[2]) % z[2], y = z[1] + ((i * 71 + f * z[3] * uy) % z[3] + z[3]) % z[3]; g.beginPath(); g.moveTo(x - ux * 14, y - uy * 14); g.lineTo(x + ux * 14, y + uy * 14); g.stroke(); }
+    });
     L.solids.forEach(s => { g.fillStyle = '#b58a5a'; g.fillRect(s[0], s[1], s[2], s[3]); g.fillStyle = '#8fd070'; g.fillRect(s[0], s[1], s[2], Math.min(10, s[3])); g.strokeStyle = '#7a5a34'; g.lineWidth = 2; g.strokeRect(s[0], s[1], s[2], s[3]); });
-    if (L.wind) { g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '26px serif'; g.textAlign = 'center'; g.fillText(L.wind > 0 ? '💨 →' : '← 💨', 940, 60); }
+    L.thorns.forEach(s => {      // 荊棘:深綠色底配尖刺
+      g.fillStyle = '#2f7a3a'; g.fillRect(s[0], s[1], s[2], s[3]); g.fillStyle = '#c0392b'; const down = s[1] === 0;
+      for (let x = s[0]; x < s[0] + s[2] - 6; x += 12) { g.beginPath(); if (down) { g.moveTo(x, s[1] + s[3]); g.lineTo(x + 12, s[1] + s[3]); g.lineTo(x + 6, s[1] + s[3] + 14); } else { g.moveTo(x, s[1]); g.lineTo(x + 12, s[1]); g.lineTo(x + 6, s[1] - 14); } g.fill(); }
+    });
     L.hives.forEach(h => { g.fillStyle = '#e2a73c'; g.beginPath(); g.ellipse(h[0], h[1], 34, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#a8741f'; g.lineWidth = 4; [-12, 0, 12].forEach(o => { g.beginPath(); g.ellipse(h[0], h[1] + o, 32 - Math.abs(o), 6, 0, 0, 7); g.stroke(); }); g.fillStyle = '#5a3a12'; g.beginPath(); g.arc(h[0], h[1] + 8, 7, 0, 7); g.fill(); });
+    // 石頭
+    W.bodies.forEach(b => { if (b.k !== 'r') return; g.save(); g.translate(b.x, b.y); g.rotate(b.a); const gr = g.createRadialGradient(-b.r / 3, -b.r / 3, 2, 0, 0, b.r); gr.addColorStop(0, '#b9b9c2'); gr.addColorStop(1, '#6f6f7a'); g.fillStyle = gr; g.strokeStyle = '#4b4b55'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, b.r, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-b.r * .5, -b.r * .1); g.lineTo(0, b.r * .1); g.lineTo(b.r * .3, -b.r * .4); g.stroke(); g.restore(); });
+    // 線:放蜜蜂後會受重力掉下來,畫的是剛體目前的位置
     g.strokeStyle = '#7b4a1f'; g.lineWidth = LW * 2; g.lineCap = 'round'; g.lineJoin = 'round';
-    [...lines, ...(cur ? [cur] : [])].forEach(pl => { g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
+    [...W.bodies.filter(b => b.k === 's').map(b => b.wp), ...(cur ? [cur] : [])].forEach(pl => { g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
     // 被保護的小鰻(縮小的、現在扮演的鰻)
-    const ew = 36, eh = 64;
-    if (imgReady(eelIm)) g.drawImage(eelIm, L.ex - ew / 2, L.ey - eh, ew, eh); else { g.fillStyle = '#fffdf6'; g.fillRect(L.ex - ew / 2, L.ey - eh, ew, eh); }
-    if (now < sad) { g.font = '22px serif'; g.textAlign = 'center'; g.fillText('😢', L.ex, L.ey - eh - 6); }
-    g.font = '26px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    bees.forEach(b => {
-      if (phase === 'run' && now - t0 < b.rel) return;
+    const ew = 36, eh = 64, near = W.bees.some(b => !b.dead && now && Math.hypot(b.x - L.ex, b.y - L.ey + 32) < 150 && (phase === 'run'));
+    if (imgReady(eelIm)) g.drawImage(eelIm, L.ex - ew / 2, L.ey - eh, ew, eh); else miniEel(g, L.ex, L.ey, eh);
+    g.font = '22px serif'; g.textAlign = 'center'; if (now < sad) g.fillText('😢', L.ex, L.ey - eh - 6); else if (near) g.fillText('😨', L.ex, L.ey - eh - 6);
+    g.font = '26px serif'; g.textBaseline = 'middle';
+    W.bees.forEach(b => {
+      if (b.dead || (phase === 'run' && W.t < b.rel)) return;
       const wob = phase === 'draw' ? Math.sin(now / 200 + b.ph) * 4 : 0;
-      g.fillText('🐝', b.x + wob, b.y + (phase === 'draw' ? Math.cos(now / 240 + b.ph) * 3 : 0));
+      if (b.hornet) { g.font = '34px serif'; g.fillText('🐝', b.x + wob, b.y); g.strokeStyle = '#d32f2f'; g.lineWidth = 3; g.beginPath(); g.arc(b.x + wob, b.y, 17, 0, 7); g.stroke(); g.font = '26px serif'; }
+      else g.fillText('🐝', b.x + wob, b.y + (phase === 'draw' ? Math.cos(now / 240 + b.ph) * 3 : 0));
       if (b.dz) g.fillText('💫', b.x, b.y - 18);
     });
-    if (phase === 'run') { const f = Math.min(1, (now - t0) / (L.time * 1000)); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(312, 14, 400, 18); g.fillStyle = '#43a047'; g.fillRect(312, 14, 400 * f, 18); g.strokeStyle = '#6b5a3a'; g.lineWidth = 3; g.strokeRect(312, 14, 400, 18); }
+    W.puffs.forEach(p => { const a = (W.t - p[2]) / 600; if (a < 1) { g.globalAlpha = 1 - a; g.fillText('💥', p[0], p[1] - a * 20); g.globalAlpha = 1; } });
+    if (phase === 'run') { const f = Math.min(1, W.t / (L.time * 1000)); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(312, 14, 400, 18); g.fillStyle = '#43a047'; g.fillRect(312, 14, 400 * f, 18); g.strokeStyle = '#6b5a3a'; g.lineWidth = 3; g.strokeRect(312, 14, 400, 18); if (W.kills) { g.fillStyle = '#6b5a3a'; g.textAlign = 'left'; g.fillText('💥×' + W.kills, 730, 24); g.textAlign = 'center'; } }
   }
-  const loop = now => { if (phase === 'run') step(now); render(now); if (!stopped) raf = requestAnimationFrame(loop); };
+  const loop = now => {
+    if (phase === 'run') {
+      acc += Math.min(50, now - last); last = now; W.dizzy = zapped() ? 1 : 0;
+      while (acc >= 1000 / 60 && phase === 'run') { acc -= 1000 / 60; bStep(W); if (W.lost) { lose(now); } else if (W.won) win(); }
+    }
+    render(now); if (!stopped) raf = requestAnimationFrame(loop);
+  };
   put(play, btn('🐝 放蜜蜂', 540, 600, start, 'go'));
   put(play, btn('↺ 重畫', 790, 600, () => { if (phase === 'draw') reset(false); }, ''));
   reset(false); raf = requestAnimationFrame(loop);
-  say('小蜜蜂想找蜂蜜!用手指畫線,擋在小鰻身邊,畫好了就按放蜜蜂。撐到時間結束就過關');
-  window.__bridge = { lvls, get L() { return L; }, get fails() { return fails; }, get si() { return si; }, lose: () => lose(performance.now()), start, get lines() { return lines; } };
+  if (L.n < 40) toast('放出蜜蜂以後,畫的線會受重力掉下來喔!', 4200);
+  say('小蜜蜂想找蜂蜜!用手指畫線,保護小鰻。放出蜜蜂以後,線會掉下來,蜜蜂、石頭和荊棘都會互動。撐到時間結束就過關');
+  window.__bridge = { lvls, get L() { return L; }, get W() { return W; }, get fails() { return fails; }, get si() { return si; }, get phase() { return phase; }, start, get drawn() { return drawn; }, addLine: pl => { drawn.push(pl); W.bodies.push(bStroke(pl)); } };
   return {
     stop() { stopped = true; cancelAnimationFrame(raf); },
-    hint() { say('畫一個彎彎的屋頂,蓋住小鰻,蜜蜂就叮不到了'); toast('畫一個彎彎的屋頂蓋住小鰻'); }
+    hint() { say('畫一個像小屋的形狀,蓋住小鰻,蜜蜂就叮不到了'); toast('畫一個像小屋的形狀蓋住小鰻'); }
   };
 };
 
@@ -233,8 +187,8 @@ GAMES.maze = (play, done) => {
     g.stroke();
     if (now < hintUntil) { g.strokeStyle = 'rgba(255,176,46,.9)'; g.lineWidth = Math.max(4, M.cell * .12); g.setLineDash([8, 10]); g.beginPath(); path().forEach(([c, rr], i) => { const [x, y] = cc(c, rr); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); }
     const [gx, gy] = cc(...M.goal); g.font = Math.floor(M.cell * .75) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⭐', gx, gy + Math.sin(now / 250) * 3);
-    const eh = Math.min(M.cell * .95, 120), ew = eh / 1.8;
-    if (imgReady(eelIm)) g.drawImage(eelIm, ex - ew / 2, ey - eh / 2, ew, eh); else { g.fillStyle = '#ffa23a'; g.beginPath(); g.arc(ex, ey, r, 0, 7); g.fill(); }
+    const eh = Math.min(M.cell * 1.3, 130), ew = eh / 1.8;
+    if (imgReady(eelIm)) g.drawImage(eelIm, ex - ew / 2, ey - eh / 2, ew, eh); else miniEel(g, ex, ey + eh / 2, eh);
   }
   const loop = now => {
     if (!won && drag) move(drag[0] - off[0], drag[1] - off[1]);
@@ -294,7 +248,7 @@ GAMES.stars = (play, done) => {
       g.fillStyle = '#4f7a52'; g.fillRect(0, H - 22, W, 22);
       g.font = '44px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       stars.forEach(s => { g.save(); g.translate(s.x, s.y); g.rotate(Math.sin(s.rot) * .3); g.font = (s.gold ? 56 : 44) + 'px serif'; g.fillText(s.gold ? '🌟' : '⭐', 0, 0); g.restore(); });
-      const eh = 110, ew = eh / 1.8; if (imgReady(eelIm)) g.drawImage(eelIm, ex - ew / 2, ey - eh, ew, eh); else { g.fillStyle = '#ffa23a'; g.fillRect(ex - 25, ey - eh, 50, eh); }
+      const eh = 110, ew = eh / 1.8; if (imgReady(eelIm)) g.drawImage(eelIm, ex - ew / 2, ey - eh, ew, eh); else miniEel(g, ex, ey, eh);
       g.font = '28px sans-serif'; g.fillStyle = '#fff'; fx.forEach(f => g.fillText(f.txt, f.x, f.y));
       if (!stopped) raf = requestAnimationFrame(loop);
     }

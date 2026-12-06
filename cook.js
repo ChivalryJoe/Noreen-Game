@@ -151,7 +151,13 @@ const CKCSS = `<style>
 @keyframes kHand{to{transform:rotate(360deg)}}
 @keyframes kZ{0%{transform:translate(0,0) scale(.6);opacity:0}30%{opacity:1}100%{transform:translate(30px,-80px) scale(1.2);opacity:0}}
 @keyframes kHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-@keyframes kBlend{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@keyframes kBlend{0%,100%{transform:translateX(-1.5px)}50%{transform:translateX(1.5px)}}
+@keyframes kOrbX{0%,100%{transform:translateX(-44px)}50%{transform:translateX(44px)}}
+@keyframes kOrbY{0%,100%{transform:translateY(-8px) scale(1.15)}50%{transform:translateY(8px) scale(.8)}}
+@keyframes kBlade{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.12)}}
+@keyframes kChunk{0%{opacity:0}12%,55%{opacity:1}100%{opacity:0}}
+@keyframes kShrinkX{from{transform:scaleX(1)}to{transform:scaleX(.1)}}
+@keyframes kKnifeGo{from{transform:translateX(0)}to{transform:translateX(-72px)}}
 .cks *{transform-box:fill-box}
 </style>`;
 const A = (n, d, o = 'ease-in-out infinite', org = '50% 50%') => `style="transform-origin:${org};animation:${n} ${d} ${o}"`;
@@ -164,13 +170,19 @@ const BUB = (x0, y, w, n, d = 1) => [...Array(n)].map((_, i) => `<circle cx="${x
 const BOWL = (liq, y = 230, rx = 150) => `<path d="M${250 - rx} ${y} Q${250 - rx + 6} ${y + 105} 250 ${y + 105} Q${250 + rx - 6} ${y + 105} ${250 + rx} ${y}Z" fill="#fff" stroke="#6b4a2e" stroke-width="3"/><path d="M${250 - rx + 14} ${y + 50} Q250 ${y + 80} ${250 + rx - 14} ${y + 50} L${250 + rx - 20} ${y + 62} Q250 ${y + 94} ${250 - rx + 20} ${y + 62}Z" fill="#5aa0d8" opacity=".85"/><ellipse cx="250" cy="${y}" rx="${rx}" ry="40" fill="#fff" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="${y}" rx="${rx - 18}" ry="30" fill="${liq}" stroke="#6b4a2e" stroke-width="2"/>`;
 const POT = (water, y = 215) => `<path d="M110 ${y} H390 V${y + 110} Q390 ${y + 135} 365 ${y + 135} H135 Q110 ${y + 135} 110 ${y + 110}Z" fill="#aab4c0" stroke="#6b4a2e" stroke-width="3"/><rect x="92" y="${y + 6}" width="30" height="16" rx="8" fill="#8a96a4" stroke="#6b4a2e" stroke-width="3"/><rect x="378" y="${y + 6}" width="30" height="16" rx="8" fill="#8a96a4" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="${y}" rx="140" ry="30" fill="#c4ccd6" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="${y + 2}" rx="124" ry="23" fill="${water}" stroke="#6b4a2e" stroke-width="2"/>`;
 const doughOf = R => ({ 草仔粿: '#9ac47a', 芋圓: '#c9b0e0', 年糕: '#fff7ee', 桂花糕: '#fbe9a8', 鳳眼糕: '#fff7ee', 野薑花粽: '#fffaf0', 花生麻糬: '#fffaf0', 黑糖糕: '#8a5230', 吉拿富: '#fffaf0', 羊羹: '#8a3d30', 竹筒飯: '#fffaf0', 溫泉饅頭: '#f6e8d0', 小籠包: '#fff6e4', 素水餃: '#fff6e4', 扁食: '#fff6e4' }[R.n] || '#f6dfae');
-const LIQ = { 水蜜桃汁: '#ffb0a0', 芭樂汁: '#efb6c4', 酸梅湯: '#a8382c', 青草茶: '#7c6a2a', 咖啡牛奶: '#c8a078', 鐵觀音茶: '#e8a43a', 日月潭紅茶: '#c0453a', 椰子冰: '#f4fbff', 釋迦冰: '#eef6dc', 仙人掌冰: '#e4f4d0', 芒果冰: '#ffe08a', 冰淇淋: '#ffe6ee', 燒仙草: '#303030', 魚丸湯: '#f3df9e', 牛肉麵: '#b9632e', 安平豆花: '#fffdf4', 擂茶: '#9ac870' };
+const LIQ = { 哈密瓜牛奶: '#e6f3c6', 水蜜桃汁: '#ffb0a0', 芭樂汁: '#efb6c4', 酸梅湯: '#a8382c', 青草茶: '#7c6a2a', 咖啡牛奶: '#c8a078', 鐵觀音茶: '#e8a43a', 日月潭紅茶: '#c0453a', 椰子冰: '#f4fbff', 釋迦冰: '#eef6dc', 仙人掌冰: '#e4f4d0', 芒果冰: '#ffe08a', 冰淇淋: '#ffe6ee', 燒仙草: '#303030', 魚丸湯: '#f3df9e', 牛肉麵: '#b9632e', 安平豆花: '#fffdf4', 擂茶: '#9ac870' };
 function ckFocus(s, R) {   // 這一步在處理哪些食材:先看說明文字有沒有提到,沒有就用料理需要的食材
   const all = Object.keys(window.ING || {}).sort((a, b) => b.length - a.length), found = [];
   let t = s.x;
   all.forEach(k => { const i = t.indexOf(k); if (i >= 0) { found.push([i, k]); t = t.replace(k, '〇'.repeat(k.length)); } });
   const f = found.sort((a, b) => a[0] - b[0]).map(x => x[1]);
   return f.length ? f.slice(0, 4) : Object.keys(R.need).slice(0, 3);
+}
+// 食材圖裡最主要的顏色(切片、果汁塊用),排除接近白色和深色的外框
+function ingColor(n) {
+  const src = (typeof ING !== 'undefined' && ING[n]) || (typeof DISHES !== 'undefined' && DISHES[n]) || '', cnt = {};
+  (src.match(/#[0-9a-fA-F]{6}/g) || []).forEach(c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); if (c.toLowerCase() === '#6b4a2e' || Math.min(...v) > 235 || Math.max(...v) < 70) return; cnt[c] = (cnt[c] || 0) + 1; });
+  const k = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; return k || '#e8c880';
 }
 function ckScene(type, R, s, T) {
   const F = ckFocus(s, R), f0 = F[0], dc = doughOf(R), dish = R.n, liq = LIQ[R.n] || '#f1d79a';
@@ -197,13 +209,13 @@ function ckScene(type, R, s, T) {
     }
     case 'mix': {
       const sp = ckFocus(s, R).slice(0, 3);
-      g = TABLE + BOWL(dc === '#f6dfae' ? '#fdf0cf' : dc) + `<g style="transform-origin:250px 230px;animation:kSpin ${Math.max(2.4, T / 2.5)}s linear infinite"><path d="M250 230 m-100 0 a100 30 0 0 1 100 -30 M250 230 m60 10 a70 22 0 0 1 -60 22" fill="none" stroke="rgba(150,100,40,.45)" stroke-width="7" stroke-linecap="round"/>${sp.map((k, i) => subi(k, 190 + i * 38, 210 + (i % 2) * 14, 34)).join('')}</g>
-      <g style="transform-origin:250px 230px;animation:kSpin 1.4s linear infinite"><g transform="translate(300 214) rotate(25)"><rect x="-6" y="-120" width="12" height="120" rx="6" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="0" cy="6" rx="16" ry="11" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/></g></g>`;
+      g = TABLE + BOWL(dc === '#f6dfae' ? '#fdf0cf' : dc) + `<g style="transform-origin:50% 50%;animation:kSpin ${Math.max(2.4, T / 2.5)}s linear infinite"><path d="M250 230 m-100 0 a100 30 0 0 1 100 -30 M250 230 m60 10 a70 22 0 0 1 -60 22" fill="none" stroke="rgba(150,100,40,.45)" stroke-width="7" stroke-linecap="round"/>${sp.map((k, i) => subi(k, 190 + i * 38, 210 + (i % 2) * 14, 34)).join('')}</g>
+      <g style="transform-origin:50% 50%;animation:kSpin 1.4s linear infinite"><g transform="translate(300 214) rotate(25)"><rect x="-6" y="-120" width="12" height="120" rx="6" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="0" cy="6" rx="16" ry="11" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/></g></g>`;
       break;
     }
     case 'grind': {
       g = TABLE + `<path d="M120 230 H380 Q380 330 250 330 Q120 330 120 230Z" fill="#b8b2a8" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="230" rx="130" ry="26" fill="#cfc8bc" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="250" cy="234" rx="108" ry="18" fill="#e8dcc0"/>${subi(f0, 220, 188, 56)}
-      <g style="transform-origin:250px 236px;animation:kGrind 1.2s linear infinite"><g transform="translate(250 236) rotate(20)"><rect x="-9" y="-130" width="18" height="130" rx="9" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="0" cy="2" rx="14" ry="9" fill="#c89a5a" stroke="#6b4a2e" stroke-width="3"/></g></g>` + [0, 1, 2, 3].map(i => `<circle cx="${200 + i * 34}" cy="240" r="4" fill="#fff6e0" ${A('kRise', '1s', 'ease-out infinite')} style="animation-delay:${i * .25}s"/>`).join('');
+      <g style="transform-origin:50% 50%;animation:kGrind 1.2s linear infinite"><g transform="translate(250 236) rotate(20)"><rect x="-9" y="-130" width="18" height="130" rx="9" fill="#d8aa6a" stroke="#6b4a2e" stroke-width="3"/><ellipse cx="0" cy="2" rx="14" ry="9" fill="#c89a5a" stroke="#6b4a2e" stroke-width="3"/></g></g>` + [0, 1, 2, 3].map(i => `<circle cx="${200 + i * 34}" cy="240" r="4" fill="#fff6e0" ${A('kRise', '1s', 'ease-out infinite')} style="animation-delay:${i * .25}s"/>`).join('');
       break;
     }
     case 'roll': {
@@ -251,11 +263,12 @@ function ckScene(type, R, s, T) {
       break;
     }
     case 'chop': {
-      const n = 9;
-      g = TABLE + `<rect x="90" y="276" width="320" height="30" rx="10" fill="#e0b878" stroke="#b0824a" stroke-width="4"/>
-      <g style="animation:kFadeOut ${t} ease-in forwards;transform-origin:50% 100%">${subi(f0, 100, 190, 100)}</g>
-      ${[...Array(n)].map((_, i) => `<g style="opacity:0;transform-origin:50% 100%;animation:kPop .35s ease-out ${(T * .08 + i * T * .85 / n).toFixed(2)}s forwards">${subi(f0, 205 + (i % 5) * 34, 232 - (i > 4 ? 22 : 0), 38)}</g>`).join('')}
-      <g style="transform-origin:380px 120px;animation:kChop .55s ease-in-out infinite"><path d="M180 90 L320 90 Q330 90 328 100 L320 150 L180 150 Q170 120 180 90Z" fill="#dfe6ee" stroke="#6b4a2e" stroke-width="3" transform="translate(30 20)"/><rect x="320" y="104" width="86" height="26" rx="12" fill="#a8683a" stroke="#6b4a2e" stroke-width="3" transform="translate(30 20)"/></g>`;
+      const n = 9, c = ingColor(f0);
+      // 整個食材一刀一刀變少,切下來的是一片一片的薄片(不是縮小的整個食材)
+      g = TABLE + `<rect x="90" y="276" width="360" height="30" rx="10" fill="#e0b878" stroke="#b0824a" stroke-width="4"/>
+      <g style="transform-origin:0% 100%;animation:kShrinkX ${t} linear forwards">${subi(f0, 100, 188, 104)}</g>
+      ${[...Array(n)].map((_, i) => `<g style="opacity:0;transform-origin:50% 100%;animation:kPop .3s ease-out ${(T * .06 + i * T * .86 / n).toFixed(2)}s forwards"><g transform="translate(${296 + i * 14} 218) rotate(${i % 2 ? 4 : -4} 8 58)"><rect width="16" height="58" rx="7" fill="${c}" stroke="#6b4a2e" stroke-width="2.4"/><rect x="3.5" y="6" width="5" height="46" rx="2.5" fill="#fff" opacity=".4"/></g></g>`).join('')}
+      <g style="animation:kKnifeGo ${t} linear forwards"><g style="transform-origin:50% 100%;animation:kChop .55s ease-in-out infinite"><path d="M180 90 L320 90 Q330 90 328 100 L320 150 L180 150 Q170 120 180 90Z" fill="#dfe6ee" stroke="#6b4a2e" stroke-width="3" transform="translate(30 108)"/><rect x="320" y="104" width="86" height="26" rx="12" fill="#a8683a" stroke="#6b4a2e" stroke-width="3" transform="translate(30 108)"/></g></g>`;
       break;
     }
     case 'cool': {
@@ -263,8 +276,16 @@ function ckScene(type, R, s, T) {
       break;
     }
     case 'blend': {
-      const it = F.slice(0, 3);
-      g = TABLE + `<rect x="170" y="300" width="160" height="50" rx="12" fill="#6a7a8c" stroke="#6b4a2e" stroke-width="3"/><g ${A('kBlend', '.12s', 'linear infinite')}><path d="M180 130 H320 L300 296 H200Z" fill="rgba(220,240,250,.85)" stroke="#6b4a2e" stroke-width="3"/><g style="animation:kLevel ${t} ease-out forwards"><path d="M186 190 H314 L300 296 H200Z" fill="${liq}" opacity=".95"/></g><rect x="172" y="118" width="156" height="16" rx="8" fill="#8a96a4" stroke="#6b4a2e" stroke-width="3"/>${it.map((k, i) => `<g style="animation:kDrop ${(T * .3).toFixed(1)}s ease-in ${(i * T * .22).toFixed(1)}s both">${subi(k, 215 + i * 30, 160, 50)}</g>`).join('')}<g style="transform-origin:250px 280px;animation:kSpin .2s linear infinite"><path d="M210 282 H290" stroke="#6b4a2e" stroke-width="6" stroke-linecap="round"/></g></g>`;
+      const it = F.slice(0, 3), chunks = [];
+      it.forEach((k, i) => [0, 1].forEach(j => chunks.push([k, i * 2 + j])));
+      // 果汁機:食材掉進去,在杯子裡繞圈旋轉、越打越碎,最後變成果汁(刀片在底部快速轉動)
+      g = TABLE + `<rect x="170" y="300" width="160" height="50" rx="12" fill="#6a7a8c" stroke="#6b4a2e" stroke-width="3"/><circle cx="200" cy="326" r="7" fill="#e8c060" stroke="#6b4a2e" stroke-width="2"/>
+      <g ${A('kBlend', '.1s', 'linear infinite')}><path d="M180 130 H320 L300 296 H200Z" fill="rgba(220,240,250,.55)" stroke="#6b4a2e" stroke-width="3"/>
+      <g style="animation:kLevel ${t} ease-out forwards"><path d="M186 196 H314 L300 296 H200Z" fill="${liq}" opacity=".9" style="animation:kFade ${t} ease-in both"/></g>
+      ${chunks.map(([k, i], q) => `<g style="opacity:0;animation:kChunk ${t} linear ${(0.25 + q * .12).toFixed(2)}s both"><g transform="translate(250 ${196 + (q % 3) * 28})"><g style="animation:kOrbX ${(0.9 + (q % 3) * .15).toFixed(2)}s ease-in-out infinite ${(-q * .21).toFixed(2)}s"><g style="animation:kOrbY ${(0.9 + (q % 3) * .15).toFixed(2)}s ease-in-out infinite ${(-q * .21 - .22).toFixed(2)}s">${subi(k, -16, -16, 32)}</g></g></g></g>`).join('')}
+      <path d="M196 270 H304" stroke="#6b4a2e" stroke-width="3"/><g style="transform-origin:50% 50%;animation:kBlade .12s linear infinite"><ellipse cx="250" cy="282" rx="40" ry="5" fill="#cfd8e0" stroke="#6b4a2e" stroke-width="2.5"/></g>
+      <rect x="172" y="118" width="156" height="16" rx="8" fill="#8a96a4" stroke="#6b4a2e" stroke-width="3"/></g>
+      ${it.map((k, i) => `<g style="animation:kDrop ${(T * .22).toFixed(1)}s ease-in ${(i * T * .08).toFixed(1)}s both">${subi(k, 218 + i * 26, 60, 46)}</g>`).join('')}`;
       break;
     }
     case 'soak': {
