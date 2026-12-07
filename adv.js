@@ -105,19 +105,24 @@ function rareShow(f, cb) {
 const ADV_GAMES = [
   ['diff', '🔍', '找不同', '左右兩張圖,找出細微的差異'], ['quiz', '🔎', '秘境線索尋寶', '翻開 5 張線索卡,沒有倒數計時'], ['lock', '🔐', '密碼鎖', '找線索、算密碼,打開機關'],
   ['bridge', '🐝', '畫線保護', '畫線擋住蜜蜂保護小鰻'], ['ferry', '⛴️', '載客', '調度渡船,載重要剛剛好'], ['photo', '📸', '生態抓拍大師', '抓準動物特徵動作的瞬間拍照'],
-  ['foodchain', '🌿', '生態食物鏈拼圖', '依序連起「誰吃誰」的食物鏈'], ['cooking', '🍳', '料理節奏賽', '照順序放食材、抓準火候'], ['run', '🧭', '秘境收集與避險', '收集食材、閃避障礙']
+  ['foodchain', '🌿', '生態食物鏈拼圖', '依序連起「誰吃誰」的食物鏈'], ['cooking', '🍳', '料理節奏賽', '照順序放食材、抓準火候'], ['run', '🧭', '秘境收集與避險', '收集食材、閃避障礙'],
+  ['sokoban', '🐚', '貝殼推推樂', '把貝殼推到發光的地方'], ['bubble', '🫧', '泡泡珊瑚射擊', '同色三顆泡泡連在一起就破掉'], ['colorzzle', '🌸', '彩虹花園拼圖', '交換顏色,讓整座花園開花']
 ];
 function advMenu(loc) {
   const pl = (S.played || {})[loc.id] || [];
-  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:38px">${zh(loc.n + '·選一個小遊戲')}</div>`);
-  const card = (g, i) => {
-    const [k, em, n, d] = g, b = bestOf(loc, k), c = document.createElement('div'); c.className = 'card';
-    c.style.cssText = `left:${24 + (i % 3) * 330}px;top:${110 + Math.floor(i / 3) * 145}px;width:310px;height:130px;position:absolute;display:flex;align-items:center;gap:12px;padding:0 14px;box-sizing:border-box;text-align:left`;
-    c.innerHTML = `<div style="font-size:50px">${em}</div><div style="flex:1;font-size:22px;font-weight:700;line-height:1.1">${zh(n)}</div><div style="align-self:flex-start;margin-top:8px">${b ? gbadge(b.g) : ''}</div>${pl.includes(k) ? '' : '<span style="position:absolute;right:10px;bottom:6px;font-size:15px;background:#ff7043;color:#fff;border-radius:8px;padding:0 6px">NEW</span>'}`;
-    c.onclick = () => { SND.pop(); say(n, 'guide'); pickCompanion(k, () => runGame(loc, k)); }; sc.appendChild(c);   // 先選遊戲,再選同行夥伴
-  };
-  ADV_GAMES.forEach(card);
-  put(sc, btn('🧭 回地圖', 20, 600, () => map(), 'go'));
+  // 三區:標題 / 可以上下捲的遊戲格子(4 欄)/ 底部按鈕
+  const sc = screen('bg-game', `<div class="title" style="top:14px;left:20px;right:20px;white-space:nowrap;font-size:38px">${zh(loc.n + '·選一個小遊戲')}</div>
+    <div id="agw" style="position:absolute;left:20px;top:92px;width:984px;height:500px"><div id="ag" class="scroll" style="height:100%;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-content:start;padding:4px 6px 30px;box-sizing:border-box"></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div></div>`);
+  fitTitle(sc.querySelector('.title'));
+  const box = sc.querySelector('#ag');
+  ADV_GAMES.forEach(([k, em, n]) => {
+    const b = bestOf(loc, k), c = document.createElement('div'); c.className = 'card';
+    c.style.cssText = 'position:relative;left:auto;top:auto;width:auto;height:138px;display:flex;align-items:center;gap:10px;padding:0 12px;box-sizing:border-box;text-align:left';
+    c.innerHTML = `<div style="font-size:46px">${em}</div><div style="flex:1;min-width:0;font-size:22px;font-weight:700;line-height:1.15">${zh(n)}</div><div style="position:absolute;right:8px;top:6px">${b ? gbadge(b.g) : ''}</div>${pl.includes(k) ? '' : '<span style="position:absolute;right:10px;bottom:6px;font-size:15px;background:#ff7043;color:#fff;border-radius:8px;padding:0 6px">NEW</span>'}`;
+    c.onclick = () => { SND.pop(); say(n, 'guide'); pickCompanion(k, () => runGame(loc, k)); }; box.appendChild(c);   // 先選遊戲,再選同行夥伴
+  });
+  moreHint(sc.querySelector('#agw'), box);
+  put(sc, btn('🧭 回地圖', 20, 610, () => map(), 'go'));
   say('想玩哪一個小遊戲?', 'guide');
 }
 
@@ -277,7 +282,7 @@ GAMES.run = (play, done, loc) => {
   const W = 960, H = 540, tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /山|林|森|溪|谷|瀑|嶺|杉/.test(loc ? loc.n : '') ? 'rock' : 'trash', HZ = { sea: '🌊', rock: '🪨', trash: '🗑️' }[tag];
   const goal = LV(8, 10, 13), maxHp = 3 + buff('hp', 0), spd = (LV(3.4, 3.8, 4.2)) * buff('speed', 1);
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:32px;top:50px;touch-action:none;border-radius:24px;border:6px solid #5a4a3a"></canvas><div class="say" id="rst" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
-  const cv = play.querySelector('#cv'), g = cv.getContext('2d'), st = play.querySelector('#rst'), eelIm = eelImage(70), pl = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70 }, keys = {};
+  const cv = play.querySelector('#cv'), g = hidpi(cv, W, H), st = play.querySelector('#rst'), eelIm = eelImage(70), pl = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70 }, keys = {};
   const foods = (loc && loc.loot.length ? loc.loot : ['蔥']).map(n => ICON[n] || '🍽️'), items = [], hz = [];
   let got = 0, hp = maxHp, hits = 0, inv = 0, raf, dead = false, fin = false, extraSea = 0; const sea = ['活魚', '小魚', '蝦', '魷魚', '蚵仔'];
   const spawn = () => { for (let i = 0; i < 5; i++) items.push({ x: rnd(40, W - 40), y: rnd(40, H - 160), e: rand(foods), v: 1 }); items.push({ x: rnd(60, W - 60), y: rnd(40, H - 160), e: '🎁', v: 3 }); };

@@ -1,0 +1,179 @@
+'use strict';
+/* ===== 貝殼推推樂(推箱子):把貝殼推到發光的位置。只能推、不能拉;可以退一步、重來;沒有時間限制 =====
+   地圖字元:# 岩石  空白 沙地  . 發光位置  $ 貝殼  * 貝殼在發光位置上  @ 小鰻  + 小鰻在發光位置上
+            _ 冰(貝殼推上去會一直滑,直到撞到東西或滑出冰面)  > < ^ v 單向水流(只能順著箭頭方向進入)
+            1 2 3 傳送漩渦(同一個數字的兩格互通;另一邊被擋住就不傳送) */
+const SKB = {
+  D: { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] },
+  ARROW: { '>': 'R', '<': 'L', '^': 'U', 'v': 'D' },
+  parse(rows) {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cell = [], goals = [], b = []; let p = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = rows[y][x] || ' ', i = y * w + x;
+      cell.push('$@'.includes(c) ? ' ' : '*+'.includes(c) ? '.' : c);
+      if ('.*+'.includes(c)) goals.push(i);
+      if ('$*'.includes(c)) b.push(i);
+      if ('@+'.includes(c)) p = i;
+    }
+    const pair = {};
+    for (let i = 0; i < cell.length; i++) if (/[1-9]/.test(cell[i])) { const j = cell.findIndex((c, k) => k !== i && c === cell[i]); pair[i] = j; }
+    return { w, h, cell, goals, pair, start: { p, b: b.sort((a, c) => a - c) } };
+  },
+  // 一步:回傳新狀態(含這一步讓貝殼移動的路徑,畫動畫用)或 null(走不動)
+  move(L, s, d) {
+    const [dx, dy] = SKB.D[d], w = L.w, has = new Set(s.b);
+    const step = i => { const x = i % w + dx, y = Math.floor(i / w) + dy; return x < 0 || y < 0 || x >= w || y >= L.h ? -1 : y * w + x; };
+    const can = i => i >= 0 && L.cell[i] !== '#' && (!SKB.ARROW[L.cell[i]] || SKB.ARROW[L.cell[i]] === d);
+    const warp = (i, busy) => { const j = L.pair[i]; return j != null && j >= 0 && !busy(j) ? j : i; };   // 進入漩渦:另一邊空著才傳送
+    const n = step(s.p); if (!can(n)) return null;
+    let b = s.b, path = null;
+    if (has.has(n)) {      // 推貝殼
+      let t = step(n); if (!can(t) || has.has(t)) return null;
+      const busy = j => (has.has(j) && j !== n) || j === n;   // 小鰻推完會站在 n
+      path = [n, t]; t = warp(t, busy); if (t !== path[1]) path.push(t);
+      while (L.cell[t] === '_') {      // 冰:一直滑
+        const u = step(t); if (!can(u) || busy(u)) break;
+        t = warp(u, busy); path.push(u); if (t !== u) path.push(t);
+      }
+      b = s.b.filter(x => x !== n).concat(t).sort((a, c) => a - c);
+    }
+    const nb = new Set(b), p = warp(n, j => nb.has(j));
+    return { p, b, path, via: p !== n ? n : -1 };
+  },
+  won: (L, s) => s.b.every(i => L.goals.includes(i)),
+  key: s => s.p + '|' + s.b.join(','),
+  // 廣度優先搜尋最少步數;cap = 最多看幾個狀態(提示用,太大就放棄)
+  solve(L, s0, cap = 3e5) {
+    const prev = new Map([[SKB.key(s0), null]]), q = [s0];
+    for (let i = 0; i < q.length; i++) {
+      const s = q[i]; if (SKB.won(L, s)) { const out = []; let k = SKB.key(s); while (prev.get(k)) { const [pk, d] = prev.get(k); out.push(d); k = pk; } return out.reverse().join(''); }
+      if (q.length > cap) return null;
+      for (const d of 'URDL') { const t = SKB.move(L, s, d); if (!t) continue; const k = SKB.key(t); if (!prev.has(k)) { prev.set(k, [SKB.key(s), d]); q.push({ p: t.p, b: t.b }); } }
+    }
+    return null;
+  },
+  // 死角:不是發光位置、兩個相鄰方向都是岩石的普通格子(貝殼推進去就推不出來了)
+  dead(L) {
+    const out = [], w = L.w, wall = (x, y) => x < 0 || y < 0 || x >= w || y >= L.h || L.cell[y * w + x] === '#';
+    L.cell.forEach((c, i) => { if (c !== ' ') return; const x = i % w, y = Math.floor(i / w); if ((wall(x - 1, y) || wall(x + 1, y)) && (wall(x, y - 1) || wall(x, y + 1))) out.push(i); });
+    return out;
+  }
+};
+
+/* 關卡:每一關都有一個新的東西或新的組合;par = 最少步數(由解題程式算出) */
+MGL.sokoban = [
+  { t: '推推看:走到貝殼後面,把貝殼推到發光的地方', par: 3, sol: 'RRR',
+    m: ['#######', '#@ $ .#', '#######'] },
+  { t: '兩個貝殼:兩個發光的地方都要放貝殼', par: 14, sol: 'ULLDULLDDRULUR',
+    m: ['########', '#  .   #', '# $$ @ #', '#  .   #', '########'] },
+  { t: '轉個彎:先推到轉角,再繞到另一邊推', par: 12, sol: 'DRRRDRUURULL',
+    m: ['########', '#  .   #', '#@###  #', '#  $  ##', '##    ##', '########'] },
+  { t: '兩個貝殼加轉角:先想好哪一顆先推', par: 24, sol: 'DRRUUULDRDDLLURRDRUDRURD',
+    m: ['#########', '###   # #', '# #$ .  #', '# @     #', '#  $    #', '###### .#', '#########'] },
+  { t: '🧊冰塊:貝殼推上冰會一直滑,滑出冰面才停', par: 2, sol: 'RR',
+    m: ['##########', '#@ $____.#', '##########'] },
+  { t: '冰上轉彎:滑過去以後,再從旁邊推', par: 11, sol: 'ULURRRRRURD',
+    m: ['#########', '# # _   #', '# $ _   #', '#   _ #.#', '# @ _ ###', '#########'] },
+  { t: '兩條冰道:讓貝殼滑到對的地方', par: 18, sol: 'RRRRURUURULLDDDRDL',
+    m: ['#########', '#  ._   #', '##  #   #', '#  _# $ #', '#  _#$ ##', '#@.__   #', '#########'] },
+  { t: '🌊單向水流:只能順著箭頭的方向游進去', par: 18, sol: 'UUULLDLLDRRRRRDRUU',
+    m: ['#########', '#     #.#', '#   # # #', '# $>    #', '##>> @  #', '#########'] },
+  { t: '水流加兩個貝殼:走錯了就繞路回來', par: 22, sol: 'DRRRURUULDLLLRRRDRDLLL',
+    m: ['#########', '#<  #   #', '#^## <  #', '#.  $  ##', '# @##$  #', '# .   v #', '#########'] },
+  { t: '🌀傳送漩渦:進去就會從另一個漩渦出來', par: 17, sol: 'RRRRRRRDDLLLLRLLL',
+    m: ['##########', '#@ $ 1   #', '######## #', '#.  1    #', '##########'] },
+  { t: '漩渦練習:貝殼也能傳送喔', par: 16, sol: 'LLLLLUUURDDRLLDR',
+    m: ['#########', '# 1     #', '##  #   #', '##  ### #', '##$1    #', '#   .  @#', '#########'] },
+  { t: '漩渦加兩個貝殼', par: 27, sol: 'URRRDDRRDRUUULURRRDRRDDLDRR',
+    m: ['##########', '# #     .#', '#1 #    1#', '##$ # @# #', '#  $    ##', '#   . # ##', '##########'] },
+  { t: '三個貝殼:一次推三顆', par: 21, sol: 'LLLLUUULRRDDLDRULLLUU',
+    m: ['#########', '#.   #  #', '# $     #', '# #  ## #', '#   $## #', '##.  .$@#', '#########'] },
+  { t: '冰塊加水流:兩種機關一起出現', par: 31, sol: 'LURRURDDLDRRRUURRDLDLUULULDDLDR',
+    m: ['##########', '##>      #', '# $  $   #', '# @  # < #', '#    __. #', '#  #>##.##', '##########'] },
+  { t: '冰塊加漩渦:滑進漩渦會怎樣?', par: 25, sol: 'RDRRDDDLLURUUURULLLLRDDRR',
+    m: ['##########', '# #   #  #', '#._ @ $  #', '# ##     #', '#  #   . #', '#   #1   #', '##   1$ ##', '##########'] },
+  { t: '全部機關:冰塊、水流、漩渦', par: 37, sol: 'LLLULLURRRDLLLDDDDLLURDDRRRUULURRURDD',
+    m: ['##########', '### $  1 #', '#    ^1  #', '##.#$   @#', '# $__  # #', '#      #.#', '###    .<#', '##########'] },
+  { t: '大挑戰:機關和貝殼都變多了', par: 40, sol: 'LLUULDURUURRRURULLUULLDRDRRRRUUUDRRDRUUU',
+    m: ['##########', '#<  #v##.#', '#  .#.   #', '##1   #  #', '#  # $_  #', '#$ $  _  #', '#1  @ _ ##', '##########'] },
+  { t: '終極挑戰:三個貝殼加全部機關', par: 45, sol: 'URURULLULDDDLLUDDLLUDUURURDDDURRUUDDRRLDDRRUU',
+    m: ['##########', '#> ##.  ##', '#   _ $< #', '# $$# # .#', '# # _    #', '#1    @# #', '## . 1   #', '##########'] }
+];
+
+GAMES.sokoban = (play, done, loc, Ls) => {
+  const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [];
+  let L, s, hist, rs = 0, hints = 0, dead = false, cs, ox, oy, els, tipAt = -1;
+  play.innerHTML = `<div class="say" id="skt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div><div id="skb" style="position:absolute;left:0;top:60px;width:740px;height:560px;touch-action:none"></div>`;
+  const bar = play.querySelector('#skt'), board = play.querySelector('#skb');
+  const xy = i => [ox + (i % L.w) * cs, oy + Math.floor(i / L.w) * cs];
+  const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + zh('步數') + ' ' + hist.length + '　' + zh('目標') + ' ≤ ' + Math.round(Ls[si].par * buff('par', 1)); };
+  function load() {
+    const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; rs = 0; hints = 0; tipAt = -1;
+    cs = Math.min(70, Math.floor(700 / L.w), Math.floor(540 / L.h)); ox = (740 - L.w * cs) / 2; oy = (560 - L.h * cs) / 2;
+    const deadSet = buff('dead', 0) ? new Set(SKB.dead(L)) : new Set(), col = ['', '#7e57c2', '#00897b', '#ef6c00'];
+    let h = '';
+    L.cell.forEach((c, i) => {
+      if (c === '#' ) { const [x, y] = xy(i); h += `<div style="position:absolute;left:${x}px;top:${y}px;width:${cs}px;height:${cs}px;background:#a1887f;border-radius:${cs * .22}px;box-shadow:inset 0 -${cs * .12}px 0 #7b5e57,inset 0 ${cs * .06}px 0 #bcaaa4"></div>`; return; }
+      const [x, y] = xy(i), ice = c === '_', ar = SKB.ARROW[c], wp = /[1-9]/.test(c);
+      h += `<div style="position:absolute;left:${x}px;top:${y}px;width:${cs}px;height:${cs}px;box-sizing:border-box;border:1px solid rgba(160,130,80,.25);background:${ice ? 'linear-gradient(135deg,#e3f6ff,#b9e6fb)' : ar ? '#a5dcf5' : (Math.floor(i / L.w) + i % L.w) % 2 ? '#f7e8c4' : '#fbefd2'};display:flex;align-items:center;justify-content:center;font-size:${cs * .5}px;color:#4a90b8">` +
+        (ice ? '<span style="opacity:.55">❄</span>' : ar ? `<span style="display:inline-block;transform:rotate(${{ R: 0, D: 90, L: 180, U: 270 }[ar]}deg);font-weight:700">➜</span>` : wp ? `<span style="width:${cs * .8}px;height:${cs * .8}px;border-radius:50%;border:4px solid ${col[c] || '#7e57c2'};display:flex;align-items:center;justify-content:center">🌀</span>` : '') +
+        (L.goals.includes(i) ? `<span style="position:absolute;width:${cs * .7}px;height:${cs * .7}px;border-radius:50%;background:radial-gradient(#fff6b0,#ffd54f 55%,rgba(255,213,79,0) 72%);box-shadow:0 0 ${cs * .25}px #ffd54f"></span>` : '') +
+        (deadSet.has(i) ? `<span style="position:absolute;color:#e57373;font-size:${cs * .35}px;opacity:.7">✕</span>` : '') + '</div>';
+    });
+    board.innerHTML = h;
+    els = { p: document.createElement('div'), b: L.start.b.map(() => document.createElement('div')) };
+    const ew = Math.round(cs * .5);
+    els.p.style.cssText = `position:absolute;width:${cs}px;height:${cs}px;display:flex;align-items:center;justify-content:center;transition:left .12s,top .12s;z-index:3;pointer-events:none`;
+    els.p.innerHTML = `<div style="width:${ew}px;height:${Math.round(ew * 1.8)}px;overflow:hidden;transform:scale(${Math.min(1, cs * .95 / (ew * 1.8))})">${eelSVG(S.active, S.eels[S.active].outfit, ew)}</div>`;
+    els.b.forEach(e => { e.style.cssText = `position:absolute;width:${cs}px;height:${cs}px;display:flex;align-items:center;justify-content:center;font-size:${cs * .66}px;transition:left .12s,top .12s,filter .2s;z-index:2;pointer-events:none`; e.textContent = '🐚'; });
+    board.append(els.p, ...els.b); draw(); info();
+    if (buff('tip', 0)) setTimeout(() => !dead && hint(true), 700);
+  }
+  function draw(anim) {
+    const put1 = (e, i, ms) => { const [x, y] = xy(i); e.style.transitionDuration = ms + 's'; e.style.left = x + 'px'; e.style.top = y + 'px'; };
+    put1(els.p, s.p, anim ? .12 : 0);
+    s.b.forEach((i, k) => { put1(els.b[k], i, anim ? .12 * Math.max(1, anim) : 0); const g = L.goals.includes(i); els.b[k].style.filter = g ? 'drop-shadow(0 0 8px #ffd54f) brightness(1.08)' : ''; });
+  }
+  function go(d) {
+    if (dead) return; const t = SKB.move(L, s, d);
+    if (!t) { SND.soft(); return; }
+    hist.push(s); const moved = t.path ? t.path.length - 1 : 0; s = { p: t.p, b: t.b };
+    // 貝殼的元素跟著位置排序,先找出被推的那一顆,讓它從原位置滑過去
+    if (moved) { const from = t.path[0], k = hist[hist.length - 1].b.indexOf(from), e = els.b.splice(k, 1)[0]; els.b.splice(s.b.indexOf(t.path[t.path.length - 1]), 0, e); }
+    SND.pop(); draw(moved || 1); info();
+    if (SKB.won(L, s)) win();
+  }
+  function win() {
+    dead = true; SND.ok();
+    const par = Ls[si].par * buff('par', 1), sc = Math.max(0, Math.min(1, par / Math.max(1, hist.length)) - hints * .1 - (buff('free', 0) ? 0 : rs * .05));
+    scs.push(sc); si++;
+    toast('貝殼全部推到發光的地方了!', 1600);
+    setTimeout(() => { if (si >= Ls.length) done({ sc: scs.reduce((a, b) => a + b, 0) / scs.length }); else { saveResume({ si, scs }); dead = false; load(); } }, 1300);
+  }
+  function hint(free) {
+    const sp = Ls[si];      // 照著標準解走的時候直接給下一步;走了別的路就現場算(算太久就請小朋友退一步)
+    let d = sp.sol && sp.sol.startsWith(movesSoFar()) ? sp.sol[hist.length] : null;
+    if (!d) { const sol = SKB.solve(L, s, 6e4); d = sol && sol[0]; }
+    if (!d) { toast('這樣好像推不出來了,按「↶ 退一步」或「↺ 重來」'); say('好像推不出來了,退一步或重來試試'); return; }
+    if (!free) hints++;
+    const b = pad[d]; b.style.boxShadow = '0 0 0 6px #ffd54f'; setTimeout(() => { b.style.boxShadow = ''; }, 1600);
+    toast('試試看往' + { U: '上', D: '下', L: '左', R: '右' }[d] + '走'); if (free) compFire();
+  }
+  const mv = []; const movesSoFar = () => mv.join('');
+  const go2 = d => { const n = hist.length; go(d); if (hist.length > n) mv.push(d); };
+  const undo = () => { if (dead || !hist.length) return; s = hist.pop(); mv.pop(); SND.pop(); syncEls(); info(); };
+  const restart = () => { if (dead) return; if (hist.length) rs++; s = L.start; hist = []; mv.length = 0; syncEls(); info(); };
+  function syncEls() { draw(0); }
+  // 方向鍵、滑動、畫面上的十字鍵
+  const kd = e => { const d = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R' }[e.key]; if (d) { e.preventDefault(); go2(d); } };
+  window.addEventListener('keydown', kd);
+  let sw = null;
+  board.onpointerdown = e => { sw = [e.clientX, e.clientY]; };
+  board.onpointerup = e => { if (!sw) return; const dx = (e.clientX - sw[0]) / (window.SC || 1), dy = (e.clientY - sw[1]) / (window.SC || 1); sw = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; go2(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); };
+  const pad = {}, P = { U: ['⬆️', 845, 250], L: ['⬅️', 770, 325], R: ['➡️', 920, 325], D: ['⬇️', 845, 400] };
+  Object.keys(P).forEach(d => { const b = put(play, btn(P[d][0], P[d][1], P[d][2], () => go2(d), '', 76)); b.style.height = '72px'; b.style.padding = '0'; b.style.fontSize = '34px'; b.onclick = () => go2(d); pad[d] = b; });
+  [['↶ 退一步', 500, undo], ['↺ 重來', 575, restart]].forEach(([l, y, f]) => { const b = put(play, btn(l, 760, y, f, '', 244)); b.style.fontSize = '26px'; b.style.padding = '0 10px'; });
+  load(); say('把貝殼推到發光的地方!只能推、不能拉。可以用十字鍵、方向鍵,或在海底滑一下');
+  window.__soko = { get L() { return L; }, get s() { return s; }, go: go2, undo, restart, get moves() { return hist.length; } };
+  return { stop() { dead = true; window.removeEventListener('keydown', kd); }, hint: () => hint(false) };
+};

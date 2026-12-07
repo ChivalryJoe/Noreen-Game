@@ -227,6 +227,12 @@ function sceneSVG(cls) {
   return `<svg class="scene" viewBox="0 0 1024 768">${sky}${T === 'night' ? '' : clouds}${body}${tint}</svg>`;
 }
 // 標題一行放不下就縮字,最小 20px;縮到最小還放不下就換成兩行(元素要 white-space:nowrap)
+// iPad Retina:canvas 的解析度 = 邏輯大小 × 裝置像素比 × 舞台縮放(最多 3 倍),畫圖時照舊用 W×H 的座標
+function hidpi(cv, W, H) {
+  const k = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * (window.SC || 1)));
+  cv.width = Math.round(W * k); cv.height = Math.round(H * k); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return g;
+}
 function fitTitle(el, min = 20) {
   requestAnimationFrame(() => {
     let f = parseFloat(getComputedStyle(el).fontSize); while (f > min && el.scrollWidth > el.clientWidth) el.style.fontSize = (f -= 2) + 'px';
@@ -642,7 +648,7 @@ function saveResume(d) { if (!RES.loc) return; S.resume = { loc: RES.loc, g: RES
 function loadResume() { return S.resume && S.resume.loc === RES.loc && S.resume.g === RES.g ? S.resume.d : null; }
 function clearResume() { if (S.resume) { S.resume = null; save(); } }
 function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, title 標題, back 左上角🏠要去哪, extra 額外按鈕}
-  const T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險' };
+  const T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險', sokoban: '貝殼推推樂', bubble: '泡泡珊瑚射擊', colorzzle: '彩虹花園拼圖' };
   ADV.g = g; perfStart();   // ADV.g:buff() 依「現在玩的遊戲」查技能效果表
   RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
@@ -661,7 +667,11 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
       ZAP.uses--; ZAP.until = Date.now() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = zh('⚡ 雷魔法 x' + ZAP.uses);
     }, 'ok'));
   }
-  H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc);
+  // 關卡設定:小遊戲頁傳入那一關(opt.L);出門冒險依難度設定挑連續幾關當回合(levels.js)
+  const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); };
+  // 小遊戲頁:先用一張小卡說明「這一關的新東西」,按「開始」才開始(有時間性的遊戲才不會偷跑)
+  if (opt.L && L[0].t) { overlay(ttl, `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>`, go, '▶ 開始!'); say(L[0].t); }
+  else go();
   cleanup = () => H && H.stop && H.stop();
 }
 // 過關掉落:優先給「還缺的食材」,讓料理不會卡關

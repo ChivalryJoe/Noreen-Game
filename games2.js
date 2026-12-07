@@ -39,7 +39,7 @@ GAMES.bridge = (play, done) => {
   const eelIm = eelImage(64), inkFor = L => Math.round(L.hut * Math.max(1.2, ((L.dn || L.n) <= BN ? 3.2 - 1.4 * L.n / BN : Math.max(1.25, 1.8 - (L.dn - BN) * .0008)) + LV(.6, 0, -.4))), kSp = () => LV(.88, 1, 1.12);
   play.innerHTML = `<canvas id="cv" width="${BW}" height="${BH}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas>
     <div class="say" id="inkbar" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
-  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const cv = document.getElementById('cv'), g = hidpi(cv, BW, BH);
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * BW / r.width, (e.clientY - r.top) * BH / r.height]; };
   const world = () => bWorld(L, drawn, kSp(), 0);
   function showInk() { const n = Math.max(0, Math.round(ink / inkFor(L) * 12)); document.getElementById('inkbar').innerHTML = zh('第' + (Math.floor(((L.dn || L.n) - 1) / STEP) + 1) + '關') + ' ' + zh('墨水') + ' ' + '▮'.repeat(n) + '▯'.repeat(12 - n); }
@@ -143,7 +143,7 @@ GAMES.maze = (play, done) => {
   const scs = RS ? RS.scs || [] : []; let seen, best, hints;
   const W = 1024, H = 540, T = 6, eelIm = eelImage(80);
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="mz" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
-  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const cv = document.getElementById('cv'), g = hidpi(cv, W, H);
   const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
   const cc = (c, rr) => [ox + (c + .5) * M.cell, oy + (rr + .5) * M.cell];
   function load() {
@@ -222,7 +222,7 @@ GAMES.stars = (play, done) => {
   function begin(T) {
     started = true;
     play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="sc" style="left:20px;top:0;font-size:24px;padding:0 20px;z-index:3"></div>`;
-    const cv = document.getElementById('cv'), g = cv.getContext('2d');
+    const cv = document.getElementById('cv'), g = hidpi(cv, W, H);
     const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
     let ex = 512, ey = 430, tx = 512, ty = 430, down = false, stars = [], fx = [], score = 0, caught = 0, t0 = performance.now(), last = t0, nextSpawn = t0 + 600, over = false, spawned = 0;   // 計分:接到的 / 掉下來的總值(接到八成就是滿分)
     cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch (x) { } down = true;[tx, ty] = pos(e); };
