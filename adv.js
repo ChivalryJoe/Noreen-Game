@@ -116,15 +116,19 @@ GAMES.quiz = (play, done, loc) => {
     play.querySelectorAll('.clue').forEach(c => c.onclick = () => { if (!ST[c.dataset.i].done) ask(+c.dataset.i); });
   }
   function ask(i) {
-    const q = Q[i], pn = document.createElement('div'); pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(40,30,60,.55);z-index:5'; play.appendChild(pn);
-    pn.innerHTML = `<div class="say" style="left:62px;top:20px;width:900px;text-align:center;font-size:36px;box-sizing:border-box;white-space:normal">${zh(q.q)}</div><div id="gh" class="say" style="left:62px;top:560px;width:900px;font-size:22px;box-sizing:border-box;white-space:normal;display:none"></div>` +
-      q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="left:${[90, 540][k % 2]}px;top:${[190, 360][Math.floor(k / 2)]}px;width:390px;height:130px;white-space:normal">${zh(t)}</button>`).join('');
+    const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(40,30,60,.55);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
+    // 題目、選項、導遊提示放在同一個捲動框,字再多也只是往下捲,不會擠出框外或疊在一起;選項是長句子就排成一欄
+    const one = q.o.some(t => t.length > 12);
+    pn.innerHTML = `<div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:16px 62px 40px;box-sizing:border-box"><div class="say" style="position:static;text-align:center;font-size:28px;white-space:normal">${zh(q.q)}</div>` +
+      `<div style="display:grid;grid-template-columns:${one ? '1fr' : '1fr 1fr'};gap:22px 40px;margin:26px 28px 0">` + q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="position:static;width:auto;height:auto;min-height:${one ? 70 : 110}px;font-size:26px;white-space:normal">${zh(t)}</button>`).join('') + '</div>' +
+      `<div id="gh" class="say" style="position:static;margin-top:26px;font-size:26px;white-space:normal;display:none"></div></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div>`;
+    const box = pn.firstChild; moreHint(pn, box);
     const grey = () => { const bad = [...pn.querySelectorAll('.opt')].find(b => +b.dataset.k !== q.a && !b.disabled); if (bad) { bad.disabled = true; bad.style.opacity = .35; } };
     if (sk) { grey(); compFire(); }
     pn.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       say(q.o[b.dataset.k]);
       if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; ST[i].done = 1; saveResume({ Q, ST }); setTimeout(() => { pn.remove(); board(); if (ST.every(s => s.done)) finish(); }, 900); }
-      else { SND.soft(); ST[i].miss++; perfMiss(); b.classList.add('shake'); b.style.opacity = .35; b.disabled = true; setTimeout(() => b.classList.remove('shake'), 400); const gh = pn.querySelector('#gh'); gh.style.display = 'block'; gh.innerHTML = '🧭 ' + zh('導遊提示:' + (q.exp || '再想想看喔')); }
+      else { SND.soft(); ST[i].miss++; perfMiss(); b.classList.add('shake'); b.style.opacity = .35; b.disabled = true; setTimeout(() => b.classList.remove('shake'), 400); const gh = pn.querySelector('#gh'); gh.style.display = 'block'; gh.innerHTML = '🧭 ' + zh('導遊提示:' + (q.exp || '再想想看喔')); requestAnimationFrame(() => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })); }
     });
     say(q.q);
   }

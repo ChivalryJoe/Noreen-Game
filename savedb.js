@@ -157,23 +157,41 @@ function longPress(el, fn) {
 const vaultBtn = (id, label) => `<button class="btn" id="${id}" style="position:static;margin:4px 6px;padding:0 14px;font-size:20px;touch-action:none">${zh(label)}</button>`;
 function vaultHtml() {
   return `<div class="row" style="flex-wrap:wrap;background:#fff3e0;margin-top:14px"><b>🔒 ${zh('存檔保險箱')}</b><small style="flex-basis:100%">${zh('家長請按住按鈕 2 秒。匯出的檔案可以存到「檔案」App,換 iPad 時再匯入。')}</small>
-    ${vaultBtn('vx', '⬇️ 匯出存檔')}${vaultBtn('vi', '⬆️ 匯入存檔')}${vaultBtn('vr', '♻️ 從備份還原')}<input type="file" id="vf2" accept=".json,application/json" style="display:none"></div>`;
+    ${vaultBtn('vx', '⬇️ 匯出存檔')}${vaultBtn('vi', '⬆️ 匯入存檔')}${vaultBtn('vr', '♻️ 從備份還原')}</div>`;
 }
 function vaultWire(o) {
   longPress(o.querySelector('#vx'), () => vaultExport(S.name));
-  const f = o.querySelector('#vf2');
-  longPress(o.querySelector('#vi'), () => f.click());
-  f.onchange = () => { const file = f.files[0]; f.value = ''; if (file) file.text().then(vaultImport).catch(e => toast('匯入失敗:' + (e.message || e), 4000)); };
+  longPress(o.querySelector('#vi'), vaultPick);
   longPress(o.querySelector('#vr'), () => vaultRestore(S.name));
 }
+// iPad(Safari、Chrome)只允許在「點下去的當下」下載、分享或打開選檔視窗;
+// 長按要等 2 秒、打包要讀 IndexedDB,都會讓這個授權過期(NotAllowedError)。
+// 所以長按完先打包好,再跳出視窗讓家長直接點一下按鈕。
 async function vaultExport(name) {
-  try {
-    const data = await exportData(name), d = new Date(), fn = `花園鰻存檔_${name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
-    const file = new File([JSON.stringify(data)], fn, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fn }); return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast('存檔匯出好了!', 3000);
-  } catch (e) { if (e && e.name !== 'AbortError') toast('匯出失敗:' + (e.message || e), 4000); }
+  let data; try { data = await exportData(name); } catch (e) { toast('匯出失敗:' + (e.message || e), 4000); return; }
+  const d = new Date(), fn = `noreen-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' }), url = URL.createObjectURL(blob);
+  const file = new File([blob], fn, { type: 'application/json' });      // 先做好,點擊時才不用等
+  let canShare = false; try { canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { }
+  const ov = overlay('匯出存檔', `<div class="row"><div>${zh('「' + name + '」的備份檔準備好了(包含明信片和貼紙)。點下面的按鈕存起來,建議存到「檔案」App。')}</div></div>
+    <div style="text-align:center;margin-top:18px"><a id="vdl" class="btn go" href="${url}" download="${fn}" style="position:static;display:inline-block;text-decoration:none;font-size:28px;padding:10px 30px">💾 ${zh('點這裡下載備份檔')}</a></div>
+    ${canShare ? `<div style="text-align:center;margin-top:18px"><button id="vsh" class="btn" style="position:static;font-size:22px">📤 ${zh('用分享存到「檔案」或 AirDrop')}</button><div style="font-size:18px;margin-top:8px">${zh('如果按下載沒有反應,改按這個')}</div></div>` : ''}`,
+    () => setTimeout(() => URL.revokeObjectURL(url), 60000));
+  const a = ov.querySelector('#vdl');
+  a.addEventListener('click', () => setTimeout(() => toast('如果跳出下載提示,請選「下載」。檔案會存在「檔案」App 的「下載項目」', 5000), 300));
+  const sh = ov.querySelector('#vsh');
+  if (sh) sh.onclick = () => {      // 點擊當下直接呼叫 share,前面不能有任何等待
+    navigator.share({ files: [file], title: fn }).then(() => toast('分享好了!', 3000))
+      .catch(e => { if (e && e.name === 'AbortError') return; toast('分享沒有成功,改用下載。如果沒有開始下載,請按「💾 點這裡下載備份檔」', 5000); a.click(); });   // NotAllowedError 等:自動改用下載,不直接失敗
+  };
+}
+// 匯入:長按完跳出視窗,選檔按鈕是 <label> 包著 <input type=file>,點下去就是瀏覽器原生的選檔,不經過計時器
+// 不設 accept:iPad 有時認不得 .json,會把備份檔變灰色不能選;內容由 checkImport 檢查,不合格就拒絕
+function vaultPick() {
+  const ov = overlay('匯入存檔', `<div class="row"><div>${zh('點下面的按鈕,選擇之前匯出的備份檔(noreen-backup-日期.json)。')}</div></div>
+    <div style="text-align:center;margin-top:18px"><label class="btn go" style="position:static;display:inline-block;font-size:28px;padding:10px 30px;cursor:pointer">📂 ${zh('點這裡選擇備份檔')}<input type="file" id="vf3" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label></div>`);
+  const f = ov.querySelector('#vf3');
+  f.onchange = () => { const file = f.files[0]; f.value = ''; if (!file) return; ov.remove(); file.text().then(vaultImport).catch(e => toast('匯入失敗:' + (e.message || e), 4000)); };
 }
 const sumRow = (label, d) => { const m = saveSummary(d); return `<div class="row" style="flex-wrap:wrap;gap:6px 16px"><b>${zh(label)}</b><span>${zh('等級')} ${m.lv}</span><span>${zh('紀念章')} ${m.stamps}</span><span>${zh('朋友')} ${m.friends}</span><span>${zh('明信片')} ${m.cards}</span><span>${m.t ? new Date(m.t).toLocaleString() : ''}</span></div>`; };
 async function vaultImport(text) {

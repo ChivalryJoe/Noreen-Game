@@ -226,9 +226,12 @@ function sceneSVG(cls) {
   const tint = T === 'night' ? '<rect width="1024" height="768" fill="#1a2250" opacity=".30"/>' : T === 'dusk' ? '<rect width="1024" height="768" fill="#ff8a5c" opacity=".10"/>' : '';
   return `<svg class="scene" viewBox="0 0 1024 768">${sky}${T === 'night' ? '' : clouds}${body}${tint}</svg>`;
 }
-// 標題一行放不下就縮字,最小 20px(元素要 white-space:nowrap)
+// 標題一行放不下就縮字,最小 20px;縮到最小還放不下就換成兩行(元素要 white-space:nowrap)
 function fitTitle(el, min = 20) {
-  requestAnimationFrame(() => { let f = parseFloat(getComputedStyle(el).fontSize); while (f > min && el.scrollWidth > el.clientWidth) el.style.fontSize = (f -= 2) + 'px'; });
+  requestAnimationFrame(() => {
+    let f = parseFloat(getComputedStyle(el).fontSize); while (f > min && el.scrollWidth > el.clientWidth) el.style.fontSize = (f -= 2) + 'px';
+    if (el.scrollWidth > el.clientWidth) { el.style.whiteSpace = 'normal'; el.style.lineHeight = '1.35'; }
+  });
   return el;
 }
 function screen(cls, html) {
@@ -263,10 +266,15 @@ function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const c = btn(closeLabel, 0, 0, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); onClose && onClose(); }, 'go');
   o.querySelector('.pf').appendChild(c);
   const pn = o.querySelector('.panel'), pb = o.querySelector('.pb'), h2 = pn.querySelector('h2');
-  const more = () => pn.classList.toggle('more', pb.scrollHeight - pb.scrollTop - pb.clientHeight > 6);
-  pb.addEventListener('scroll', more); new MutationObserver(() => requestAnimationFrame(more)).observe(pb, { childList: true, subtree: true });
-  requestAnimationFrame(() => { more(); for (let f = 36; f > 20 && h2.scrollWidth > pb.clientWidth; f -= 2) h2.style.fontSize = f - 2 + 'px'; });   // 標題太長就縮字,最小 20px
+  moreHint(pn, pb);
+  requestAnimationFrame(() => { for (let f = 36; f > 20 && h2.scrollWidth > pb.clientWidth; f -= 2) h2.style.fontSize = f - 2 + 'px'; });   // 標題太長就縮字,最小 20px
   return o;
+}
+// 捲動框下面還有內容時,wrap 加上 .more,顯示「往下還有 ▼」(wrap 裡 pb 的後面要放 .mhw>.mh)
+function moreHint(wrap, pb) {
+  const more = () => wrap.classList.toggle('more', pb.scrollHeight - pb.scrollTop - pb.clientHeight > 6);
+  pb.addEventListener('scroll', more); new MutationObserver(() => requestAnimationFrame(more)).observe(pb, { childList: true, subtree: true });
+  requestAnimationFrame(more);
 }
 // 很長的對白(例如擴寫後的自我介紹、導覽詞)自動切成好幾頁,每頁不超過 78 字,點一下翻下一頁
 const DLG_MAX = 78;
@@ -638,10 +646,11 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
   const ttl = opt.title || loc.n + '·' + (T[g] || '');   // 標題夾在 🏠(和 📋)與 💡 之間,字多就縮小
-  const tl = opt.extra ? 260 : 100, tw = 720 - tl;
-  const sc = screen('bg-game', `<div class="title" style="top:16px;left:${tl}px;right:auto;width:${tw}px;white-space:nowrap;font-size:${Math.max(18, Math.min(30, Math.floor((tw - 20) / (ttl.length * 1.9))))}px">${zh(ttl)}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:16px;left:100px;right:auto;width:620px;white-space:nowrap;font-size:30px">${zh(ttl)}</div><div id="play"></div>`);
   put(sc, btn('🏠', 14, 14, opt.back || (() => map()), '', 70));
-  if (opt.extra) put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], ''));
+  const t = sc.querySelector('.title');
+  if (opt.extra) { const x = put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], '')), l = 110 + x.offsetWidth; t.style.left = l + 'px'; t.style.width = 720 - l + 'px'; }   // 📋 加了注音比較寬,標題接在它右邊
+  fitTitle(t);
   const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
   put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));

@@ -155,7 +155,8 @@ function playMenu() {
 function playMini(g, loc) {
   const T = { maze: '迷宮', stars: '接星星', quiz: '知識問答' };
   RES.loc = null; RES.g = null; ZAP.until = 0; BONUS.n = 0;
-  const sc = screen('bg-game', `<div class="title" style="top:16px;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:16px;left:100px;right:auto;width:620px;white-space:nowrap;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
+  fitTitle(sc.querySelector('.title'));   // 夾在 🏠 和 💡 中間
   put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
   let H; put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
   H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null);
