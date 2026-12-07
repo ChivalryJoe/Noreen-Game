@@ -33,15 +33,16 @@ function miniEel(g, x, y, h) {
 /* ===== 畫線保護:500 個關卡(核心在 bee.js)。放出蜜蜂後,畫的線會受重力掉下來,蜜蜂、石頭、荊棘、風、地形都會互動 ===== */
 GAMES.bridge = (play, done) => {
   const RS = loadResume();
-  const lvls = RS ? RS.lv : pickN(3, ...LV([150, 1], [350, 30], [500, 150]));
+  const STEP = 5, nx = () => (S.bee || 0) ? S.bee + STEP : 1;      // 關卡沒有上限:每過一關,下一關的編號 +5(地形、蜜蜂、機關都明顯變多變強)
+  const lvls = RS ? RS.lv : [nx(), nx() + STEP, nx() + 2 * STEP];
   let si = RS ? RS.si : 0, L = bridgeLevel(lvls[si]), drawn = [], cur = null, ink = 0, W, phase = 'draw', sad = 0, stopped = false, raf, fails = 0, acc = 0, last = 0, t0 = 0;
-  const eelIm = eelImage(64), inkFor = L => Math.round(L.hut * Math.max(1.4, 3.2 - 1.4 * L.n / BN + LV(.6, 0, -.4))), kSp = () => LV(.88, 1, 1.12);
+  const eelIm = eelImage(64), inkFor = L => Math.round(L.hut * Math.max(1.2, ((L.dn || L.n) <= BN ? 3.2 - 1.4 * L.n / BN : Math.max(1.25, 1.8 - (L.dn - BN) * .0008)) + LV(.6, 0, -.4))), kSp = () => LV(.88, 1, 1.12);
   play.innerHTML = `<canvas id="cv" width="${BW}" height="${BH}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas>
     <div class="say" id="inkbar" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * BW / r.width, (e.clientY - r.top) * BH / r.height]; };
   const world = () => bWorld(L, drawn, kSp(), 0);
-  function showInk() { const n = Math.max(0, Math.round(ink / inkFor(L) * 12)); document.getElementById('inkbar').innerHTML = zh('第' + (si + 1) + '關') + '·' + zh('關卡') + L.n + '/' + BN + ' ' + zh('墨水') + ' ' + '▮'.repeat(n) + '▯'.repeat(12 - n); }
+  function showInk() { const n = Math.max(0, Math.round(ink / inkFor(L) * 12)); document.getElementById('inkbar').innerHTML = zh('第' + (Math.floor(((L.dn || L.n) - 1) / STEP) + 1) + '關') + ' ' + zh('墨水') + ' ' + '▮'.repeat(n) + '▯'.repeat(12 - n); }
   function reset(keepLines) { phase = 'draw'; if (!keepLines) { drawn = []; ink = inkFor(L); } W = world(); showInk(); }
   cv.onpointerdown = e => { if (phase !== 'draw') return; try { cv.setPointerCapture(e.pointerId); } catch (x) { } cur = [pos(e)]; };
   cv.onpointermove = e => {
@@ -53,14 +54,14 @@ GAMES.bridge = (play, done) => {
   function lose(now) {
     phase = 'draw'; sad = now + 1400; SND.soft(); fails++; perfMiss();
     if (fails >= 10) {      // 同一關失敗 10 次:換一個隨機、不會更難的關卡
-      const cands = Array.from({ length: Math.max(3, lvls[si]) }, (_, i) => i + 1).filter(x => !lvls.includes(x));
-      const nl = cands.length ? rand(cands) : rnd(1, 100); lvls[si] = nl; L = bridgeLevel(nl); fails = 0; saveResume({ lv: lvls, si });
+      const cands = [1, 2, 3].map(k => lvls[si] - k * STEP).filter(x => x >= 1 && !lvls.includes(x));
+      const nl = cands.length ? rand(cands) : Math.max(1, lvls[si] - 1); lvls[si] = nl; L = bridgeLevel(nl); fails = 0; saveResume({ lv: lvls, si });
       toast('這一關有一點難,幫你換一關試試看!', 2600); say('這一關有一點難,幫你換一關試試看'); reset(false); return;
     }
     toast(W.lostBy === 'rock' ? '哎呀,石頭砸到小鰻了!改一改再試試' : '哎呀,被叮到了!改一改再試試'); say(W.lostBy === 'rock' ? '哎呀,石頭砸到小鰻了,改一改再試試' : '哎呀,被叮到了,改一改再試試'); W = world();
   }
   function win() {
-    phase = 'won'; SND.ok(); si++;
+    phase = 'won'; SND.ok(); S.bee = Math.max(S.bee || 0, L.dn || L.n); save(); si++;
     if (si >= lvls.length) { toast('三關全部通過!蜜蜂都回家了'); done(); }
     else { saveResume({ lv: lvls, si }); fails = 0; toast(W.kills ? '過關!還擊退了 ' + W.kills + ' 隻蜜蜂,下一關更難' : '撐住了!蜜蜂回家了,下一關更難'); setTimeout(() => { if (!stopped) { L = bridgeLevel(lvls[si]); reset(false); } }, 1500); }
   }

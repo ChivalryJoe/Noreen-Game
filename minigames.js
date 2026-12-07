@@ -180,7 +180,7 @@ function colorGame(play, done, regs, extra, init, opts) {
     }
   };
 }
-function saveCard(key, title, svg, st, v2) { S.cards = S.cards || {}; S.cards[key] = { t: title, svg, st, v: v2 ? 2 : undefined }; save(); }
+function saveCard(key, title, svg, st, v2) { S.cards[key] = { t: title, svg, st, v: v2 ? 2 : undefined }; save(); }
 
 // 舊版收藏沒有存「顏色與筆畫」,從存下來的圖形裡讀回來,讓舊的明信片也能繼續編輯
 function stateFromSvg(svg) {
@@ -196,6 +196,7 @@ function stateFromSvg(svg) {
 // 從收藏回到編輯畫面;完成後存回同一張,並回到收藏
 function editCard(key) {
   const c = S.cards && S.cards[key]; if (!c) return;
+  if (ART.missing.has('c:' + key)) { toast('這張明信片的圖要先從備份還原'); return; }
   const st = Object.assign({}, c.st || stateFromSvg(c.svg), { legacy: !c.v }), back = () => { home(); collection(); };
   if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
   else if (key.startsWith('scene_')) { const l = LOCS.find(x => x.id === key.slice(6)); if (l) scenePostcard(l, back, st, back); }
@@ -226,7 +227,6 @@ function stickerColor(f, done) {
     const box = document.createElement('div'); box.innerHTML = `<svg>${svg}</svg>`;
     box.querySelectorAll('svg > rect').forEach(r => r.remove());   // 紙張顆粒、暗角不要跟著貼紙
     box.querySelectorAll('.rg').forEach(g => g.setAttribute('class', 'sg')); box.querySelectorAll('[id=ink]').forEach(e => e.removeAttribute('id'));
-    S.stickers = S.stickers || {};
     S.stickers[f] = { svg: box.firstChild.innerHTML.replace(/ id="(stk|ink)"/g, '') }; S.stickers[f].bb = stkBB(S.stickers[f]); save(); SND.ok(); toast(F.n + '變成貼紙了!'); setTimeout(done, 900);
   }, regs, `<g transform="${T}">${art.extra}</g>`, null, { noStk: true });
 }

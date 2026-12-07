@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 畫線保護的核心(沒有畫面):500 個關卡、剛體物理、蜜蜂 =====
+/* ===== 畫線保護的核心(沒有畫面):關卡無上限(依序越來越難)、剛體物理、蜜蜂 =====
    線條放蜜蜂後會變成受重力的剛體;蜜蜂繞過地形、被線條擋住並推動線條;石頭滾動並壓扁蜜蜂(也會砸到小鰻);
    荊棘刺蜜蜂;風區吹蜜蜂。每一關都用「參考解(一間小屋)」模擬過才採用,並確認「什麼都不畫」會輸。 */
 const mulb = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -8,6 +8,7 @@ const BW = 1024, BH = 540, BG0 = 450, LW = 5, BR = 11, BN = 500, BSS = 3, BGR = 
 const segPt = (px, py, a, c) => { const ux = c[0] - a[0], uy = c[1] - a[1], l2 = ux * ux + uy * uy || 1; const t = Math.max(0, Math.min(1, ((px - a[0]) * ux + (py - a[1]) * uy) / l2)); const qx = a[0] + t * ux, qy = a[1] + t * uy; return [Math.hypot(px - qx, py - qy), qx, qy]; };
 
 /* ---------- 關卡 ---------- */
+// 1~500 關的種子已驗證過(beelv.js),所以 n ≤ BN 時的數字不能改;超過 500 關各項上限放寬,沒有上限,執行時再逐關驗證參考解 */
 function genBridge(n, t) {
   const R = mulb(n * 7919 + t * 104729 + 13), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pk = a => a[Math.floor(R() * a.length)];
   const solids = []; let ex = ri(330, 700), ey = BG0;
@@ -20,14 +21,14 @@ function genBridge(n, t) {
   if (tp === 4) { solids.push([ex - 70, BG0 - 110, 20, 110], [ex + 50, BG0 - 110, 20, 110], [ex - 70 + (R() < .5 ? 0 : 60), BG0 - 132, 80, 22]); ex -= 10; }
   if (tp === 5) { solids.push([ex - 90, BG0 - 90, 180, 90], [ex - 180, BG0 - 45, 90, 45], [ex + 90, BG0 - 45, 90, 45]); ey = BG0 - 90; }
   if (tp === 6) { solids.push([ex - 100, 300, 200, 24]); ey = 300; }
-  for (let k = 0; k < Math.min(8, Math.floor(n / 45)); k++) {      // 愈後面的關卡,空中的石塊愈多
+  for (let k = 0; k < Math.min(n > BN ? 12 : 8, Math.floor(n / 45)); k++) {      // 愈後面的關卡,空中的石塊愈多
     const r = [ri(40, BW - 150), ri(140, 380), ri(50, 110), pk([18, 22, 60])];
     if (circleRect(ex, ey - 32, 120, r)[0] < 120) continue;
     solids.push(r);
   }
   // 石頭:放在小鰻旁邊的高處石架上,一推就會滾下來(可能砸到小鰻,也可能壓扁蜜蜂)
   const rocks = [];
-  if (n >= 25) for (let k = 0, nr = Math.min(3, 1 + Math.floor((n - 25) / 160)); k < nr; k++) {
+  if (n >= 25) for (let k = 0, nr = Math.min(n > BN ? 5 : 3, 1 + Math.floor((n - 25) / 160)); k < nr; k++) {
     if (R() > .75) continue;
     const side = R() < .5 ? -1 : 1, lw = ri(110, 170), rr = ri(20, 28), lx = side > 0 ? ex + ri(70, 140) : ex - ri(70, 140) - lw, ly = Math.max(130, ey - ri(100, 190));
     if (lx < 10 || lx + lw > BW - 10) continue;
@@ -35,20 +36,20 @@ function genBridge(n, t) {
   }
   // 荊棘:蜜蜂碰到就會被刺走(蜜蜂會繞開,但被線條或風推到就會中招)
   const thorns = [];
-  if (n >= 15) for (let k = 0, nt = Math.min(3, 1 + Math.floor((n - 15) / 130)); k < nt; k++) {
+  if (n >= 15) for (let k = 0, nt = Math.min(n > BN ? 6 : 3, 1 + Math.floor((n - 15) / 130)); k < nt; k++) {
     if (R() > .75) continue;
     const x = ri(40, BW - 120); if (Math.abs(x - ex) < 150) continue;
     thorns.push(R() < .6 ? [x, BG0 - 28, ri(50, 80), 28] : [x, 0, ri(40, 60), ri(80, 170)]);
   }
   // 風區:路過的蜜蜂會被吹走
   const winds = [];
-  if (n >= 60) for (let k = 0, nw = n < 220 ? 1 : 2; k < nw; k++) if (R() < .65) winds.push([ri(80, 700), ri(60, 260), ri(160, 260), ri(140, 220), pk([-1, 1]) * (.7 + R() * .8), pk([-.5, 0, .5]) * (.5 + R())]);
+  if (n >= 60) for (let k = 0, nw = n > BN ? Math.min(4, 1 + Math.floor(n / 220)) : n < 220 ? 1 : 2; k < nw; k++) if (R() < .65) winds.push([ri(80, 700), ri(60, 260), ri(160, 260), ri(140, 220), pk([-1, 1]) * (.7 + R() * .8), pk([-.5, 0, .5]) * (.5 + R())]);
   // 蜂窩位置
   const spots = [[90, 100], [934, 100], [512, 50], [250, 190], [774, 190], [90, 270], [934, 270], [420, 130], [610, 130]];
   for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
-  const hives = [], want = Math.min(5, 1 + Math.floor((n - 1) / 100));
+  const hives = [], want = Math.min(n > BN ? 7 : 5, 1 + Math.floor((n - 1) / 100));
   spots.forEach(h => { if (hives.length < want && Math.hypot(h[0] - ex, h[1] - ey) > 260 && ![...solids, ...thorns].some(s => circleRect(h[0], h[1], 36, s)[0] < 36)) hives.push(h); });
-  const nb = Math.min(3 + Math.floor(n / 90), Math.floor(28 / want)), hp = n < 50 ? 0 : Math.min(.5, (n - 50) / 600), bees = [];
+  const nb = Math.min(3 + Math.floor(n / 90), Math.floor((n > BN ? 40 : 28) / want)), hp = n < 50 ? 0 : Math.min(n > BN ? .9 : .5, (n - 50) / 600), bees = [];
   hives.forEach((h, k) => { for (let i = 0; i < nb; i++) bees.push({ x: h[0] + R() * 32 - 16, y: h[1] + R() * 28 - 14, rel: i * 330 + k * 150, ph: R() * 6, t: R() < hp ? 1 : 0 }); });
   // 地形導航圖:蜜蜂繞過地形與荊棘飛向小鰻(用 20px 方格做距離場)
   const nav = solids.concat(thorns), CS = 20, cols = Math.ceil(BW / CS), rows = Math.ceil(BH / CS), dist = new Int16Array(cols * rows).fill(9999);
@@ -63,7 +64,7 @@ function genBridge(n, t) {
     }
   }
   const reach = hives.length === want && hives.every(h => dist[Math.floor(h[1] / CS) * cols + Math.floor(h[0] / CS)] < 9999);
-  return { n, tp, solids, nav, thorns, winds, rocks, ex, ey, hives, bees, nb, sp: 1.9 + n * .0035, time: 5 + Math.round(n * .018), dist, cols, rows, CS, ok: reach, hut: 0 };
+  return { n, tp, solids, nav, thorns, winds, rocks, ex, ey, hives, bees, nb, sp: Math.min(6, 1.9 + n * .0035), time: Math.min(30, 5 + Math.round(n * .018)), dist, cols, rows, CS, ok: reach, hut: 0 };
 }
 
 /* ---------- 剛體 ---------- */
@@ -209,8 +210,12 @@ function bSim(L, strokes, k, jit) {      // 回傳 true = 小鰻平安
   return !W.lost;
 }
 const bCache = {};
+/* 第 501 關以後(沒有上限):輪流用已驗證過的最難地形(401~500 關),地形與蜜蜂完全不動(小屋參考解很敏感,改一點點就可能撐不過),
+   但墨水愈來愈少(games2.js 的 inkFor:從 1.8 倍小屋長度,每關少一點,最少 1.25 倍),編號 dn 繼續往上加。 */
+function beyondLevel(n) { return Object.assign({}, bridgeLevel(400 + (n * 37) % 101), { dn: n }); }
 function bridgeLevel(n) {
   if (bCache[n]) return bCache[n];
+  if (n > BN) return bCache[n] = beyondLevel(n);
   const hutLen = L => { const h = bHutPts(L); return h.reduce((s, p, i) => i ? s + Math.hypot(p[0] - h[i - 1][0], p[1] - h[i - 1][1]) : 0, 0); };
   if (typeof BLV !== 'undefined' && BLV[n - 1] != null) { const L = genBridge(n, BLV[n - 1]); L.hut = hutLen(L); L.t = BLV[n - 1]; L.verified = 1; return bCache[n] = L; }      // 已在 tools/bee_check.js 驗證過的種子表(beelv.js)
   let first = null;

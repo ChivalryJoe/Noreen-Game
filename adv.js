@@ -30,7 +30,7 @@ function scoreOf(res) {      // 小遊戲結果 → 0~1 分(沒回傳分數的�
   return Math.max(0, Math.min(1, sc));
 }
 function recordBest(loc, g, sc) {      // 回傳 { grade, first(第一次拿到 S), best(破紀錄) }
-  S.best = S.best || {}; const b = (S.best[loc.id] = S.best[loc.id] || {}), old = b[g], grade = gradeOf(sc), rank = x => 'CBAS'.indexOf(x);
+  const b = (S.best[loc.id] = S.best[loc.id] || {}), old = b[g], grade = gradeOf(sc), rank = x => 'CBAS'.indexOf(x);
   const first = grade === 'S' && !(old && old.g === 'S'), best = !old || sc > old.sc;
   if (best) b[g] = { g: grade, sc: Math.round(sc * 100) / 100 }; save();
   return { grade, first, best };
@@ -55,6 +55,7 @@ function rareCheck(loc, grade, how) {
 function rareShow(f, cb) {
   const F = FRIENDS[f]; SND.ok();
   dialog([['✨', '稀有事件', `咦?草叢裡有動靜……是${F.rar}的「${F.n}」現身了!`, null], [F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => {
+    S.rare[f] = Date.now();
     if (!S.friends.includes(f)) { S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); }
     save(); overlay('✨ 稀有事件!', `<div style="text-align:center;font-size:90px">${F.e}</div><div class="row">${zh('和' + F.rar + '的「' + F.n + '」成為朋友了!已登錄到圖鑑')}</div>`, cb, '太棒了');
   });
@@ -220,7 +221,7 @@ GAMES.cooking = (play, done, loc) => {
       box.style.opacity = .3; const hb = play.querySelector('#hb'), mk = play.querySelector('#mk'), gz = play.querySelector('#gz'); hb.style.display = 'block'; const gx = rnd(15, 85 - win * 100); gz.style.left = gx + '%'; gz.style.width = win * 100 + '%'; toast('火候條來了!綠色區域點「火候」按鈕');
       let p = 0, dirn = 1, last = performance.now(), stopped = false;
       const bt = btn('🔥 火候!', 400, 596, () => { if (stopped) return; stopped = true; tries++; const pos = p * 100, ok = pos >= gx && pos <= gx + win * 100; if (ok) { good++; combo++; maxc = Math.max(maxc, combo); SND.ok(); toast('完美火候!'); } else { SND.soft(); if (perfMiss()) combo = 0; toast('火候差一點點'); }
-        cancelAnimationFrame(raf); bt.remove(); setTimeout(() => { if (dead) return; r++; if (r >= 3) { const sc = Math.min(1, good / Math.max(1, tries) * .9 + Math.min(.1, maxc * .01)); if (sc >= .9) { const e = S.eels[S.active]; add(e, 'hunger', 25); add(e, 'energy', 15); S.mastery = S.mastery || {}; picks.forEach(x => { S.mastery[x] = (S.mastery[x] || 0) + 1; }); save(); toast('三星料理!鰻吃得飽飽、體力也恢復了', 3000); } done({ sc, how: 'cooking' }); } else round(); }, 900); }, 'go', 230);
+        cancelAnimationFrame(raf); bt.remove(); setTimeout(() => { if (dead) return; r++; if (r >= 3) { const sc = Math.min(1, good / Math.max(1, tries) * .9 + Math.min(.1, maxc * .01)); if (sc >= .9) { const e = S.eels[S.active]; add(e, 'hunger', 25); add(e, 'energy', 15); picks.forEach(x => { S.mastery[x] = (S.mastery[x] || 0) + 1; }); save(); toast('三星料理!鰻吃得飽飽、體力也恢復了', 3000); } done({ sc, how: 'cooking' }); } else round(); }, 900); }, 'go', 230);
       put(play, bt);
       const tick = now => { if (dead || stopped) return; p += dirn * (now - last) / 1000 * spd; last = now; if (p >= 1) { p = 1; dirn = -1; } if (p <= 0) { p = 0; dirn = 1; } mk.style.left = `calc(${p * 100}% - 6px)`; raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick);

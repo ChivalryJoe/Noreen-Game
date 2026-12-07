@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- 存檔保護層自動測試:用本機伺服器開這頁(例如 python -m http.server,打開 /tools/save_test.html),畫面會列出每一項 OK / FAIL。
+     會清掉這個網域裡測試用的名字(T_ 開頭)的存檔與備份,不會動到真正的存檔。 -->
+<meta charset="utf-8"><title>存檔測試</title>
+<pre id="out">執行中…</pre>
+<script>var S = null; const SKILLS = ['點心達人', '牧場達人', '農場達人', '工廠達人']; const WARN = []; function toast(m) { WARN.push(m); }</script>
+<script src="../savedb.js"></script>
+<script>
+(async () => {
+  const R = [], ok = (name, cond, info = '') => R.push((cond ? 'OK   ' : 'FAIL ') + name + (cond ? '' : '  ' + info));
+  const eel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, love: 3, exp: 5, skills: ['點心達人'], outfit: ['草帽'] });
+  const SVG = n => '<rect width="600" height="400" fill="#' + n + '"/>' + 'x'.repeat(5000);
+  const base = () => ({ active: 'a', eels: { a: eel('小橘'), b: eel('白白') }, inv: { 蔥: 3, 雞蛋: 2 }, recipes: ['蝦捲'], dishes: { 蝦捲: 1 }, outfits: ['草帽'], stamps: ['wharf', 'oldst'],
+    friends: ['majji', 'cow', 'crab'], cards: { card_crab: { t: '招潮蟹', svg: SVG('f00'), st: { a: 1 }, v: 2 }, cow: { t: '牛', svg: SVG('0f0') + '🦎' }, scene_wharf: { t: '漁人碼頭', svg: SVG('00f') } },
+    stickers: { crab: { svg: '<g>螃蟹</g>', bb: [0, 0, 10, 10] } }, played: { wharf: ['diff'] }, settings: { mute: true, level: 2, zy: false, bm: 4, bd: 15 }, prog: { wharf: 1 } });
+  const FIX = {
+    v1: () => Object.assign(base(), {}),                                                        // 沒有 ver
+    v2: () => Object.assign(base(), { ver: 2, resume: { loc: 'wharf', g: 'diff', d: { r: 1 } }, shards: 4 }),
+    v3: () => Object.assign(base(), { ver: 3, shards: 7, farm: { plots: [null, { k: '蔥', n: 2 }] }, ranch: { plots: [] }, factory: { slots: [null, null, null] }, daily: { date: '2026-12-07', streak: 3 },
+      best: { wharf: { diff: { g: 'S', sc: 1 } } }, comp: 'biscuit', mg: { tab: 'lock', next: { lock: 5, diff: 2 } }, bee: 46, festivals: { newyear: { dates: [1], days: [] } }, recipeSrc: { 蝦捲: 'wharf' }, mastery: { 蝦捲: 2 } }),
+    half: () => ({ ver: 3, eels: { a: eel('小橘'), b: eel('白白') }, stamps: ['wharf'], cards: { scene_wharf: { t: '漁人碼頭', svg: SVG('abc') } } })
+  };
+  const clear = async n => { localStorage.removeItem('eel_' + n); await idbDo('art', 'readwrite', s => s.delete(n)); for (const b of await backupList(n)) await idbDo('backups', 'readwrite', s => s.delete(b.key)); };
+  const pickF = d => JSON.stringify({ eels: d.eels, inv: d.inv, recipes: d.recipes, dishes: d.dishes, outfits: d.outfits, stamps: d.stamps, friends: d.friends, played: d.played, settings: d.settings, prog: d.prog, shards: d.shards, resume: d.resume, farm: d.farm, ranch: d.ranch, factory: d.factory, daily: d.daily, best: d.best, comp: d.comp, mg: d.mg, bee: d.bee, festivals: d.festivals, recipeSrc: d.recipeSrc, mastery: d.mastery,
+    cards: Object.fromEntries(Object.entries(d.cards || {}).map(([k, c]) => [k, [c.t, c.svg, JSON.stringify(c.st), c.v]])), stickers: Object.fromEntries(Object.entries(d.stickers || {}).map(([k, c]) => [k, [c.svg, JSON.stringify(c.bb)]])) });
+
+  /* ===== 驗收 1:舊存檔遷移(ver 1 / 2 / 3 / 欄位缺一半) ===== */
+  for (const [k, mk] of Object.entries(FIX)) {
+    const n = 'T_' + k; await clear(n);
+    const orig = mk(); orig.name = n; const raw = JSON.stringify(orig); localStorage.setItem('eel_' + n, raw);
+    const d = await loadSave(n);
+    ok(k + ':升到 ver 4', d && d.ver === SAVE_VER, d && d.ver);
+    // 期望:原本的每個欄位都還在、值相同(只有固定的舊改名:majji→mochi、cow→cowYellow、🦎→🩷)
+    const exp = JSON.parse(raw); legacyFix(exp);
+    const want = JSON.parse(pickF(exp)), got = JSON.parse(pickF(d));
+    for (const f of Object.keys(want)) if (want[f] !== undefined && (exp[f] !== undefined || f === 'cards' || f === 'stickers')) ok(k + ':欄位 ' + f + ' 不變', JSON.stringify(want[f]) === JSON.stringify(got[f]), JSON.stringify(got[f]).slice(0, 120));
+    ok(k + ':新欄位補齊', ['best', 'rare', 'comp', 'mg', 'festivals', 'mastery', 'bee'].every(f => d[f] !== undefined));
+    if (k === 'v3') ok('v3:S.mg.next 進度保留', d.mg.next.lock === 5 && d.mg.next.diff === 2 && d.mg.tab === 'lock');
+    if (k === 'v3') ok('v3:農場 null/有資料不被改', JSON.stringify(d.farm) === JSON.stringify(orig.farm) && d.factory.slots.length === 3);
+    if (k === 'half') ok('half:農場/牧場/工廠維持 null(第一次進去才送禮)', d.farm === null && d.ranch === null && d.factory === null);
+    const ls = localStorage.getItem('eel_' + n);
+    ok(k + ':主存檔不再含圖', !ls.includes('<rect') && ls.length < raw.length);
+    const art = await artGet(n);
+    ok(k + ':圖在 IndexedDB', art && Object.keys(art.cards).length === Object.keys(d.cards).length && Object.values(art.cards).every(a => a.svg && a.svg.length > 5000));
+    const bk = await backupList(n);
+    ok(k + ':遷移前備份是原檔', bk.length === 1 && bk[0].main === raw, bk.length);
+    S = null; const d2 = await loadSave(n);
+    ok(k + ':重新讀取完全一樣', pickF(d2) === pickF(d) && !ART.missing.size, ART.missing.size);
+  }
+
+  /* ===== 驗收 2:匯出 → 清空 → 匯入;備份 → 還原(都要帶明信片的圖) ===== */
+  {
+    const n = 'T_v3'; S = await loadSave(n); const before = pickF(S);
+    const file = JSON.stringify(await exportData(n));
+    ok('匯出檔含明信片的圖', file.includes('x'.repeat(5000)) && JSON.parse(file).art !== null);
+    await clear(n); ok('清空後讀不到', (await loadSave(n)) === null);
+    const o = JSON.parse(file); checkImport(o); await writeSave(n, o.main, o.art);
+    S = await loadSave(n); ok('匯入後所有資料一致(含圖)', pickF(S) === before);
+    let bad = 0; for (const t of ['{}', JSON.stringify({ app: 'x' }), JSON.stringify(Object.assign({}, o, { main: '{"ver":3}' })), JSON.stringify(Object.assign({}, o, { art: 'zz' }))]) { try { checkImport(JSON.parse(t)); } catch (e) { bad++; } }
+    ok('不合格的檔案全部拒絕', bad === 4, bad);
+    // 名字衝突另存:寫到新名字,原本的不受影響
+    await clear('T_v3b'); await writeSave('T_v3b', o.main, o.art); const nb = await loadSave('T_v3b');
+    ok('另存新名字:資料一致、名字改成新的', nb.name === 'T_v3b' && pickF(nb) === before);
+    S = await loadSave(n); ok('另存後原本的不受影響', pickF(S) === before);
+    // 備份 → 還原
+    saveNow(); await backupPut(n, 4, localStorage.getItem('eel_' + n), await artGet(n));      // 一個還原點
+    S.stamps.push('newplace'); S.cards.card_new = { t: '新的', svg: SVG('123'), v: 2 }; saveNow(); await new Promise(r => setTimeout(r, 300));
+    const bl = await backupList(n), b = bl.find(x => !x.main.includes('newplace'));
+    await writeSave(n, b.main, b.art); S = await loadSave(n);
+    ok('從備份還原:回到備份當時(含圖)', pickF(S) === before, S.stamps.join());
+    const bl2 = await backupList(n); ok('還原前目前的存檔有先備份', bl2.some(x => x.main.includes('newplace')));
+    ok('每人最多 3 份備份', bl2.length <= 3, bl2.length);
+    for (let i = 0; i < 4; i++) await backupPut(n, 4, localStorage.getItem('eel_' + n), null);
+    ok('多次備份後仍只留 3 份', (await backupList(n)).length === 3);
+  }
+
+  /* ===== 驗收 3:空間滿、讀不到圖、存檔壞掉 ===== */
+  {
+    const n = 'T_v3'; S = await loadSave(n); const keep = localStorage.getItem('eel_' + n), artKeep = JSON.stringify(await artGet(n));
+    const real = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };
+    WARN.length = 0; _warned = 0; S.stamps.push('x'); save(); await new Promise(r => setTimeout(r, 450));
+    Storage.prototype.setItem = real;
+    ok('空間滿:有提示家長', WARN.some(w => w.includes('存檔失敗')), WARN.join());
+    ok('空間滿:舊存檔沒有被破壞', localStorage.getItem('eel_' + n) === keep && JSON.stringify(await artGet(n)) === artKeep);
+    // 主存檔有清單、IndexedDB 少一張圖:不覆蓋、不刪除
+    S = await loadSave(n); const art = await artGet(n); delete art.cards.scene_wharf; await artPut(n, art);
+    WARN.length = 0; _warned = 0; S = await loadSave(n);
+    ok('少圖:清單還在、標成需還原', S.cards.scene_wharf && ART.missing.has('c:scene_wharf'));
+    S.inv.蔥 = 9; saveNow(); await new Promise(r => setTimeout(r, 300));
+    const ls = JSON.parse(localStorage.getItem('eel_' + n)), a2 = await artGet(n);
+    ok('少圖:存檔後清單沒被刪', !!ls.cards.scene_wharf);
+    ok('少圖:佔位圖沒被寫進 IndexedDB', !a2.cards.scene_wharf && Object.keys(a2.cards).length === Object.keys(S.cards).length - 1);
+    // 存檔壞掉:不能被當成新玩家覆蓋
+    localStorage.setItem('eel_T_bad', '{壞掉了'); const r = await loadSave('T_bad');
+    ok('壞檔:回報 corrupt、原檔不動', r && r.corrupt && localStorage.getItem('eel_T_bad') === '{壞掉了');
+    for (const k of ['T_v1', 'T_v2', 'T_v3', 'T_half', 'T_v3b', 'T_bad']) await clear(k);
+    localStorage.setItem('eel_names', JSON.stringify(JSON.parse(localStorage.getItem('eel_names') || '[]').filter(x => !x.startsWith('T_'))));
+  }
+  const fail = R.filter(x => x.startsWith('FAIL')).length;
+  document.getElementById('out').textContent = (fail ? '❌ ' + fail + ' 項失敗' : '✅ 全部通過') + '(共 ' + R.length + ' 項)\n\n' + R.join('\n');
+  window.__done = { fail, n: R.length, R };
+})().catch(e => { document.getElementById('out').textContent = '測試中斷:' + (e && e.stack || e); window.__done = { fail: -1, err: String(e && e.stack || e) }; });
+</script>

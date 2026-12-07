@@ -178,34 +178,7 @@ const lv = e => 1 + Math.floor(e.exp / 2);
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (e, k, v) => { e[k] = clamp(e[k] + v); };
 const rand = a => a[Math.floor(Math.random() * a.length)];
-function save() {
-  try {
-    S.t = Date.now();
-    localStorage.setItem('eel_' + S.name, JSON.stringify(S));
-    const n = JSON.parse(localStorage.getItem('eel_names') || '[]');
-    if (!n.includes(S.name)) { n.push(S.name); localStorage.setItem('eel_names', JSON.stringify(n)); }
-  } catch (e) { }
-}
-function loadSave(name) {
-  try {
-    const s = localStorage.getItem('eel_' + name); if (!s) return null;
-    const d = JSON.parse(s);
-    d.friends = (d.friends || []).map(f => f === 'majji' ? 'mochi' : f === 'cow' ? 'cowYellow' : f); // 舊存檔改名相容(舊的「牛」改成黃牛)
-    d.friends = [...new Set(d.friends)];
-    d.recipeSrc = d.recipeSrc || {};
-    d.cards = d.cards || {};
-    if (d.cards.cow && !d.cards.cowYellow) { d.cards.cowYellow = d.cards.cow; delete d.cards.cow; }
-    d.settings = d.settings || { mute: false };
-    // 存檔版本與遷移:之後新增欄位時,在這裡依版本補上預設值
-    d.ver = d.ver || 1;
-    if (d.ver < 2) { d.resume = d.resume || null; d.shards = d.shards || 0; d.ver = 2; }
-    if (d.ver < 3) { d.farm = d.farm || null; d.daily = d.daily || null; d.ver = 3; }
-    d.played = d.played || {}; d.prog = d.prog || {}; d.inv = d.inv || {}; d.dishes = d.dishes || {}; d.recipes = d.recipes || []; d.outfits = d.outfits || []; d.stamps = d.stamps || []; d.stickers = d.stickers || {};
-    Object.values(d.eels).forEach(e => { e.skills = e.skills || []; e.sklv = e.sklv || {}; SKILLS.forEach(k => { if (e.skills.includes(k) && !e.sklv[k]) e.sklv[k] = 1; }); });
-    Object.values(d.cards).forEach(c => { if (c.svg) c.svg = c.svg.split('🦎').join('🩷'); });   // 舊明信片郵票上的綠蜥蜴 → 粉紅
-    return d;
-  } catch (e) { return null; }
-}
+// save()、loadSave() 在 savedb.js(存檔保護層)
 function names() { try { return JSON.parse(localStorage.getItem('eel_names') || '[]'); } catch (e) { return []; } }
 
 /* ===== 畫面工具 ===== */
@@ -396,8 +369,10 @@ function start() {
   put(sc, btn('開始', 400, 400, () => {
     const name = document.getElementById('nm').value.trim();
     if (!name) { SND.bad(); toast('請先輸入名字'); return; }
-    const old = loadSave(name);
-    if (old) { S = old; home(true); } else pick(name);
+    loadSave(name).then(old => {
+      if (old && old.corrupt) { SND.bad(); const ov = overlay('存檔讀不出來', `<div class="row">${zh('「' + name + '」的存檔讀不出來,沒有被刪掉。家長可以按住下面的按鈕 2 秒,從備份還原。')}</div><div style="text-align:center">${vaultBtn('vr', '♻️ 從備份還原')}</div>`); longPress(ov.querySelector('#vr'), () => vaultRestore(name)); return; }
+      if (old) { S = old; home(true); } else pick(name);
+    });
   }, 'big go'));
   if (list.length) {
     put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我是:') + list.map(n => `<button class="btn" style="position:static;margin:4px">${n}</button>`).join('') }));
@@ -413,7 +388,7 @@ function pick(name) {
     c.onclick = () => {
       const nm = prompt('幫牠取個名字吧!', n) || n;
       const other = k === 'a' ? '白白' : '橘橘';
-      S = { name, style: 'plush', active: k, eels: { a: mkEel(k === 'a' ? nm : other), b: mkEel(k === 'b' ? nm : other) }, inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, played: {}, settings: { mute: false }, prog: {}, shards: 0, ver: 3, resume: null, farm: null, daily: null, t: Date.now() };
+      S = migrateSave({ name, active: k, eels: { a: mkEel(k === 'a' ? nm : other), b: mkEel(k === 'b' ? nm : other) }, ver: SAVE_VER, t: Date.now() });
       SND.eel(); save(); home(true);
     };
     sc.appendChild(c);
@@ -511,13 +486,14 @@ function settings() {
       ${zh('女聲')} <select id="vf" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
       ${zh('男聲')} <select id="vm" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
       <button class="btn" id="dl" style="position:static;padding:0 14px;font-size:20px">⬇️ ${zh('下載全部配音')}</button> <span id="dlp"></span><br>
-      <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>`;
+      <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>${vaultHtml()}`;
   const o = overlay('設定', body, () => {
     const a = o.querySelector('#na').value.trim(), b = o.querySelector('#nb').value.trim();
     if (a) S.eels.a.name = a.slice(0, 6); if (b) S.eels.b.name = b.slice(0, 6);
     const bm = +o.querySelector('#bm').value, bd = +o.querySelector('#bd').value; S.settings.bm = bm >= 1 && bm <= 12 ? bm : 0; S.settings.bd = bd >= 1 && bd <= 31 ? bd : 0;
     save(); home();
   });
+  vaultWire(o);
   o.querySelector('#mt').onclick = () => {
     S.settings.mute = !S.settings.mute; setMute(S.settings.mute); save();
     o.querySelector('#mi').textContent = MUTE ? '🔇' : '🔊'; o.querySelector('#mt').innerHTML = zh(MUTE ? '關' : '開');

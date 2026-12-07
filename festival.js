@@ -90,7 +90,6 @@ function festivalsToday(d = new Date()) {
 }
 const festText = (f, day) => Object.assign({}, f, day && f.days ? f.days[day] : {});
 function festRecord(f, day) {
-  S.festivals = S.festivals || {};
   const r = S.festivals[f.id] = S.festivals[f.id] || { dates: [], days: [] };
   const k = dateKey(); if (!r.dates.includes(k)) r.dates.push(k);
   if (day && !r.days.includes(day)) r.days.push(day);
