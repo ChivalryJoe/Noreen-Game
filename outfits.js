@@ -86,23 +86,23 @@ function outfitMenu() {
   e.outfit = outfitList(e.outfit).slice();
   let tab = '頭', q = '';
   const o = overlay('換裝', '', () => home(), '回主畫面');
-  const pb = o.querySelector('.pb'); o.querySelector('.panel').style.overflowX = 'hidden';
+  const pb = o.querySelector('.pb');
   function card(n) {
     const own = S.outfits.includes(n), worn = e.outfit.includes(n), sl = OUTFIT[n][0];
     const pic = own ? `<svg viewBox="${OUTFIT_VB[sl]}" width="110" height="94" style="background:#fff7e0;border-radius:16px">${OUTFIT[n][1]}</svg>` : `<div style="width:110px;height:94px;border-radius:16px;background:#e8e8e8;font-size:50px;line-height:94px;color:#b0b0b0">?</div>`;
     return `<div data-n="${n}" data-own="${own ? 1 : 0}" style="display:inline-block;width:132px;margin:6px;text-align:center;cursor:pointer;vertical-align:top;font-size:20px;padding:6px 0;border-radius:18px;${worn ? 'background:#ffe27a;box-shadow:0 0 0 3px #ffb028' : ''}">${pic}<div>${own ? zh(n) : zh('還沒得到')}</div>${worn ? '<div style="font-size:16px">✔ ' + zh('穿著') + '</div>' : ''}</div>`;
   }
   function render() {
-    const keep = o.querySelector('.panel').scrollTop;
+    const keep = pb.scrollTop;
     const have = S.outfits.filter(n => OUTFIT[n]).length;
     const names = OUTFIT_NAMES.filter(n => (q ? n.includes(q) : OUTFIT[n][0] === tab));
     pb.innerHTML = `<div style="display:flex;align-items:center;gap:20px"><div style="flex:none;width:170px;height:200px;overflow:hidden;background:#dff2ff;border-radius:24px;text-align:center">${eelSVG(S.active, e.outfit, 120)}</div>
       <div style="flex:1;min-width:0"><div class="row" style="background:#fff7d6;margin:4px 0;flex-wrap:wrap">${zh(e.name + ' 穿著:')}${e.outfit.length ? e.outfit.map(zh).join('、') : zh('什麼都沒穿')}</div>
-      <div class="row" style="margin:4px 0;gap:8px"><span style="white-space:nowrap">${zh('收集了')} ${have}/${OUTFIT_NAMES.length} ${zh('件')}</span><button class="btn" data-clear="1" style="white-space:nowrap;padding:0 12px;font-size:20px;flex:none">${zh('全部脫掉')}</button></div>
+      <div class="row" style="margin:4px 0;gap:8px;flex-wrap:wrap;padding:6px 10px"><span style="white-space:nowrap">${zh('收集了')} ${have}/${OUTFIT_NAMES.length} ${zh('件')}</span><button class="btn" data-clear="1" style="white-space:nowrap;padding:0 12px;font-size:20px;flex:none">${zh('全部脫掉')}</button></div>
       <div class="row" style="padding:2px 10px;margin:4px 0"><span style="font-size:28px">🔍</span><input id="oq" value="${q}" style="font-size:22px;flex:1;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit;min-width:0"></div></div></div>
       <div style="margin:8px 0">${OUTFIT_SLOTS.map(s => `<button class="btn" data-tab="${s}" style="position:static;padding:0 22px;margin-right:8px;font-size:24px;${!q && tab === s ? 'background:#ffd54f' : 'opacity:.8'}">${zh(s)}</button>`).join('')}</div>
       <div>${names.map(card).join('') || zh('沒有符合的衣服')}</div>`;
-    o.querySelector('.panel').scrollTop = keep;
+    pb.scrollTop = keep;
     pb.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; q = ''; render(); });
     pb.querySelector('[data-clear]').onclick = () => { e.outfit = []; save(); SND.pop(); render(); };
     const inp = pb.querySelector('#oq'); inp.oninput = () => { q = inp.value.trim(); render(); const i2 = pb.querySelector('#oq'); i2.focus(); i2.setSelectionRange(q.length, q.length); };

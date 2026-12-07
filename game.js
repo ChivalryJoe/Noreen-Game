@@ -253,10 +253,15 @@ function put(parent, el) {
 }
 function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const o = document.createElement('div'); o.className = 'overlay';
-  o.innerHTML = `<div class="panel"><h2>${zh(title)}</h2><div class="pb">${bodyHtml}</div></div>`;
+  // 三區骨架:標題 / .pb 唯一會捲動的內容區 / .pf 底部按鈕列(其他按鈕用 o.querySelector('.pf').prepend 放進去)
+  o.innerHTML = `<div class="panel"><h2>${zh(title)}</h2><div class="pb">${bodyHtml}</div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div><div class="pf"></div></div>`;
   stage.appendChild(o); o.classList.add('fresh'); setTimeout(() => o.classList.remove('fresh'), 400);
-  const c = btn(closeLabel, 680, 640, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); onClose && onClose(); }, 'go');
-  o.appendChild(c);
+  const c = btn(closeLabel, 0, 0, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); onClose && onClose(); }, 'go');
+  o.querySelector('.pf').appendChild(c);
+  const pn = o.querySelector('.panel'), pb = o.querySelector('.pb'), h2 = pn.querySelector('h2');
+  const more = () => pn.classList.toggle('more', pb.scrollHeight - pb.scrollTop - pb.clientHeight > 6);
+  pb.addEventListener('scroll', more); new MutationObserver(() => requestAnimationFrame(more)).observe(pb, { childList: true, subtree: true });
+  requestAnimationFrame(() => { more(); for (let f = 36; f > 20 && h2.scrollWidth > pb.clientWidth; f -= 2) h2.style.fontSize = f - 2 + 'px'; });   // 標題太長就縮字,最小 20px
   return o;
 }
 // 很長的對白(例如擴寫後的自我介紹、導覽詞)自動切成好幾頁,每頁不超過 78 字,點一下翻下一頁
@@ -447,7 +452,7 @@ function feedMenu() {
   const o = overlay('餵食', '', () => home(), '回主畫面');
   const pb = o.querySelector('.pb');
   function render() {
-    const keep = o.querySelector('.panel').scrollTop;
+    const keep = pb.scrollTop;
     let h = `<div class="row" style="background:#fff7d6"><span style="font-size:36px">${S.active === 'a' ? '🟠' : '⚪'}</span>${zh(e.name)}
       <div class="bar ${e.hunger < 35 ? 'low' : ''}" style="position:static;width:300px;margin-left:auto">${zh('飽足')} ${Math.round(e.hunger)}%<i><b style="width:${e.hunger}%"></b></i></div></div>`;
     h += `<div class="row" style="background:#e8f6ff"><span style="font-size:40px">💧</span>${zh('水')}
@@ -455,7 +460,7 @@ function feedMenu() {
     h += BASICS.map((b, i) => `<div class="row"><span style="font-size:40px">${ico(b.n)}</span>${zh(b.n)}<button class="btn" data-b="${i}">${zh('吃')}</button></div>`).join('');
     h += Object.keys(S.dishes).filter(k => S.dishes[k] > 0).map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.dishes[k]}<button class="btn" data-d="${k}">${zh('吃')}</button></div>`).join('');
     pb.innerHTML = h;
-    o.querySelector('.panel').scrollTop = keep;
+    pb.scrollTop = keep;
     pb.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
       if (e.thirst >= 98) { SND.soft(); toast('我不渴了!'); say('我不渴了,謝謝你!', eelKey); return; }
       add(e, 'thirst', 45); add(e, 'mood', 5); SND.ok(); save(); const w = rand(['咕嚕咕嚕,好好喝!', '水好好喝!']); toast(w, 1100); say(w, eelKey); render();
@@ -537,7 +542,6 @@ let cookQ = '';              // 搜尋:料理名稱或食材名稱
 function cookMenu() {
   const canMake = R => Object.keys(R.need).every(k => (S.inv[k] || 0) >= R.need[k]);
   const o = overlay('料理', `<div class="row" style="padding:2px 10px;margin:4px 0"><span style="font-size:30px">🔍</span><input id="rq" value="${cookQ}" placeholder="搜尋料理或食材…" style="font-size:24px;flex:1;min-width:0;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit"></div><div id="cbar" style="margin-bottom:6px"></div><div id="rbar" style="margin-bottom:8px"></div><div id="rrows"></div>`);
-  o.querySelector('.panel').style.overflowX = 'hidden';
   const F = [['all', '全部'], ['can', '只看能做的'], ['hide', '隱藏能做的']];
   function draw() {
     const q = cookQ.trim();

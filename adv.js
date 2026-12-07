@@ -39,7 +39,7 @@ function recordBest(loc, g, sc) {      // 回傳 { grade, first(第一次拿到 
 function pickCompanion(cb) {
   const fs = S.friends.filter(f => FRIENDS[f] && FRIENDS[f].skill);
   if (!fs.length) { toast('還沒有朋友可以同行,先去認識新朋友吧!'); cb && cb(); return; }
-  const o = overlay('選一位朋友同行', `<div style="max-height:380px;overflow-y:auto">` +
+  const o = overlay('選一位朋友同行', `<div>` +
     `<div class="row" data-f="" style="cursor:pointer">${zh('🚶 不帶朋友,自己去')}</div>` +
     fs.map(f => `<div class="row" data-f="${f}" style="cursor:pointer;display:flex;align-items:center;gap:12px${S.comp === f ? ';background:#ffe9a0' : ''}">${face(f, 44)}<div style="flex:1"><b>${zh(FRIENDS[f].n)}</b> ${zh(FRIENDS[f].rar === '一般' ? '' : '(' + FRIENDS[f].rar + ')')}<div style="font-size:18px">${zh('「' + FRIENDS[f].skill + '」' + FRIENDS[f].sdesc)}</div></div></div>`).join('') + '</div>', () => cb && cb(), '好了');
   o.querySelectorAll('[data-f]').forEach(r => r.onclick = () => { S.comp = r.dataset.f; save(); SND.pop(); if (S.comp) say(FRIENDS[S.comp].n + '跟你一起去!'); o.querySelectorAll('[data-f]').forEach(x => { x.style.background = x.dataset.f === S.comp ? '#ffe9a0' : ''; }); });

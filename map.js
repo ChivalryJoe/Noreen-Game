@@ -317,7 +317,7 @@ function map() {
     card.style.cssText = 'left:132px;top:560px;width:760px;box-sizing:border-box;z-index:7;padding:8px 28px 14px';
     card.innerHTML = `<div style="font-size:36px"><b>${zh(l.n)}</b> ${done ? '✅' : ''}</div><div style="font-size:26px">${zh(blurbShort(l))}</div>`;
     const go = btn('▶ 出發', 0, 0, () => { runLevel(l); }, 'go'); go.style.position = 'absolute'; go.style.left = 'auto'; go.style.right = '24px'; go.style.top = '20px';
-    const more = btn('📖 完整介紹', 0, 0, () => { overlay(l.n, `<div style="max-height:420px;overflow-y:auto;font-size:24px;line-height:1.8">${zh(l.blurb)}</div>`, () => { }, '關閉'); say(l.blurb, 'guide'); }, ''); more.style.position = 'absolute'; more.style.left = 'auto'; more.style.right = '24px'; more.style.top = '96px'; more.style.fontSize = '20px';
+    const more = btn('📖 完整介紹', 0, 0, () => { overlay(l.n, `<div style="font-size:26px;line-height:1.8">${zh(l.blurb)}</div>`, () => { }, '關閉'); say(l.blurb, 'guide'); }, ''); more.style.position = 'absolute'; more.style.left = 'auto'; more.style.right = '24px'; more.style.top = '96px'; more.style.fontSize = '20px';
     card.appendChild(go); card.appendChild(more); sc.appendChild(card);
   }
 }
