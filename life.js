@@ -179,7 +179,7 @@ const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab
 const mgNext = g => Math.min(MG_N + 1, mgState().next[g] || 1);
 function miniGames() { mgList(mgState().tab); }
 function mgPlay(g, n) {
-  const loc = mgLoc(g, n), T = MG_TABS.find(t => t[0] === g), st = mgState(); st.tab = g; BONUS.n = 0;
+  const loc = mgLoc(g, n), T = MG_TABS.find(t => t[0] === g), st = mgState(); st.tab = g; BONUS.n = 0; ADV.mg = true;   // 小遊戲頁不帶同行夥伴
   playGame(loc, g, () => {
     clearResume(); st.next[g] = Math.max(st.next[g] || 1, n + 1);
     const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), it = rand(lack.length ? lack : pool);

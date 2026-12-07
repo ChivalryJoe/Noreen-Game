@@ -283,7 +283,9 @@ function dialog(lines0, cb) {
     if (i >= lines.length) { o.remove(); cb && cb(); return; }
     const [em, who, text0, snd, cut] = lines[i++], text = cut ? text0 : flavor(who, text0);   // 動植物角色加上自己的口頭禪(切頁的長句不加)
     const fid = FRIEND_BY_NAME[cleanSpeech(who)];
-    o.innerHTML = `<div class="portrait">${fid ? face(fid, 130) : em}</div>
+    // 自己的鰻說話時畫縮小的鰻(🟠/⚪ 表情符號在 iPad 上只是一個圓圈)
+    const ek = em === '🟠' ? 'a' : em === '⚪' ? 'b' : !fid && S && S.eels ? Object.keys(S.eels).find(k => S.eels[k].name === cleanSpeech(who)) : null;
+    o.innerHTML = `<div class="portrait${ek && S && S.eels[ek] ? ' eelp' : ''}">${ek && S && S.eels[ek] ? `<div style="margin-top:12px">${eelSVG(ek, S.eels[ek].outfit, 100)}</div>` : fid ? face(fid, 130) : em}</div>
       <div class="dlg" ${text.length > 48 ? 'style="font-size:24px"' : ''}><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
     if (snd && SND[snd]) SND[snd]();
     say(text, voiceKeyFor(who));   // 只念這個角色說的話,用這個角色自己的口氣
@@ -457,7 +459,7 @@ function feedMenu() {
   const pb = o.querySelector('.pb');
   function render() {
     const keep = pb.scrollTop;
-    let h = `<div class="row" style="background:#fff7d6"><span style="font-size:36px">${S.active === 'a' ? '🟠' : '⚪'}</span>${zh(e.name)}
+    let h = `<div class="row" style="background:#fff7d6"><span style="width:44px;height:44px;border-radius:50%;background:#fff;overflow:hidden;flex:none"><span style="display:block;margin:4px 0 0 9px">${eelSVG(S.active, e.outfit, 26)}</span></span>${zh(e.name)}
       <div class="bar ${e.hunger < 35 ? 'low' : ''}" style="position:static;width:300px;margin-left:auto">${zh('飽足')} ${Math.round(e.hunger)}%<i><b style="width:${e.hunger}%"></b></i></div></div>`;
     h += `<div class="row" style="background:#e8f6ff"><span style="font-size:40px">💧</span>${zh('水')}
       <div class="bar ${e.thirst < 35 ? 'low' : ''}" style="position:static;width:260px;margin-left:12px">${zh('水分')} ${Math.round(e.thirst)}%<i><b style="width:${e.thirst}%"></b></i></div><button class="btn" data-w="1">${zh('喝')}</button></div>`;
@@ -615,6 +617,7 @@ function runLevel(loc) {
   else dialog(locPre(loc), () => advMenu(loc));      // 先聽導覽,再從選單自由挑選小遊戲(adv.js)
 }
 function runGame(loc, g) {
+  ADV.mg = false;
   const pl = S.played[loc.id] = S.played[loc.id] || [], first = !pl.length && !(S.prog[loc.id] > 0);
   playGame(loc, g, res => {
     clearResume();
@@ -639,7 +642,7 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   const sc = screen('bg-game', `<div class="title" style="top:16px;left:${tl}px;right:auto;width:${tw}px;white-space:nowrap;font-size:${Math.max(18, Math.min(30, Math.floor((tw - 20) / (ttl.length * 1.9))))}px">${zh(ttl)}</div><div id="play"></div>`);
   put(sc, btn('🏠', 14, 14, opt.back || (() => map()), '', 70));
   if (opt.extra) put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], ''));
-  const play = sc.querySelector('#play');
+  const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
   put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
   if (g === 'bridge' && hasSkill('雷魔法')) {

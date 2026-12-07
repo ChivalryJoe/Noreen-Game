@@ -82,7 +82,7 @@ function colorGame(play, done, regs, extra, init, opts) {
   let cur = null;
   const pt = e => svgPoint(sv, e, 600, 400), f1 = n => n.toFixed(1);
   const eraseAt = p => strokes.slice().forEach(s => { if (s.pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 12)) { s.el.remove(); strokes.splice(strokes.indexOf(s), 1); } });
-  // ----- 貼紙:把收藏的貼紙貼到這張明信片,可以拖著移動、用滑桿放大縮小 -----
+  // ----- 貼紙:把收藏的貼紙貼到這張明信片;一指拖著移動、兩指捏合放大縮小、拖到明信片外面放開就拿掉 -----
   const stkG = sv.querySelector('#stk'), stkL = []; let sel = null, drag = null, selEl = null;
   const stkT = o => { const b = o.bb; return `translate(${o.x} ${o.y}) scale(${o.s}) translate(${-(b[0] + b[2] / 2)} ${-(b[1] + b[3] / 2)})`; };
   const addStk = (k, x = 300, y = 215, s = .5) => {
@@ -90,26 +90,30 @@ function colorGame(play, done, regs, extra, init, opts) {
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'stkg'); g.innerHTML = `<rect x="${bb[0]}" y="${bb[1]}" width="${bb[2]}" height="${bb[3]}" fill="#000" fill-opacity="0"/>` + stkSvg(c);   // 透明底板:點到貼紙範圍內任何地方都能拖
     const o = { k, x, y, s, bb, el: g }; g.setAttribute('transform', stkT(o)); stkG.appendChild(g); stkL.push(o); return o;
   };
-  const tray = document.createElement('div'); tray.style.cssText = 'position:absolute;left:790px;top:232px;width:206px;max-height:340px;overflow:auto;display:none;background:#fff8e0;border:3px solid #c9b48a;border-radius:14px;padding:6px;box-sizing:border-box';
+  const tray = document.createElement('div'); tray.style.cssText = 'position:absolute;left:790px;top:232px;width:206px;max-height:320px;overflow:auto;display:none;background:#fff8e0;border:3px solid #c9b48a;border-radius:14px;padding:6px;box-sizing:border-box';
   play.appendChild(tray);
   function select(o) {
     sel = o; if (selEl) { selEl.remove(); selEl = null; }
     if (o) { selEl = document.createElementNS(NS, 'rect'); selEl.setAttribute('x', o.bb[0]); selEl.setAttribute('y', o.bb[1]); selEl.setAttribute('width', o.bb[2]); selEl.setAttribute('height', o.bb[3]); selEl.setAttribute('fill', 'none'); selEl.setAttribute('stroke', '#ffb02e'); selEl.setAttribute('stroke-width', 3 / o.s); selEl.setAttribute('stroke-dasharray', '10 6'); selEl.setAttribute('transform', stkT(o)); selEl.style.pointerEvents = 'none'; sv.appendChild(selEl); }
-    const c = tray.querySelector('#sc'); if (c) { c.style.display = o ? 'block' : 'none'; if (o) tray.querySelector('#ss').value = o.s; }
   }
   const upd = o => { o.el.setAttribute('transform', stkT(o)); if (sel === o && selEl) { selEl.setAttribute('transform', stkT(o)); selEl.setAttribute('stroke-width', 3 / o.s); } };
   function drawTray() {
     const ks = Object.keys(S.stickers || {});
-    tray.innerHTML = ks.length ? `<div style="font-size:17px;margin-bottom:4px;line-height:1.4">${zh('點貼紙貼上去,再用手指拖到想要的地方')}</div>` + ks.map(k => `<button data-k="${k}" style="width:76px;height:72px;margin:2px;border:2px solid #c9b48a;border-radius:10px;background:#fff;padding:0"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="68" height="64">${stkSvg(S.stickers[k])}</svg></button>`).join('')
-      + `<div id="sc" style="display:none;margin-top:6px;font-size:18px">${zh('大小')}<input id="ss" type="range" min=".15" max="2" step=".05" style="width:100%"><button id="sd" style="font-size:20px;padding:2px 12px">🗑 ${zh('拿掉')}</button></div>`
+    tray.innerHTML = ks.length ? `<div style="font-size:17px;margin-bottom:4px;line-height:1.4">${zh('點貼紙貼上去,用手指拖到想要的地方。兩指捏合可以放大縮小,拖到明信片外面放開就拿掉。')}</div>` + ks.map(k => `<button data-k="${k}" style="width:76px;height:72px;margin:2px;border:2px solid #c9b48a;border-radius:10px;background:#fff;padding:0"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="68" height="64">${stkSvg(S.stickers[k])}</svg></button>`).join('')
       : `<div style="font-size:18px">${zh('還沒有貼紙。認識新朋友、幫他上色,就會有貼紙喔!')}</div>`;
     tray.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const o = addStk(b.dataset.k); if (o) { SND.pop(); select(o); } });
-    const ss = tray.querySelector('#ss'); if (ss) { ss.oninput = () => { if (sel) { sel.s = +ss.value; upd(sel); } }; tray.querySelector('#sd').onclick = () => { if (!sel) return; sel.el.remove(); stkL.splice(stkL.indexOf(sel), 1); select(null); SND.pop(); }; }
   }
+  const ptrs = new Map(); let pinch = null;      // 正在碰畫布的手指(貼紙模式)
+  const gap = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+  const nearEdge = o => o.x < 30 || o.x > 570 || o.y < 30 || o.y > 370, outside = o => o.x < 0 || o.x > 600 || o.y < 0 || o.y > 400;
   sv.addEventListener('pointerdown', e => {
     if (tool === 'stk') {
-      e.preventDefault(); const g = e.target.closest && e.target.closest('.stkg'), o = stkL.find(q => q.el === g) || null; select(o);
-      if (o) { try { sv.setPointerCapture(e.pointerId); } catch (x) { } const p = pt(e); drag = { o, dx: p[0] - o.x, dy: p[1] - o.y }; }
+      e.preventDefault(); try { sv.setPointerCapture(e.pointerId); } catch (x) { }
+      ptrs.set(e.pointerId, pt(e));
+      if (ptrs.size === 2 && sel) { if (drag) drag.o.el.style.opacity = ''; drag = null; pinch = { o: sel, d0: gap(), s0: sel.s }; return; }   // 第二根手指:捏合縮放選中的貼紙
+      if (ptrs.size > 1) return;
+      const g = e.target.closest && e.target.closest('.stkg'), o = stkL.find(q => q.el === g) || null; select(o);
+      if (o) { const p = ptrs.get(e.pointerId); drag = { o, dx: p[0] - o.x, dy: p[1] - o.y }; sv.style.overflow = 'visible'; }   // 拖出框外時還看得到貼紙
       return;
     }
     if (tool === 'fill') return;
@@ -121,13 +125,24 @@ function colorGame(play, done, regs, extra, init, opts) {
     } else { eraseAt(p); cur = { erase: true }; }
   });
   sv.addEventListener('pointermove', e => {
-    if (drag) { const p = pt(e); drag.o.x = Math.max(0, Math.min(600, p[0] - drag.dx)); drag.o.y = Math.max(0, Math.min(400, p[1] - drag.dy)); upd(drag.o); return; }
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, pt(e));
+    if (pinch) { if (ptrs.size >= 2) { pinch.o.s = Math.max(.15, Math.min(2, pinch.s0 * gap() / pinch.d0)); upd(pinch.o); } return; }
+    if (drag) { const p = pt(e); drag.o.x = p[0] - drag.dx; drag.o.y = p[1] - drag.dy; drag.o.el.style.opacity = nearEdge(drag.o) ? .4 : ''; upd(drag.o); return; }   // 靠近邊緣變半透明:放開在外面就會拿掉
     if (!cur) return; const p = pt(e);
     if (cur.erase) { eraseAt(p); return; }
     const l = cur.pts[cur.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 1.2) return;
     cur.pts.push(p); cur.d += `L${f1(p[0])} ${f1(p[1])}`; cur.el.setAttribute('d', cur.d);
   });
-  const end = () => { cur = null; drag = null; };
+  const end = e => {
+    ptrs.delete(e.pointerId); if (!ptrs.size) sv.style.overflow = '';
+    if (pinch) { if (ptrs.size < 2) pinch = null; return; }
+    if (drag) {
+      const o = drag.o; o.el.style.opacity = '';
+      if (e.type === 'pointerup' && outside(o)) { o.el.remove(); stkL.splice(stkL.indexOf(o), 1); select(null); SND.pop(); toast('貼紙拿掉了'); }
+      else if (outside(o)) { o.x = Math.max(0, Math.min(600, o.x)); o.y = Math.max(0, Math.min(400, o.y)); upd(o); }   // 被系統手勢打斷:放回框內,不刪
+    }
+    cur = null; drag = null;
+  };
   sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
   // 繼續編輯:還原先前的顏色與畫過的線
   const strokeD = pts => `M${f1(pts[0][0])} ${f1(pts[0][1])}l.01 0` + pts.slice(1).map(p => `L${f1(p[0])} ${f1(p[1])}`).join('');

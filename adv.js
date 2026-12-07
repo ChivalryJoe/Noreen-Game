@@ -14,10 +14,11 @@ Object.keys(XFR).forEach(f => { const x = XFR[f]; if (!FRIENDS[f]) return; INTRO
 /* ---------- 2. 評級、最高紀錄、同行朋友 ---------- */
 const ADV = { rare: null, extra: [], photoRare: false };
 const PERF = { miss: 0, shield: 0 };
-const compId = () => (S.comp && S.friends.includes(S.comp) ? S.comp : ''), compSkill = () => (compId() && FRIENDS[compId()] ? FRIENDS[compId()].skill || '' : '');
+const compId = () => (!ADV.mg && S.comp && S.friends.includes(S.comp) ? S.comp : ''),   // 同行夥伴只在出門冒險生效,小遊戲頁(ADV.mg)不帶
+  compSkill = () => (compId() && FRIENDS[compId()] ? FRIENDS[compId()].skill || '' : '');
 function perfStart() { PERF.miss = 0; PERF.shield = compSkill() === '再生護盾' ? 1 : 0; ADV.photoRare = false; ADV.extra = []; }
 function perfMiss() {      // 失誤一次;再生護盾可以擋掉第一次。回傳 true = 真的算失誤
-  if (PERF.shield > 0) { PERF.shield--; toast('🛡️ 再生護盾擋住了這次失誤!'); return false; }
+  if (PERF.shield > 0) { PERF.shield--; compFire(); return false; }
   PERF.miss++; return true;
 }
 const gradeOf = sc => sc >= .9 ? 'S' : sc >= .7 ? 'A' : sc >= .45 ? 'B' : 'C';
@@ -35,14 +36,34 @@ function recordBest(loc, g, sc) {      // 回傳 { grade, first(第一次拿到 
   if (best) b[g] = { g: grade, sc: Math.round(sc * 100) / 100 }; save();
   return { grade, first, best };
 }
-// 同行朋友:出發前選 1 位,被動技能在小遊戲裡自動生效
-function pickCompanion(cb) {
-  const fs = S.friends.filter(f => FRIENDS[f] && FRIENDS[f].skill);
-  if (!fs.length) { toast('還沒有朋友可以同行,先去認識新朋友吧!'); cb && cb(); return; }
-  const o = overlay('選一位朋友同行', `<div>` +
-    `<div class="row" data-f="" style="cursor:pointer">${zh('🚶 不帶朋友,自己去')}</div>` +
-    fs.map(f => `<div class="row" data-f="${f}" style="cursor:pointer;display:flex;align-items:center;gap:12px${S.comp === f ? ';background:#ffe9a0' : ''}">${face(f, 44)}<div style="flex:1"><b>${zh(FRIENDS[f].n)}</b> ${zh(FRIENDS[f].rar === '一般' ? '' : '(' + FRIENDS[f].rar + ')')}<div style="font-size:18px">${zh('「' + FRIENDS[f].skill + '」' + FRIENDS[f].sdesc)}</div></div></div>`).join('') + '</div>', () => cb && cb(), '好了');
-  o.querySelectorAll('[data-f]').forEach(r => r.onclick = () => { S.comp = r.dataset.f; save(); SND.pop(); if (S.comp) say(FRIENDS[S.comp].n + '跟你一起去!'); o.querySelectorAll('[data-f]').forEach(x => { x.style.background = x.dataset.f === S.comp ? '#ffe9a0' : ''; }); });
+// 同行朋友:先選小遊戲,再從「技能對這個遊戲有幫助」的朋友裡選 1 位(也可以不帶)
+// 有沒有幫助看技能說明:寫了這個遊戲的名字,或寫「任一/所有小遊戲」
+const GNAME = g => (ADV_GAMES.find(x => x[0] === g) || [])[2] || '';
+const anyGame = f => /任一小遊戲|所有小遊戲/.test(FRIENDS[f].sdesc || '');
+const helps = (f, g) => !!(FRIENDS[f] && FRIENDS[f].skill && (anyGame(f) || (GNAME(g) && (FRIENDS[f].sdesc || '').includes('「' + GNAME(g) + '」'))));
+function pickCompanion(g, go) {
+  const start = f => { S.comp = f; save(); if (f) say(FRIENDS[f].n + '跟你一起去!'); go(); };
+  const fs = [...new Set(S.friends)].filter(f => helps(f, g)).sort((a, b) => (b === S.comp) - (a === S.comp) || anyGame(a) - anyGame(b));   // 上次帶的排最前面,這個遊戲專用的排在通用的前面
+  if (!fs.length) { start(''); return; }      // 沒有幫得上忙的朋友:直接出發
+  const o = overlay('帶誰一起玩「' + GNAME(g) + '」?', `<div class="row" style="font-size:22px;background:#fff7d6"><div>${zh('這些朋友的技能對這個遊戲有幫助,點一位一起出發:')}</div></div>` +
+    fs.map(f => `<div class="row" data-f="${f}" style="cursor:pointer;gap:12px${S.comp === f ? ';background:#ffe9a0' : ''}">${face(f, 48)}<div style="flex:1"><b>${zh(FRIENDS[f].n)}</b> ${zh(FRIENDS[f].rar === '一般' ? '' : '(' + FRIENDS[f].rar + ')')}<div style="font-size:20px">${zh('「' + FRIENDS[f].skill + '」' + FRIENDS[f].sdesc)}</div></div></div>`).join(''),
+    () => start(''), '🚶 不帶夥伴直接出發');
+  const bk = btn('↩ 返回', 0, 0, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); }, ''); o.querySelector('.pf').prepend(bk); o.querySelectorAll('.pf .btn').forEach(x => x.style.fontSize = '22px');
+  o.querySelectorAll('[data-f]').forEach(r => r.onclick = () => { SND.pop(); o.remove(); start(r.dataset.f); });
+}
+// 同行夥伴在遊戲畫面右上角陪你(不擋操作);技能發動時跳一下、冒出加油泡泡
+const COMP_FX = { 再生護盾: '擋住 1 次失誤', 機警提示: '排除錯誤選項', 極速泳足: '速度 +20%', 順流衝刺: '多 1 份水產', 光合豐收: '標出下一張', 高空視野: '完美瞬間加分',
+  國寶祝福: '雙倍愛心', 自然共鳴: '稀有事件更常出現', 幸運夥伴: '可能多拿稀有食材', 靈敏節奏: '完美火候變寬', 生態韌性: '體力上限 +1', 森林霸主: '分數 +15%', 夜行直覺: '動物現身更久' };   // 泡泡要短(標題列放得下)
+function compBud(sc, g) {
+  const f = compId(); if (!f) return;
+  const b = document.createElement('div'); b.id = 'compbud'; b.className = 'compbud';
+  b.innerHTML = face(f, 50) + '<div class="cbsay"></div>'; sc.appendChild(b);
+  const sk = compSkill(); setTimeout(() => b.isConnected && compFire(helps(f, g) ? '💪 ' + sk + ':' + COMP_FX[sk] : '💪 加油!我陪你一起玩'), 1200);
+}
+function compFire(msg = compSkill() + '發動!' + (COMP_FX[compSkill()] || '')) {
+  const b = document.getElementById('compbud'); if (!b) { toast(msg); return; }
+  b.querySelector('.cbsay').innerHTML = zh(msg); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('pop'), 2600);
 }
 // 稀有事件:評級夠高時,有機會讓這個景點的稀有/傳說朋友現身(直接登錄圖鑑)
 function rareCheck(loc, grade, how) {
@@ -70,16 +91,13 @@ const ADV_GAMES = [
 function advMenu(loc) {
   const pl = (S.played || {})[loc.id] || [];
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:38px">${zh(loc.n + '·選一個小遊戲')}</div>`);
-  const cp = compId(), card = (g, i) => {
+  const card = (g, i) => {
     const [k, em, n, d] = g, b = bestOf(loc, k), c = document.createElement('div'); c.className = 'card';
-    c.style.cssText = `left:${24 + (i % 3) * 330}px;top:${150 + Math.floor(i / 3) * 145}px;width:310px;height:130px;position:absolute;display:flex;align-items:center;gap:12px;padding:0 14px;box-sizing:border-box;text-align:left`;
+    c.style.cssText = `left:${24 + (i % 3) * 330}px;top:${110 + Math.floor(i / 3) * 145}px;width:310px;height:130px;position:absolute;display:flex;align-items:center;gap:12px;padding:0 14px;box-sizing:border-box;text-align:left`;
     c.innerHTML = `<div style="font-size:50px">${em}</div><div style="flex:1;font-size:22px;font-weight:700;line-height:1.1">${zh(n)}</div><div style="align-self:flex-start;margin-top:8px">${b ? gbadge(b.g) : ''}</div>${pl.includes(k) ? '' : '<span style="position:absolute;right:10px;bottom:6px;font-size:15px;background:#ff7043;color:#fff;border-radius:8px;padding:0 6px">NEW</span>'}`;
-    c.onclick = () => { SND.pop(); say(n, 'guide'); runGame(loc, k); }; sc.appendChild(c);
+    c.onclick = () => { SND.pop(); say(n, 'guide'); pickCompanion(k, () => runGame(loc, k)); }; sc.appendChild(c);   // 先選遊戲,再選同行夥伴
   };
   ADV_GAMES.forEach(card);
-  // 「選同行朋友」入口:做成看得出能按的按鈕
-  const bar = put(sc, btn(cp ? '🐾 同行:' + FRIENDS[cp].n + '「' + (FRIENDS[cp].skill || '') + '」 👉 換人' : '🐾 選同行朋友(現在沒有人跟你去)', 20, 84, () => pickCompanion(() => advMenu(loc)), 'ok'));
-  bar.style.cssText += ';font-size:22px;padding:2px 18px;max-width:984px;white-space:nowrap;z-index:3';
   put(sc, btn('🧭 回地圖', 20, 600, () => map(), 'go'));
   say('想玩哪一個小遊戲?', 'guide');
 }
@@ -102,7 +120,7 @@ GAMES.quiz = (play, done, loc) => {
     pn.innerHTML = `<div class="say" style="left:62px;top:20px;width:900px;text-align:center;font-size:36px;box-sizing:border-box;white-space:normal">${zh(q.q)}</div><div id="gh" class="say" style="left:62px;top:560px;width:900px;font-size:22px;box-sizing:border-box;white-space:normal;display:none"></div>` +
       q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="left:${[90, 540][k % 2]}px;top:${[190, 360][Math.floor(k / 2)]}px;width:390px;height:130px;white-space:normal">${zh(t)}</button>`).join('');
     const grey = () => { const bad = [...pn.querySelectorAll('.opt')].find(b => +b.dataset.k !== q.a && !b.disabled); if (bad) { bad.disabled = true; bad.style.opacity = .35; } };
-    if (sk) { grey(); toast('🐾 機警提示:先幫你排除了 1 個錯誤選項'); }
+    if (sk) { grey(); compFire(); }
     pn.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       say(q.o[b.dataset.k]);
       if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; ST[i].done = 1; saveResume({ Q, ST }); setTimeout(() => { pn.remove(); board(); if (ST.every(s => s.done)) finish(); }, 900); }
@@ -128,7 +146,7 @@ GAMES.photo = (play, done, loc) => {
     const f = rand(fs), F = FRIENDS[f], kind = F.snd === 'bird' ? 'fly' : F.snd === 'crab' ? 'wave' : 'peek', x = rnd(120, 700), y = rnd(170, 430);
     const el = document.createElement('div'); el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:110px;height:110px;opacity:0;touch-action:none`; el.innerHTML = face(f, 100); layer.appendChild(el);
     const t0 = performance.now(), peak = dur * .5; let taken = false; cur = { el, f };
-    const fin = (g, t) => { if (taken) return; taken = true; res.push(g); if (g === 'A' || g === 'S') streak++; else streak = 0; if (streak >= 3) ADV.photoRare = true; SND[g === 'C' ? 'soft' : 'ok'](); el.style.opacity = 1; el.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:10px;top:-34px;font-size:30px;font-weight:700">📸${gbadge(g)}</div>`); setTimeout(() => { el.remove(); shot(); }, 800); };
+    const fin = (g, t) => { if (taken) return; taken = true; res.push(g); if (g === 'S' && compSkill() === '高空視野') compFire(); if (g === 'A' || g === 'S') streak++; else streak = 0; if (streak >= 3) ADV.photoRare = true; SND[g === 'C' ? 'soft' : 'ok'](); el.style.opacity = 1; el.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:10px;top:-34px;font-size:30px;font-weight:700">📸${gbadge(g)}</div>`); setTimeout(() => { el.remove(); shot(); }, 800); };
     el.onpointerdown = () => { if (taken) return; const d = Math.abs(performance.now() - t0 - peak) / win0; fin(d <= .5 ? 'S' : d <= 1 ? 'A' : d <= 1.7 ? 'B' : 'C'); };
     const tick = now => {
       if (dead || taken) return; const t = now - t0;
@@ -191,7 +209,7 @@ GAMES.foodchain = (play, done, loc) => {
         else { SND.soft(); if (perfMiss()) miss++; el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); toast(cd.i < 0 ? '這個不在這條食物鏈裡喔' : '順序不對,想想誰被誰吃'); }
       };
       box.appendChild(el); });
-    if (guide) { const nx = cards.find(x => x.i === at); if (nx) nx.el.style.boxShadow = '0 0 0 6px #ffd54f'; toast('🌿 光合豐收:幫你標出下一張', 2500); }
+    if (guide) { const nx = cards.find(x => x.i === at); if (nx) nx.el.style.boxShadow = '0 0 0 6px #ffd54f'; compFire(); }
   }
   round(); say('把食物鏈依序點出來:先找植物,再找吃植物的,最後找吃牠的!');
   return { stop() { dead = true; }, hint() { const nx = cards.find(x => x.i === at); if (nx) { nx.el.style.boxShadow = '0 0 0 6px #ffd54f'; toast('發光的就是下一張'); } } };
@@ -254,7 +272,7 @@ GAMES.run = (play, done, loc) => {
     hz.forEach(h => { if (h.fall) { h.y += Math.abs(h.vx) * 1.2; if (h.y > H) { h.y = -30; h.x = rnd(20, W - 20); } } else { h.x += h.vx; if (h.x < -30) h.x = W + 30; if (h.x > W + 30) h.x = -30; } });
     if (inv > 0) inv--; else hz.forEach(h => { if (Math.hypot(h.x - pl.x, h.y - (pl.y - 30)) < 36) {
       inv = 80; if (!perfMiss()) return; hits++; hp--; SND.soft(); if (hp <= 0) { hp = maxHp; toast('體力用完了,休息一下再出發(評級會降低)'); } } });
-    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (Math.hypot(it.x - pl.x, it.y - (pl.y - 30)) < 40) { items.splice(i, 1); got += it.v; SND.pop(); if (it.e === '🎁' && compSkill() === '順流衝刺') extraSea++; if (got >= goal && !fin) { fin = true; return finish(); } } }
+    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (Math.hypot(it.x - pl.x, it.y - (pl.y - 30)) < 40) { items.splice(i, 1); got += it.v; SND.pop(); if (it.e === '🎁' && compSkill() === '順流衝刺') { extraSea++; compFire(); } if (got >= goal && !fin) { fin = true; return finish(); } } }
     if (items.length < 4) spawn();
     info(); draw(now); raf = requestAnimationFrame(loop);
   }
