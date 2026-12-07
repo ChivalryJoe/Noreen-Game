@@ -77,9 +77,9 @@ function advMenu(loc) {
     c.onclick = () => { SND.pop(); say(n, 'guide'); runGame(loc, k); }; sc.appendChild(c);
   };
   ADV_GAMES.forEach(card);
-  const bar = put(sc, Object.assign(document.createElement('div'), { className: 'say' }));
-  bar.style.cssText = 'left:20px;top:84px;width:700px;font-size:22px;padding:0 20px;cursor:pointer;z-index:3'; bar.innerHTML = cp ? `🐾 ${zh('同行:' + FRIENDS[cp].n + '「' + (FRIENDS[cp].skill || '') + '」(點我換人)')}` : '🐾 ' + zh('同行:無(點我選一位朋友一起去)');
-  bar.onclick = () => pickCompanion(() => advMenu(loc));
+  // 「選同行朋友」入口:做成看得出能按的按鈕
+  const bar = put(sc, btn(cp ? '🐾 同行:' + FRIENDS[cp].n + '「' + (FRIENDS[cp].skill || '') + '」 👉 換人' : '🐾 選同行朋友(現在沒有人跟你去)', 20, 84, () => pickCompanion(() => advMenu(loc)), 'ok'));
+  bar.style.cssText += ';font-size:22px;padding:2px 18px;max-width:984px;white-space:nowrap;z-index:3';
   put(sc, btn('🧭 回地圖', 20, 600, () => map(), 'go'));
   say('想玩哪一個小遊戲?', 'guide');
 }

@@ -88,14 +88,10 @@ const INTRO = {
 function introduce(f) {
   const F = FRIENDS[f];
   if (SND[F.snd]) SND[F.snd]();
-  const old = document.getElementById('intro'); if (old) old.remove();
-  const b = document.createElement('div'); b.id = 'intro'; b.className = 'say';
-  b.style.cssText = 'left:150px;top:20px;width:720px;z-index:40;font-size:28px';
   const txt = flavor(F.n, INTRO[f]);
-  b.innerHTML = `<span style="font-size:50px;display:inline-block;vertical-align:middle">${face(f, 64)}</span> ${zh(txt)}`;
-  stage.appendChild(b);
-  setTimeout(() => say(txt, f), 900);
-  setTimeout(() => b.remove(), 11000);
+  const o = overlay(F.n, `<div style="text-align:center">${face(f, 90)}</div><div style="font-size:26px;line-height:1.9">${zh(txt)}</div>`, stopVoice);
+  o.style.zIndex = 40;
+  setTimeout(() => { if (o.isConnected && !o.classList.contains('out')) say(txt, f); }, 900);   // 叫聲之後再念;已經關掉就不念
 }
 const RECIPES = {
   agei: { n: '阿給', need: { 豆皮: 1, 魚漿: 1 } },
@@ -191,7 +187,10 @@ function fit() {
   stage.style.transform = `translate(${l + (aw - 1024 * s) / 2}px,${t + (ah - 768 * s) / 2}px) scale(${s})`;
   window.SC = s;
 }
-addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
+// iPad 重新整理時,一開始量到的視窗大小可能還不對:載入後、下一格、稍後各再算一次,視窗(含 visualViewport)變了也重算
+addEventListener('resize', fit); addEventListener('orientationchange', fit); addEventListener('load', fit); addEventListener('pageshow', fit);
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+fit(); requestAnimationFrame(fit); setTimeout(fit, 300); setTimeout(fit, 1000);
 document.addEventListener('gesturestart', e => e.preventDefault());   // iPad 雙指捏合不要放大整個頁面
 let cleanup = null;
 // 柔和粉彩的風景背景(天空、雲、草丘、河流、花、樹)
@@ -226,6 +225,11 @@ function sceneSVG(cls) {
   }
   const tint = T === 'night' ? '<rect width="1024" height="768" fill="#1a2250" opacity=".30"/>' : T === 'dusk' ? '<rect width="1024" height="768" fill="#ff8a5c" opacity=".10"/>' : '';
   return `<svg class="scene" viewBox="0 0 1024 768">${sky}${T === 'night' ? '' : clouds}${body}${tint}</svg>`;
+}
+// 標題一行放不下就縮字,最小 20px(元素要 white-space:nowrap)
+function fitTitle(el, min = 20) {
+  requestAnimationFrame(() => { let f = parseFloat(getComputedStyle(el).fontSize); while (f > min && el.scrollWidth > el.clientWidth) el.style.fontSize = (f -= 2) + 'px'; });
+  return el;
 }
 function screen(cls, html) {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }

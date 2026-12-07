@@ -150,10 +150,10 @@ function colorGame(play, done, regs, extra, init, opts) {
     strokes: strokes.map(s => ({ c: s.el.getAttribute('stroke'), w: +s.el.getAttribute('stroke-width'), p: s.pts.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]) }))
   });
   // 工具列
-  const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:28px;top:512px;width:730px;display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+  const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:28px;top:508px;width:740px;display:flex;gap:8px;flex-wrap:wrap;align-items:center';
   play.appendChild(bar);
   const tb = {};
-  const mk = (key, label, fn) => { const b = btn(label, 0, 0, fn, ''); b.style.position = 'static'; b.style.fontSize = '22px'; b.style.padding = '2px 16px'; bar.appendChild(b); tb[key] = b; return b; };
+  const mk = (key, label, fn) => { const b = btn(label, 0, 0, fn, ''); b.style.position = 'static'; b.style.fontSize = '20px'; b.style.padding = '0 12px'; bar.appendChild(b); tb[key] = b; return b; };
   const mark = () => { ['fill', 'pen', 'erase', 'stk'].forEach(k => tb[k] && (tb[k].style.boxShadow = k === tool ? '0 0 0 5px #ffb02e' : '')); tray.style.display = tool === 'stk' ? 'block' : 'none'; stkG.style.pointerEvents = tool === 'stk' ? 'all' : 'none'; if (tool !== 'stk') select(null); [3, 7, 14].forEach(s => tb['s' + s].style.boxShadow = s === size ? '0 0 0 5px #ffb02e' : ''); };
   mk('fill', '🪣 填色', () => { tool = 'fill'; mark(); });
   mk('pen', '✏️ 畫筆', () => { tool = 'pen'; mark(); });
@@ -206,9 +206,9 @@ function editCard(key) {
 function scenePostcard(loc, done, init, onLeave) {
   const make = SCENES[loc.scene]; if (!make) { done && done(); return; }
   const art = make();
-  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px;${onLeave ? 'left:270px;right:10px;' : ''}white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;
-  const play = sc.querySelector('#play');
+  const play = sc.querySelector('#play'); fitTitle(sc.querySelector('.title'));
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
     <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${loc.e}</text></g>
@@ -232,12 +232,12 @@ function stickerColor(f, done) {
 }
 function postcard(f, done, init, onLeave) {
   const F = FRIENDS[f], art = FRIEND_ART[f], bg = BG_ART[FRIEND_BG[f]], legacy = !!(init && init.legacy), stk = (S.stickers || {})[f];
-  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px;${onLeave ? 'left:270px;right:10px;' : ''}white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;   // 編輯舊明信片時,可以不存檔就離開
-  const play = sc.querySelector('#play');
+  const play = sc.querySelector('#play'); fitTitle(sc.querySelector('.title'));
   const T = 'translate(160 62) scale(1.4)';
   const regs = legacy ? bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`])) : bg.regs;   // 新版:正中央不放朋友,朋友變成右上角的郵票貼紙
-  const sb = stkBB(stk), ss = Math.min(64 / sb[2], 80 / sb[3]);
+  const sb = stk && stkBB(stk), ss = sb && Math.min(64 / sb[2], 80 / sb[3]);   // 還沒有這個朋友的貼紙(舊明信片)就不量
   const stamp = !legacy && stk ? `<g transform="translate(37 45) scale(${ss.toFixed(3)}) translate(${-(sb[0] + sb[2] / 2)} ${-(sb[1] + sb[3] / 2)})">${stkSvg(stk)}</g>` : `<g transform="translate(5 21) scale(.3)">${iconInner(f)}</g>`;
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
