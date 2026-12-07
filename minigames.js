@@ -270,7 +270,7 @@ function regColor(name, i) {
     [/屋頂|瓦|簷|頂/, '#d9604c'], [/牆|白/, '#f6e7c8'], [/紅/, '#e5675a'], [/燈籠|旗/, '#ef5350'], [/廣場|地面|地/, '#e9dfb8']].find(([re]) => re.test(name));
   return m ? m[1] : DIFF_PASTEL[i % DIFF_PASTEL.length];
 }
-GAMES.diff = (play, done, loc) => {
+GAMES.diff = (play, done, loc, Ls) => {
   const make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make();
   const fid = loc && loc.friends && loc.friends[0];
   const pic = () => `<svg class="frame" viewBox="0 0 600 400" width="480" height="320" style="background:#fffdf6">
@@ -278,21 +278,28 @@ GAMES.diff = (play, done, loc) => {
     <g fill="none" stroke="#5a4a3a" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${art.extra || ''}</g>
     ${fid && typeof iconInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${iconInner(fid)}</g>` : ''}</svg>`;
   const STICK = ['🎈', '🐦', '🦋', '⭐', '🌸', '🍎', '🐞', '🎀', '🍄', '🐝'], NEWC = ['#e53935', '#1e88e5', '#ffd54f', '#8e24aa', '#26a69a', '#ff7043'];
-  const ROUNDS = [[4, 5, 6], [5, 7, 9], [7, 9, 11]][lvl()]; const RS = loadResume(); let r = RS ? RS.r : 0, found, diffs, stopped = false;
-  function build(n) {        // 在右邊那張圖做出 n 個不一樣的地方:換顏色、少一樣東西、多一樣東西
-    const L = play.querySelectorAll('svg')[0], R = play.querySelectorAll('svg')[1];
+  const MIRR = ['🐦', '🐟', '🐌', '🦆', '🐢', '🐇', '🦒', '🐿️', '🐊', '🦜', '🐳', '🐕'];      // 左右不對稱的圖,照鏡子才看得出來
+  const RS = loadResume(); let r = RS ? Math.min(RS.r || 0, Ls.length - 1) : 0, found, diffs, stopped = false;
+  function build(sp) {        // 依這一關的種類,在右邊那張圖做出 n 個不一樣的地方
+    const n = sp.n || 5, ks = [...(sp.k || 'chs')], fs = sp.sm ? 28 : 40, L = play.querySelectorAll('svg')[0], R = play.querySelectorAll('svg')[1];
     const lg = [...L.querySelectorAll('.rg')], rg = [...R.querySelectorAll('.rg')];
-    const cand = shuffle(lg.map((g, i) => { const b = g.getBBox(); return { i, x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(c => c.w < 330 && c.h < 260 && c.w * c.h > 500));
+    const cand = shuffle(lg.map((g, i) => { const b = g.getBBox(); return { i, x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(c => sp.sm ? c.w * c.h > 250 && c.w * c.h < 5000 : c.w < 330 && c.h < 260 && c.w * c.h > 500));
     const out = [], far = (x, y) => out.every(d => Math.hypot(d.x - x, d.y - y) > 90);
-    for (const c of cand) {
-      if (out.length >= Math.ceil(n * .65)) break; if (!far(c.x, c.y)) continue;
-      const rad = Math.max(24, Math.min(70, Math.max(c.w, c.h) / 2 + 4));   // 整個物件都要點得到(例如一整棟房子)
-      if (c.w * c.h < 9000 && Math.random() < .45) { rg[c.i].style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
-      else { rg[c.i].setAttribute('fill', rand(NEWC)); out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
-    }
-    for (let k = 0; out.length < n && k < 80; k++) {
-      const x = rnd(70, 530), y = rnd(60, 330); if (!far(x, y)) continue;
-      R.insertAdjacentHTML('beforeend', `<text x="${x}" y="${y + 12}" font-size="40" text-anchor="middle">${rand(STICK)}</text>`); out.push({ x, y, r: 28 });
+    for (let k = 0; out.length < n && k < 300; k++) {
+      let kind = ks[out.length % ks.length];
+      const c = 'chbm'.includes(kind) && cand.find(c => !c.used && far(c.x, c.y) && (kind !== 'h' || c.w * c.h < 9000) && (kind !== 'b' || c.w * c.h < 30000));
+      if ('chbm'.includes(kind) && !c) kind = 's';      // 找不到合適的東西,就改成貼紙
+      if (kind === 's' || kind === 'f') {
+        const x = rnd(70, 530), y = rnd(60, 330); if (!far(x, y)) continue;
+        if (kind === 's') R.insertAdjacentHTML('beforeend', `<text x="${x}" y="${y + fs * .3}" font-size="${fs}" text-anchor="middle">${rand(STICK)}</text>`);
+        else { const e = rand(MIRR); [L, R].forEach((v, j) => v.insertAdjacentHTML('beforeend', `<g transform="translate(${x} ${y})${j ? ' scale(-1 1)' : ''}"><text y="${fs * .3}" font-size="${fs}" text-anchor="middle">${e}</text></g>`)); }
+        out.push({ x, y, r: sp.sm ? 22 : 28 }); continue;
+      }
+      c.used = 1; const rad = Math.max(24, Math.min(70, Math.max(c.w, c.h) / 2 + 4)), el = rg[c.i];   // 整個物件都要點得到(例如一整棟房子)
+      if (kind === 'h') { el.style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
+      else if (kind === 'c') { el.setAttribute('fill', rand(NEWC)); out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
+      else if (kind === 'b') { el.setAttribute('transform', `translate(${c.x} ${c.y}) scale(1.35) translate(${-c.x} ${-c.y})`); out.push({ x: c.x, y: c.y, r: rad * 1.35, w: c.w * 1.35, h: c.h * 1.35 }); }
+      else { const dx = rand([-1, 1]) * rnd(26, 40), dy = rand([-1, 1]) * rnd(14, 26); el.setAttribute('transform', `translate(${dx} ${dy})`); out.push({ x: c.x + dx / 2, y: c.y + dy / 2, r: rad + 20, w: c.w + Math.abs(dx), h: c.h + Math.abs(dy) }); }
     }
     return out;
   }
@@ -300,8 +307,8 @@ GAMES.diff = (play, done, loc) => {
     play.innerHTML = `<div style="position:absolute;left:20px;top:70px">${pic()}</div><div style="position:absolute;left:524px;top:70px">${pic()}</div>
       <div class="say" id="cnt" style="left:300px;top:470px;font-size:30px;padding:0 24px"></div>`;
     play.querySelectorAll('svg').forEach(splitRegions);
-    diffs = build(ROUNDS[r]); found = new Set();
-    const cnt = () => { document.getElementById('cnt').innerHTML = zh('第' + (r + 1) + '關') + '  ' + zh('找到') + ` ${found.size}/${diffs.length}`; }; cnt();
+    diffs = build(Ls[r]); found = new Set();
+    const cnt = () => { document.getElementById('cnt').innerHTML = (Ls.length > 1 ? zh('第' + (r + 1) + '輪') + ' / ' + Ls.length + '  ' : '') + zh('找到') + ` ${found.size}/${diffs.length}`; }; cnt();
     play.querySelectorAll('svg').forEach(s => s.onpointerdown = e => {
       const [x, y] = svgPoint(s, e, 600, 400);
       let hit = -1, best = 1e9;     // 點在圓圈內,或點在那個物件的範圍內都算;多個符合就選最近的
@@ -311,7 +318,7 @@ GAMES.diff = (play, done, loc) => {
       found.add(hit); SND.pop(); const d = diffs[hit];
       play.querySelectorAll('svg').forEach(v => v.insertAdjacentHTML('beforeend', `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="none" stroke="#2ecc71" stroke-width="6"/>`));
       cnt();
-      if (found.size === diffs.length) { SND.ok(); r++; if (r >= ROUNDS.length) done(); else { saveResume({ r }); toast('很棒!下一關更多喔'); setTimeout(() => !stopped && round(), 1200); } }
+      if (found.size === diffs.length) { SND.ok(); r++; if (r >= Ls.length) done(); else { saveResume({ r }); toast('很棒!下一輪更多喔'); setTimeout(() => !stopped && round(), 1200); } }
     });
     say('找出左右兩張圖,' + diffs.length + '個不一樣的地方');
   }
@@ -360,84 +367,110 @@ GAMES.quiz = (play, done, loc) => {
 };
 
 /* ===== 3. 密碼鎖(像《12 locks》):兩道鎖,找線索、算出密碼 ===== */
-GAMES.lock = (play, done) => {
-  const RS = loadResume(); let stage = RS ? RS.stage : 0, code, tries = 0; const NST = [2, 3, 3][lvl()], HI = lvl() === 2, CMAX = [6, 7, 8][lvl()]; const dig = [0, 0, 0];
+GAMES.lock = (play, done, loc, Ls) => {
+  const RS = loadResume(); let stage = RS ? Math.min(RS.stage || 0, Ls.length - 1) : 0, code = [], dig = [], busy = false;
+  const BOX = '<div style="position:absolute;inset:0;background:#fffbe8;border-radius:24px;border:5px solid #f1e1b0"></div>';
   function draw(clueHTML, title, tip) {
     play.innerHTML = `<div class="say" style="left:28px;top:6px;font-size:28px;padding:0 24px">${zh(title)}</div>
       <div id="clue" style="position:absolute;left:28px;top:70px;width:560px;height:340px">${clueHTML}</div>
       <div class="say" style="left:28px;top:430px;width:560px;box-sizing:border-box;font-size:26px;padding:0 24px">${zh(tip)}</div>
-      <div class="say" style="left:620px;top:70px;width:370px;height:360px;box-sizing:border-box;text-align:center;padding:10px" id="dials"></div>`;
-    const d = document.getElementById('dials');
-    d.innerHTML = `<div style="font-size:50px">🔒</div><div id="row3" style="display:flex;justify-content:center;gap:12px"></div>`;
-    const row = d.querySelector('#row3');
-    dig.fill(0);
-    for (let k = 0; k < 3; k++) {
+      <div class="say" style="left:620px;top:70px;width:370px;height:440px;box-sizing:border-box;text-align:center;padding:10px" id="dials"></div>`;
+    const d = document.getElementById('dials'), D = code.length, nw = D > 3 ? 70 : 84, bw = D > 3 ? 64 : 74;
+    d.innerHTML = `<div style="font-size:50px">🔒</div><div id="row3" style="display:flex;justify-content:center;gap:${D > 3 ? 8 : 12}px"></div>`;
+    const row = d.querySelector('#row3'); dig = Array(D).fill(0);
+    for (let k = 0; k < D; k++) {
       const col = document.createElement('div'); col.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px';
-      const up = btn('▲', 0, 0, () => { dig[k] = (dig[k] + 1) % 10; num.textContent = dig[k]; }, '', 74); up.style.position = 'static'; up.style.padding = '0';
-      const num = document.createElement('div'); num.style.cssText = 'font-size:70px;font-weight:700;background:#fff;border-radius:18px;width:84px;box-shadow:inset 0 3px 0 rgba(0,0,0,.12)'; num.textContent = 0;
-      const dn = btn('▼', 0, 0, () => { dig[k] = (dig[k] + 9) % 10; num.textContent = dig[k]; }, '', 74); dn.style.position = 'static'; dn.style.padding = '0';
+      const up = btn('▲', 0, 0, () => { dig[k] = (dig[k] + 1) % 10; num.textContent = dig[k]; }, '', bw); up.style.position = 'static'; up.style.padding = '0';
+      const num = document.createElement('div'); num.style.cssText = `font-size:70px;font-weight:700;background:#fff;border-radius:18px;width:${nw}px;box-shadow:inset 0 3px 0 rgba(0,0,0,.12)`; num.textContent = 0;
+      const dn = btn('▼', 0, 0, () => { dig[k] = (dig[k] + 9) % 10; num.textContent = dig[k]; }, '', bw); dn.style.position = 'static'; dn.style.padding = '0';
       col.append(up, num, dn); row.appendChild(col);
     }
     const open = btn('🔓 開鎖', 0, 0, () => {
-      if (dig.join('') === code.join('')) { SND.ok(); toast('喀啦!鎖打開了!'); stage++; if (stage >= NST) done(); else { saveResume({ stage }); setTimeout(next, 1300); } }
-      else { tries++; perfMiss(); SND.bad(); d.classList.add('shake'); setTimeout(() => d.classList.remove('shake'), 400); toast('密碼不對喔,再數一數、算一算'); }
+      if (busy) return;
+      if (dig.join('') === code.join('')) { busy = true; SND.ok(); toast('喀啦!鎖打開了!'); stage++; if (stage >= Ls.length) done(); else { saveResume({ stage }); setTimeout(next, 1300); } }
+      else { perfMiss(); SND.bad(); d.classList.add('shake'); setTimeout(() => d.classList.remove('shake'), 400); toast('密碼不對喔,再數一數、算一算'); }
     }, 'go'); open.style.position = 'static'; open.style.marginTop = '14px'; d.appendChild(open);
   }
+  // 每一位數字的線索:一行一張卡片
+  const rows = (items, fs = 30) => BOX + `<div style="position:absolute;inset:16px;display:flex;flex-direction:column;justify-content:center;gap:12px">${items.map((h, k) => `<div class="lk" data-k="${k}" style="display:flex;align-items:center;gap:14px;min-height:62px;padding:0 18px;background:#fff;border-radius:16px;border:4px solid #f4b942;font-size:${fs}px;font-weight:700"><span style="color:#d84315">${k + 1}.</span><span class="lv" style="flex:1">${h}</span></div>`).join('')}</div>`;
+  const env1 = k => { if (k % 3 === 0) { const a = rnd(1, 5), b = rnd(1, 4); return [`${a} + ${b} = ?`, a + b]; } if (k % 3 === 1) { const p = rnd(5, 9), q = rnd(1, p); return [`${p} − ${q} = ?`, p - q]; } const m = rnd(1, 3), n = rnd(1, 3); return [`${m} × ${n} = ?`, m * n]; };
+  const two1 = k => { if (k % 3 === 0) { const a = rnd(3, 9), b = rnd(1, a), c = rnd(0, 9 - a + b); return [`${a} − ${b} + ${c} = ?`, a - b + c]; } if (k % 3 === 1) { const m = rnd(2, 3), n = rnd(2, 3), r = rnd(0, 9 - m * n); return [`${m} × ${n} + ${r} = ?`, m * n + r]; } const u = rnd(10, 16), v = rnd(Math.max(1, u - 9), 9), w = rnd(0, 9 - (u - v)); return [`${u} − ${v} + ${w} = ?`, u - v + w]; };
+  const pat1 = () => { for (;;) { const ans = rnd(0, 9), st = rand([-3, -2, -1, 1, 2, 3]), t = [4, 3, 2, 1].map(j => ans - j * st); if (t.every(x => x >= 0 && x <= 20)) return [t.join(' → ') + ' → ?', ans]; } };
+  const clock = (h, m, s) => { const hand = (deg, len, w, c) => `<line x1="60" y1="60" x2="${(60 + Math.sin(deg * Math.PI / 180) * len).toFixed(1)}" y2="${(60 - Math.cos(deg * Math.PI / 180) * len).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+    return `<svg viewBox="0 0 120 120" width="${s}" height="${s}"><circle cx="60" cy="60" r="56" fill="#fff" stroke="#6b5a3a" stroke-width="4"/>${[...Array(12)].map((_, i) => { const t = (i + 1) * Math.PI / 6; return `<text x="${(60 + Math.sin(t) * 44).toFixed(1)}" y="${(66 - Math.cos(t) * 44).toFixed(1)}" font-size="15" font-weight="700" text-anchor="middle" fill="#4a3826">${i + 1}</text>`; }).join('')}${hand(m * 6, 44, 4, '#1e88e5')}${hand((h + m / 60) * 30, 28, 8, '#d84315')}<circle cx="60" cy="60" r="5" fill="#4a3826"/></svg>`; };
+  const NM = { cnt: '數一數', env: '算一算', two: '算兩步', pat: '找規律', col: '顏色密碼表', clk: '看時鐘', sym: '水果算式' };
   function next() {
-    if (stage === 0) { // 數一數
-      const n = [rnd(2, CMAX), rnd(2, CMAX), rnd(2, CMAX)]; code = n;
-      const cells = shuffle([...Array(8 * 4).keys()]); let ci = 0, html = '<div style="position:absolute;inset:0;background:#fffbe8;border-radius:24px;border:5px solid #f1e1b0"></div>';
+    busy = false; const sp = Ls[stage] || {}, k = sp.k || 'cnt', D = sp.d || 3, ttl = (Ls.length > 1 ? '第' + '一二三四五'[stage] + '道鎖:' : '') + NM[k];
+    let html = BOX, tip;
+    if (k === 'cnt') {      // 數一數:照順序數出每種東西有幾個(干擾:混進別的東西)
+      const E = ['⭐', '🚩', '🌸', '🐟'].slice(0, D), cmax = D > 3 ? 6 : 7; code = E.map(() => rnd(2, cmax));
+      const cells = shuffle([...Array(8 * 4).keys()]); let ci = 0;
       const put1 = e => { const c = cells[ci++], x = 20 + (c % 8) * 66 + rnd(-6, 6), y = 18 + Math.floor(c / 8) * 78 + rnd(-6, 6); html += `<div class="it" style="position:absolute;left:${x}px;top:${y}px;font-size:46px">${e}</div>`; };
-      n.forEach((cnt, k) => { for (let i = 0; i < cnt; i++) put1(['⭐', '🚩', '🌸'][k]); });
-      for (let i = 0; i < rnd(4, 6); i++) put1(rand(['🍎', '🐝', '🍀']));
-      draw(html, '第一道鎖:數一數', '數一數,星星、旗子、花朵各有幾個?照順序輸入密碼');
-      say('數一數,星星、旗子、花朵各有幾個,照順序輸入密碼');
-    } else { // 算一算,信封
-      let notes;
-      if (stage >= 2 || HI) {   // 兩步驟的算式:先算,再加或減(答案都是 0~9)
-        const a = rnd(3, 9), b = rnd(1, a), c = rnd(0, 9 - a + b), m = rnd(2, 3), n2 = rnd(2, 3), r = rnd(0, 9 - m * n2), u = rnd(10, 16), v = rnd(Math.max(1, u - 9), 9), w = rnd(0, 9 - (u - v));
-        code = [a - b + c, m * n2 + r, u - v + w];
-        notes = [`${a} − ${b} + ${c} = ?`, `${m} × ${n2} + ${r} = ?`, `${u} − ${v} + ${w} = ?`];
-      } else {
-        const a = rnd(1, 5), b = rnd(1, 4), p = rnd(5, 9), q = rnd(1, p), m = rnd(1, 3), n2 = rnd(1, 3);
-        code = [a + b, p - q, m * n2];
-        notes = [`${a} + ${b} = ?`, `${p} − ${q} = ?`, `${m} × ${n2} = ?`];
-      }
-      let html = '<div style="position:absolute;inset:0;background:#fffbe8;border-radius:24px;border:5px solid #f1e1b0"></div>';
-      notes.forEach((t, k) => { html += `<div class="env" data-t="${t}" style="position:absolute;left:${30 + k * 175}px;top:${100 + (k % 2) * 80}px;width:150px;height:110px;background:#ffe9a0;border-radius:16px;border:4px solid #f4b942;text-align:center;font-size:30px;line-height:100px;cursor:pointer;box-shadow:0 5px 0 #e2cf9a">✉️ ${k + 1}</div>`; });
-      draw(html, stage === 1 ? '第二道鎖:算一算' : '第三道鎖:算兩步', '點開三封信,算出答案,照順序輸入密碼');
-      play.querySelectorAll('.env').forEach(e => e.onclick = () => { SND.pop(); e.textContent = e.dataset.t; e.style.background = '#fff'; e.style.fontSize = '34px'; say(e.dataset.t.replace('−', '減').replace('×', '乘').replace('+', '加').replace('=', '等於').replace('?', '多少')); });
-      say('點開三封信,算出答案,照順序輸入密碼');
+      code.forEach((cnt, j) => { for (let i = 0; i < cnt; i++) put1(E[j]); });
+      if (sp.dis) for (let i = 0, n = rnd(4, 6); i < n; i++) put1(rand(['🍎', '🐝', '🍀']));
+      tip = '數一數,' + ['星星', '旗子', '花朵', '小魚'].slice(0, D).join('、') + '各有幾個?照順序輸入密碼';
+    } else if (k === 'env' || k === 'two') {      // 信封:點開才看得到算式
+      const notes = Array.from({ length: D }, (_, j) => (k === 'env' ? env1 : two1)(j)); code = notes.map(x => x[1]);
+      html = rows(notes.map(() => '✉️ ' + zh('點我打開'))); tip = '點開' + D + '封信,算出答案,照順序輸入密碼';
+      draw(html, ttl, tip); play.querySelectorAll('.lk').forEach(e => e.onclick = () => { const t = notes[+e.dataset.k][0]; SND.pop(); e.querySelector('.lv').textContent = t; e.style.background = '#fffdf6'; say(t.replace(/−/g, '減').replace(/×/g, '乘').replace(/\+/g, '加').replace('=', '等於').replace('?', '多少')); });
+      say(tip); return;
+    } else if (k === 'pat') {      // 規律:每一行照同樣的規則變,下一個是多少
+      const ps = Array.from({ length: D }, pat1); code = ps.map(x => x[1]); html = rows(ps.map(x => x[0]), 32); tip = '每一行都照同樣的規則變,「?」是多少?';
+    } else if (k === 'col') {      // 顏色密碼表:先看表,再把密碼的顏色換成數字
+      const C = ['🔴', '🟠', '🟡', '🟢', '🔵', '🟣'], v = shuffle([...Array(10).keys()]).slice(0, 6), pick = Array.from({ length: D }, () => rnd(0, 5)); code = pick.map(i => v[i]);
+      html += `<div style="position:absolute;left:30px;right:30px;top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px;font-size:34px;font-weight:700;text-align:center">${C.map((c, i) => `<div style="background:#fff;border-radius:14px;border:3px solid #f1e1b0">${c} = ${v[i]}</div>`).join('')}</div>
+        <div style="position:absolute;left:0;right:0;top:200px;text-align:center;font-size:30px;font-weight:700">${zh('密碼')}<div style="font-size:58px;letter-spacing:10px">${pick.map(i => C[i]).join('')}</div></div>`;
+      tip = '看上面的表,把密碼的顏色換成數字';
+    } else if (k === 'clk') {      // 時鐘:紅色短針是時針;半點時時針在兩個數字中間
+      const hs = Array.from({ length: D }, () => rnd(1, 9)), s = D > 3 ? 118 : 150; code = hs;
+      html += `<div style="position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:12px">${hs.map((h, j) => `<div style="text-align:center;font-size:26px;font-weight:700">${clock(h, sp.half && j % 2 ? 30 : sp.half ? rand([0, 30]) : 0, s)}<div>${j + 1}</div></div>`).join('')}</div>`;
+      tip = sp.half ? '紅色短針是時針:半點的時候,時針在兩個數字中間,看比較小的那個' : '紅色短針是時針,看它指到幾點,照順序輸入密碼';
+    } else {      // 水果算式:一步一步推出每種水果代表的數字
+      const F = ['🍎', '🍌', '🍇', '🍓'].slice(0, D); code = F.map(() => rnd(1, 9));
+      const eq = [`${F[0]} + ${F[0]} = ${code[0] * 2}`].concat(F.slice(1).map((f, j) => `${F[j]} + ${f} = ${code[j] + code[j + 1]}`));
+      html += `<div style="position:absolute;inset:16px;display:flex;flex-direction:column;justify-content:center;gap:8px;font-size:36px;font-weight:700;text-align:center">${eq.map(e => `<div>${e}</div>`).join('')}<div style="font-size:28px;margin-top:6px">${zh('密碼')} = ${F.join(' ')}</div></div>`;
+      tip = '先算出蘋果是多少,再一個一個推出來';
     }
+    draw(html, ttl, tip); say(tip);
   }
-  next();
-  return { hint() { const k = Math.floor(Math.random() * 3); say('第' + (k + 1) + '個數字是' + code[k]); toast('第' + (k + 1) + '個數字是 ' + code[k]); } };
+  next(); window.__lock = { get code() { return code; } };      // 測試用
+  return { hint() { const k = Math.floor(Math.random() * code.length); say('第' + (k + 1) + '個數字是' + code[k]); toast('第' + (k + 1) + '個數字是 ' + code[k]); } };
 };
 
 /* ===== 6. 渡船裝載(裝箱謎題):每艘船都要剛好坐滿,三關 ===== */
-GAMES.ferry = (play, done) => {
-  const STAGES = [
-    { caps: [8, 7], w: [5, 3, 4, 2, 1], sol: [[5, 3], [4, 2, 1]] },
-    { caps: [10, 9, 6], w: [6, 5, 4, 4, 3, 2, 1], sol: [[6, 4], [5, 4], [3, 2, 1]] },
-    { caps: [12, 9, 7], w: [7, 6, 5, 4, 3, 2, 1], sol: [[7, 5], [6, 3], [4, 2, 1]] },
-    { caps: [11, 10, 8], w: [7, 4, 6, 3, 1, 5, 3], sol: [[7, 4], [6, 3, 1], [5, 3]] },
-    { caps: [13, 11, 9, 7], w: [8, 5, 7, 4, 6, 3, 4, 3], sol: [[8, 5], [7, 4], [6, 3], [4, 3]] }
-  ].slice(0, [3, 4, 5][lvl()]);
-  const EMO = ['🐧', '🐼', '🐰', '🦊', '🐤', '🐻', '🐸', '🐨'];
-  const RS = loadResume(); let si = RS ? RS.si : 0, stopped = false, drops = RS ? RS.drops || 0 : 0, need = RS ? RS.need || 0 : 0;   // 計分:放上船的次數 vs 最少需要的次數(超載算失誤)
+GAMES.ferry = (play, done, loc, Ls) => {
+  const EMO = ['🐧', '🐼', '🐰', '🦊', '🐤', '🐻', '🐸', '🐨', '🐷', '🐵'];
+  const RS = loadResume(); let si = RS ? Math.min(RS.si || 0, Ls.length - 1) : 0, stopped = false, drops = RS ? RS.drops || 0 : 0, need = RS ? RS.need || 0 : 0;   // 計分:放上船的次數 vs 最少需要的次數(超載算失誤)
+  function solve(S2) {      // 找一組答案(提示用):重量剛好、座位夠、好朋友同船、吵架的分開
+    const { caps, w } = S2, seat = S2.seat || [], pair = S2.pair || [], apart = S2.apart || [], as = [], sum = caps.map(() => 0), cnt = caps.map(() => 0);
+    const go = i => {
+      if (i === w.length) return sum.every((s, k) => s === caps[k]);
+      for (let b = 0; b < caps.length; b++) {
+        if (sum[b] + w[i] > caps[b] || (seat[b] && cnt[b] >= seat[b])) continue;
+        if (pair.some(([x, y]) => (x === i && y < i && as[y] !== b) || (y === i && x < i && as[x] !== b))) continue;
+        if (apart.some(([x, y]) => (x === i && y < i && as[y] === b) || (y === i && x < i && as[x] === b))) continue;
+        sum[b] += w[i]; cnt[b]++; as[i] = b; if (go(i + 1)) return true; sum[b] -= w[i]; cnt[b]--;
+      }
+      return false;
+    };
+    return go(0) ? as.slice() : null;
+  }
   function stage() {
-    const S2 = STAGES[si], n = S2.caps.length, bw = Math.floor((960 - (n - 1) * 20) / n);
-    play.innerHTML = `<div class="say" style="left:62px;top:8px;width:900px;text-align:center;font-size:30px;box-sizing:border-box;padding:0 20px">${zh('第' + (si + 1) + '關')}  ${zh('每艘船都要剛好坐滿')}</div>`;
+    const S2 = Ls[si] || MGL.ferry[0], n = S2.caps.length, bw = Math.floor((960 - (n - 1) * 20) / n), per = Math.max(1, Math.floor((bw - 14) / 100)), gap = Math.min(126, Math.floor(980 / S2.w.length));
+    const seat = S2.seat || [], pair = S2.pair || [], apart = S2.apart || []; let fin = false;
+    play.innerHTML = `<div class="say" style="left:62px;top:8px;width:900px;text-align:center;font-size:26px;box-sizing:border-box;padding:0 20px">${Ls.length > 1 ? zh('第' + (si + 1) + '輪') + ' ' : ''}${zh(S2.t || '每艘船都要剛好坐滿')}</div>`;
     const boats = S2.caps.map((cap, b) => {
       const el = document.createElement('div'); el.style.cssText = `position:absolute;left:${32 + b * (bw + 20)}px;top:360px;width:${bw}px;height:210px;background:#c8793c;border:6px solid #8d4b1f;border-radius:30px 30px 100px 100px;box-sizing:border-box`;
-      el.innerHTML = `<div class="say" style="left:${bw / 2 - 90}px;top:-70px;font-size:26px;padding:0 20px;white-space:nowrap">${zh('位子')} <b class="sm">0</b> / ${cap}</div>`; play.appendChild(el);
+      el.innerHTML = `<div class="say" style="left:50%;transform:translateX(-50%);top:-70px;font-size:22px;padding:0 14px;white-space:nowrap">${seat[b] ? '🪑' + seat[b] + ' ' : ''}${zh('載重')} <b class="sm">0</b> / ${cap}</div>`; play.appendChild(el);
       return { el, cap, items: [] };
     });
     const chips = S2.w.map((w, i) => {
-      const el = document.createElement('div'); el.className = 'chip'; el.innerHTML = `${EMO[i]}<small>${w}</small>`; el.style.zIndex = 2;
-      const hx = 40 + i * 126, hy = 90; el.style.left = hx + 'px'; el.style.top = hy + 'px'; play.appendChild(el);
-      const c = { el, w, hx, hy, boat: -1 };
+      const el = document.createElement('div'), tg = pair.some(p => p.includes(i)) ? '❤️' : apart.some(p => p.includes(i)) ? '⚡' : '';
+      el.className = 'chip'; el.innerHTML = `${EMO[i]}<small>${w}</small>${tg ? `<span style="position:absolute;right:-10px;top:-12px;font-size:28px;line-height:1">${tg}</span>` : ''}`; el.style.zIndex = 2;
+      const hx = 22 + i * gap, hy = 90; el.style.left = hx + 'px'; el.style.top = hy + 'px'; play.appendChild(el);
+      const c = { el, w, hx, hy, boat: -1, i };
       makeDrag(el, ev => {
+        if (fin) return;
         const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let target = -1;
         boats.forEach((B, k) => { const br = B.el.getBoundingClientRect(); if (cx > br.left && cx < br.right && cy > br.top - 70 && cy < br.bottom) target = k; });
         c.boat = target; if (target >= 0) drops++; SND.pop(); layout(target);
@@ -449,18 +482,26 @@ GAMES.ferry = (play, done) => {
       chips.forEach(c => { if (c.boat >= 0) boats[c.boat].items.push(c); else { c.el.style.left = c.hx + 'px'; c.el.style.top = c.hy + 'px'; } });
       let ok = 0;
       boats.forEach((B, k) => {
-        B.items.forEach((c, j) => { c.el.style.left = (32 + k * (bw + 20) + 14 + (j % 3) * 100) + 'px'; c.el.style.top = (330 + 14 + Math.floor(j / 3) * 0 + 0) + 'px'; c.el.style.top = (350 + Math.floor(j / 3) * 100) + 'px'; });
-        const s = B.items.reduce((a, c) => a + c.w, 0); B.el.querySelector('.sm').textContent = s;
-        B.el.style.borderColor = s === B.cap ? '#43a047' : s > B.cap ? '#e53935' : '#8d4b1f'; if (s === B.cap) ok++;
-        if (k === hit && s > B.cap) { if (!perfMiss()) drops--; SND.soft(); toast('太重了,船會沉下去!換一隻試試'); }   // 夥伴擋下的那次超載不算
+        B.items.forEach((c, j) => { c.el.style.left = (32 + k * (bw + 20) + 14 + (j % per) * 100) + 'px'; c.el.style.top = (350 + Math.floor(j / per) * 100) + 'px'; });
+        const s = B.items.reduce((a, c) => a + c.w, 0), full = seat[k] && B.items.length > seat[k]; B.el.querySelector('.sm').textContent = s;
+        B.el.style.borderColor = s === B.cap && !full ? '#43a047' : s > B.cap || full ? '#e53935' : '#8d4b1f'; if (s === B.cap && !full) ok++;
+        if (k === hit && (s > B.cap || full)) { if (!perfMiss()) drops--; SND.soft(); toast(full ? '座位不夠了,這艘船最多坐 ' + seat[k] + ' 隻' : '太重了,船會沉下去!換一隻試試'); }   // 夥伴擋下的那次不算
       });
-      if (ok === boats.length) { SND.ok(); si++; need += S2.w.length; if (si >= STAGES.length) { toast('全部坐好了!'); done({ sc: Math.min(1, need / Math.max(1, drops)) }); } else { saveResume({ si, drops, need }); toast('太棒了!下一關更難'); setTimeout(() => !stopped && stage(), 1400); } }
+      if (ok < boats.length) return;
+      const bad = pair.some(([x, y]) => chips[x].boat !== chips[y].boat) ? '好朋友(❤️)要坐同一艘船喔' : apart.some(([x, y]) => chips[x].boat === chips[y].boat) ? '吵架的(⚡)不能坐同一艘船喔' : '';
+      if (bad) { SND.soft(); toast(bad); return; }
+      fin = true; SND.ok(); si++; need += S2.w.length;
+      if (si >= Ls.length) { toast('全部坐好了!'); done({ sc: Math.min(1, need / Math.max(1, drops)) }); }
+      else { saveResume({ si, drops, need }); toast('太棒了!下一輪更難'); setTimeout(() => !stopped && stage(), 1400); }
     }
-    say('把小動物拖到船上,讓每艘船的位子剛好坐滿');
+    say(S2.t || '把小動物拖到船上,讓每艘船剛好坐滿');
     window.__ferryHint = () => {
-      const b = boats.findIndex(B => B.items.reduce((a, c) => a + c.w, 0) !== B.cap), sol = S2.sol[b < 0 ? 0 : b];
-      toast('第' + ((b < 0 ? 0 : b) + 1) + '艘船,試試 ' + sol.join(' + ') + ' = ' + S2.caps[b < 0 ? 0 : b]); say('第' + ((b < 0 ? 0 : b) + 1) + '艘船,試試' + sol.join('加') + '等於' + S2.caps[b < 0 ? 0 : b]);
+      const as = solve(S2); if (!as) return;
+      const mem = k => as.map((x, i) => x === k ? i : -1).filter(i => i >= 0);
+      const b = Math.max(0, boats.findIndex((B, k) => B.items.map(c => c.i).sort() + '' !== mem(k).sort() + ''));
+      toast('第' + (b + 1) + '艘船,試試 ' + mem(b).map(i => EMO[i] + S2.w[i]).join(' + ') + ' = ' + S2.caps[b], 3000); say('第' + (b + 1) + '艘船,試試' + mem(b).map(i => S2.w[i]).join('加') + '等於' + S2.caps[b]);
     };
+    window.__ferry = { S2, solve, chips, boats, layout };
   }
   stage();
   return { stop() { stopped = true; }, hint() { window.__ferryHint && window.__ferryHint(); } };

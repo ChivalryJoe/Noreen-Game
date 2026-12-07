@@ -159,7 +159,7 @@ function playMini(g, loc) {
   fitTitle(sc.querySelector('.title'));   // 夾在 🏠 和 💡 中間
   put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
   let H; put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
-  H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null, advSpecs(g));
+  H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null, advSpecs(g).map(s => Object.assign({}, s, { T: 0 })));   // 玩耍的接星星:時間自己選
   cleanup = () => H && H.stop && H.stop();
 }
 function miniReward(g) {

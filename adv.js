@@ -127,28 +127,40 @@ function advMenu(loc) {
 }
 
 /* ---------- 4. 秘境線索尋寶(取代計時問答) ---------- */
-GAMES.quiz = (play, done, loc) => {
-  const RS = loadResume(), src = (loc && loc.quiz && loc.quiz.length >= 5) ? loc.quiz : null;
+GAMES.quiz = (play, done, loc, Ls) => {
+  const sp = Ls[0] || {}, NC = sp.n || 5, RS = loadResume(), src = (loc && loc.quiz && loc.quiz.length >= 5) ? loc.quiz : null;
   const mk = q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right), exp: q.exp || '' }; };
-  const Q = RS ? RS.Q : shuffle(src || [{ q: '淡水河最後會流到哪裡?', o: ['大海', '沙漠', '高山', '森林'], a: 0 }]).slice(0, 5).map(mk);
-  const ST = RS ? RS.ST : Q.map(() => ({ done: 0, miss: 0 })), ICO = ['🐾', '📜', '🗿', '🔬', '🎁'], NM = ['腳印', '食譜', '石碑', '標本', '寶箱'];
-  const sk = buff('grey', 0) > 0;      // 機警提示:每題先排除 1 個錯的選項
+  const tf = q => { const ok = Math.random() < .5, opt = ok ? q.o[q.a] : rand(q.o.filter((_, k) => k !== q.a)); return { q: q.q + '答案是「' + opt + '」,對嗎?', o: ['⭕ 對', '❌ 不對'], a: ok ? 0 : 1, exp: q.exp || '' }; };      // 是非題
+  const pic = () => {      // 看圖認朋友:這個景點的朋友優先
+    const fs = ((loc && loc.friends) || []).filter(f => FRIENDS[f] && FRIENDS[f].e), f = fs.length ? rand(fs) : rand(Object.keys(FRIENDS).filter(x => FRIENDS[x].e)), n = FRIENDS[f].n;
+    const o = shuffle([n, ...shuffle([...new Set(Object.values(FRIENDS).map(x => x.n))].filter(x => x && x !== n)).slice(0, 3)]);
+    return { q: '這是誰?', f, o, a: o.indexOf(n), exp: INTRO[f] || '' };
+  };
+  const Q = RS ? RS.Q : (() => {
+    const pool = shuffle(src || [{ q: '淡水河最後會流到哪裡?', o: ['大海', '沙漠', '高山', '森林'], a: 0 }]), nP = sp.pic || 0, nT = sp.tf || 0;
+    const qs = shuffle(Array.from({ length: NC }, (_, i) => i < nP ? pic() : i < nP + nT ? tf(pool[i % pool.length]) : mk(pool[i % pool.length])));
+    if (sp.gold) qs[rnd(0, NC - 1)].gold = 1;      // 金色卡:答對算兩張
+    return qs;
+  })();
+  const ST = RS ? RS.ST : Q.map(() => ({ done: 0, miss: 0 })), ICO = ['🐾', '📜', '🗿', '🔬', '🎁', '🧭'], NM = ['腳印', '食譜', '石碑', '標本', '寶箱', '羅盤'];
+  const sk = buff('grey', 0) > 0, CW = NC > 5 ? 150 : 170, GAP = NC > 5 ? 14 : 20, X0 = (1024 - NC * CW - (NC - 1) * GAP) / 2;      // 機警提示:每題先排除 1 個錯的選項
   function board() {
-    play.innerHTML = `<div class="say" style="left:62px;top:30px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('翻開 5 張線索卡,答對就能解開祕密!沒有倒數計時')}</div>` +
-      Q.map((q, i) => `<div class="card clue" data-i="${i}" style="left:${40 + i * 190}px;top:190px;width:170px;height:240px;${ST[i].done ? 'background:#d8f3dc' : ''}"><div class="em" style="margin-top:40px;font-size:72px">${ST[i].done ? '✅' : ICO[i]}</div><div style="margin-top:14px;font-size:26px;font-weight:700">${zh(NM[i])}</div></div>`).join('') +
-      `<div class="say" style="left:330px;top:520px;font-size:24px;padding:0 24px">${zh('已解開 ' + ST.filter(s => s.done).length + ' / 5')}</div>`;
+    play.innerHTML = `<div class="say" style="left:62px;top:30px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('翻開 ' + NC + ' 張線索卡,答對就能解開祕密!沒有倒數計時')}</div>` +
+      Q.map((q, i) => `<div class="card clue" data-i="${i}" style="left:${X0 + i * (CW + GAP)}px;top:190px;width:${CW}px;height:240px;${ST[i].done ? 'background:#d8f3dc' : q.gold ? 'background:#ffe082;border-color:#ffb300' : ''}">${q.gold ? '<div style="position:absolute;right:8px;top:6px;font-size:22px;font-weight:700;color:#e65100">×2</div>' : ''}<div class="em" style="margin-top:40px;font-size:72px">${ST[i].done ? '✅' : q.f ? '❔' : ICO[i]}</div><div style="margin-top:14px;font-size:26px;font-weight:700">${zh(q.gold ? '金色卡' : q.f ? '看圖' : NM[i])}</div></div>`).join('') +
+      `<div class="say" style="left:330px;top:520px;font-size:24px;padding:0 24px">${zh('已解開 ' + ST.filter(s => s.done).length + ' / ' + NC)}</div>`;
     play.querySelectorAll('.clue').forEach(c => c.onclick = () => { if (!ST[c.dataset.i].done) ask(+c.dataset.i); });
   }
   function ask(i) {
+    play.querySelectorAll(':scope > .say').forEach(e => { e.style.display = 'none'; });      // 題目面板蓋住時,底下的說明先藏起來(答對後 board() 會重畫)
     const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(40,30,60,.55);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
     // 題目、選項、導遊提示放在同一個捲動框,字再多也只是往下捲,不會擠出框外或疊在一起;選項是長句子就排成一欄
     const one = q.o.some(t => t.length > 12);
-    pn.innerHTML = `<div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:16px 62px 40px;box-sizing:border-box"><div class="say" style="position:static;text-align:center;font-size:28px;white-space:normal">${zh(q.q)}</div>` +
+    pn.innerHTML = `<div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:16px 62px 40px;box-sizing:border-box">${q.f ? `<div style="text-align:center;margin-bottom:10px">${face(q.f, 150)}</div>` : ''}<div class="say" style="position:static;text-align:center;font-size:28px;white-space:normal">${zh(q.q)}</div>` +
       `<div style="display:grid;grid-template-columns:${one ? '1fr' : '1fr 1fr'};gap:22px 40px;margin:26px 28px 0">` + q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="position:static;width:auto;height:auto;min-height:${one ? 70 : 110}px;font-size:26px;white-space:normal">${zh(t)}</button>`).join('') + '</div>' +
       `<div id="gh" class="say" style="position:static;margin-top:26px;font-size:26px;white-space:normal;display:none"></div></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div>`;
     const box = pn.firstChild; moreHint(pn, box);
     const grey = () => { const bad = [...pn.querySelectorAll('.opt')].find(b => +b.dataset.k !== q.a && !b.disabled); if (bad) { bad.disabled = true; bad.style.opacity = .35; } };
-    if (sk) { grey(); compFire(); }
+    if (sk && q.o.length > 2) { grey(); compFire(); }
     pn.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       say(q.o[b.dataset.k]);
       if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; ST[i].done = 1; saveResume({ Q, ST }); setTimeout(() => { pn.remove(); board(); if (ST.every(s => s.done)) finish(); }, 900); }
@@ -156,43 +168,58 @@ GAMES.quiz = (play, done, loc) => {
     });
     say(q.q);
   }
-  function finish() { const right = ST.filter(s => !s.miss).length; toast(right === 5 ? '全部一次就答對!太厲害了!⭐⭐⭐' : '線索全部解開了!'); ADV.treasure = true; done({ sc: right / 5, how: 'treasure' }); }
-  board();
+  function finish() {
+    const w = i => Q[i].gold ? 2 : 1, all = Q.reduce((s, q, i) => s + w(i), 0), right = ST.reduce((s, x, i) => s + (x.miss ? 0 : w(i)), 0);
+    toast(right === all ? '全部一次就答對!太厲害了!⭐⭐⭐' : '線索全部解開了!'); ADV.treasure = true; done({ sc: right / all, how: 'treasure' });
+  }
+  board(); window.__quiz = { Q, ST };      // 測試用
   return { hint() { toast('翻開一張線索卡試試看,選項裡有導遊提示'); say('翻開一張線索卡試試看'); } };
 };
 
 /* ---------- 5. 生態抓拍大師 ---------- */
-GAMES.photo = (play, done, loc) => {
-  const make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make(), fs = (loc && loc.friends.length ? loc.friends : ['mochi']), N = LV(5, 6, 8), dur = LV(2400, 2000, 1600) * buff('dur', 1), win0 = LV(420, 340, 260) * buff('win', 1);
+GAMES.photo = (play, done, loc, Ls) => {
+  const sp = Ls[0] || {}, make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make(), fs = (loc && loc.friends.length ? loc.friends : ['mochi']);
+  const N = sp.N || 5, C = sp.c || 1, dur = (sp.d || 2400) * buff('dur', 1), win0 = (sp.d || 2400) * .16 * buff('win', 1), SL = C + (sp.tr ? 1 : 0);      // SL:畫面分成幾格,垃圾袋占最後一格
   play.innerHTML = `<svg viewBox="0 0 600 400" width="900" height="600" style="position:absolute;left:62px;top:0;border-radius:24px;border:6px solid #5a4a3a;background:#fffdf6">${art.regs.map((r, i) => `<g fill="${regColor(r[0], i)}" stroke="#5a4a3a" stroke-opacity=".75" stroke-width="1.4" stroke-linejoin="round">${r[1]}</g>`).join('')}<g fill="none" stroke="#5a4a3a" stroke-opacity=".8" stroke-width="1.6">${art.extra || ''}</g></svg><div id="pl" style="position:absolute;left:62px;top:0;width:900px;height:600px;overflow:hidden;border-radius:24px"></div>
     <div class="say" id="pst" style="left:62px;top:6px;font-size:22px;padding:0 20px;z-index:4"></div>`;
-  const layer = play.querySelector('#pl'), st = play.querySelector('#pst'), res = []; let raf, dead = false, streak = 0, cur = null;
+  const layer = play.querySelector('#pl'), st = play.querySelector('#pst'), res = []; let dead = false, streak = 0, wv = 0, oops = 0;
   const val = { S: 1, A: .8, B: .55, C: .25 };
-  const info = () => { st.innerHTML = zh('第' + Math.min(N, res.length + 1) + '張') + ' / ' + N + '   📸 ' + res.map(g => g).join(' '); };
-  function shot() {
-    if (dead) return; if (res.length >= N) return end(); info();
-    const f = rand(fs), F = FRIENDS[f], kind = F.snd === 'bird' ? 'fly' : F.snd === 'crab' ? 'wave' : 'peek', x = rnd(120, 700), y = rnd(170, 430);
-    const el = document.createElement('div'); el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:110px;height:110px;opacity:0;touch-action:none`; el.innerHTML = face(f, 100); layer.appendChild(el);
-    const t0 = performance.now(), peak = dur * .5; let taken = false; cur = { el, f };
-    const fin = (g, t) => { if (taken) return; taken = true; res.push(g); if (g === 'S' && buff('sbonus', 0)) compFire(); if (g === 'A' || g === 'S') streak++; else streak = 0; if (streak >= 3) ADV.photoRare = true; SND[g === 'C' ? 'soft' : 'ok'](); el.style.opacity = 1; el.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:10px;top:-34px;font-size:30px;font-weight:700">📸${gbadge(g)}</div>`); setTimeout(() => { el.remove(); shot(); }, 800); };
-    el.onpointerdown = () => { if (taken) return; const d = Math.abs(performance.now() - t0 - peak) / win0; fin(d <= .5 ? 'S' : d <= 1 ? 'A' : d <= 1.7 ? 'B' : 'C'); };
+  const info = () => { st.innerHTML = zh('第' + Math.max(1, wv) + '次') + ' / ' + N + '   📸 ' + res.join(' '); };
+  function wave() {      // 一次出現 C 隻動物(可能還有垃圾袋);每一隻都拍完才換下一次
+    if (dead) return; if (wv >= N) return end(); wv++; info();
+    let left = C; const one = () => { if (--left === 0) setTimeout(wave, 300); };
+    for (let k = 0; k < C; k++) actor(rand(fs), k * 450, k, one);
+    if (sp.tr && Math.random() < .75) actor(null, rnd(150, 700), C, null);
+  }
+  function actor(f, delay, slot, onEnd) {      // f = null 是垃圾袋:不要拍
+    const trash = !f, kind = trash ? 'peek' : sp.k === 'mix' ? rand(['peek', 'fly', 'wave']) : sp.k || (FRIENDS[f].snd === 'bird' ? 'fly' : FRIENDS[f].snd === 'crab' ? 'wave' : 'peek');
+    const sw = Math.floor(640 / SL), x = 100 + slot * sw + rnd(0, Math.max(10, sw - 110)), y = rnd(170, 430);
+    const el = document.createElement('div'); el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:110px;height:110px;opacity:0;touch-action:none`; el.innerHTML = trash ? '<div style="font-size:84px;line-height:110px;text-align:center">🛍️</div>' : face(f, 100); layer.appendChild(el);
+    const peak = dur * .5; let t0 = 0, taken = false;
+    const fin = g => { if (taken) return; taken = true; res.push(g); if (g === 'S' && buff('sbonus', 0)) compFire(); if (g === 'A' || g === 'S') streak++; else streak = 0; if (streak >= 3) ADV.photoRare = true; SND[g === 'C' ? 'soft' : 'ok'](); info(); el.style.opacity = 1; el.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:10px;top:-34px;font-size:30px;font-weight:700">📸${gbadge(g)}</div>`); setTimeout(() => { el.remove(); onEnd(); }, 800); };
+    el.onpointerdown = () => {
+      if (taken || !t0) return;
+      if (trash) { taken = true; oops++; perfMiss(); SND.soft(); toast('那是垃圾袋,不是動物喔!'); el.remove(); return; }
+      const d = Math.abs(performance.now() - t0 - peak) / win0; fin(d <= .5 ? 'S' : d <= 1 ? 'A' : d <= 1.7 ? 'B' : 'C');
+    };
     const tick = now => {
-      if (dead || taken) return; const t = now - t0;
-      if (t > dur) { fin('C'); return; }
-      const p = t / dur, a = Math.abs(t - peak) < win0 / 2;      // 特徵動作的瞬間:放大發光
+      if (dead || taken) return; if (!t0) t0 = now; const t = now - t0;
+      if (t > dur) { if (trash) { taken = true; el.remove(); } else fin('C'); return; }
+      const p = t / dur, a = !trash && Math.abs(t - peak) < win0 / 2;      // 特徵動作的瞬間:放大發光(垃圾袋不會)
       el.style.opacity = Math.min(1, Math.sin(p * Math.PI) * 2);
       if (kind === 'fly') { el.style.left = (-60 + p * 960) + 'px'; el.style.top = (y - Math.sin(p * Math.PI) * 60) + 'px'; el.style.transform = a ? 'scale(1.35) rotate(-10deg)' : 'rotate(5deg)'; }
       else if (kind === 'wave') { el.style.transform = `scale(${a ? 1.4 : 1}) rotate(${Math.sin(t / 60) * (a ? 18 : 4)}deg)`; }
       else { el.style.top = (y + (1 - Math.min(1, Math.sin(p * Math.PI) * 1.6)) * 90) + 'px'; el.style.transform = a ? 'scale(1.35)' : 'scale(1)'; }
       el.style.filter = a ? 'drop-shadow(0 0 14px #ffd54f)' : '';
-      raf = requestAnimationFrame(tick);
+      requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    setTimeout(() => { if (!dead) requestAnimationFrame(tick); }, delay);
   }
-  function end() { const sc = res.reduce((s, g) => s + val[g], 0) / N * (res.includes('S') ? buff('sbonus', 1) : 1); toast('拍完了!'); setTimeout(() => !dead && done({ sc: Math.min(1, sc), how: 'photo' }), 600); }
-  setTimeout(shot, 800); info();
-  say('動物會短暫現身,看到牠做出特徵動作、發光的瞬間,趕快點牠拍照!');
-  return { stop() { dead = true; cancelAnimationFrame(raf); }, hint() { toast('發光、變大的那一瞬間點牠,就是完美照片!'); say('發光變大的那一瞬間點牠'); } };
+  function end() { const sc = res.reduce((s, g) => s + val[g], 0) / (N * C) * (res.includes('S') ? buff('sbonus', 1) : 1) - oops * .1; toast('拍完了!'); setTimeout(() => !dead && done({ sc: Math.max(0, Math.min(1, sc)), how: 'photo' }), 600); }
+  setTimeout(wave, 800); info();
+  say(sp.tr ? '動物發光的瞬間點牠拍照,不要拍到垃圾袋喔!' : '動物會短暫現身,看到牠做出特徵動作、發光的瞬間,趕快點牠拍照!');
+  window.__photo = { get res() { return res; }, get wv() { return wv; }, layer };
+  return { stop() { dead = true; }, hint() { toast('發光、變大的那一瞬間點牠,就是完美照片!'); say('發光變大的那一瞬間點牠'); } };
 };
 
 /* ---------- 6. 生態食物鏈拼圖 ---------- */
@@ -215,61 +242,111 @@ const CHAINS = [      // [棲地, 生產者, 初級消費者, 天敵/掠食者, 
   ['land', ['開花的植物', '🌸'], ['蜜蜂', '🐝'], ['蜘蛛', '🕷️'], '蜜蜂採花蜜,蜘蛛結網會捕捉飛行的昆蟲。'],
   ['land', ['青草', '🌾'], ['蚱蜢', '🦗'], ['青蛙', '🐸'], '蚱蜢吃青草,青蛙會捕食蚱蜢。']
 ];
-GAMES.foodchain = (play, done, loc) => {
+const CHAINS4 = [      // 四層的食物鏈:[棲地, 生產者, 初級消費者, 次級消費者, 三級消費者, 說明]
+  ['sea', ['浮游植物', '🦠'], ['橈足類', '🦐'], ['沙丁魚', '🐟'], ['鮪魚', '🐟'], '小小的橈足類吃浮游植物,沙丁魚吃橈足類,鮪魚再追捕沙丁魚。'],
+  ['land', ['青草', '🌾'], ['蚱蜢', '🦗'], ['青蛙', '🐸'], ['蛇', '🐍'], '蚱蜢吃青草,青蛙吃蚱蜢,蛇會捕食青蛙。'],
+  ['farm', ['稻穀', '🌾'], ['田鼠', '🐭'], ['蛇', '🐍'], ['大冠鷲', '🦅'], '田鼠吃稻穀,蛇吃田鼠,大冠鷲最愛吃蛇,所以又叫「蛇鷹」。'],
+  ['forest', ['樹葉', '🍃'], ['毛毛蟲', '🐛'], ['白頭翁', '🐦'], ['鳳頭蒼鷹', '🦅'], '毛毛蟲啃樹葉,白頭翁吃毛毛蟲,鳳頭蒼鷹會捕食小鳥。'],
+  ['forest', ['藻類', '🟢'], ['蜉蝣幼蟲', '🐛'], ['溪哥', '🐟'], ['翠鳥', '🐦'], '蜉蝣幼蟲吃溪裡的藻類,溪哥(小魚)吃水生昆蟲,翠鳥會潛進水裡抓小魚。'],
+  ['sea', ['海藻', '🌱'], ['海膽', '🦔'], ['海獺', '🦦'], ['虎鯨', '🐋'], '海膽啃海藻,海獺吃海膽,虎鯨有時會捕食海獺。']
+];
+GAMES.foodchain = (play, done, loc, Ls) => {
+  const sp = Ls[0] || {}, NG = sp.n || 3, LEN = sp.len || 3, DEC = sp.dec != null ? sp.dec : 3, SRC = LEN === 4 ? CHAINS4 : CHAINS;
   const tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /濕地|紅樹|河口|沼|溪口/.test(loc ? loc.n : '') ? 'wet' : /池|湖|潭/.test(loc ? loc.n : '') ? 'pond' : /田|農|牧|茶|莊/.test(loc ? loc.n : '') ? 'farm' : /山|林|森|溪|谷|瀑|嶺|公園|杉/.test(loc ? loc.n : '') ? 'forest' : 'land';
   const names = loc ? loc.friends.map(f => FRIENDS[f] && FRIENDS[f].n) : [];
-  const mine = CHAINS.filter(c => c[0] === tag), rest = CHAINS.filter(c => c[0] !== tag), pick = [];
-  const rel = shuffle(CHAINS.filter(c => c.slice(1, 4).some(x => names.includes(x[0]))));      // 先挑有出現這個景點朋友的
-  [...rel.slice(0, 1), ...shuffle(mine), ...shuffle(rest)].forEach(c => { if (pick.length < 3 && !pick.includes(c)) pick.push(c); });
-  let r = 0, miss = 0, steps = 0, at = 0, cards = [], dead = false; const guide = buff('guide', 0) > 0;
+  const mine = SRC.filter(c => c[0] === tag), rest = SRC.filter(c => c[0] !== tag), pick = [];
+  const rel = shuffle(SRC.filter(c => c.slice(1, LEN + 1).some(x => names.includes(x[0]))));      // 先挑有出現這個景點朋友的
+  [...rel.slice(0, 1), ...shuffle(mine), ...shuffle(rest)].forEach(c => { if (pick.length < NG && !pick.includes(c)) pick.push(c); });
+  const MODE = pick.map((c, i) => sp.m === 'mix' ? ['', 'rev', 'fix'][i % 3] : sp.m || '');      // rev 倒過來、fix 找錯
+  const ALL = [...CHAINS, ...CHAINS4].flatMap(x => x.filter(Array.isArray)).filter((d, i, a) => a.findIndex(z => z[0] === d[0]) === i);
+  const LAB = LEN === 4 ? ['🌱 生產者', '🐛 初級消費者', '🐸 次級消費者', '🦅 三級消費者'] : ['🌱 生產者', '🐛 初級消費者', '🦅 掠食者'];
+  const TIP = { '': '依序點出食物鏈:被吃的在前,吃牠的在後', rev: '倒過來:從最大的掠食者開始點', fix: '有一張放錯了!先點放錯的那一格,再選對的卡片' };
+  let r = 0, steps = 0, minSteps = 0, at = 0, cards = [], dead = false, phase = '', wrong = -1, slots = [];
+  const guide = buff('guide', 0) > 0, glow = el => { if (el) el.style.boxShadow = '0 0 0 6px #ffd54f'; };
   function round() {
-    const c = pick[r], chain = c.slice(1, 4), decoys = shuffle(CHAINS.filter(x => x !== c).flatMap(x => x.slice(1, 4)).filter(d => !chain.some(y => y[0] === d[0]))).filter((d, i, a) => a.findIndex(z => z[0] === d[0]) === i).slice(0, 3);
-    cards = shuffle(chain.map((x, i) => ({ x, i })).concat(decoys.map(x => ({ x, i: -1 })))); at = 0;
-    play.innerHTML = `<div class="say" style="left:62px;top:20px;width:900px;text-align:center;font-size:22px;box-sizing:border-box;white-space:normal">${zh('依序點出食物鏈:被吃的在前,吃牠的在後')}</div><div class="say" style="left:20px;top:128px;font-size:22px;padding:0 20px">${zh('第' + (r + 1) + '組') + ' / 3'}</div>
-      <div id="slots" style="position:absolute;left:40px;top:195px;width:944px;display:flex;align-items:center;justify-content:center;gap:10px">${['🌱 生產者', '🐛 初級消費者', '🦅 掠食者'].map((t, i) => `<div class="sl" style="width:260px;height:150px;border:4px dashed #8d6e63;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.6)"><div style="text-align:center;line-height:1.5">${zh(t)}</div></div>${i < 2 ? '<div style="font-size:44px">➡️</div>' : ''}`).join('')}</div>
+    const c = pick[r], chain = c.slice(1, LEN + 1), m = MODE[r], ord = [...Array(LEN).keys()]; if (m === 'rev') ord.reverse();
+    const decoys = n => shuffle(ALL.filter(d => !chain.some(y => y[0] === d[0]))).slice(0, n);
+    const sw = LEN === 4 ? 190 : 260;
+    play.innerHTML = `<div class="say" style="left:62px;top:20px;width:900px;text-align:center;font-size:22px;box-sizing:border-box;white-space:normal">${zh(TIP[m])}</div><div class="say" style="left:20px;top:128px;font-size:22px;padding:0 20px">${zh('第' + (r + 1) + '組') + ' / ' + NG}</div>
+      <div id="slots" style="position:absolute;left:40px;top:195px;width:944px;display:flex;align-items:center;justify-content:center;gap:10px">${LAB.map((t, i) => `<div class="sl" style="width:${sw}px;height:150px;border:4px dashed #8d6e63;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.6);box-sizing:border-box"><div style="text-align:center;line-height:1.5">${zh(t)}</div></div>${i < LEN - 1 ? `<div style="font-size:${LEN === 4 ? 34 : 44}px">➡️</div>` : ''}`).join('')}</div>
       <div id="cd" style="position:absolute;left:40px;top:390px;width:944px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center"></div>`;
-    const box = play.querySelector('#cd'), slots = [...play.querySelectorAll('.sl')];
-    cards.forEach(cd => { const el = document.createElement('div'); el.style.cssText = g3css(210, 110, '#fff', 30); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:40px">${cd.x[1]}</div><div style="font-size:22px;text-align:center;line-height:1.4">${zh(cd.x[0])}</div>`; cd.el = el;
-      el.onclick = () => {
-        if (cd.used) return; steps++; say(cd.x[0]);
-        if (cd.i === at) { cd.used = 1; el.style.opacity = .3; SND.ok(); slots[at].innerHTML = `<div style="font-size:44px">${cd.x[1]}</div><div style="font-size:24px">${zh(cd.x[0])}</div>`; slots[at].style.background = '#d8f3dc'; slots[at].style.borderStyle = 'solid'; at++;
-          if (at === 3) { toast('🌿 ' + c[4], 4500); say(c[4]); setTimeout(() => { if (dead) return; r++; if (r >= 3) done({ sc: 9 / Math.max(9, steps), how: 'foodchain' }); else round(); }, 3800); } }
-        else { SND.soft(); if (perfMiss()) miss++; el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); toast(cd.i < 0 ? '這個不在這條食物鏈裡喔' : '順序不對,想想誰被誰吃'); }
-      };
-      box.appendChild(el); });
-    if (guide) { const nx = cards.find(x => x.i === at); if (nx) nx.el.style.boxShadow = '0 0 0 6px #ffd54f'; compFire(); }
+    const box = play.querySelector('#cd'); slots = [...play.querySelectorAll('.sl')];
+    const fill = (k, x) => { slots[k].innerHTML = `<div style="font-size:44px">${x[1]}</div><div style="font-size:22px;text-align:center">${zh(x[0])}</div>`; slots[k].style.background = '#d8f3dc'; slots[k].style.borderStyle = 'solid'; };
+    const next = () => { slots.forEach((s, k) => { if (s.style.borderStyle !== 'solid') s.style.borderColor = k === ord[at] ? '#ff9800' : '#8d6e63'; }); };
+    const fin = () => { toast('🌿 ' + c[LEN + 1], 4500); say(c[LEN + 1]); setTimeout(() => { if (dead) return; r++; if (r >= NG) done({ sc: minSteps / Math.max(minSteps, steps), how: 'foodchain' }); else round(); }, 3800); };
+    const bad = (el, msg) => { SND.soft(); perfMiss(); if (el) { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); } toast(msg); };
+    const deal = (list, onTap) => { box.innerHTML = ''; cards = list; list.forEach(cd => { const el = document.createElement('div'); el.style.cssText = g3css(210, 110, '#fff', 30); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:40px">${cd.x[1]}</div><div style="font-size:22px;text-align:center;line-height:1.4">${zh(cd.x[0])}</div>`; cd.el = el; el.onclick = () => { if (!cd.used) { steps++; say(cd.x[0]); onTap(cd, el); } }; box.appendChild(el); }); };
+    if (m === 'fix') {      // 找錯:整條都排好了,只有一格是錯的
+      minSteps += 2; phase = 'find'; wrong = rnd(0, LEN - 1); const w = decoys(1)[0];
+      chain.forEach((x, k) => { fill(k, k === wrong ? w : x); slots[k].style.background = '#fff7d6'; slots[k].style.cursor = 'pointer'; });
+      slots.forEach((s, k) => s.onclick = () => {
+        if (phase !== 'find') return; steps++;
+        if (k !== wrong) { bad(s, '這一格是對的喔,再找找看'); return; }
+        SND.pop(); phase = 'pick'; s.style.background = '#ffcdd2'; toast('找到了!從下面選出正確的卡片');
+        deal(shuffle([{ x: chain[wrong], i: wrong }].concat(decoys(3).map(x => ({ x, i: -1 })))), (cd, el) => {
+          if (cd.i !== wrong) { bad(el, '不是這一張,想想誰吃誰'); return; }
+          cd.used = 1; el.style.opacity = .3; SND.ok(); fill(wrong, cd.x); phase = ''; fin();
+        });
+        if (guide) glow(cards.find(x => x.i === wrong).el);
+      });
+      if (guide) { glow(slots[wrong]); compFire(); }
+      return;
+    }
+    minSteps += LEN; at = 0; phase = 'chain';
+    deal(shuffle(chain.map((x, i) => ({ x, i })).concat(decoys(DEC).map(x => ({ x, i: -1 })))), (cd, el) => {
+      if (cd.i === ord[at]) { cd.used = 1; el.style.opacity = .3; SND.ok(); fill(cd.i, cd.x); at++; if (at === LEN) fin(); else { next(); if (guide) glow(cards.find(x => x.i === ord[at]).el); } }
+      else bad(el, cd.i < 0 ? '這個不在這條食物鏈裡喔' : m === 'rev' ? '倒過來:先找吃別人的那一個' : '順序不對,想想誰被誰吃');
+    });
+    next(); if (guide) { glow(cards.find(x => x.i === ord[0]).el); compFire(); }
   }
   round(); say('把食物鏈依序點出來:先找植物,再找吃植物的,最後找吃牠的!');
-  return { stop() { dead = true; }, hint() { const nx = cards.find(x => x.i === at); if (nx) { nx.el.style.boxShadow = '0 0 0 6px #ffd54f'; toast('發光的就是下一張'); } } };
+  window.__food = { get cards() { return cards; }, get slots() { return slots; }, get phase() { return phase; }, get wrong() { return wrong; }, get at() { return at; }, get mode() { return MODE[r]; }, get chain() { return pick[r] && pick[r].slice(1, LEN + 1); } };
+  return { stop() { dead = true; }, hint() {
+    if (phase === 'find') { glow(slots[wrong]); toast('發光的那一格放錯了'); return; }
+    const nx = phase === 'pick' ? cards.find(x => x.i === wrong) : cards.find(x => x.i === (MODE[r] === 'rev' ? LEN - 1 - at : at)); if (nx) { glow(nx.el); toast('發光的就是下一張'); }
+  } };
 };
 
 /* ---------- 7. 料理節奏賽 ---------- */
-GAMES.cooking = (play, done, loc) => {
-  const rs = (loc && loc.recipes && loc.recipes.length ? loc.recipes : Object.keys(RECIPES)).filter(r => RECIPES[r]), picks = [0, 1, 2].map(i => rs[i % rs.length]);
-  const win = LV(.26, .2, .15) * buff('win', 1), spd = LV(.9, 1.2, 1.6);
+GAMES.cooking = (play, done, loc, Ls) => {
+  const sp = Ls[0] || {}, ND = sp.n || 3, DEC = sp.dec != null ? sp.dec : 3, rs = (loc && loc.recipes && loc.recipes.length ? loc.recipes : Object.keys(RECIPES)).filter(r => RECIPES[r]), picks = [...Array(ND).keys()].map(i => rs[i % rs.length]);
+  const win = (sp.w || .2) * buff('win', 1), spd = sp.s || 1.1;
   let r = 0, good = 0, tries = 0, combo = 0, maxc = 0, raf, dead = false;
   function round() {
-    const id = picks[r], R = RECIPES[id], need = Object.keys(R.need), pool = shuffle([...new Set([...need, ...(loc ? loc.loot : []), ...allLoot().slice(0, 40)])]), tray = shuffle(need.concat(pool.filter(x => !need.includes(x)).slice(0, 3)));
+    const id = picks[r], R = RECIPES[id], need = Object.keys(R.need); window.__cook = { r, need };      // 測試用
+    const pool = shuffle([...new Set([...need, ...(loc ? loc.loot : []), ...allLoot().slice(0, 40)])]), tray = shuffle(need.concat(pool.filter(x => !need.includes(x)).slice(0, DEC)));
     let at = 0;
-    play.innerHTML = `<div class="say" style="left:62px;top:14px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('第' + (r + 1) + '道:' + R.n)} (${r + 1}/3)</div>
+    play.innerHTML = `<div class="say" style="left:62px;top:14px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('第' + (r + 1) + '道:' + R.n)} (${r + 1}/${ND})</div>
       <div class="say" style="left:62px;top:96px;width:900px;font-size:22px;padding:0 20px;box-sizing:border-box;white-space:normal">${zh('照順序放進鍋子:')} ${need.map((n, i) => `<b>${i + 1}.</b> ${ico(n)}${zh(n)}`).join('  ')}</div>
       <div id="tr" style="position:absolute;left:40px;top:190px;width:944px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center"></div>
       <div id="pot" style="position:absolute;left:380px;top:370px;width:264px;text-align:center;font-size:64px">🍲</div>
       <div id="hb" style="position:absolute;left:162px;top:480px;width:700px;height:44px;border:5px solid #6b5a3a;border-radius:22px;background:#ffd7c2;overflow:hidden;display:none"><div id="gz" style="position:absolute;top:0;height:100%;background:#66bb6a"></div><div id="mk" style="position:absolute;top:-4px;width:12px;height:52px;background:#d84315;border-radius:6px"></div></div>
-      <div class="say" id="cm" style="left:380px;top:560px;font-size:24px;padding:0 24px">Combo ${combo}</div>`;
+      <div class="say" id="cm" style="left:40px;top:560px;font-size:24px;padding:0 24px">Combo ${combo}</div>`;
     const box = play.querySelector('#tr');
     tray.forEach(n => { const el = document.createElement('div'); el.style.cssText = g3css(150, 120, '#fff0d0', 24); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:42px">${ico(n)}</div><div style="text-align:center">${zh(n)}</div>`;
       el.onclick = () => { if (el.dataset.u) return; tries++; say(n);
         if (n === need[at]) { good++; combo++; maxc = Math.max(maxc, combo); SND.pop(); el.dataset.u = 1; el.style.opacity = .3; at++; play.querySelector('#cm').textContent = 'Combo ' + combo; if (at === need.length) heat(); }
         else { SND.soft(); if (perfMiss()) { combo = 0; } el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); toast('順序不對喔,看看上面的食譜'); play.querySelector('#cm').textContent = 'Combo ' + combo; } };
       box.appendChild(el); });
-    function heat() {
-      box.style.opacity = .3; const hb = play.querySelector('#hb'), mk = play.querySelector('#mk'), gz = play.querySelector('#gz'); hb.style.display = 'block'; const gx = rnd(15, 85 - win * 100); gz.style.left = gx + '%'; gz.style.width = win * 100 + '%'; toast('火候條來了!綠色區域點「火候」按鈕');
-      let p = 0, dirn = 1, last = performance.now(), stopped = false;
-      const bt = btn('🔥 火候!', 400, 596, () => { if (stopped) return; stopped = true; tries++; const pos = p * 100, ok = pos >= gx && pos <= gx + win * 100; if (ok) { good++; combo++; maxc = Math.max(maxc, combo); SND.ok(); toast('完美火候!'); } else { SND.soft(); if (perfMiss()) combo = 0; toast('火候差一點點'); }
-        cancelAnimationFrame(raf); bt.remove(); setTimeout(() => { if (dead) return; r++; if (r >= 3) { const sc = Math.min(1, good / Math.max(1, tries) * .9 + Math.min(.1, maxc * .01)); if (sc >= .9) { const e = S.eels[S.active]; add(e, 'hunger', 25); add(e, 'energy', 15); picks.forEach(x => { S.mastery[x] = (S.mastery[x] || 0) + 1; }); save(); toast('三星料理!鰻吃得飽飽、體力也恢復了', 3000); } done({ sc, how: 'cooking' }); } else round(); }, 900); }, 'go', 230);
-      put(play, bt);
-      const tick = now => { if (dead || stopped) return; p += dirn * (now - last) / 1000 * spd; last = now; if (p >= 1) { p = 1; dirn = -1; } if (p <= 0) { p = 0; dirn = 1; } mk.style.left = `calc(${p * 100}% - 6px)`; raf = requestAnimationFrame(tick); };
+    function heat() {      // 火候條:指針左右跑,在色塊裡按下去;兩段火候 = 先在橘色(小火)按,再在紅色(大火)按;mv = 色塊會慢慢移動
+      box.style.opacity = .3; const hb = play.querySelector('#hb'), mk = play.querySelector('#mk'), gz = play.querySelector('#gz'); hb.style.display = 'block';
+      const ST = sp.two ? [['🔥 小火!', '#ffb74d', 4, 48], ['🔥 大火!', '#e53935', 52, 96]] : [['🔥 火候!', '#66bb6a', 15, 85]];
+      let k = 0, gx = 0, lo = 0, hi = 0, gv = (Math.random() < .5 ? -1 : 1) * 16, p = 0, dirn = 1, last = performance.now(), stopped = false;
+      toast(sp.two ? '兩段火候:先在橘色區按「小火」,再在紅色區按「大火」' : '火候條來了!指針到綠色區域時按「火候」');
+      const bt = btn(ST[0][0], 400, 596, () => {
+        if (stopped) return; tries++; const pos = p * 100, ok = pos >= gx && pos <= gx + win * 100;
+        if (ok) { good++; combo++; maxc = Math.max(maxc, combo); SND.ok(); toast('完美火候!'); } else { SND.soft(); if (perfMiss()) combo = 0; toast('火候差一點點'); }
+        play.querySelector('#cm').textContent = 'Combo ' + combo;
+        if (++k < ST.length) { zone(); return; }
+        stopped = true; cancelAnimationFrame(raf); bt.remove(); setTimeout(() => { if (dead) return; r++; if (r >= ND) { const sc = Math.min(1, good / Math.max(1, tries) * .9 + Math.min(.1, maxc * .01)); if (sc >= .9) { const e = S.eels[S.active]; add(e, 'hunger', 25); add(e, 'energy', 15); picks.forEach(x => { S.mastery[x] = (S.mastery[x] || 0) + 1; }); save(); toast('三星料理!鰻吃得飽飽、體力也恢復了', 3000); } done({ sc, how: 'cooking' }); } else round(); }, 900);
+      }, 'go', 230);
+      const zone = () => { [, , lo, hi] = ST[k]; hi -= win * 100; gx = rnd(Math.round(lo), Math.round(Math.max(lo, hi))); gz.style.background = ST[k][1]; gz.style.width = win * 100 + '%'; gz.style.left = gx + '%'; bt.innerHTML = zh(ST[k][0]); };
+      put(play, bt); zone();
+      const tick = now => {
+        if (dead || stopped) return; const dt = (now - last) / 1000; last = now; p += dirn * dt * spd; if (p >= 1) { p = 1; dirn = -1; } if (p <= 0) { p = 0; dirn = 1; }
+        if (sp.mv) { gx += gv * dt; if (gx < lo || gx > hi) { gv = -gv; gx = Math.max(lo, Math.min(hi, gx)); } gz.style.left = gx + '%'; }
+        mk.style.left = `calc(${p * 100}% - 6px)`; raf = requestAnimationFrame(tick);
+      };
       raf = requestAnimationFrame(tick);
     }
   }
@@ -278,42 +355,68 @@ GAMES.cooking = (play, done, loc) => {
 };
 
 /* ---------- 8. 秘境收集與避險 ---------- */
-GAMES.run = (play, done, loc) => {
-  const W = 960, H = 540, tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /山|林|森|溪|谷|瀑|嶺|杉/.test(loc ? loc.n : '') ? 'rock' : 'trash', HZ = { sea: '🌊', rock: '🪨', trash: '🗑️' }[tag];
-  const goal = LV(8, 10, 13), maxHp = 3 + buff('hp', 0), spd = (LV(3.4, 3.8, 4.2)) * buff('speed', 1);
+GAMES.run = (play, done, loc, Ls) => {
+  const sp = Ls[0] || {}, W = 960, H = 540, tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /山|林|森|溪|谷|瀑|嶺|杉/.test(loc ? loc.n : '') ? 'rock' : 'trash', DR = { sea: '🌊', rock: '🪵', trash: '🗑️' }[tag];
+  const goal = sp.g || 10, maxHp = 3 + buff('hp', 0), spd = 3.6 * buff('speed', 1);
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:32px;top:50px;touch-action:none;border-radius:24px;border:6px solid #5a4a3a"></canvas><div class="say" id="rst" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = play.querySelector('#cv'), g = hidpi(cv, W, H), st = play.querySelector('#rst'), eelIm = eelImage(70), pl = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70 }, keys = {};
-  const foods = (loc && loc.loot.length ? loc.loot : ['蔥']).map(n => ICON[n] || '🍽️'), items = [], hz = [];
-  let got = 0, hp = maxHp, hits = 0, inv = 0, raf, dead = false, fin = false, extraSea = 0; const sea = ['活魚', '小魚', '蝦', '魷魚', '蚵仔'];
-  const spawn = () => { for (let i = 0; i < 5; i++) items.push({ x: rnd(40, W - 40), y: rnd(40, H - 160), e: rand(foods), v: 1 }); items.push({ x: rnd(60, W - 60), y: rnd(40, H - 160), e: '🎁', v: 3 }); };
-  for (let i = 0; i < 4 + lvl() * 2; i++) hz.push({ x: rnd(0, W), y: rnd(60, H - 140), vx: (Math.random() < .5 ? -1 : 1) * (1 + Math.random() * 1.2 + lvl() * .4), vy: tag === 'rock' ? 0 : 0, fall: tag === 'rock' });
+  const foods = (loc && loc.loot.length ? loc.loot : ['蔥']).map(n => ICON[n] || '🍽️'), items = [], hz = [], pu = [];
+  let got = 0, hp = maxHp, hits = 0, inv = 0, raf, dead = false, fin = false, extraSea = 0, magT = 0, bubble = false; const sea = ['活魚', '小魚', '蝦', '魷魚', '蚵仔'];
+  const spawn = () => { for (let i = 0; i < 5; i++) items.push({ x: rnd(40, W - 40), y: rnd(40, H - 160), e: rand(foods), v: 1 }); if (sp.box) items.push({ x: rnd(60, W - 60), y: rnd(40, H - 160), e: '🎁', v: 3 }); };
+  // 障礙:dr 左右漂的漂流物、fa 從上面掉的落石、cr 慢慢追過來的螃蟹(撞到一次會被彈回角落睡一下)
+  for (let i = 0; i < (sp.dr || 0); i++) hz.push({ k: 'dr', x: rnd(0, W), y: rnd(60, H - 140), vx: (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 1.2) });
+  for (let i = 0; i < (sp.fa || 0); i++) hz.push({ k: 'fa', x: rnd(20, W - 20), y: -rnd(30, 400), vy: 1.6 + Math.random() * 1.4 });
+  for (let i = 0; i < (sp.cr || 0); i++) hz.push({ k: 'cr', x: i % 2 ? W - 40 : 40, y: 60, sleep: 90 });
+  const putPU = e => pu.push({ e, x: rnd(60, W - 60), y: rnd(60, H - 160) });      // 道具:🧲 磁鐵、🫧 泡泡盾,用掉 9 秒後再出現
+  if (sp.mg) putPU('🧲'); if (sp.sh) putPU('🫧');
   spawn();
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
   cv.onpointerdown = cv.onpointermove = e => { if (e.buttons || e.type === 'pointerdown') { const [x, y] = pos(e); pl.tx = x; pl.ty = y; } };
   const kd = e => { keys[e.key] = 1; }, ku = e => { keys[e.key] = 0; }; window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
-  const info = () => { st.innerHTML = zh('收集') + ` ${got}/${goal}   ` + '❤️'.repeat(hp) + '🤍'.repeat(maxHp - hp); };
+  const info = now => { st.innerHTML = zh('收集') + ` ${got}/${goal}   ` + '❤️'.repeat(hp) + '🤍'.repeat(maxHp - hp) + (magT > now ? ' 🧲' : '') + (bubble ? ' 🫧' : ''); };
+  const gain = v => { got += v; SND.pop(); if (got >= goal && !fin) { fin = true; finish(); } };
   function loop(now) {
     if (dead) return;
     const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
     if (kx || ky) { pl.tx = pl.x + kx * 60; pl.ty = pl.y + ky * 60; }
     const dx = pl.tx - pl.x, dy = pl.ty - pl.y, d = Math.hypot(dx, dy); if (d > 4) { pl.x += dx / d * Math.min(spd, d); pl.y += dy / d * Math.min(spd, d); } pl.x = Math.max(24, Math.min(W - 24, pl.x)); pl.y = Math.max(60, Math.min(H - 10, pl.y));
-    hz.forEach(h => { if (h.fall) { h.y += Math.abs(h.vx) * 1.2; if (h.y > H) { h.y = -30; h.x = rnd(20, W - 20); } } else { h.x += h.vx; if (h.x < -30) h.x = W + 30; if (h.x > W + 30) h.x = -30; } });
-    if (inv > 0) inv--; else hz.forEach(h => { if (Math.hypot(h.x - pl.x, h.y - (pl.y - 30)) < 36) {
-      inv = 80; if (!perfMiss()) return; hits++; hp--; SND.soft(); if (hp <= 0) { hp = maxHp; toast('體力用完了,休息一下再出發(評級會降低)'); } } });
-    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (Math.hypot(it.x - pl.x, it.y - (pl.y - 30)) < 40) { items.splice(i, 1); got += it.v; SND.pop(); if (it.e === '🎁' && buff('sea', 0)) { extraSea++; compFire(); } if (got >= goal && !fin) { fin = true; return finish(); } } }
+    hz.forEach(h => {
+      if (h.k === 'fa') { h.y += h.vy; if (h.y > H) { h.y = -30; h.x = rnd(20, W - 20); } }
+      else if (h.k === 'dr') { h.x += h.vx; if (h.x < -30) h.x = W + 30; if (h.x > W + 30) h.x = -30; }
+      else if (h.sleep > 0) h.sleep--;
+      else { const ex = pl.x - h.x, ey = pl.y - 30 - h.y, dd = Math.hypot(ex, ey) || 1; h.x += ex / dd * 1.4; h.y += ey / dd * 1.4; }
+    });
+    if (inv > 0) inv--; else for (const h of hz) if (Math.hypot(h.x - pl.x, h.y - (pl.y - 30)) < 36) {
+      inv = 80; if (h.k === 'cr') { h.x = pl.x < W / 2 ? W - 40 : 40; h.y = 60; h.sleep = 150; }
+      if (bubble) { bubble = false; SND.pop(); toast('🫧 泡泡盾擋住了!'); }
+      else if (perfMiss()) { hits++; hp--; SND.soft(); if (hp <= 0) { hp = maxHp; toast('體力用完了,休息一下再出發(評級會降低)'); } }
+      break;
+    }
+    const mag = magT > now;
+    for (let i = items.length - 1; i >= 0 && !fin; i--) {
+      const it = items[i], ix = pl.x - it.x, iy = pl.y - 30 - it.y, id = Math.hypot(ix, iy);
+      if (mag && id < 260 && id > 1) { it.x += ix / id * 6; it.y += iy / id * 6; }
+      if (id < 40) { items.splice(i, 1); if (it.e === '🎁' && buff('sea', 0)) { extraSea++; compFire(); } gain(it.v); }
+    }
+    for (let i = pu.length - 1; i >= 0; i--) { const p = pu[i]; if (Math.hypot(p.x - pl.x, p.y - (pl.y - 30)) < 40) { pu.splice(i, 1); SND.ok(); if (p.e === '🧲') { magT = now + 6000; toast('🧲 磁鐵!附近的食材會飛過來'); } else { bubble = true; toast('🫧 泡泡盾!可以擋一次撞擊'); } setTimeout(() => !dead && putPU(p.e), 9000); } }
     if (items.length < 4) spawn();
-    info(); draw(now); raf = requestAnimationFrame(loop);
+    info(now); draw(now, mag); raf = requestAnimationFrame(loop);
   }
-  function draw(now) {
+  function draw(now, mag) {
     const bg = g.createLinearGradient(0, 0, 0, H); if (tag === 'sea') { bg.addColorStop(0, '#bfeaff'); bg.addColorStop(1, '#5fb6e8'); } else if (tag === 'rock') { bg.addColorStop(0, '#d7f0c8'); bg.addColorStop(1, '#93c47d'); } else { bg.addColorStop(0, '#ffeeba'); bg.addColorStop(1, '#e6c88a'); }
     g.fillStyle = bg; g.fillRect(0, 0, W, H); g.font = '34px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    items.forEach(it => g.fillText(it.e, it.x, it.y + Math.sin(now / 300 + it.x) * 4)); hz.forEach(h => g.fillText(HZ, h.x, h.y));
+    if (mag) { g.strokeStyle = 'rgba(229,57,53,.35)'; g.lineWidth = 3; g.setLineDash([10, 10]); g.beginPath(); g.arc(pl.x, pl.y - 30, 260, 0, 7); g.stroke(); g.setLineDash([]); }
+    items.forEach(it => g.fillText(it.e, it.x, it.y + Math.sin(now / 300 + it.x) * 4));
+    pu.forEach(p => { g.save(); g.shadowColor = '#fff'; g.shadowBlur = 16; g.font = '40px serif'; g.fillText(p.e, p.x, p.y + Math.sin(now / 250) * 5); g.restore(); });
+    hz.forEach(h => { g.fillText(h.k === 'fa' ? '🪨' : h.k === 'cr' ? '🦀' : DR, h.x, h.y); if (h.k === 'cr' && h.sleep > 0) { g.font = '22px serif'; g.fillText('💤', h.x + 22, h.y - 24); g.font = '34px serif'; } });
     if (!(inv > 0 && Math.floor(inv / 6) % 2)) { if (imgReady(eelIm)) g.drawImage(eelIm, pl.x - 20, pl.y - 70, 40, 72); else miniEel(g, pl.x, pl.y, 70); }
+    if (bubble) { g.strokeStyle = 'rgba(79,195,247,.85)'; g.lineWidth = 4; g.beginPath(); g.arc(pl.x, pl.y - 36, 46, 0, 7); g.stroke(); }
   }
   function finish() { toast('收集完成!'); ADV.extra = extraSea ? [rand(sea)] : []; setTimeout(() => !dead && done({ sc: Math.max(.2, 1 - hits * .1), how: 'run' }), 700); }
-  info(); raf = requestAnimationFrame(loop);
-  say('用手指拖曳小鰻,收集食材和寶箱,閃開障礙物!');
-  return { stop() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); }, hint() { toast('寶箱 🎁 算 3 份,障礙物會讓你損失體力'); say('寶箱算三份,要閃開障礙物'); } };
+  info(0); raf = requestAnimationFrame(loop);
+  say(sp.cr ? '拖著小鰻收集食材,小心追過來的螃蟹!' : '用手指拖曳小鰻,收集食材' + (sp.box ? '和寶箱' : '') + (sp.dr || sp.fa ? ',閃開障礙物!' : '!'));
+  window.__run = { get got() { return got; }, add: gain, get hz() { return hz; }, get pu() { return pu; }, get hp() { return hp; } };
+  return { stop() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); }, hint() { toast(sp.box ? '寶箱 🎁 算 3 份,障礙物會讓你損失體力' : '拖著小鰻去碰食材就能收集'); say(sp.box ? '寶箱算三份,要閃開障礙物' : '拖著小鰻去碰食材'); } };
 };
 
 /* ---------- 9. 結算:評級、最高紀錄、被動技能獎勵、稀有事件 ---------- */
