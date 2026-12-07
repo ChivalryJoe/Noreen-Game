@@ -437,7 +437,8 @@ function home(fresh) {
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
   document.getElementById('ot').onclick = () => { const w = document.getElementById('ot'); if (w._shy) return; shy(w, () => { S.active = ok; save(); home(); }); };
-  put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
+  const sb = put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
+  if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
     ['🍙 餵食', feedMenu, ''],
     ['😴 睡覺', sleepRoom, ''],
@@ -642,7 +643,7 @@ function loadResume() { return S.resume && S.resume.loc === RES.loc && S.resume.
 function clearResume() { if (S.resume) { S.resume = null; save(); } }
 function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, title 標題, back 左上角🏠要去哪, extra 額外按鈕}
   const T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險' };
-  perfStart();
+  ADV.g = g; perfStart();   // ADV.g:buff() 依「現在玩的遊戲」查技能效果表
   RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
   const ttl = opt.title || loc.n + '·' + (T[g] || '');   // 標題夾在 🏠(和 📋)與 💡 之間,字多就縮小

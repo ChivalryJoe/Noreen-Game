@@ -424,7 +424,7 @@ GAMES.ferry = (play, done) => {
     { caps: [13, 11, 9, 7], w: [8, 5, 7, 4, 6, 3, 4, 3], sol: [[8, 5], [7, 4], [6, 3], [4, 3]] }
   ].slice(0, [3, 4, 5][lvl()]);
   const EMO = ['🐧', '🐼', '🐰', '🦊', '🐤', '🐻', '🐸', '🐨'];
-  const RS = loadResume(); let si = RS ? RS.si : 0, stopped = false;
+  const RS = loadResume(); let si = RS ? RS.si : 0, stopped = false, drops = RS ? RS.drops || 0 : 0, need = RS ? RS.need || 0 : 0;   // 計分:放上船的次數 vs 最少需要的次數(超載算失誤)
   function stage() {
     const S2 = STAGES[si], n = S2.caps.length, bw = Math.floor((960 - (n - 1) * 20) / n);
     play.innerHTML = `<div class="say" style="left:62px;top:8px;width:900px;text-align:center;font-size:30px;box-sizing:border-box;padding:0 20px">${zh('第' + (si + 1) + '關')}  ${zh('每艘船都要剛好坐滿')}</div>`;
@@ -440,11 +440,11 @@ GAMES.ferry = (play, done) => {
       makeDrag(el, ev => {
         const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let target = -1;
         boats.forEach((B, k) => { const br = B.el.getBoundingClientRect(); if (cx > br.left && cx < br.right && cy > br.top - 70 && cy < br.bottom) target = k; });
-        c.boat = target; SND.pop(); layout();
+        c.boat = target; if (target >= 0) drops++; SND.pop(); layout(target);
       });
       return c;
     });
-    function layout() {
+    function layout(hit = -1) {
       boats.forEach(B => B.items = []);
       chips.forEach(c => { if (c.boat >= 0) boats[c.boat].items.push(c); else { c.el.style.left = c.hx + 'px'; c.el.style.top = c.hy + 'px'; } });
       let ok = 0;
@@ -452,8 +452,9 @@ GAMES.ferry = (play, done) => {
         B.items.forEach((c, j) => { c.el.style.left = (32 + k * (bw + 20) + 14 + (j % 3) * 100) + 'px'; c.el.style.top = (330 + 14 + Math.floor(j / 3) * 0 + 0) + 'px'; c.el.style.top = (350 + Math.floor(j / 3) * 100) + 'px'; });
         const s = B.items.reduce((a, c) => a + c.w, 0); B.el.querySelector('.sm').textContent = s;
         B.el.style.borderColor = s === B.cap ? '#43a047' : s > B.cap ? '#e53935' : '#8d4b1f'; if (s === B.cap) ok++;
+        if (k === hit && s > B.cap) { if (!perfMiss()) drops--; SND.soft(); toast('太重了,船會沉下去!換一隻試試'); }   // 夥伴擋下的那次超載不算
       });
-      if (ok === boats.length) { SND.ok(); si++; if (si >= STAGES.length) { toast('全部坐好了!'); done(); } else { saveResume({ si }); toast('太棒了!下一關更難'); setTimeout(() => !stopped && stage(), 1400); } }
+      if (ok === boats.length) { SND.ok(); si++; need += S2.w.length; if (si >= STAGES.length) { toast('全部坐好了!'); done({ sc: Math.min(1, need / Math.max(1, drops)) }); } else { saveResume({ si, drops, need }); toast('太棒了!下一關更難'); setTimeout(() => !stopped && stage(), 1400); } }
     }
     say('把小動物拖到船上,讓每艘船的位子剛好坐滿');
     window.__ferryHint = () => {

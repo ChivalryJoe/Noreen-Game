@@ -2,18 +2,20 @@
 /* ===== 存檔保護層(階段 1,見 09-前端重構共識.md) =====
    主存檔:localStorage 'eel_<名字>'(ver 4 起只放輕量資料);明信片與貼紙的圖:IndexedDB 'art'(每人一筆);
    遷移前備份:IndexedDB 'backups'(每人最近 3 份)。原則:備份成功才遷移;讀不到的圖不覆蓋、不刪除。 */
-const SAVE_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // shortcut: iPad Safari localStorage 約 5 MB(UTF-16 ≈ 250 萬字),用字數估用量;換平台時改用實測值
+const SAVE_VER = 5, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VER:從這一版起,明信片與貼紙的圖放在 IndexedDB。shortcut: iPad Safari localStorage 約 5 MB(UTF-16 ≈ 250 萬字),用字數估用量;換平台時改用實測值
 
 // 全部欄位與預設值(只補 undefined,不動 null:農場/牧場/工廠是 null 代表「第一次進去要送禮」)
+// mg:小遊戲頁 { tab 上次的頁籤, next{遊戲:下一關}, best{遊戲:{關:{g 評級, sc 分數}}} };lastExport:家長上次手動匯出的時間
 const SAVE_SCHEMA = () => ({
   style: 'plush', active: 'a', inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, stickers: {},
   played: {}, settings: { mute: false }, prog: {}, shards: 0, resume: null, farm: null, ranch: null, factory: null, daily: null,
-  recipeSrc: {}, festivals: {}, best: {}, comp: null, rare: {}, mastery: {}, mg: { tab: 'diff', next: {} }, bee: 0
+  recipeSrc: {}, festivals: {}, best: {}, comp: null, rare: {}, mastery: {}, mg: { tab: 'diff', next: {}, best: {} }, bee: 0, lastExport: 0
 });
 const SAVE_MIGRATIONS = {
   2: d => { d.resume = d.resume || null; d.shards = d.shards || 0; },
   3: d => { d.farm = d.farm || null; d.daily = d.daily || null; },
-  4: d => { if (!d.mg || typeof d.mg.next !== 'object') d.mg = { tab: 'diff', next: {} }; }   // 舊的 S.mg.next 是數字(單一序列),改成各遊戲各自的進度
+  4: d => { if (!d.mg || typeof d.mg.next !== 'object') d.mg = { tab: 'diff', next: {} }; },   // 舊的 S.mg.next 是數字(單一序列),改成各遊戲各自的進度
+  5: d => { if (!d.mg || typeof d.mg.next !== 'object') d.mg = { tab: 'diff', next: {} }; d.mg.best = d.mg.best || {}; d.lastExport = d.lastExport || 0; }   // 小遊戲每關最高評級、上次匯出時間
 };
 function migrateSave(d) {      // 純函式:補欄位 + 依序升版(不碰圖片)
   d.ver = d.ver || 1;
@@ -71,24 +73,29 @@ async function loadSave(name) {
   const raw = localStorage.getItem('eel_' + name); if (!raw) return null;
   let d; try { d = JSON.parse(raw); if (!d || !d.eels) throw 0; } catch (e) { return { corrupt: true }; }      // 原檔留在原地不動;覆蓋時 writeSave 會先備份
   legacyFix(d);
+  let skip = false;      // 備份失敗:這次不升版,照原本的版本玩
   if ((d.ver || 1) < SAVE_VER) {
     const oldArt = await artGet(name).catch(() => null);
     try { await backupPut(name, d.ver || 1, raw, oldArt); }
-    catch (e) { console.warn('備份失敗,這次不遷移', e); ART.missing.clear(); ART.fail = true; return fillOnly(d); }      // 備份失敗:照舊格式玩
-    migrateSave(d);
-    const [, art] = splitArt(d);
-    try { await artPut(name, art); } catch (e) { d.ver = 3; ART.fail = true; return d; }      // 圖寫不進去:維持舊格式(圖仍在主存檔裡)
-    ART.fail = false; ART.missing.clear(); ART.sig = artSig(art);
-    S_write(d);
-    return d;
+    catch (e) { console.warn('備份失敗,這次不遷移', e); if ((d.ver || 1) < ART_VER) { ART.missing.clear(); ART.fail = true; return fillOnly(d); } skip = true; }
+    if (!skip && (d.ver || 1) < ART_VER) {      // 圖還在主存檔裡:搬進 IndexedDB
+      migrateSave(d);
+      const [, art] = splitArt(d);
+      try { await artPut(name, art); } catch (e) { d.ver = 3; ART.fail = true; return d; }      // 圖寫不進去:維持舊格式(圖仍在主存檔裡)
+      ART.fail = false; ART.missing.clear(); ART.sig = artSig(art);
+      S_write(d);
+      return d;
+    }
+    // 圖已經在 IndexedDB(ver 4 起):只升級主存檔的欄位,圖完全不動(主存檔裡沒有圖,不能拿來重寫 IndexedDB)
+    if (!skip) { migrateSave(d); try { localStorage.setItem('eel_' + name, JSON.stringify(d)); } catch (e) { } }
   }
-  migrateSave(d);
+  if (skip) fillOnly(d); else migrateSave(d);
   let art; try { art = await artGet(name); ART.fail = false; } catch (e) { art = null; ART.fail = true; }      // 讀圖失敗:這次不寫圖,避免蓋掉
   joinArt(d, art); ART.sig = artSig(splitArt(d)[1]);
   if (ART.missing.size) setTimeout(() => saveWarn('有 ' + ART.missing.size + ' 張明信片或貼紙的圖讀不到。請家長到「設定 → 存檔保險箱」從備份還原。'), 800);
   return d;
 }
-function fillOnly(d) { const v = d.ver || 1; const def = SAVE_SCHEMA(); Object.keys(def).forEach(k => { if (d[k] === undefined) d[k] = def[k]; }); d.ver = Math.min(v, 3); return d; }
+function fillOnly(d) { const v = d.ver || 1; const def = SAVE_SCHEMA(); Object.keys(def).forEach(k => { if (d[k] === undefined) d[k] = def[k]; }); d.ver = v; return d; }      // 只補欄位、不升版(版本維持原本的)
 function legacyFix(d) {      // 原本 loadSave 裡的舊存檔改名相容
   d.friends = [...new Set((d.friends || []).map(f => f === 'majji' ? 'mochi' : f === 'cow' ? 'cowYellow' : f))];
   d.cards = d.cards || {}; d.recipeSrc = d.recipeSrc || {}; d.settings = d.settings || { mute: false };
@@ -106,7 +113,7 @@ function saveNow() {
 }
 function S_write(d) {
   let light = d, art = null;
-  if (d.ver >= SAVE_VER) [light, art] = splitArt(d);
+  if (d.ver >= ART_VER) [light, art] = splitArt(d);
   try {
     localStorage.setItem('eel_' + d.name, JSON.stringify(light));
     const n = JSON.parse(localStorage.getItem('eel_names') || '[]');
@@ -142,7 +149,7 @@ async function writeSave(name, main, art) {      // 覆蓋前先備份目前的;
   const cur = localStorage.getItem('eel_' + name);
   if (cur) { let v = 'bad'; try { v = JSON.parse(cur).ver || 1; } catch (e) { } await backupPut(name, v, cur, await artGet(name).catch(() => null)); }
   const d = JSON.parse(main); d.name = name;
-  if (d.ver >= SAVE_VER) await artPut(name, art || { cards: {}, stickers: {} });      // ver 4 的圖只在 art 裡;沒有就存空的(清單在,會顯示需還原)
+  if (d.ver >= ART_VER) await artPut(name, art || { cards: {}, stickers: {} });      // ver 4 起的圖只在 art 裡;沒有就存空的(清單在,會顯示需還原)
   localStorage.setItem('eel_' + name, JSON.stringify(d));
   const n = JSON.parse(localStorage.getItem('eel_names') || '[]'); if (!n.includes(name)) { n.push(name); localStorage.setItem('eel_names', JSON.stringify(n)); }
 }
@@ -155,8 +162,15 @@ function longPress(el, fn) {
   el.onclick = e => e.preventDefault();
 }
 const vaultBtn = (id, label) => `<button class="btn" id="${id}" style="position:static;margin:4px 6px;padding:0 14px;font-size:20px;touch-action:none">${zh(label)}</button>`;
+// 備份提醒:從來沒匯出過,或超過 3 天沒匯出,主畫面「⚙️ 設定」角落會出現提示點
+const exportDue = () => !!S && (!S.lastExport || Date.now() - S.lastExport > 3 * 864e5);
+function markExported(name) { if (S && S.name === name) { S.lastExport = Date.now(); save(); } }
 function vaultHtml() {
+  const days = S && S.lastExport ? Math.floor((Date.now() - S.lastExport) / 864e5) : -1;
+  const note = !exportDue() ? `✅ ${zh('上次匯出:' + (days ? days + ' 天前' : '今天'))}`
+    : `⚠️ ${zh((days < 0 ? '還沒有匯出過存檔。' : '已經 ' + days + ' 天沒有匯出了。') + '清除瀏覽資料(Cookie)時,遊戲進度可能會不見。請家長現在匯出,存到「檔案」App。')}`;
   return `<div class="row" style="flex-wrap:wrap;background:#fff3e0;margin-top:14px"><b>🔒 ${zh('存檔保險箱')}</b><small style="flex-basis:100%">${zh('家長請按住按鈕 2 秒。匯出的檔案可以存到「檔案」App,換 iPad 時再匯入。')}</small>
+    <div id="vnote" style="flex-basis:100%;font-size:20px;line-height:1.6;${exportDue() ? 'color:#c0501f' : 'color:#2e7d32'}">${note}</div>
     ${vaultBtn('vx', '⬇️ 匯出存檔')}${vaultBtn('vi', '⬆️ 匯入存檔')}${vaultBtn('vr', '♻️ 從備份還原')}</div>`;
 }
 function vaultWire(o) {
@@ -178,10 +192,10 @@ async function vaultExport(name) {
     ${canShare ? `<div style="text-align:center;margin-top:18px"><button id="vsh" class="btn" style="position:static;font-size:22px">📤 ${zh('用分享存到「檔案」或 AirDrop')}</button><div style="font-size:18px;margin-top:8px">${zh('如果按下載沒有反應,改按這個')}</div></div>` : ''}`,
     () => setTimeout(() => URL.revokeObjectURL(url), 60000));
   const a = ov.querySelector('#vdl');
-  a.addEventListener('click', () => setTimeout(() => toast('如果跳出下載提示,請選「下載」。檔案會存在「檔案」App 的「下載項目」', 5000), 300));
+  a.addEventListener('click', () => { markExported(name); setTimeout(() => toast('如果跳出下載提示,請選「下載」。檔案會存在「檔案」App 的「下載項目」', 5000), 300); });
   const sh = ov.querySelector('#vsh');
   if (sh) sh.onclick = () => {      // 點擊當下直接呼叫 share,前面不能有任何等待
-    navigator.share({ files: [file], title: fn }).then(() => toast('分享好了!', 3000))
+    navigator.share({ files: [file], title: fn }).then(() => { markExported(name); toast('分享好了!', 3000); })
       .catch(e => { if (e && e.name === 'AbortError') return; toast('分享沒有成功,改用下載。如果沒有開始下載,請按「💾 點這裡下載備份檔」', 5000); a.click(); });   // NotAllowedError 等:自動改用下載,不直接失敗
   };
 }

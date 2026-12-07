@@ -162,3 +162,6 @@ input,select{font-family:inherit;color:var(--ink)}
 .compbud .cbsay{position:absolute;right:62px;top:4px;white-space:nowrap;background:#fffbe8;border:3px solid var(--sun2);border-radius:18px;padding:2px 14px;font-size:20px;color:var(--ink);box-shadow:0 4px 0 rgba(180,120,20,.35);opacity:0;transform:translateX(8px);transition:opacity .2s,transform .2s}
 .compbud.pop .cbsay{opacity:1;transform:none}
 .portrait.eelp{overflow:hidden;align-items:flex-start}
+/* 備份提醒點:設定按鈕右上角,慢慢呼吸,不閃爍 */
+.rdot{position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#ff8a5c;border:3px solid #fff;box-shadow:0 2px 0 rgba(120,60,20,.25);pointer-events:none;animation:rdot 2.4s ease-in-out infinite}
+@keyframes rdot{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}

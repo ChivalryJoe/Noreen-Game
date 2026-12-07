@@ -29,9 +29,9 @@
     const n = 'T_' + k; await clear(n);
     const orig = mk(); orig.name = n; const raw = JSON.stringify(orig); localStorage.setItem('eel_' + n, raw);
     const d = await loadSave(n);
-    ok(k + ':升到 ver 4', d && d.ver === SAVE_VER, d && d.ver);
+    ok(k + ':升到 ver ' + SAVE_VER, d && d.ver === SAVE_VER, d && d.ver);
     // 期望:原本的每個欄位都還在、值相同(只有固定的舊改名:majji→mochi、cow→cowYellow、🦎→🩷)
-    const exp = JSON.parse(raw); legacyFix(exp);
+    const exp = JSON.parse(raw); legacyFix(exp); if (exp.mg && typeof exp.mg.next === 'object') exp.mg.best = {};   // ver 5 只多補一個空的 mg.best,原本的 tab、next 不變
     const want = JSON.parse(pickF(exp)), got = JSON.parse(pickF(d));
     for (const f of Object.keys(want)) if (want[f] !== undefined && (exp[f] !== undefined || f === 'cards' || f === 'stickers')) ok(k + ':欄位 ' + f + ' 不變', JSON.stringify(want[f]) === JSON.stringify(got[f]), JSON.stringify(got[f]).slice(0, 120));
     ok(k + ':新欄位補齊', ['best', 'rare', 'comp', 'mg', 'festivals', 'mastery', 'bee'].every(f => d[f] !== undefined));
@@ -46,6 +46,38 @@
     ok(k + ':遷移前備份是原檔', bk.length === 1 && bk[0].main === raw, bk.length);
     S = null; const d2 = await loadSave(n);
     ok(k + ':重新讀取完全一樣', pickF(d2) === pickF(d) && !ART.missing.size, ART.missing.size);
+  }
+
+  /* ===== 驗收 1b:ver 4(圖已經在 IndexedDB)升到 ver 5:圖不能被重寫、弄丟;備份失敗就不升版 ===== */
+  {
+    const mk4 = n => { const full = Object.assign(FIX.v3(), { name: n, ver: 4, mg: { tab: 'lock', next: { lock: 5, diff: 31 } } }); legacyFix(full); ART.missing.clear(); const [light, art] = splitArt(full); return { full, raw: JSON.stringify(light), art }; };
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const pics = d => Object.fromEntries(Object.entries(d.cards).map(([k, c]) => [k, [c.svg, JSON.stringify(c.st)]]).concat(Object.entries(d.stickers).map(([k, c]) => ['s:' + k, c.svg])));
+    const n = 'T_v4'; await clear(n); const { full, raw, art } = mk4(n);
+    localStorage.setItem('eel_' + n, raw); await artPut(n, art);
+    const d = await loadSave(n);
+    ok('v4:升到 ver ' + SAVE_VER, d && d.ver === SAVE_VER, d && d.ver);
+    ok('v4:明信片與貼紙的圖都接回來、內容相同', same(pics(d), pics(full)) && !ART.missing.size, ART.missing.size);
+    ok('v4:IndexedDB 的圖完全沒被改', same(await artGet(n), art));
+    ok('v4:小遊戲進度保留(超過新關卡數的也不改)、補上最高評級', d.mg.next.lock === 5 && d.mg.next.diff === 31 && d.mg.tab === 'lock' && same(d.mg.best, {}));
+    ok('v4:補上上次匯出時間(0 = 還沒匯出過)', d.lastExport === 0);
+    const ls = JSON.parse(localStorage.getItem('eel_' + n));
+    ok('v4:主存檔升版、仍然不含圖', ls.ver === SAVE_VER && !localStorage.getItem('eel_' + n).includes('<rect'));
+    const bk = await backupList(n);
+    ok('v4:升版前有備份(主存檔與圖)', bk.length === 1 && bk[0].main === raw && same(bk[0].art, art), bk.length);
+    S = null; const d2 = await loadSave(n);
+    ok('v4:重新讀取完全一樣', pickF(d2) === pickF(d) && same(pics(d2), pics(full)));
+    // 備份失敗:不升版、不寫任何東西,圖照樣接回來能玩;存檔時圖照樣分開存
+    const n2 = 'T_v4b'; await clear(n2); const b = mk4(n2); localStorage.setItem('eel_' + n2, b.raw); await artPut(n2, b.art);
+    const realBk = backupPut; backupPut = () => Promise.reject(new Error('模擬備份失敗'));
+    const d3 = await loadSave(n2); backupPut = realBk;
+    ok('v4 備份失敗:維持 ver 4、主存檔沒被改', d3.ver === 4 && localStorage.getItem('eel_' + n2) === b.raw, d3.ver);
+    ok('v4 備份失敗:圖照樣接回來', same(pics(d3), pics(b.full)) && same(await artGet(n2), b.art));
+    S = d3; S.stamps.push('fail_ok'); saveNow(); await new Promise(r => setTimeout(r, 300));
+    ok('v4 備份失敗後存檔:主存檔不含圖、圖沒被改', !localStorage.getItem('eel_' + n2).includes('<rect') && localStorage.getItem('eel_' + n2).includes('fail_ok') && same(await artGet(n2), b.art));
+    S = null; const d4 = await loadSave(n2);
+    ok('v4 備份恢復正常後:下次讀取就升版,資料都在', d4.ver === SAVE_VER && d4.stamps.includes('fail_ok') && same(pics(d4), pics(b.full)));
+    await clear(n); await clear(n2); S = null;
   }
 
   /* ===== 驗收 2:匯出 → 清空 → 匯入;備份 → 還原(都要帶明信片的圖) ===== */

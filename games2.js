@@ -139,6 +139,8 @@ function mazeLevel(n) {
 GAMES.maze = (play, done) => {
   const RS = loadResume(), lvls = RS ? RS.lv : pickN(3, ...LV([30, 1], [50, 12], [50, 30]));
   let si = RS ? RS.si : 0, M, ox, oy, rects, ex, ey, r, drag = null, off = [0, 0], stopped = false, raf, hintUntil = 0, won = false;
+  // 計分:走過的格子數 vs 最短路線的格子數,每用一次提示扣一點;三個迷宮平均
+  const scs = RS ? RS.scs || [] : []; let seen, best, hints;
   const W = 1024, H = 540, T = 6, eelIm = eelImage(80);
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="mz" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
@@ -152,6 +154,7 @@ GAMES.maze = (play, done) => {
       if (rr < M.rows - 1 && M.Hh[rr][c]) rects.push([ox + c * M.cell - T / 2, oy + (rr + 1) * M.cell - T / 2, M.cell + T, T]);
     }
     [ex, ey] = cc(...M.start); won = false; drag = null; hintUntil = 0;
+    seen = new Set([M.start + '']); hints = 0; best = path().length;
     document.getElementById('mz').innerHTML = zh('第' + (si + 1) + '關') + '·' + zh('迷宮') + lvls[si] + '/50 ' + zh('把小鰻拖到星星那裡');
   }
   function move(tx, ty) {        // 朝目標前進,一小步一小步走,碰到牆就被擋住
@@ -192,18 +195,18 @@ GAMES.maze = (play, done) => {
     if (imgReady(eelIm)) g.drawImage(eelIm, ex - ew / 2, ey - eh / 2, ew, eh); else miniEel(g, ex, ey + eh / 2, eh);
   }
   const loop = now => {
-    if (!won && drag) move(drag[0] - off[0], drag[1] - off[1]);
+    if (!won && drag) { move(drag[0] - off[0], drag[1] - off[1]); seen.add([Math.floor((ex - ox) / M.cell), Math.floor((ey - oy) / M.cell)] + ''); }
     if (!won && M && Math.hypot(ex - cc(...M.goal)[0], ey - cc(...M.goal)[1]) < r + M.cell * .22) {
-      won = true; SND.ok(); si++;
-      if (si >= lvls.length) { toast('三個迷宮都走出來了!'); done(); }
-      else { saveResume({ lv: lvls, si }); toast('找到星星了!下一個迷宮更大喔'); setTimeout(() => !stopped && load(), 1300); }
+      won = true; SND.ok(); si++; seen.add(M.goal + ''); scs.push(Math.max(0, Math.min(1, best / seen.size) - hints * .15));
+      if (si >= lvls.length) { toast('三個迷宮都走出來了!'); done({ sc: scs.reduce((a, b) => a + b, 0) / scs.length }); }
+      else { saveResume({ lv: lvls, si, scs }); toast('找到星星了!下一個迷宮更大喔'); setTimeout(() => !stopped && load(), 1300); }
     }
     render(now); if (!stopped) raf = requestAnimationFrame(loop);
   };
   load(); raf = requestAnimationFrame(loop);
   say('用手指拖著小鰻走迷宮,不可以穿過牆壁,走到星星那裡就過關');
   window.__maze = { lvls, get M() { return M; }, get pos() { return [ex, ey]; }, get walls() { return rects; }, set pos(p) { [ex, ey] = p; }, move, cc, path };
-  return { stop() { stopped = true; cancelAnimationFrame(raf); }, hint() { hintUntil = performance.now() + 2500; say('看看橘色的虛線,沿著它走'); } };
+  return { stop() { stopped = true; cancelAnimationFrame(raf); }, hint() { hintUntil = performance.now() + 2500; hints++; say('看看橘色的虛線,沿著它走'); } };
 };
 
 /* ===== 接星星:自己選時間,接到愈多星星,過關得到的食材愈多 ===== */
@@ -221,7 +224,7 @@ GAMES.stars = (play, done) => {
     play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="sc" style="left:20px;top:0;font-size:24px;padding:0 20px;z-index:3"></div>`;
     const cv = document.getElementById('cv'), g = cv.getContext('2d');
     const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
-    let ex = 512, ey = 430, tx = 512, ty = 430, down = false, stars = [], fx = [], score = 0, caught = 0, t0 = performance.now(), last = t0, nextSpawn = t0 + 600, over = false;
+    let ex = 512, ey = 430, tx = 512, ty = 430, down = false, stars = [], fx = [], score = 0, caught = 0, t0 = performance.now(), last = t0, nextSpawn = t0 + 600, over = false, spawned = 0;   // 計分:接到的 / 掉下來的總值(接到八成就是滿分)
     cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch (x) { } down = true;[tx, ty] = pos(e); };
     cv.onpointermove = e => { if (down) [tx, ty] = pos(e); };
     cv.onpointerup = cv.onpointercancel = () => { down = false; };
@@ -230,7 +233,7 @@ GAMES.stars = (play, done) => {
       const dt = Math.min(.05, (now - last) / 1000); last = now; const prog = Math.min(1, (now - t0) / (T * 1000));
       if (!over) {
         ex += (tx - ex) * Math.min(1, dt * 12); ey += (Math.max(250, Math.min(H - 20, ty)) - ey) * Math.min(1, dt * 12); ex = Math.max(30, Math.min(W - 30, ex));
-        if (now >= nextSpawn) { const gold = Math.random() < .12; stars.push({ x: rnd(40, W - 40), y: -30, v: LV(.8, 1.1, 1.4) * (150 + 170 * prog) * (.85 + Math.random() * .3), gold, rot: Math.random() * 6 }); nextSpawn = now + (900 - 520 * prog) * (.7 + Math.random() * .6) / LV(.9, 1.1, 1.4); }
+        if (now >= nextSpawn) { const gold = Math.random() < .12; spawned += gold ? 3 : 1; stars.push({ x: rnd(40, W - 40), y: -30, v: LV(.8, 1.1, 1.4) * (150 + 170 * prog) * (.85 + Math.random() * .3), gold, rot: Math.random() * 6 }); nextSpawn = now + (900 - 520 * prog) * (.7 + Math.random() * .6) / LV(.9, 1.1, 1.4); }
         stars.forEach(s => { s.y += s.v * dt; s.rot += dt * 3; });
         stars = stars.filter(s => {
           if (Math.hypot(s.x - ex, s.y - (ey - 55)) < 52) { const v = s.gold ? 3 : 1; caught += v; fx.push({ x: s.x, y: s.y, t: 0, txt: '+' + v }); SND.pop(); return false; }
@@ -240,7 +243,7 @@ GAMES.stars = (play, done) => {
         if (now - t0 >= T * 1000) {
           over = true; const bonus = Math.min(8, Math.floor(caught / 6)); BONUS.n = bonus; SND.ok();
           toast('時間到!接到 ' + caught + ' 顆星星' + (bonus ? ',多得到 ' + bonus + ' 份食材!' : '!'), 2400); say('時間到!接到' + caught + '顆星星' + (bonus ? ',多得到' + bonus + '份食材' : ''));
-          done();
+          done({ sc: Math.min(1, caught / Math.max(1, spawned * .8)) });
         }
         show();
       }

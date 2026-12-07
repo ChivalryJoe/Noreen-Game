@@ -16,7 +16,7 @@ const ADV = { rare: null, extra: [], photoRare: false };
 const PERF = { miss: 0, shield: 0 };
 const compId = () => (!ADV.mg && S.comp && S.friends.includes(S.comp) ? S.comp : ''),   // 同行夥伴只在出門冒險生效,小遊戲頁(ADV.mg)不帶
   compSkill = () => (compId() && FRIENDS[compId()] ? FRIENDS[compId()].skill || '' : '');
-function perfStart() { PERF.miss = 0; PERF.shield = compSkill() === '再生護盾' ? 1 : 0; ADV.photoRare = false; ADV.extra = []; }
+function perfStart() { PERF.miss = 0; PERF.shield = buff('shield', 0); ADV.photoRare = false; ADV.extra = []; }
 function perfMiss() {      // 失誤一次;再生護盾可以擋掉第一次。回傳 true = 真的算失誤
   if (PERF.shield > 0) { PERF.shield--; compFire(); return false; }
   PERF.miss++; return true;
@@ -27,7 +27,7 @@ const gbadge = g => g ? `<span style="display:inline-block;min-width:34px;paddin
 const bestOf = (loc, g) => ((S.best || {})[loc.id] || {})[g] || null;
 function scoreOf(res) {      // 小遊戲結果 → 0~1 分(沒回傳分數的舊遊戲,用失誤次數算)
   let sc = res && res.sc != null ? res.sc : Math.max(0, 1 - PERF.miss * .12);
-  if (compSkill() === '森林霸主') sc = Math.min(1, sc * 1.15);
+  sc *= buff('score', 1);
   return Math.max(0, Math.min(1, sc));
 }
 function recordBest(loc, g, sc) {      // 回傳 { grade, first(第一次拿到 S), best(破紀錄) }
@@ -36,31 +36,50 @@ function recordBest(loc, g, sc) {      // 回傳 { grade, first(第一次拿到 
   if (best) b[g] = { g: grade, sc: Math.round(sc * 100) / 100 }; save();
   return { grade, first, best };
 }
+/* 13 種夥伴技能的效果表(階段 3):每個技能在哪些小遊戲有效、效果多少。遊戲裡只用 buff('鍵', 預設值) 取值,不再寫技能名字。
+   '*' = 所有小遊戲都有效;遊戲代號的那一格會和 '*' 合併(同一個鍵以遊戲那一格為準)。文字是夥伴泡泡和選夥伴時看到的說明。 */
+const SKILL_FX = {
+  再生護盾: { '*': ['擋住 1 次失誤', { shield: 1 }] },
+  森林霸主: { '*': ['分數 +15%,更常拿到稀有食材', { score: 1.15, rareItem: .35 }] },
+  自然共鳴: { '*': ['稀有事件更常出現,經驗和愛心變多', { rare: .2, exp: 1, love: 1 }] },
+  光合豐收: { '*': ['過關多 1 份食材', { loot: 1 }], foodchain: ['標出下一張,過關多 2 份食材', { guide: 1, loot: 2 }], sokoban: ['開場就提示第一步,過關多 1 份食材', { tip: 1 }], colorzzle: ['標出一組好交換,過關多 1 份食材', { tip: 1 }] },
+  機警提示: { quiz: ['每題先排除 1 個錯的選項', { grey: 1 }], sokoban: ['標出貝殼推不出來的死角', { dead: 1 }], colorzzle: ['已經種對的方塊會打勾', { mark: 1 }] },
+  極速泳足: { run: ['速度 +20%', { speed: 1.2 }], bubble: ['泡泡飛得更快', { shot: 1.3 }] },
+  順流衝刺: { run: ['移動更靈活,寶箱多 1 份水產', { speed: 1.1, sea: 1 }], sokoban: ['步數標準放寬 20%', { par: 1.2 }], bubble: ['泡泡會順流轉彎找縫隙', { snap: 1 }] },
+  高空視野: { photo: ['完美瞬間加分', { win: 1.3, sbonus: 1.1 }], bubble: ['看得到完整的瞄準線', { aim: 1 }], colorzzle: ['顯示每種顏色還差幾塊', { count: 1 }] },
+  國寶祝福: { quiz: ['雙倍愛心與稀有食材', { love: 2, rareItem: 1 }], colorzzle: ['雙倍愛心與稀有食材', { love: 2, rareItem: 1 }] },
+  幸運夥伴: { quiz: ['30% 機會多 1 份稀有食材', { lucky: .3 }], sokoban: ['30% 機會多 1 份稀有食材', { lucky: .3 }], bubble: ['30% 機會多 1 份稀有食材', { lucky: .3 }], colorzzle: ['30% 機會多 1 份稀有食材', { lucky: .3 }] },
+  靈敏節奏: { cooking: ['完美火候變寬 15%', { win: 1.15 }], bubble: ['彩珠前進變慢 15%', { slow: .85 }] },
+  生態韌性: { run: ['體力上限 +1', { hp: 1 }], bubble: ['洞口多 1 次保護', { hp: 1 }], sokoban: ['按「重來」也不扣分', { free: 1 }] },
+  夜行直覺: { photo: ['動物現身更久', { dur: 1.25 }], bubble: ['隧道裡的彩珠看得見', { see: 1 }] }
+};
+function skillFx(f, g) {      // 這位朋友的技能在遊戲 g 的效果:{ txt, fx } 或 null(幫不上忙)
+  const t = FRIENDS[f] && SKILL_FX[FRIENDS[f].skill]; if (!t) return null;
+  const a = t['*'], b = t[g]; return a || b ? { txt: (b || a)[0], fx: Object.assign({}, a && a[1], b && b[1]) } : null;
+}
+const buff = (k, def) => { const e = ADV.g && compId() ? skillFx(compId(), ADV.g) : null; return e && e.fx[k] != null ? e.fx[k] : def; };
 // 同行朋友:先選小遊戲,再從「技能對這個遊戲有幫助」的朋友裡選 1 位(也可以不帶)
-// 有沒有幫助看技能說明:寫了這個遊戲的名字,或寫「任一/所有小遊戲」
 const GNAME = g => (ADV_GAMES.find(x => x[0] === g) || [])[2] || '';
-const anyGame = f => /任一小遊戲|所有小遊戲/.test(FRIENDS[f].sdesc || '');
-const helps = (f, g) => !!(FRIENDS[f] && FRIENDS[f].skill && (anyGame(f) || (GNAME(g) && (FRIENDS[f].sdesc || '').includes('「' + GNAME(g) + '」'))));
+const anyGame = (f, g) => !(SKILL_FX[FRIENDS[f].skill] || {})[g];      // 只有「所有小遊戲都有效」的通用技能
+const helps = (f, g) => !!skillFx(f, g);
 function pickCompanion(g, go) {
   const start = f => { S.comp = f; save(); if (f) say(FRIENDS[f].n + '跟你一起去!'); go(); };
-  const fs = [...new Set(S.friends)].filter(f => helps(f, g)).sort((a, b) => (b === S.comp) - (a === S.comp) || anyGame(a) - anyGame(b));   // 上次帶的排最前面,這個遊戲專用的排在通用的前面
+  const fs = [...new Set(S.friends)].filter(f => helps(f, g)).sort((a, b) => (b === S.comp) - (a === S.comp) || anyGame(a, g) - anyGame(b, g));   // 上次帶的排最前面,這個遊戲專用的排在通用的前面
   if (!fs.length) { start(''); return; }      // 沒有幫得上忙的朋友:直接出發
   const o = overlay('帶誰一起玩「' + GNAME(g) + '」?', `<div class="row" style="font-size:22px;background:#fff7d6"><div>${zh('這些朋友的技能對這個遊戲有幫助,點一位一起出發:')}</div></div>` +
-    fs.map(f => `<div class="row" data-f="${f}" style="cursor:pointer;gap:12px${S.comp === f ? ';background:#ffe9a0' : ''}">${face(f, 48)}<div style="flex:1"><b>${zh(FRIENDS[f].n)}</b> ${zh(FRIENDS[f].rar === '一般' ? '' : '(' + FRIENDS[f].rar + ')')}<div style="font-size:20px">${zh('「' + FRIENDS[f].skill + '」' + FRIENDS[f].sdesc)}</div></div></div>`).join(''),
+    fs.map(f => `<div class="row" data-f="${f}" style="cursor:pointer;gap:12px${S.comp === f ? ';background:#ffe9a0' : ''}">${face(f, 48)}<div style="flex:1"><b>${zh(FRIENDS[f].n)}</b> ${zh(FRIENDS[f].rar === '一般' ? '' : '(' + FRIENDS[f].rar + ')')}<div style="font-size:20px">${zh('「' + FRIENDS[f].skill + '」' + skillFx(f, g).txt)}</div></div></div>`).join(''),
     () => start(''), '🚶 不帶夥伴直接出發');
   const bk = btn('↩ 返回', 0, 0, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); }, ''); o.querySelector('.pf').prepend(bk); o.querySelectorAll('.pf .btn').forEach(x => x.style.fontSize = '22px');
   o.querySelectorAll('[data-f]').forEach(r => r.onclick = () => { SND.pop(); o.remove(); start(r.dataset.f); });
 }
-// 同行夥伴在遊戲畫面右上角陪你(不擋操作);技能發動時跳一下、冒出加油泡泡
-const COMP_FX = { 再生護盾: '擋住 1 次失誤', 機警提示: '排除錯誤選項', 極速泳足: '速度 +20%', 順流衝刺: '多 1 份水產', 光合豐收: '標出下一張', 高空視野: '完美瞬間加分',
-  國寶祝福: '雙倍愛心', 自然共鳴: '稀有事件更常出現', 幸運夥伴: '可能多拿稀有食材', 靈敏節奏: '完美火候變寬', 生態韌性: '體力上限 +1', 森林霸主: '分數 +15%', 夜行直覺: '動物現身更久' };   // 泡泡要短(標題列放得下)
+// 同行夥伴在遊戲畫面右上角陪你(不擋操作);技能發動時跳一下、冒出加油泡泡(說明文字來自 SKILL_FX)
 function compBud(sc, g) {
   const f = compId(); if (!f) return;
   const b = document.createElement('div'); b.id = 'compbud'; b.className = 'compbud';
   b.innerHTML = face(f, 50) + '<div class="cbsay"></div>'; sc.appendChild(b);
-  const sk = compSkill(); setTimeout(() => b.isConnected && compFire(helps(f, g) ? '💪 ' + sk + ':' + COMP_FX[sk] : '💪 加油!我陪你一起玩'), 1200);
+  const e = skillFx(f, g); setTimeout(() => b.isConnected && compFire(e ? '💪 ' + compSkill() + ':' + e.txt : '💪 加油!我陪你一起玩'), 1200);
 }
-function compFire(msg = compSkill() + '發動!' + (COMP_FX[compSkill()] || '')) {
+function compFire(msg = compSkill() + '發動!' + ((skillFx(compId(), ADV.g) || {}).txt || '')) {
   const b = document.getElementById('compbud'); if (!b) { toast(msg); return; }
   b.querySelector('.cbsay').innerHTML = zh(msg); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('pop'), 2600);
@@ -70,7 +89,7 @@ function rareCheck(loc, grade, how) {
   const cand = loc.friends.filter(f => FRIENDS[f] && FRIENDS[f].rar && FRIENDS[f].rar !== '一般' && !S.friends.includes(f)); if (!cand.length) return;
   const legend = ADV.photoRare || grade === 'S' || how === 'treasure', rare = ADV.photoRare || 'SA'.includes(grade);
   const pool = cand.filter(f => FRIENDS[f].rar === '傳說' ? legend : rare); if (!pool.length) return;
-  const p = (grade === 'S' ? .5 : .3) + (compSkill() === '自然共鳴' ? .2 : 0) + (ADV.photoRare ? .3 : 0);
+  const p = (grade === 'S' ? .5 : .3) + buff('rare', 0) + (ADV.photoRare ? .3 : 0);
   if (Math.random() < p) ADV.rare = rand(pool);
 }
 function rareShow(f, cb) {
@@ -108,7 +127,7 @@ GAMES.quiz = (play, done, loc) => {
   const mk = q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right), exp: q.exp || '' }; };
   const Q = RS ? RS.Q : shuffle(src || [{ q: '淡水河最後會流到哪裡?', o: ['大海', '沙漠', '高山', '森林'], a: 0 }]).slice(0, 5).map(mk);
   const ST = RS ? RS.ST : Q.map(() => ({ done: 0, miss: 0 })), ICO = ['🐾', '📜', '🗿', '🔬', '🎁'], NM = ['腳印', '食譜', '石碑', '標本', '寶箱'];
-  const sk = compSkill() === '機警提示';
+  const sk = buff('grey', 0) > 0;      // 機警提示:每題先排除 1 個錯的選項
   function board() {
     play.innerHTML = `<div class="say" style="left:62px;top:30px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('翻開 5 張線索卡,答對就能解開祕密!沒有倒數計時')}</div>` +
       Q.map((q, i) => `<div class="card clue" data-i="${i}" style="left:${40 + i * 190}px;top:190px;width:170px;height:240px;${ST[i].done ? 'background:#d8f3dc' : ''}"><div class="em" style="margin-top:40px;font-size:72px">${ST[i].done ? '✅' : ICO[i]}</div><div style="margin-top:14px;font-size:26px;font-weight:700">${zh(NM[i])}</div></div>`).join('') +
@@ -139,7 +158,7 @@ GAMES.quiz = (play, done, loc) => {
 
 /* ---------- 5. 生態抓拍大師 ---------- */
 GAMES.photo = (play, done, loc) => {
-  const make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make(), fs = (loc && loc.friends.length ? loc.friends : ['mochi']), N = LV(5, 6, 8), dur = LV(2400, 2000, 1600) * (compSkill() === '夜行直覺' ? 1.25 : 1), win0 = LV(420, 340, 260) * (compSkill() === '高空視野' ? 1.3 : 1);
+  const make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make(), fs = (loc && loc.friends.length ? loc.friends : ['mochi']), N = LV(5, 6, 8), dur = LV(2400, 2000, 1600) * buff('dur', 1), win0 = LV(420, 340, 260) * buff('win', 1);
   play.innerHTML = `<svg viewBox="0 0 600 400" width="900" height="600" style="position:absolute;left:62px;top:0;border-radius:24px;border:6px solid #5a4a3a;background:#fffdf6">${art.regs.map((r, i) => `<g fill="${regColor(r[0], i)}" stroke="#5a4a3a" stroke-opacity=".75" stroke-width="1.4" stroke-linejoin="round">${r[1]}</g>`).join('')}<g fill="none" stroke="#5a4a3a" stroke-opacity=".8" stroke-width="1.6">${art.extra || ''}</g></svg><div id="pl" style="position:absolute;left:62px;top:0;width:900px;height:600px;overflow:hidden;border-radius:24px"></div>
     <div class="say" id="pst" style="left:62px;top:6px;font-size:22px;padding:0 20px;z-index:4"></div>`;
   const layer = play.querySelector('#pl'), st = play.querySelector('#pst'), res = []; let raf, dead = false, streak = 0, cur = null;
@@ -150,7 +169,7 @@ GAMES.photo = (play, done, loc) => {
     const f = rand(fs), F = FRIENDS[f], kind = F.snd === 'bird' ? 'fly' : F.snd === 'crab' ? 'wave' : 'peek', x = rnd(120, 700), y = rnd(170, 430);
     const el = document.createElement('div'); el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:110px;height:110px;opacity:0;touch-action:none`; el.innerHTML = face(f, 100); layer.appendChild(el);
     const t0 = performance.now(), peak = dur * .5; let taken = false; cur = { el, f };
-    const fin = (g, t) => { if (taken) return; taken = true; res.push(g); if (g === 'S' && compSkill() === '高空視野') compFire(); if (g === 'A' || g === 'S') streak++; else streak = 0; if (streak >= 3) ADV.photoRare = true; SND[g === 'C' ? 'soft' : 'ok'](); el.style.opacity = 1; el.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:10px;top:-34px;font-size:30px;font-weight:700">📸${gbadge(g)}</div>`); setTimeout(() => { el.remove(); shot(); }, 800); };
+    const fin = (g, t) => { if (taken) return; taken = true; res.push(g); if (g === 'S' && buff('sbonus', 0)) compFire(); if (g === 'A' || g === 'S') streak++; else streak = 0; if (streak >= 3) ADV.photoRare = true; SND[g === 'C' ? 'soft' : 'ok'](); el.style.opacity = 1; el.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:10px;top:-34px;font-size:30px;font-weight:700">📸${gbadge(g)}</div>`); setTimeout(() => { el.remove(); shot(); }, 800); };
     el.onpointerdown = () => { if (taken) return; const d = Math.abs(performance.now() - t0 - peak) / win0; fin(d <= .5 ? 'S' : d <= 1 ? 'A' : d <= 1.7 ? 'B' : 'C'); };
     const tick = now => {
       if (dead || taken) return; const t = now - t0;
@@ -165,7 +184,7 @@ GAMES.photo = (play, done, loc) => {
     };
     raf = requestAnimationFrame(tick);
   }
-  function end() { const sc = res.reduce((s, g) => s + val[g], 0) / N * (compSkill() === '高空視野' && res.includes('S') ? 1.1 : 1); toast('拍完了!'); setTimeout(() => !dead && done({ sc: Math.min(1, sc), how: 'photo' }), 600); }
+  function end() { const sc = res.reduce((s, g) => s + val[g], 0) / N * (res.includes('S') ? buff('sbonus', 1) : 1); toast('拍完了!'); setTimeout(() => !dead && done({ sc: Math.min(1, sc), how: 'photo' }), 600); }
   setTimeout(shot, 800); info();
   say('動物會短暫現身,看到牠做出特徵動作、發光的瞬間,趕快點牠拍照!');
   return { stop() { dead = true; cancelAnimationFrame(raf); }, hint() { toast('發光、變大的那一瞬間點牠,就是完美照片!'); say('發光變大的那一瞬間點牠'); } };
@@ -197,7 +216,7 @@ GAMES.foodchain = (play, done, loc) => {
   const mine = CHAINS.filter(c => c[0] === tag), rest = CHAINS.filter(c => c[0] !== tag), pick = [];
   const rel = shuffle(CHAINS.filter(c => c.slice(1, 4).some(x => names.includes(x[0]))));      // 先挑有出現這個景點朋友的
   [...rel.slice(0, 1), ...shuffle(mine), ...shuffle(rest)].forEach(c => { if (pick.length < 3 && !pick.includes(c)) pick.push(c); });
-  let r = 0, miss = 0, steps = 0, at = 0, cards = [], dead = false; const guide = compSkill() === '光合豐收';
+  let r = 0, miss = 0, steps = 0, at = 0, cards = [], dead = false; const guide = buff('guide', 0) > 0;
   function round() {
     const c = pick[r], chain = c.slice(1, 4), decoys = shuffle(CHAINS.filter(x => x !== c).flatMap(x => x.slice(1, 4)).filter(d => !chain.some(y => y[0] === d[0]))).filter((d, i, a) => a.findIndex(z => z[0] === d[0]) === i).slice(0, 3);
     cards = shuffle(chain.map((x, i) => ({ x, i })).concat(decoys.map(x => ({ x, i: -1 })))); at = 0;
@@ -222,7 +241,7 @@ GAMES.foodchain = (play, done, loc) => {
 /* ---------- 7. 料理節奏賽 ---------- */
 GAMES.cooking = (play, done, loc) => {
   const rs = (loc && loc.recipes && loc.recipes.length ? loc.recipes : Object.keys(RECIPES)).filter(r => RECIPES[r]), picks = [0, 1, 2].map(i => rs[i % rs.length]);
-  const win = LV(.26, .2, .15) * (compSkill() === '靈敏節奏' ? 1.15 : 1), spd = LV(.9, 1.2, 1.6);
+  const win = LV(.26, .2, .15) * buff('win', 1), spd = LV(.9, 1.2, 1.6);
   let r = 0, good = 0, tries = 0, combo = 0, maxc = 0, raf, dead = false;
   function round() {
     const id = picks[r], R = RECIPES[id], need = Object.keys(R.need), pool = shuffle([...new Set([...need, ...(loc ? loc.loot : []), ...allLoot().slice(0, 40)])]), tray = shuffle(need.concat(pool.filter(x => !need.includes(x)).slice(0, 3)));
@@ -256,7 +275,7 @@ GAMES.cooking = (play, done, loc) => {
 /* ---------- 8. 秘境收集與避險 ---------- */
 GAMES.run = (play, done, loc) => {
   const W = 960, H = 540, tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /山|林|森|溪|谷|瀑|嶺|杉/.test(loc ? loc.n : '') ? 'rock' : 'trash', HZ = { sea: '🌊', rock: '🪨', trash: '🗑️' }[tag];
-  const goal = LV(8, 10, 13), maxHp = 3 + (compSkill() === '生態韌性' ? 1 : 0), spd = (LV(3.4, 3.8, 4.2)) * (compSkill() === '極速泳足' ? 1.2 : compSkill() === '順流衝刺' ? 1.1 : 1);
+  const goal = LV(8, 10, 13), maxHp = 3 + buff('hp', 0), spd = (LV(3.4, 3.8, 4.2)) * buff('speed', 1);
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:32px;top:50px;touch-action:none;border-radius:24px;border:6px solid #5a4a3a"></canvas><div class="say" id="rst" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = play.querySelector('#cv'), g = cv.getContext('2d'), st = play.querySelector('#rst'), eelIm = eelImage(70), pl = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70 }, keys = {};
   const foods = (loc && loc.loot.length ? loc.loot : ['蔥']).map(n => ICON[n] || '🍽️'), items = [], hz = [];
@@ -276,7 +295,7 @@ GAMES.run = (play, done, loc) => {
     hz.forEach(h => { if (h.fall) { h.y += Math.abs(h.vx) * 1.2; if (h.y > H) { h.y = -30; h.x = rnd(20, W - 20); } } else { h.x += h.vx; if (h.x < -30) h.x = W + 30; if (h.x > W + 30) h.x = -30; } });
     if (inv > 0) inv--; else hz.forEach(h => { if (Math.hypot(h.x - pl.x, h.y - (pl.y - 30)) < 36) {
       inv = 80; if (!perfMiss()) return; hits++; hp--; SND.soft(); if (hp <= 0) { hp = maxHp; toast('體力用完了,休息一下再出發(評級會降低)'); } } });
-    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (Math.hypot(it.x - pl.x, it.y - (pl.y - 30)) < 40) { items.splice(i, 1); got += it.v; SND.pop(); if (it.e === '🎁' && compSkill() === '順流衝刺') { extraSea++; compFire(); } if (got >= goal && !fin) { fin = true; return finish(); } } }
+    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (Math.hypot(it.x - pl.x, it.y - (pl.y - 30)) < 40) { items.splice(i, 1); got += it.v; SND.pop(); if (it.e === '🎁' && buff('sea', 0)) { extraSea++; compFire(); } if (got >= goal && !fin) { fin = true; return finish(); } } }
     if (items.length < 4) spawn();
     info(); draw(now); raf = requestAnimationFrame(loop);
   }
@@ -294,16 +313,15 @@ GAMES.run = (play, done, loc) => {
 
 /* ---------- 9. 結算:評級、最高紀錄、被動技能獎勵、稀有事件 ---------- */
 function advBonus(loc, g, res) {
-  const sc = scoreOf(res), rec = recordBest(loc, g, sc), sk = compSkill(), ex = { grade: rec.grade, items: ADV.extra.slice(), love: 0, shard: 0 };
+  // 結算順序(共用外框):評級(含分數加成)→ 技能加成 → 獎勵(reward 顯示)→ 稀有事件(只在出門冒險)
+  const sc = scoreOf(res), rec = recordBest(loc, g, sc), ex = { grade: rec.grade, items: ADV.extra.slice(), love: 0, shard: 0 };
   const rareItem = () => { const l = loc.loot.slice().sort((a, b) => (S.inv[a] || 0) - (S.inv[b] || 0)); return l[0] || rand(allLoot()); };
   if (rec.first) { ex.items.push(rareItem()); ex.outfit = true; ex.shard = 1; toast('⭐ 第一次拿到 S 級!有額外獎勵', 2600); }
   else if (rec.best && 'SA'.includes(rec.grade)) ex.items.push(rareItem());
-  if (sk === '光合豐收' && g === 'foodchain') ex.items.push(rand(loc.loot));
-  if (sk === '光合豐收') ex.items.push(rand(loc.loot));
-  if (sk === '幸運夥伴' && g === 'quiz' && Math.random() < .3) ex.items.push(rareItem());
-  if (sk === '國寶祝福' && g === 'quiz') { ex.love += 2; ex.items.push(rareItem()); }
-  if (sk === '森林霸主' && Math.random() < .35) ex.items.push(rareItem());
-  if (sk === '自然共鳴') { ex.more = true; ex.love += 1; }
+  for (let i = 0; i < buff('loot', 0); i++) ex.items.push(rand(loc.loot));
+  if (Math.random() < buff('lucky', 0)) ex.items.push(rareItem());
+  if (Math.random() < buff('rareItem', 0)) ex.items.push(rareItem());
+  ex.love += buff('love', 0); ex.more = buff('exp', 0) > 0;
   rareCheck(loc, rec.grade, res && res.how);
   return ex;
 }
