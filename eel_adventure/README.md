@@ -14,18 +14,35 @@
 5. 怪獸上傳工具:`http://localhost:8080/eel_adventure/tools/upload.html`(手機用法看下面「上傳怪獸」)。
 
 **手機、iPad 不用開電腦**:打開 https://chivalryjoe.github.io/Noreen-Game/eel_adventure/tools/readiness.html (GitHub Pages,放在 `main` 分支)。
-最上面「🔑 GitHub 同步設定」貼上 Token 以後,儀表板讀的是 `feat/eel-adventure` 最新的資料:編輯器改名字、屬性、招式按「☁️ 儲存資料到 GitHub」直接存回去;「☁️ 上傳圖片到 GitHub」把相簿的圖送進 `inbox/` 自動去背、切格。
-- Token 用 GitHub 的 fine-grained token:只選 Noreen-Game 這個倉庫、Contents 選 Read and write(面板裡有步驟)。只存在那個瀏覽器的 localStorage(`eeladv.gh.token`),只送到 api.github.com,不會寫進任何檔案。
+打開就讀 `feat/eel-adventure` 最新的資料(不用 Token)。要上傳或驗收才需要 Token,見下面「手機上傳」。
 - 儀表板程式改了,要把 `main` 也更新成 `feat/eel-adventure` 一樣(`git push origin feat/eel-adventure:main`),手機上的網頁才會換新。資料不用:儀表板一直讀 `feat/eel-adventure`。
 
-## 上傳怪獸(貼 JSON + 圖)
+## 手機上傳(私有上傳倉庫 + 電腦進貨)
+
+手機只把原圖放進**私有**倉庫 `Noreen-Game-inbox`;去背、切格、寫進遊戲,是電腦跑 `npm run ingest` 做的。
+
+第一次設定:
+1. 在 GitHub 建**私有**倉庫 `Noreen-Game-inbox`(勾 Add a README)。
+2. 電腦上 clone 到「阿蟹遊戲專案」資料夾裡,和 `prototype` 並列。
+3. 做一個 fine-grained token:**只勾 `Noreen-Game-inbox`**、Contents 選 Read and write、30 天。貼到儀表板最上面「🔑 GitHub 連線設定」,按「🔌 測試連線」。Token 只存在那個瀏覽器(`eeladv.gh.token`)。
+
+平常:手機上傳(或改資料、按驗收)→ 電腦在 `prototype` 資料夾跑 `npm run ingest` → 看報告 → 按 `y` 寫入並 commit / push。
+
+`ingest` 要的圖(定義在 `manifest.json` 的 `slots`):角色一律**面向右**、格子**由左至右**。
+- 主圖 1 格;待機、走路、跳躍、近戰、施法姿勢、大絕招:1 列 6 格;受擊+擊敗:**2 列**(3 格 + 6 格)。白底。
+- 魔法特效(3 列:4 / 6 / 4 格)、大絕招特效(1 列 6 格):黑底。
+- 飛行怪獸不用跳躍圖。手機上用儀表板編輯器的「☁️ 上傳圖片」,10 種圖都能選。
+
+測試:`npm run eel:test`。
+
+## 上傳怪獸(貼 JSON + 圖,電腦直接存檔)
+
+這一節是用 `serve.ps1` 直接存檔的舊流程,圖的格式是「全部 1 列 6 格」,和上面 `ingest` 的格式不同。
 
 - **ID 規則**:`Monster_<第幾關>_<編號>`。編號 `1` = 大魔王(存在 `assets/bosses/`),`2`、`3`、`4` = 小魔王(存在 `assets/monsters/`,依序是關卡裡第 1、2、3 場菁英戰)。
 - **8 張圖都可以各自選、各自換**:① 主圖(正面照,當圖示)② 待機呼吸 ③ 走路移動 ④ 跳躍騰空 ⑤ 近戰物理攻擊 ⑥ 遠程魔法攻擊 ⑦ 專屬華麗大絕招 ⑧ 受擊與擊敗反應。②~⑧ 是「橫向 1 列 6 格」。
 - **送出時自動處理**:去掉白底或單色底(也吃 JPG、透明 PNG),連手臂和身體之間圍住的背景也挖掉(眼睛反光、魔法光球的白心會留著);切成 6 格、清掉浮水印和小雜點、每格的腳對齊底部、身體置中。大小依怪獸本體的身高算(旁邊飄的特效不算),所以 7 張分開上傳也會一樣大。大魔王每格 512×512、小魔王每格 320×320;主圖以怪獸本體為中心裁成 256×256。原圖不會留下來。
-- **用 GitHub 上傳(手機最方便)**:把圖和 JSON 傳到 `eel_adventure/inbox/`(分支 `feat/eel-adventure`),GitHub Actions(`.github/workflows/eel-inbox.yml`)會跑 `tools/inbox.mjs`:用無頭 Chrome 開這個上傳工具,照一樣的流程處理、存檔,再 commit 回來。檔名規則和結果都在 `inbox/README.md`。電腦上也可以把檔案放進 inbox 再執行 `node eel_adventure/tools/inbox.mjs`。
-  - 最簡單:手機打開 GitHub Pages 上的儀表板、貼過 Token 以後,按「📤 上傳怪獸」:按鈕會是「☁️ 送到 GitHub 自動處理」,JSON 和原圖會放進 inbox(同一個 commit),再按「🔍 查看處理結果」。按鈕寫「🔍 檢查(這裡不會存檔)」就是還沒連上 GitHub(這個瀏覽器還沒貼 Token),只會檢查。
-  - 「臉朝哪邊」改過的話要連 JSON 一起送(會寫進 JSON 的 `animations.face`);只送圖片時用原本的方向。
+- **公開倉庫的舊信箱**:`eel_adventure/inbox/` 加 GitHub Actions 還在,直接在 GitHub 網站傳檔進去仍會用這個舊流程處理;儀表板已經不往那裡傳。
 - **ID 已經有 → 覆蓋**:有貼 JSON 就換掉名字、介紹、數值和每個動作的說明;只上傳圖也可以(不用貼 JSON)。**ID 還沒有 → 新建**:一定要貼 JSON,其他欄位先用同一種魔王的範本補上。
 - **攻擊判定格、受傷分段**:沒寫 `hit_frames` 時,從 `key_timings` 的「第N格…判定/觸發/命中」自動算;受擊和擊敗的格數從「硬直/受擊」「倒地/擊敗」這些字算。
 - 送出成功會顯示「✅ 上傳成功」,清空 JSON 和圖片,可以馬上傳下一隻;manifest.json 和儀表板會一起更新。
@@ -62,7 +79,8 @@
 | `manifest.json` | 總索引:角色、關卡、魔法、飾品、全部素材欄位 |
 | `assets/` | 11 個素材資料夾,每個都有 README.md 說明檔名和尺寸 |
 | `tools/readiness.html`、`tools/readiness.js` | 素材儀表板:鑲嵌閘門 + 角色設計編輯器 |
-| `tools/github.js` | 儀表板的 GitHub 同步:Token 設定、讀分支最新的資料、存回 spec.json / manifest.json、上傳圖片到 inbox |
+| `tools/github.js` | 儀表板的 GitHub 連線:讀分支最新的資料、把圖 / 修改 / 驗收放進私有上傳倉庫 |
+| `tools/ingest.mjs`、`slots.js` | 電腦進貨(`npm run ingest`):去背、切格、檢查、更新 spec.json 和 progress.json |
 | `eel-sw.js` | 空的 service worker:在 GitHub Pages 上讓主遊戲的 sw.js 不去快取儀表板讀的資料 |
 | `tools/upload.html`、`tools/upload.js` | 怪獸上傳工具:貼 JSON + 8 張圖,自動去背、切格,存進對應資料夾 |
 | `inbox/`、`tools/inbox.mjs` | 上傳信箱:放進來的圖和 JSON 會自動處理(GitHub 上由 `.github/workflows/eel-inbox.yml` 執行) |
@@ -91,4 +109,4 @@
 
 ## 鑲嵌到主遊戲(現在關閉)
 
-儀表板「🚦 鑲嵌閘門」的必要項目(manifest、11 份說明、全部規格、224 張角色 6 格圖、5 關檢查)100% 綠燈時,會出現「🚀 已達標」和一鍵複製的打開步驟。沒達標前請不要打開。
+儀表板「🚦 鑲嵌閘門」的必要項目(manifest、11 份說明、全部規格、217 張角色 6 格圖(飛行怪獸不用跳躍)、5 關檢查)100% 綠燈時,會出現「🚀 已達標」和一鍵複製的打開步驟。沒達標前請不要打開。

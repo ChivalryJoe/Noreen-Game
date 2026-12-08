@@ -41,7 +41,7 @@ const walkFiles = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: tru
 const mb = n => +(n / 1048576).toFixed(1);
 
 /* ---------- 0. 準備 ---------- */
-if (!fs.existsSync(REPO)) { console.error(`找不到上傳倉庫資料夾:${REPO}\n先 git clone 你的私有上傳倉庫放在那裡,或用 --inbox 指定資料夾(做法寫在 eel_adventure/docs/decisions.md)。`); process.exit(1); }
+if (!fs.existsSync(REPO)) { console.error(`找不到上傳倉庫資料夾:${REPO}\n先 git clone 你的私有上傳倉庫放在那裡,或用 --inbox 指定資料夾(做法寫在 eel_adventure/README.md 的「手機上傳」)。`); process.exit(1); }
 fs.mkdirSync(INBOX, { recursive: true });
 if (!NOGIT) for (const [name, d] of [['成品倉庫', ROOT], ['上傳倉庫', REPO]]) {
   if (!isGit(d)) { say(`ℹ️ ${name}不是 git 資料夾,跳過 pull`); continue; }

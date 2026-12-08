@@ -4,8 +4,9 @@
      必要項目全部 ✅ 才會出現「🚀 已達標」和打開步驟。
    分頁 2「角色設計編輯器」:改名字、身分、關卡、屬性、數值、招式、每個動作的設定(direction、fps、hit_frames、key_timings),即時預覽 6 格動畫。
      用 serve.ps1 在這台電腦開(localhost)時,改了就自動寫進 JSON 檔;其他地方(iPad、試看版)改用下載 / 複製。
-   最上面「🔑 GitHub 同步設定」(tools/github.js):改讀 GitHub 上 feat/eel-adventure 最新的資料(BASE 變成 gh:),
-     編輯器按「☁️ 儲存資料到 GitHub」存回去;「☁️ 上傳圖片」把圖送進 eel_adventure/inbox/,GitHub Actions 自動去背、切格。 */
+   分頁 3「進度與驗收」:讀 progress.json(電腦跑 npm run ingest 才會更新):每關進度、每隻角色每種圖的狀態和檢查結果、疊圖預覽、容量紅燈、驗收。
+   最上面「🔑 GitHub 連線設定」(tools/github.js):讀成品倉庫 feat/eel-adventure 最新的資料(BASE 變成 gh:,不用 Token);
+     Token(只有私有上傳倉庫的權限)用來「新增」檔案:上傳圖片、資料修改檔、驗收檔。真正處理圖片、寫進成品倉庫的是電腦上的 npm run ingest。 */
 (function () {
   let BASE = '../';
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -43,10 +44,12 @@
     await Promise.all([EA.loadSheets(D), EA.loadAssets(D)]);
     for (const e of D.list) {
       const s = D.specs[e.id]; if (s._err || !s.animations) continue;
-      const A = s.animations, want = 6 * A.frame_w / A.frame_h;
-      for (const a of EA.ACTIONS) {      // 6 格橫排:整張寬高比 = 6 × 每格寬 / 每格高
+      const A = s.animations;
+      for (const a of EA.ACTIONS) {      // 6 格橫排:整張寬高比 = 6 × 每格寬 / (每格高 × 列數);大絕招格子比較大、受擊有 2 列
+        const x = A[a] || {}, fw = x.frame_w || A.frame_w, fh = x.frame_h || A.frame_h, rows = typeof x.rows === 'number' ? x.rows : 1, want = 6 * fw / (fh * rows);
         const r = (EA.sheet[s.id] || {})[a], st = !r || !r.ok ? 'todo' : ratioOk(r, want) ? 'ok' : 'bad';
-        add('sheet', `${e.id} ${a}`, e.enabled !== false, st, st === 'todo' ? '' : `${r.w}×${r.h}` + (st === 'bad' ? `:比例不對,要 6 格橫排(建議 ${6 * A.frame_w}×${A.frame_h})` : ''), { e, a });
+        const optional = a === 'jump' && (D.man.slots.jump.optional_ai || []).includes(s.ai);      // 飛行怪獸不會跳,不擋閘門
+        add('sheet', `${e.id} ${a}`, e.enabled !== false && !optional, st, st === 'todo' ? '' : `${r.w}×${r.h}` + (st === 'bad' ? `:比例不對,要 6 格橫排${rows > 1 ? '、' + rows + ' 列' : ''}(建議 ${6 * fw}×${fh * rows})` : ''), { e, a });
       }
     }
     const js = D.man.heroes.filter(h => h.enabled !== false).map(h => +(((D.specs[h.id] || {}).stats || {}).jump) || 14.5), jump = js.length ? Math.min(...js) : 14.5;   // 用跳最低的主角檢查
@@ -88,7 +91,7 @@
     for (const r of SH) { if (!by.has(r.e.id)) by.set(r.e.id, []); by.get(r.e.id).push(r); }
     if (SH.length) h += `<section><h2>${SEC.sheet} <small>必要 ${ok(SH.filter(r => r.need))} / ${SH.filter(r => r.need).length} 張(檔名:角色ID_動作.png,放在 spec.json 同一個資料夾)</small></h2><table><tr><th>角色</th><th>狀態</th><th>idle walk jump melee magic ultimate hurt</th></tr>` +
       [...by.values()].map(L => { const e = L[0].e, n = ok(L), bad = L.some(r => r.state === 'bad'), st = bad ? 'bad' : n === L.length ? 'ok' : 'todo';
-        return `<tr><td>${esc(e.id)} <small>${esc(e.name)}・${EA.ROLE_ZH[e.role] || ''}${L[0].need ? '' : '・選用'}</small></td><td class="st ${st}">${AWORD[st]}${st === 'todo' ? ` ${n}/7` : ''}</td><td>${L.map(r => `<span class="chip ${r.state}" title="${esc(r.note)}">${ICON[r.state]} ${r.a}</span>`).join('')}${L.filter(r => r.state === 'bad').map(r => `<div class="bad">${r.a}:${esc(r.note)}</div>`).join('')}</td></tr>`; }).join('') + '</table></section>';
+        return `<tr><td>${esc(e.id)} <small>${esc(e.name)}・${EA.ROLE_ZH[e.role] || ''}${e.enabled !== false ? '' : '・選用'}</small></td><td class="st ${st}">${AWORD[st]}${st === 'todo' ? ` ${n}/7` : ''}</td><td>${L.map(r => `<span class="chip ${r.state}" title="${esc(r.note)}">${ICON[r.state]} ${r.a}</span>`).join('')}${L.filter(r => r.state === 'bad').map(r => `<div class="bad">${r.a}:${esc(r.note)}</div>`).join('')}</td></tr>`; }).join('') + '</table></section>';
     h += tbl('spec', CWORD);
     const SG = rows.filter(r => r.sec === 'stage');
     if (SG.length) h += `<section><h2>${SEC.stage} <small>${ok(SG)} / ${SG.length}</small></h2>${SG.map((r, k) => `<div style="margin:8px 0"><b>${esc(r.label)}</b> <span class="${r.state}">${CWORD[r.state]}</span> <small>${esc(r.note)}</small>${r.B ? `<canvas class="mini" data-mm="${k}"></canvas>` : ''}</div>`).join('')}
@@ -119,55 +122,51 @@
   // 直接存檔:serve.ps1 在這台電腦(localhost)開時,回應會帶 X-EEL-Save: 1,儀表板就把修改直接寫進 JSON 檔
   const SV = R.sv = { can: false, man: '', msg: '', t: 0, q: Promise.resolve() };
   const moved = it => !it.orig || it.s.id !== it.orig.id || it.s.role !== it.orig.role || it.s.json_file !== it.orig.spec;
-  // 上傳圖片到 GitHub:檔名「角色ID_待機.jpg」放進 eel_adventure/inbox/,GitHub Actions 自動去背、切格、歸檔
-  const UPS = [['portrait', '① 主圖(正面照)'], ['idle', '② 待機呼吸'], ['walk', '③ 走路移動'], ['jump', '④ 跳躍騰空'], ['melee', '⑤ 近戰物理攻擊'], ['magic', '⑥ 遠程魔法攻擊'], ['ultimate', '⑦ 專屬華麗大絕招'], ['hurt', '⑧ 受擊與擊敗反應']];
-  const UP = { slot: 'idle', file: null, url: '', name: '', before: '', msg: '' };
+  // 上傳圖片:放進私有上傳倉庫的 inbox/<角色ID>/(檔名自動加時間),電腦跑 npm run ingest 才會去背、切格
+  const upSlots = s => Object.entries(R.D.man.slots).filter(([, d]) => d.roles.includes(s.role)).map(([k, d]) => [k, d.zh]);
+  const UP = { slot: 'idle', file: null, url: '', msg: '' };
   const upMsg = h => { UP.msg = h; const el = $('#upMsg'); if (el) el.innerHTML = h; };
-  function upPick(f) {      // 選了圖:預覽、大小、會存成什麼檔名
+  function upPick(f) {      // 選了圖:預覽和大小(太大會在上傳前自動縮小壓縮)
     if (UP.url) URL.revokeObjectURL(UP.url);
     UP.file = f || null; UP.url = f ? URL.createObjectURL(f) : '';
     const el = $('#upPv'); if (!el) return;
-    const s = ED.items[ED.k].s, mb = f ? f.size / 1048576 : 0, ok = !!f && !!EA.gh.ext(f);
-    el.innerHTML = !f ? '' : `<img src="${esc(UP.url)}" alt="選的圖片"><div>${esc(f.name)}・${mb < 1 ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : mb.toFixed(1) + ' MB'}${ok ? ` → 會存成 <b>${esc(EA.gh.name(s.id, UP.slot, f))}</b>` : ''}</div>` +
-      (!ok ? '<div class="bad">❌ 只能上傳 JPG、PNG 或 WebP 的圖片</div>' : mb > 3 ? `<div class="warn">⚠️ 這張有 ${mb.toFixed(1)} MB,超過 3 MB:上傳和處理都會比較久。可以的話先縮小再傳;要直接傳也可以。</div>` : '');
-    $('#upGo').disabled = !ok;
+    const mb = f ? f.size / 1048576 : 0, ok = !!f && /^image\//.test(f.type || 'image/'), big = mb > 40;
+    el.innerHTML = !f ? '' : `<img src="${esc(UP.url)}" alt="選的圖片"><div>${esc(f.name)}・${mb < 1 ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : mb.toFixed(1) + ' MB'}</div>` +
+      (!ok ? '<div class="bad">❌ 只能上傳圖片</div>' : big ? '<div class="bad">❌ 原檔超過 40 MB,請先縮小</div>' : mb > 3 ? '<div class="warn">⚠️ 這張有 ' + mb.toFixed(1) + ' MB:會先在手機上縮小壓縮再傳(超過 800 萬像素縮到 800 萬)</div>' : '');
+    $('#upGo').disabled = !ok || big;
   }
   async function upGo() {
     const it = ED.items[ED.k], f = UP.file; if (!f) return;
-    if (!EA.gh.token() || !EA.gh.on) return upMsg('⚠️ 要先在最上面「🔑 GitHub 同步設定」貼上 Token,再按「🔄 從 GitHub 同步最新進度」');
-    if (it.s.role !== 'hero' && !/^(Monster_[1-9]\d*_[1-4]|Minion_\d+_\d+)$/.test(it.s.id))      // 和 upload.js 的 parseId 一樣的規則
-      return upMsg(`⚠️ 自動處理只認得 Monster_關_編號(編號 1~4)、Minion_關_編號 和主角的 ID,「${esc(it.s.id)}」要先改 ID 並存到 GitHub`);
-    if (moved(it)) return upMsg('⚠️ 這個角色還沒存到 GitHub:先按「☁️ 儲存資料到 GitHub」,再上傳圖片');
-    $('#upGo').disabled = true; upMsg('⏳ 上傳中…(大張的圖要等一下)');
+    if (!EA.gh.token()) return upMsg('⚠️ 要先在最上面「🔑 GitHub 連線設定」貼上 Token(只有上傳倉庫的權限)');
+    if (!it.orig) return upMsg('⚠️ 手機只能上傳已經在 manifest 裡的角色;新角色要先在電腦上加');
+    $('#upGo').disabled = true; upMsg('⏳ 檢查、壓縮、上傳中…(大張的圖要等一下)');
     try {
-      Object.assign(UP, await EA.gh.upload(it.s.id, UP.slot, f));
+      const r = await EA.gh.upload(R.D.man, it.orig.id, UP.slot, f);
       $('#upFile').value = ''; upPick(null);
-      upMsg(`✅ 已送進自動處理(約 15~30 秒完成):<b>${esc(UP.name)}</b><br><button class="b" id="upRes">🔍 查看處理結果</button> <a href="${esc(EA.gh.inboxUrl())}" target="_blank" rel="noopener">在 GitHub 上看</a>`);
+      upMsg(`✅ 已放進上傳倉庫:<b>${esc(r.name)}</b>(${esc(r.note)})${r.warn.map(w => `<br>⚠️ ${esc(w)}`).join('')}<br>👉 到電腦跑 <b>npm run ingest</b> 才會去背、切格(處理好以後按最上面的「🔄 同步」就看得到)。<a href="${esc(EA.gh.inboxUrl())}" target="_blank" rel="noopener">在 GitHub 上看</a>`);
+      pgLoad(true);
     } catch (e) { upMsg('❌ ' + esc(e.message)); $('#upGo').disabled = false; }
   }
-  async function upRes() {      // 處理好了就自動重新同步,新的圖馬上出現在預覽
-    upMsg('⏳ 讀處理結果…');
-    const again = '<button class="b" id="upRes">🔍 再看一次</button>';
-    try {
-      const r = await EA.gh.results(UP.name, UP.before), head = { done: `✅ 處理好了!${esc(UP.name)} 已經去背、切好格子存進 GitHub。`, fail: `❌ ${esc(UP.name)} 沒處理成功,原因在下面;改好可以再傳一次。`, wait: '⏳ 還在處理,等 10 秒再按一次。' }[r.state];
-      upMsg(`${head}<br>${again}${r.text && r.state !== 'wait' ? `<pre class="upPre">${esc(r.text)}</pre>` : ''}`);      // 還在處理時,README 裡的是上一次的結果,不顯示
-      if (r.state === 'done' && await reload(true)) { EA.gh.status(`✅ 同步好了:${esc(EA.gh.cfg.branch)} 最新版 ${EA.gh.head}`); toast('已同步:新的圖在預覽裡'); }
-    } catch (e) { upMsg(`❌ ${esc(e.message)}<br>${again}`); }
+  const PT = ['name', 'name_en', 'magic_element', 'melee_name', 'melee_desc', 'magic_name', 'magic_desc', 'ultimate_name', 'ultimate_desc', 'hover_height', 'attacks', 'box', 'draw_h'], PA = ['fps', 'frame_ms', 'hit_frames', 'key_timings'];      // 和 ingest.mjs 的白名單一樣
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function specDiff(a, b) {      // 原本的 a → 編輯後的 b:只列手機可以改的欄位
+    const o = {};
+    for (const k of PT) if (!same(a[k], b[k])) o[k] = b[k] === undefined ? (k === 'hover_height' ? 0 : a[k]) : b[k];
+    for (const k of Object.keys(b.stats || {})) if (!same((a.stats || {})[k], b.stats[k])) (o.stats = o.stats || {})[k] = b.stats[k];
+    for (const act of EA.ACTIONS) for (const k of PA) if (b.animations[act] && !same((a.animations[act] || {})[k], b.animations[act][k]) && b.animations[act][k] !== undefined) ((o.animations = o.animations || {})[act] = o.animations[act] || {})[k] = b.animations[act][k];
+    return o;
   }
-  async function ghSave() {      // spec.json 合併 GitHub 上最新的版本;manifest 只改這個角色那一行
-    const it = ED.items[ED.k], s = it.s, P = probs(it), o = it.orig;
-    if (P.length) return saveMsg(`⚠️ 還有 ${P.length} 個問題(紅字),修好才能存`);
-    if (!EA.gh.token()) return saveMsg('⚠️ 要先在最上面「🔑 GitHub 同步設定」貼上 Token');
-    const mv = moved(it), b = o && R.D.specs[o.id], spec = JSON.parse(specText(s));
-    const entry = Object.assign({ id: s.id, name: s.name, role: s.role, stage: s.stage, spec: s.json_file }, s.role === 'hero' ? { enabled: it.enabled !== false } : {});
-    saveMsg('⏳ 存到 GitHub 中…');
+  async function ghSave() {      // 手機:改的欄位包成「資料修改檔」放進上傳倉庫,電腦跑 npm run ingest 時合併進 spec.json
+    const it = ED.items[ED.k], s = it.s, P = probs(it), o = it.orig, b = o && R.D.specs[o.id];
+    if (P.length) return saveMsg(`⚠️ 還有 ${P.length} 個問題(紅字),修好才能送`);
+    if (!EA.gh.token()) return saveMsg('⚠️ 要先在最上面「🔑 GitHub 連線設定」貼上 Token');
+    if (!o || !b || b._err || moved(it)) return saveMsg('⚠️ 改 ID、身分、關卡、檔案位置或新增角色,手機做不到:請在電腦上改(manifest.json 只有電腦會動)');
+    const d = specDiff(b, s); if (!Object.keys(d).length) return saveMsg('和 GitHub 上的一樣,沒有要送的修改');
+    saveMsg('⏳ 送出中…');
     try {
-      const r = await EA.gh.saveChar({ spec, base: !mv && b && !b._err ? JSON.parse(specText(b)) : null, entry, oldId: o && o.id !== s.id ? o.id : null });
-      R.D.specs[s.id] = Object.assign(clone(r.saved), { _path: s.json_file }); if (r.man) R.D.man = r.man;
-      it.s = clone(R.D.specs[s.id]); it.orig = r.entry; it.dirty = false;
-      saveMsg(`✅ ${now()} ` + (r.done.length ? `已存到 GitHub ${esc(EA.gh.cfg.branch)}:${r.done.map(f => 'eel_adventure/' + esc(f)).join('、')}` : '和 GitHub 上的一樣,不用存') +
-        (mv && o && o.spec !== s.json_file ? `<br>📁 舊檔 ${esc(o.spec)} 還在 GitHub 上,不用的話可以刪掉` : ''));
-      edList(); edForm(); edPreview();
+      const name = await EA.gh.patch(R.D.man, o.id, d); it.dirty = false;
+      saveMsg(`✅ ${now()} 已放進上傳倉庫:${esc(name)}<br>改了:${Object.keys(d).map(esc).join('、')}<br>👉 到電腦跑 <b>npm run ingest</b> 才會套用到 spec.json(不合規格的值會被擋下,原因寫在報告裡)`);
+      edList();
     } catch (e) { saveMsg('❌ ' + esc(e.message)); }
   }
   async function reload(gh) {      // 重新讀資料(gh:讀 GitHub 上最新的);編輯器裡還沒存的修改會不見,先問
@@ -175,7 +174,7 @@
     const keep = ED.items[ED.k] && ED.items[ED.k].s.id;
     if (gh) { await EA.gh.sync(); BASE = EA.gh.P; SV.can = false; }
     R.D = null; await scan();
-    if (R.D) { if (!EA.gh.on) await probeSave(); edInit(R.D, keep); }
+    if (R.D) { if (!EA.gh.on) await probeSave(); edInit(R.D, keep); pgLoad(true); }
     else { ED.items = []; $('#edit').innerHTML = '<p class="bad">❌ 讀不到角色資料,原因看「🚦 鑲嵌閘門」分頁最上面</p>'; }      // 別讓編輯器拿舊資料存到新的地方
     return true;
   }
@@ -239,19 +238,20 @@
     if (s._err || !s.animations) { $('#edForm').innerHTML = `<p class="bad">${esc(s._err || '這個 spec.json 缺少 animations')}</p>`; return; }
     const st = s.stats || (s.stats = {}), keys = [...new Set([...(s.role === 'hero' ? ['hp', 'mp', 'atk', 'speed', 'jump'] : ['hp', 'atk', 'speed']), ...Object.keys(st)])];
     $('#edForm').innerHTML = `
-      <div class="note">${EA.gh.on ? `☁️ 這裡是 GitHub 上 <b>${esc(EA.gh.cfg.branch)}</b> 的資料(${EA.gh.head})。改好按下面「☁️ 儲存資料到 GitHub」才會存,不會自動存。`
+      <div class="note">${EA.gh.on ? `☁️ 這裡是 GitHub 上 <b>${esc(EA.gh.cfg.branch)}</b> 的資料(${EA.gh.head})。改好按下面「☁️ 送出資料修改」:只會放一個修改檔進上傳倉庫,<b>電腦跑 npm run ingest 才會真的改到 spec.json</b>。改 ID、身分、關卡、檔案位置要在電腦上改。`
         : SV.can ? '💾 這裡改的數值和文字會<b>自動存進 JSON 檔</b>(位置寫在下面),不用再下載。改了 ID / 身分 / 位置或新增角色,要按「💾 存檔」。'
-        : '這個網址不能直接改檔案:要在放專案的電腦上用 serve.ps1 開 <b>http://localhost:8080</b>,改了才會自動存進 JSON 檔。現在可以先按「⬇️ 下載」或「📋 複製 JSON」。要存到 GitHub:先按最上面「🔑 GitHub 同步設定」裡的「🔄 從 GitHub 同步最新進度」。'}</div>
-      <div class="upBox"><b>☁️ 上傳圖片到 GitHub</b> <small>自動去背、切 6 格,存進 ${esc(s.id)} 的資料夾</small>
-        <select id="upSlot" aria-label="哪一張圖">${UPS.map(([k, t]) => `<option value="${k}"${UP.slot === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
-        <input id="upFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="從相簿選圖片" style="margin-top:6px">
-        <div id="upPv"></div><button class="b go" id="upGo" disabled>☁️ 上傳並自動去背</button><div id="upMsg" class="probs">${UP.msg}</div></div>
+        : '這個網址不能直接改檔案:要在放專案的電腦上用 serve.ps1 開 <b>http://localhost:8080</b>,改了才會自動存進 JSON 檔。現在可以先按「⬇️ 下載」或「📋 複製 JSON」。要看 GitHub 上最新的:先按最上面「🔑 GitHub 連線設定」裡的「🔄 從 GitHub 同步最新進度」。'}</div>
+      <div class="upBox"><b>☁️ 上傳圖片到上傳倉庫</b> <small>${esc(s.id)} 的圖;電腦跑 npm run ingest 時自動去背、切格、檢查</small>
+        <select id="upSlot" aria-label="哪一張圖">${upSlots(s).map(([k, t]) => `<option value="${k}"${UP.slot === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <input id="upFile" type="file" accept="image/*" aria-label="從相簿選圖片" style="margin-top:6px">
+        <div id="upPv"></div><button class="b go" id="upGo" disabled>☁️ 上傳(之後由電腦處理)</button><div id="upMsg" class="probs">${UP.msg}</div></div>
       <div class="grid3">
         <div><label>ID(英文、數字、底線)</label><input data-f="id" value="${esc(s.id)}"></div>
         <div><label>名字 name</label><input data-f="name" value="${esc(s.name)}"></div>
         <div><label>英文名 name_en</label><input data-f="name_en" value="${esc(s.name_en || '')}"></div>
         <div><label>身分 role</label><select data-f="role">${EA.ROLES.map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${EA.ROLE_ZH[r]} ${r}</option>`).join('')}</select></div>
         <div><label>出現關卡 stage</label><input data-f="stage" type="number" min="1" max="${R.D.man.stages.length}" step="1" value="${esc(s.stage)}"></div>
+        ${s.role === 'hero' ? '' : `<div><label>飄浮高度 hover_height(離地像素 0~${EA.HOVER_MAX},0 = 走在地上)</label><input data-f="hover_height" type="number" min="0" max="${EA.HOVER_MAX}" step="1" value="${esc(s.hover_height == null ? '' : s.hover_height)}"></div>`}
         <div><label>屬性 magic_element(代號或一段描述)</label><input data-f="magic_element" list="elemList" value="${esc(s.magic_element)}"><datalist id="elemList">${Object.entries(EA.ELEM).map(([k, E]) => `<option value="${k}">${E.icon} ${E.zh}</option>`).join('')}</datalist></div>
       </div>
       <label>數值 stats</label><div class="grid3">${keys.map(k => `<div><label>${STAT_ZH[k] || k}</label><input data-stat="${esc(k)}" type="number" step="any" value="${esc(st[k] == null ? '' : st[k])}"></div>`).join('')}</div>
@@ -259,7 +259,7 @@
       <label>規格檔位置 json_file</label><input data-f="json_file" value="${esc(s.json_file)}">
       ${s.role === 'hero' ? `<label style="font-size:15px;color:#5a4630"><input type="checkbox" data-en ${it.enabled !== false ? 'checked' : ''} style="width:auto"> 在試玩選單開放這個主角(manifest 的 enabled)</label>` : ''}
       <div id="edProbs" class="probs"></div>
-      <div>${EA.gh.on ? '<button class="b go" data-do="gh">☁️ 儲存資料到 GitHub</button>' : SV.can ? '<button class="b go" data-do="save">💾 存檔</button>' : ''}<button class="b" data-do="spec">⬇️ 下載 spec.json</button><button class="b" data-do="copy">📋 複製 JSON</button><button class="b" data-do="man">⬇️ 下載 manifest.json</button><button class="b" data-do="clone">➕ 複製成新角色</button><button class="b" data-do="revert">${it.orig ? '↩️ 還原成打開時的樣子' : '🗑️ 刪掉這個新角色'}</button></div>
+      <div>${EA.gh.on ? '<button class="b go" data-do="gh">☁️ 送出資料修改</button>' : SV.can ? '<button class="b go" data-do="save">💾 存檔</button>' : ''}<button class="b" data-do="spec">⬇️ 下載 spec.json</button><button class="b" data-do="copy">📋 複製 JSON</button><button class="b" data-do="man">⬇️ 下載 manifest.json</button><button class="b" data-do="clone">➕ 複製成新角色</button><button class="b" data-do="revert">${it.orig ? '↩️ 還原成打開時的樣子' : '🗑️ 刪掉這個新角色'}</button></div>
       <details id="jsonView"><summary>📄 JSON 原文(存進檔案的就是這一份)</summary><pre id="jsonPre"></pre></details>`;
     if (UP.file) upPick(UP.file);      // 表單重畫(例如先按了儲存資料)時,選好的圖還在
     edProbs();
@@ -307,7 +307,8 @@
     const c = $('#pvc'), it = ED.items[ED.k]; if (!c || $('#edit').hidden || !it || !it.s.animations) return;
     const s = it.s, A = s.animations[ED.act] || {}, i = Math.floor((now - ED.t0) / 1000 * (A.fps || 10)) % 6, g = c.getContext('2d'), k = Math.min(1, 220 / (s.draw_h || 100));
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 400, 300); g.fillStyle = '#e8c27a'; g.fillRect(0, 266, 400, 34);
-    g.save(); g.translate(200, 266); g.scale(k, k); EA.drawActor(g, { spec: s, act: ED.act, i, x: 0, y: 0, facing: ED.face, label: true }); g.restore();
+    const hv = s.role === 'hero' ? 0 : +s.hover_height || 0, bob = hv ? Math.sin(now / 318) * 5 : 0;
+    g.save(); g.translate(200, 266); g.scale(k, k); EA.drawActor(g, Object.assign({ spec: s, act: ED.act, i, x: 0, y: -hv - bob, facing: ED.face, label: true }, hv ? { shadowY: 0 } : {})); g.restore();
     $$('#film [data-fi]').forEach(d => { d.style.outline = +d.dataset.fi === i ? '3px solid #7b3fbf' : ''; });
     const E = EA.elemOf(s), st = s.stats || {}, info = `${EA.ROLE_ZH[s.role] || s.role}・${E.icon}${esc(E.zh)}屬性${E.base ? `(顏色和絕招借用${E.base})` : ''}・體力 ${st.hp}・攻擊 ${st.atk}・速度 ${st.speed}${s.ai ? '・AI ' + s.ai : ''}<br>現在:${EA.ACT_ZH[ED.act]} ${EA.FR[i]}・${A.fps || 10} 格/秒・面向${ED.face > 0 ? '右' : '左'}(圖是面向${s.animations.face === 'left' ? '左' : '右'}畫的,自動翻面)`;
     const pi = $('#pvInfo'); if (pi.innerHTML !== info) pi.innerHTML = info;
@@ -352,17 +353,101 @@
     }
   }
 
+  /* ---------- 分頁 3:進度與驗收(資料來自 progress.json;電腦跑 npm run ingest 才會更新) ---------- */
+  const PG = R.pg = { prog: null, lst: null, err: '', lerr: '', sel: null, msg: '', imgs: {} };
+  const SI = { missing: '⬜', error: '❌', warn: '⚠️', ok: '✅', accepted: '🏁' }, SZ = { missing: '還沒有圖', error: '處理失敗(原圖在 raw/)', warn: '已處理,有警告,等你驗收', ok: '已處理,等你驗收', accepted: '驗收完成' };
+  const pgMsg = h => { PG.msg = h; const el = $('#pgMsg'); if (el) el.innerHTML = h; };
+  async function pgLoad(live) {
+    PG.err = ''; PG.lerr = '';
+    try { PG.prog = await EA.getJSON(BASE + 'progress.json'); } catch (e) { PG.prog = null; PG.err = '還沒有 progress.json:在電腦跑一次 npm run ingest 就會產生'; }
+    if (live && EA.gh.token() && R.D) { try { PG.lst = await EA.gh.listing(); } catch (e) { PG.lst = null; PG.lerr = e.message; } } else if (!EA.gh.token()) PG.lst = null;
+    pgRender();
+  }
+  const pgAcceptable = id => {      // 這隻現在可以驗收的圖;主圖還沒驗收時,只能先驗收主圖
+    const C = ((PG.prog || {}).characters || {})[id]; if (!C) return [];
+    const L = Object.entries(C.slots).filter(([k, r]) => (C.required || []).includes(k) && ['ok', 'warn'].includes(r.state)).map(([k]) => k);
+    return (C.slots.portrait || {}).state === 'accepted' ? L : L.filter(k => k === 'portrait');
+  };
+  function pgImg(id, slot) {      // 這張圖的成品 + 92% 腳底線 + 格線(舊流程留下的圖基準線是 100%,不畫線)
+    const D = R.D, s = D && D.specs[id]; if (!s || s._err) return '';
+    const dir = s.json_file.replace(/[^/]*$/, ''), def = D.man.slots[slot], act = def.action, file = slot === 'portrait' ? s.portrait : act ? ((s.animations || {})[act] || {}).file : (s[slot] || {}).file;
+    if (!file) return '';
+    const url = BASE + dir + file, rec = PG.imgs[url];
+    if (!rec) { PG.imgs[url] = { loading: true }; EA.loadImg(url).then(r => { PG.imgs[url] = r; if (!$('#prog').hidden) pgRender(); }); return '<small>讀圖中…</small>'; }
+    if (rec.loading) return '<small>讀圖中…</small>';
+    if (!rec.ok) return '<small class="bad">這張成品讀不到</small>';
+    const N = Math.max(...def.rows.map(r => r.frames)), rows = def.rows.length, legacy = (((PG.prog || {}).characters || {})[id].slots[slot] || {}).legacy, base = slot === 'portrait' || slot === 'fx' || slot === 'ultimate_fx' ? null : legacy ? null : .92;
+    let bg = []; if (N > 1) bg.push(`repeating-linear-gradient(90deg,transparent 0 calc(${100 / N}% - 1px),rgba(123,63,191,.45) calc(${100 / N}% - 1px) ${100 / N}%)`);
+    if (base) for (let r = 0; r < rows; r++) bg.push(`linear-gradient(rgba(229,57,53,.8),rgba(229,57,53,.8)) 0 ${(r + base) / rows * 100}%/100% 2px no-repeat`);
+    return `<div class="ov" style="background:${bg.join(',') || 'none'}"><img src="${esc(rec.im.src)}" alt="${esc(slot)}"></div>`;
+  }
+  function pgRender() {
+    const el = $('#prog'); if (!el) return;
+    const P = PG.prog, st = (P && P.storage) || {}, L = PG.lst, tk = EA.gh.token(), d = EA.gh.tokenDays(), lim = EA.gh.LIMIT_MB, D = R.D;
+    const rawMb = L ? L.rawMb : st.raw_mb, repoMb = L ? L.repoMb : st.repo_mb, W = [];
+    if (rawMb >= lim) W.push(`🔴 原圖資料夾 raw/ 已經 <b>${rawMb} MB</b>(上限 ${lim} MB):按下面「🧹 清理全部已驗收原圖」,或每隻角色按「✅ 驗收完成並刪除原圖」。`);
+    if (repoMb >= lim) W.push(`🔴 上傳倉庫實際大小 <b>${repoMb} MB</b>(≥ ${lim} MB)。刪檔不會讓它變小:<b>下次在電腦跑 npm run ingest(inbox 清空時)會問你要不要壓縮歷史</b>。`);
+    if (tk && d != null && d <= 5) W.push(`⏰ 手機 Token ${d <= 0 ? '已經到期' : `還有 ${d} 天到期`}:到 GitHub 重做一個(步驟在最上面「怎麼拿 Token」)。`);
+    if (tk && PG.lerr) W.push(`❌ 讀不到上傳倉庫:${esc(PG.lerr)}`);
+    let h = `<div class="sum"><div class="meter">💾 容量<br><b>raw/ ${rawMb == null ? '?' : rawMb} MB</b> <small>・上傳倉庫 ${repoMb == null ? '?' : repoMb} MB・上限 ${lim} MB</small><br><small>${L ? '現在(用 Token 讀的)' : st.measured ? `電腦 ${esc(st.measured)} 量的(${esc(st.repo_source || '')})` : '還沒量過'}</small></div>
+      <div class="meter" style="display:flex;align-items:center;gap:8px"><button class="b go" id="pgRefresh">🔄 重新讀</button><small>${P ? `進度檔更新:${esc(P.generated || '?')}` : ''}</small></div></div>`;
+    if (W.length) h += `<div class="gate lock capbar">${W.join('<br>')}</div>`;
+    h += '<div id="pgMsg" class="probs">' + PG.msg + '</div>';
+    if (!P) return void (el.innerHTML = h + `<p class="todo">${esc(PG.err)}</p>`);
+    h += `<section><h2>🗺️ 每一關的進度</h2><table><tr><th>關</th><th>驗收完成</th><th>已處理</th><th>失敗</th></tr>${Object.entries(P.stages || {}).sort((a, b) => a[0] - b[0]).map(([k, v]) => `<tr><td>第 ${esc(k)} 關</td><td>${v.accepted} / ${v.required} <div class="pbar"><i style="width:${v.required ? v.accepted / v.required * 100 : 0}%"></i></div></td><td>${v.done} / ${v.required}</td><td class="${v.error ? 'bad' : ''}">${v.error}</td></tr>`).join('')}</table>
+      <small>${SI.missing} 還沒有圖・${SI.error} 失敗・${SI.warn} 有警告・${SI.ok} 已處理・${SI.accepted} 驗收完成・📥 在上傳倉庫等電腦處理</small></section>`;
+    h += `<div><button class="b" data-pg="clean"${tk ? '' : ' disabled'}>🧹 清理全部已驗收原圖</button>${tk ? '' : ' <small>沒有 Token:只能看,不能驗收或清理</small>'}</div>`;
+    const ents = Object.entries(P.characters || {}).sort((a, b) => (a[1].stage || 0) - (b[1].stage || 0) || (a[0] < b[0] ? -1 : 1));
+    for (const [id, C] of ents) {
+      const s = D && D.specs[id], A = pgAcceptable(id), show = Object.entries(C.slots).filter(([k, r]) => (C.required || []).includes(k) || r.state !== 'missing');
+      h += `<section><h2>${esc((s && s.name) || id)} <small>${esc(id)}・${EA.ROLE_ZH[C.role] || ''}・第 ${esc(C.stage)} 關${s && s.hover_height ? `・飄 ${esc(s.hover_height)}px` : ''}</small></h2>
+        <div>${show.map(([k, r]) => `<button class="chip ${r.state === 'accepted' || r.state === 'ok' ? 'ok' : r.state === 'missing' ? 'todo' : 'bad'}" data-pgsel="${esc(id + ':' + k)}" title="${esc(SZ[r.state])}">${SI[r.state]} ${esc(k)}${L && L.pending.some(x => x.id === id && x.slot === k) ? ' 📥' : ''}</button>`).join('')}</div>`;
+      if (A.length) h += `<div><button class="b go" data-pg="accdel" data-id="${esc(id)}"${tk ? '' : ' disabled'}>✅ 驗收完成並刪除原圖(${A.length})</button><button class="b" data-pg="acc" data-id="${esc(id)}"${tk ? '' : ' disabled'}>🏁 只驗收(留著原圖)</button> <small>${A.join('、')}</small></div>`;
+      else if ((C.slots.portrait || {}).state !== 'accepted' && Object.values(C.slots).some(r => ['ok', 'warn'].includes(r.state))) h += '<div class="warn">先驗收主圖,其他圖才能驗收</div>';
+      if (PG.sel && PG.sel.startsWith(id + ':')) {
+        const k = PG.sel.slice(id.length + 1), r = C.slots[k] || {};
+        h += `<div class="upBox"><b>${SI[r.state]} ${esc(k)}</b>:${esc(SZ[r.state])}${r.legacy ? '(舊流程上傳的圖,沒有檢查紀錄)' : ''}<br>${r.original ? `<small>原圖 ${esc(r.original)}・處理 ${esc(r.processed || '')}${r.out ? '・成品 ' + esc(r.out.join('×')) : ''}</small>` : ''}
+          ${(r.checks || []).map(c => `<div class="${c.level === 'error' ? 'bad' : 'warn'}">${c.level === 'error' ? '❌' : '⚠️'} ${esc(c.msg)}</div>`).join('')}${(r.superseded || []).length ? `<small>被取代的舊圖:${r.superseded.map(esc).join('、')}</small>` : ''}
+          <div class="pgpair">${k !== 'portrait' && (C.slots.portrait || {}).state !== 'missing' ? `<div>${pgImg(id, 'portrait')}<small>主圖(外觀標準)</small></div>` : ''}<div>${r.state === 'missing' ? '' : pgImg(id, k)}<small>紅線 = 腳底 92%、紫線 = 格線</small></div></div></div>`;
+      }
+      h += '</section>';
+    }
+    el.innerHTML = h;
+  }
+  async function pgDo(t) {
+    const a = t.dataset.pg, id = t.dataset.id, man = R.D.man;
+    if (!EA.gh.token()) return pgMsg('⚠️ 要先貼 Token');
+    t.disabled = true; pgMsg('⏳ 處理中…');
+    try {
+      if (a === 'clean') {
+        const acc = {}; for (const [i, C] of Object.entries(PG.prog.characters)) acc[i] = Object.entries(C.slots).filter(([, r]) => r.state === 'accepted').map(([k]) => k);
+        const L = await EA.gh.listing(), del = L.raw.filter(x => x.slot && (acc[x.id] || []).includes(x.slot)), mb = Math.round(del.reduce((s, x) => s + x.size, 0) / 104857.6) / 10;
+        if (!del.length) pgMsg('沒有可以清理的原圖(已驗收的圖在 raw/ 裡沒有檔案)');
+        else if (confirm(`刪掉 ${del.length} 個已驗收的原圖(約 ${mb} MB)?刪了就找不回來,除非你自己有留一份。`)) { await EA.gh.commit(del.map(x => ({ path: x.path, bytes: null })), '🧹 清理已驗收原圖'); pgMsg(`✅ 刪了 ${del.length} 個原圖(${mb} MB)。倉庫實際大小要等 GitHub 回收,或之後壓縮歷史才會變小。`); }
+        else pgMsg('');
+      } else {
+        const slots = pgAcceptable(id), C = PG.prog.characters[id], warn = slots.filter(k => C.slots[k].state === 'warn');
+        if (!slots.length) pgMsg('這隻現在沒有可以驗收的圖');
+        else if (warn.length && !confirm(`${warn.join('、')} 有警告,確定驗收?`)) pgMsg('');
+        else { const r = await EA.gh.accept(man, id, slots, a === 'accdel'); pgMsg(`✅ 已送出驗收:${slots.join('、')}${r.freed ? `,刪了原圖 ${Math.round(r.freed / 104857.6) / 10} MB` : ''}。<br>👉 電腦跑 <b>npm run ingest</b> 以後,進度才會變成 🏁。`); }
+      }
+    } catch (e) { pgMsg('❌ ' + esc(e.message)); }
+    finally { t.disabled = false; try { PG.lst = await EA.gh.listing(); } catch (e) { } pgRender(); }
+  }
+
   /* ---------- 事件 ---------- */
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-k]'); if (!t) return;
-    if (t.dataset.tab) { $$('.tab[data-tab]').forEach(b => b.classList.toggle('on', b === t)); $('#gate').hidden = t.dataset.tab !== 'gate'; $('#edit').hidden = t.dataset.tab !== 'edit'; return; }
+    if (t.dataset.tab) { $$('.tab[data-tab]').forEach(b => b.classList.toggle('on', b === t)); $('#gate').hidden = t.dataset.tab !== 'gate'; $('#edit').hidden = t.dataset.tab !== 'edit'; $('#prog').hidden = t.dataset.tab !== 'prog'; return; }
     if (t.id === 'rescan') {
       if (EA.gh.on) { EA.gh.status('⏳ 同步中…'); reload(true).then(ok => ok && EA.gh.status(`✅ 同步好了:${esc(EA.gh.cfg.branch)} 最新版 ${EA.gh.head}`), e => EA.gh.status('❌ ' + esc(e.message))); }
       else if (!ED.items.some(it => it.dirty) || confirm('編輯器裡還沒存檔的修改會不見,確定重新掃描?')) location.reload();
       return;
     }
     if (t.id === 'upGo') return upGo();
-    if (t.id === 'upRes') return upRes();
+    if (t.dataset.pg) return pgDo(t);
+    if (t.dataset.pgsel != null) { PG.sel = PG.sel === t.dataset.pgsel ? null : t.dataset.pgsel; return pgRender(); }
+    if (t.id === 'pgRefresh') return pgLoad(true);
     if (t.id === 'copySteps') return copy(STEPS);
     if (t.dataset.k != null && t.closest('#edList')) return edPick(+t.dataset.k);
     if (t.dataset.act) { ED.act = t.dataset.act; ED.t0 = performance.now(); $$('.acts [data-act]').forEach(b => b.classList.toggle('on', b === t)); film(); return actBox(); }
@@ -383,7 +468,7 @@
       x.hit_frames = EA.FR.filter(f => H.has(f)); film();
     } else if (t.dataset.f) {
       const f = t.dataset.f, old = { id: s.id, role: s.role };
-      s[f] = f === 'stage' ? (t.value === '' ? '' : Number(t.value)) : t.value;
+      if (f === 'hover_height') { if (t.value === '') delete s[f]; else s[f] = Number(t.value); } else s[f] = f === 'stage' ? (t.value === '' ? '' : Number(t.value)) : t.value;
       if (f === 'id' || f === 'role') relink(s, old);
       if (f === 'role') { edForm(); edPreview(); }
       if (f === 'magic_element') film();
@@ -398,11 +483,11 @@
     else if (t.id === 'upSlot') { UP.slot = t.value; upPick(UP.file); }
   });
 
-  Object.assign(R, { scan, manOut, specText, saveAll, reload });
+  Object.assign(R, { scan, manOut, specText, saveAll, reload, pgLoad, pgRender });
   (async () => {      // 在 GitHub Pages 上、已經貼過 Token:打開就讀 GitHub 上最新的
     let err = '';
-    if (EA.gh.auto()) try { await EA.gh.sync(); BASE = EA.gh.P; } catch (e) { err = e.message; }
-    await scan(); if (R.D) { if (!EA.gh.on) await probeSave(); edInit(R.D); }
+    if (EA.gh.auto()) try { await EA.gh.sync(); BASE = EA.gh.P; } catch (e) { err = e.message; }      // GitHub Pages 上:不用 Token 就讀 feat 最新版
+    await scan(); if (R.D) { if (!EA.gh.on) await probeSave(); edInit(R.D); await pgLoad(true); }
     EA.gh.status(err ? `❌ ${esc(err)}(先顯示這個網站上的檔案)` : EA.gh.on ? `✅ 已讀 GitHub ${esc(EA.gh.cfg.branch)} 最新版 ${EA.gh.head}` : null);
     window.__ready = true;
   })();
