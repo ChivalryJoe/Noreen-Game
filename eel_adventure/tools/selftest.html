@@ -62,6 +62,42 @@
     check('checkSpec:飛行怪獸可以沒有 jump', (() => { const s = JSON.parse(JSON.stringify(D.specs.Minion_1_2)); delete s.animations.jump; return EA.checkSpec(s, D).length === 0; })(), D.specs.Minion_1_2.ai);
     check('checkSpec:走路怪獸沒有 jump → 錯', bad(s => delete s.animations.jump));
 
+    check('checkSpec:扇形大絕招合法 → 通過', !bad(s => { s.ultimate_kind = 'cone'; s.attacks = { ultimate: { range: 600, cone: [40, 260] } }; }));
+    check('checkSpec:cone 遠端比近端小 → 錯', bad(s => s.attacks = { ultimate: { cone: [200, 40] } }));
+    check('checkSpec:不認得的 ai / ultimate_kind → 錯', bad(s => s.ai = 'fly') && bad(s => s.ultimate_kind = 'x'));
+    for (const hv of [0, 160]) {      // 扇形:前方遠端打得到;背後、超出長度打不到(地面和飄浮的怪獸都要一樣)
+      const G3 = new EA.Game(cv, D, {}); G3.start(1, { hero: 'Hero_Xiaoju' }); G3.halt();
+      const f3 = G3.mkFoe('Monster_1_2', G3.hero.x + 500, G3.hero.y - hv, null); f3.spec = JSON.parse(JSON.stringify(f3.spec)); f3.spec.ultimate_kind = 'cone'; f3.facing = -1;
+      f3.arena = { x0: 0, x1: 100, y: G3.hero.y / EA.T }; G3.ultWarn(f3); G3.draw();
+      const x0 = G3.hero.x, shot = dx => { G3.hero.x = x0 + dx; G3.hero.hp = 10; G3.hero.inv = 0; const U = f3.ult; G3.ultFire(f3, 'F4'); f3.ult = U; return G3.hero.hp < 10; };
+      const r3 = [shot(0), shot(700), shot(-300)]; G3.fx.forEach(e => G3.fxDraw(G3.g, e));
+      check(`扇形(離地 ${hv}):前方中、背後和太遠不中`, r3.join() === 'true,false,false', r3);
+    }
+
+    check('checkSpec:element / status 合法 → 通過', !bad(s => s.attacks = { melee: { element: 'ice', status: 'freeze' }, magic: { status: 'burn' }, ultimate: { element: 'thunder', status: 'paralyze' } }));
+    check('checkSpec:不認得的 element / status → 錯', bad(s => s.attacks = { melee: { status: 'poison' } }) && bad(s => s.attacks = { melee: { element: '__proto__' } }));
+    {      // 異常狀態
+      const G4 = new EA.Game(cv, D, {}); G4.start(1, { hero: 'Hero_Xiaoju' }); G4.halt(); G4.foes = [];
+      const h4 = G4.hero, I = EA.input, reset = () => { I.hit.clear(); for (const k in I.held) I.held[k] = false; Object.assign(h4, { hp: 10, inv: 0, stun: 0, st: null, stImm: 0, vx: 0 }); h4.anim.play('idle'); };
+      const run = n => { for (let k = 0; k < n; k++) G4.tick(); };
+      reset(); G4.hurtHero(1, 1, 'freeze'); const x0 = h4.x, f0 = h4.anim.i; I.held.right = true; run(60); G4.draw();
+      check('結冰:不能移動、動畫定格', h4.st && Math.abs(h4.x - x0) < 1 && h4.anim.i === f0 && h4.anim.act === 'idle', [h4.x - x0, h4.anim.act]);
+      I.held.right = false; run(61); check('結冰:2 秒後解除', !h4.st && h4.stImm > 0);
+      G4.hurtHero(0, 1, 'freeze'); check('解除後 3 秒免疫', !h4.st);
+      reset(); G4.hurtHero(1, 1, 'freeze'); let n4 = 0; while (h4.st && n4 < 200) { EA.press('melee', true); G4.tick(); EA.press('melee', false); n4++; }
+      check('結冰:連按提早破冰', n4 <= 10, n4);
+      reset(); G4.hurtHero(1, 1, 'burn'); run(181); G4.draw(); check('灼傷:3 秒扣 2 點後結束', !h4.st && h4.hp === 7, h4.hp);
+      reset(); h4.hp = 2; G4.hurtHero(1, 1, 'burn'); run(181); check('灼傷:不會讓主角倒下', h4.hp === 1 && !h4.dead, h4.hp);
+      reset(); G4.hurtHero(1, 1, 'paralyze'); let held = 0; for (let k = 0; k < 180; k++) { if (G4.held(h4)) held++; G4.tick(); } check('麻痺:間歇定身(3 秒裡約 1 秒)', held > 40 && held < 70, held);
+      const foe = () => { const f = G4.mkFoe('Monster_1_2', h4.x + 200, h4.y, null); G4.foes = [f]; return f; };
+      reset(); let f4 = foe(); G4.dmgFoe(f4, 1, 1, false, 'freeze'); run(1); const fx0 = f4.x; run(60); G4.draw(); check('敵人結冰:不動', f4.st && Math.abs(f4.x - fx0) < 1 && f4.anim.act !== 'hurt', f4.x - fx0);
+      reset(); f4 = foe(); const hp0 = f4.hp; G4.dmgFoe(f4, 1, 1, false, 'burn'); run(181); check('敵人灼傷:3 秒扣 3 點', f4.hp === hp0 - 4, hp0 - f4.hp);
+      f4 = foe(); f4.anim.play('ultimate'); G4.dmgFoe(f4, 1, 1, false, 'freeze'); check('放大絕招中凍不住', !f4.st);
+      reset(); const AT4 = JSON.parse(JSON.stringify(h4.spec)); const keep = h4.spec; AT4.attacks = { melee: { status: 'freeze' } }; h4.spec = AT4; f4 = foe(); f4.x = h4.x + 60; h4.facing = 1; G4.heroHit('melee', 'F4'); h4.spec = keep;
+      check('近戰附魔:主角打中會附上狀態', f4.st && f4.st.k === 'freeze');
+      reset(); G4.foes = [];
+    }
+
     // ④ 攻擊資料預設值 = 原本寫死的數字
     const h = D.specs.Hero_Xiaoju, m = D.specs.Monster_1_2, mi = D.specs.Minion_1_1;
     const A1 = EA.attackOf(h, 'melee'), A2 = EA.attackOf(m, 'melee'), A3 = EA.attackOf(mi, 'magic'), A4 = EA.attackOf(m, 'magic');

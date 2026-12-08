@@ -15,7 +15,16 @@ const prog = { version: 1, generated: '20261209-120000', stages: { 1: { required
     portrait: { state: 'accepted', accepted: true, legacy: true }, idle: { state: 'warn', original: 'x.png', processed: '20261209-120000', checks: [{ level: 'warn', msg: '測試警告:腳底差 5px' }] }, walk: { state: 'error', checks: [{ level: 'error', msg: '測試錯誤' }] }, melee: { state: 'missing' } } } } };
 // 虛擬時間不會等 CacheStorage 回應(掃描會停在音效那一步):測試時關掉 window.caches
 const html = fs.readFileSync(path.join(ROOT, 'eel_adventure/tools/readiness.html'), 'utf8').replace('<head>', `<head><script>Object.defineProperty(window,'caches',{value:undefined})</script>`);
-const FAKE = { '/eel_adventure/progress.json': [JSON.stringify(prog), 'application/json'], '/eel_adventure/tools/readiness.html': [html, 'text/html; charset=utf-8'] };
+// 貼上 Gemini JSON:假裝有 Token、攔下上傳,貼三份(id 不對、值不合規、正確)看結果
+const paste = `<script>(async () => {
+  while (!window.__ready) await new Promise(r => setTimeout(r, 200));
+  const sent = [], msg = []; EA.gh.token = () => 'x'; EA.gh.patch = async (m, id, o) => { sent.push([id, o]); return 'ok.json'; };
+  for (const t of ['{"id":"Monster_9_9","name":"a"}', '{"hover_height":999}', '好的:\\n\u0060\u0060\u0060json\\n{"name":"測試怪","box_x":1,"animations":{"idle":{"key_timings":"呼吸"}}}\\n\u0060\u0060\u0060']) {
+    document.querySelector('#gjText').value = t; document.querySelector('[data-do="paste"]').click(); await new Promise(r => setTimeout(r, 300)); msg.push(document.querySelector('#gjMsg').textContent.slice(0, 1));
+  }
+  document.body.dataset.paste = msg.join('') + '|' + sent.length + '|' + (sent[0] ? Object.keys(sent[0][1]).join(',') : '');
+})();</script>`;
+const FAKE = { '/eel_adventure/progress.json': [JSON.stringify(prog), 'application/json'], '/eel_adventure/tools/readiness.html': [html.replace('</body>', () => paste + '</body>'), 'text/html; charset=utf-8'] };
 const srv = serve(ROOT, (q, s, u, end) => FAKE[u] ? (end(200, ...FAKE[u]), true) : false);
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eel-dash-'));
@@ -29,6 +38,7 @@ ok('閘門頁畫出來(有完成度)', /必要項目完成度/.test(dom));
 ok('閘門:飛行怪獸的跳躍圖不列必要(224 - 7 = 217 張)', /必要 \d+ \/ 217 張/.test(dom));
 ok('編輯器畫出來(有角色清單)', /id="edList"/.test(dom) && /Monster_1_1/.test(dom));
 ok('編輯器有 hover_height 欄位(非主角)', /data-f="hover_height"/.test(dom));
+ok('貼上 Gemini JSON:錯的擋下、對的只送認得的欄位', /data-paste="❌❌✅\|1\|name,animations"/.test(dom));
 ok('進度頁:容量紅燈(raw 520 MB)', /capbar/.test(dom) && /520 MB/.test(dom));
 ok('進度頁:每關進度', /第 1 關/.test(dom) && /1 \/ 40/.test(dom));
 ok('進度頁:每種圖的狀態晶片', /data-pgsel="Monster_1_1:idle"/.test(dom) && /data-pgsel="Monster_1_1:walk"/.test(dom));

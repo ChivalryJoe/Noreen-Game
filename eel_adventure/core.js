@@ -52,13 +52,19 @@
   };
   // 飄在空中的怪獸最高離地多少像素:主角單跳最高約 140,近戰框再往上 ~96,留一點餘地 → 200 以內主角跳起來一定打得到
   EA.HOVER_MAX = 200;
+  // ai = 移動型態 + 戰鬥傾向;ultimate_kind 沒寫就照屬性(EA.ELEM 的 ult)
+  EA.AI = { minion: ['walk', 'hop', 'fly', 'shoot'], miniboss: ['brute', 'caster', 'jumper', 'flyer'], boss: ['boss', 'brute', 'caster', 'jumper', 'flyer'] };
+  EA.ULT_KINDS = ['strikes', 'wave', 'burst', 'cone'];
+  EA.STATUS = ['freeze', 'burn', 'paralyze'];      // attacks.*.status;attacks.*.element 是 EA.ELEM 的代號(只換那一招的顏色)
+  EA.elemFor = (s, act) => EA.ELEM[(((s.attacks || {})[act]) || {}).element] || EA.elemOf(s);
   // 攻擊資料:spec.attacks.{melee,magic,ultimate} 沒寫的欄位,就用原本寫死在引擎裡的數字(所以沒寫 = 行為完全不變)
-  // melee: range 身體外多伸出幾像素、hitbox [寬, 高]、damage;magic: speed 彈速、radius 半徑、range 飛多遠(像素)、damage;ultimate: damage(null = 原本的公式)
+  // melee: range 身體外多伸出幾像素、hitbox [寬, 高]、damage;magic: speed 彈速、radius 半徑、range 飛多遠(像素)、damage;ultimate: damage(null = 原本的公式);扇形(cone)另有 range 長度、cone [靠怪獸端的高, 最遠端的高]
   EA.attackOf = (s, act) => {
     const a = ((s.attacks || {})[act]) || {}, hero = s.role === 'hero', w = s.box[0], h = s.box[1], atk = (s.stats || {}).atk, mini = s.role === 'minion';
-    if (act === 'melee') return { range: a.range != null ? a.range : hero ? 34 : 28, hitbox: a.hitbox || (hero ? [80, h + 16] : [60 + w * .3, h + 10]), damage: a.damage != null ? a.damage : atk, fx: a.fx || null };
-    if (act === 'magic') { const speed = a.speed != null ? a.speed : mini ? 3.4 : 4.4; return { speed, radius: a.radius != null ? a.radius : mini ? 11 : 14, life: Math.round((a.range != null ? a.range : (mini ? 3.4 : 4.4) * 220) / speed), damage: a.damage != null ? a.damage : atk, fx: a.fx || null }; }
-    return { damage: a.damage != null ? a.damage : null, fx: a.fx || null };
+    const ex = { element: a.element || null, status: a.status || null, fx: a.fx || null };
+    if (act === 'melee') return { range: a.range != null ? a.range : hero ? 34 : 28, hitbox: a.hitbox || (hero ? [80, h + 16] : [60 + w * .3, h + 10]), damage: a.damage != null ? a.damage : atk, ...ex };
+    if (act === 'magic') { const speed = a.speed != null ? a.speed : mini ? 3.4 : 4.4; return { speed, radius: a.radius != null ? a.radius : mini ? 11 : 14, life: Math.round((a.range != null ? a.range : (mini ? 3.4 : 4.4) * 220) / speed), damage: a.damage != null ? a.damage : atk, ...ex }; }
+    return { damage: a.damage != null ? a.damage : null, range: a.range != null ? a.range : 560, cone: a.cone || [40, 240], ...ex };
   };
 
   /* ---------- 讀檔 ---------- */
@@ -87,11 +93,21 @@
   EA.picUrl = (D, s) => dirOf(D, s) + s.portrait;
   EA.loadSheets = (D, ids) => Promise.all((ids || Object.keys(D.specs)).map(id => D.specs[id]).filter(s => s && !s._err && s.animations)
     .flatMap(s => [...ACTIONS.filter(a => s.animations[a]).map(a => EA.loadImg(EA.sheetUrl(D, s, a)).then(r => { (EA.sheet[s.id] = EA.sheet[s.id] || {})[a] = r; })),
+      ...(s.ultimate_fx ? [EA.loadImg(dirOf(D, s) + s.ultimate_fx.file).then(r => { (EA.sheet[s.id] = EA.sheet[s.id] || {}).ultimate_fx = r; })] : []),
       ...(s.portrait ? [EA.loadImg(EA.picUrl(D, s)).then(r => { EA.pic[s.id] = r; })] : [])]));
   // 主遊戲 sw.js 會把網址含 /audio/ 的回應永久存在 eel-audio 快取(連 404 也存):只刪冒險自己「讀失敗」的那幾筆,以後補上的音檔才讀得到
   EA.purgeAudio404 = async () => { try { if (!window.caches) return; const c = await caches.open('eel-audio'); for (const r of await c.keys()) if (r.url.includes('/eel_adventure/')) { const m = await c.match(r); if (!m || !m.ok) await c.delete(r); } } catch (e) { } };
   EA.loadAssets = D => Promise.all([...D.man.accessories, ...Object.entries(D.man.assets).filter(([k]) => k !== 'audio').flatMap(([, v]) => v)]
     .map(a => EA.loadImg(D.base + a.file).then(r => { EA.asset[a.id] = r; })));
+
+  // 6 格特效圖每一格實際有內容的範圍 [x, y, 寬, 高](空格是 null),算一次就記住
+  EA.frameBoxes = (rec, fw, fh) => rec.boxes || (rec.boxes = [0, 1, 2, 3, 4, 5].map(k => {
+    const c = document.createElement('canvas'); c.width = fw; c.height = fh;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(rec.im, k * fw, 0, fw, fh, 0, 0, fw, fh);
+    const p = g.getImageData(0, 0, fw, fh).data; let x0 = fw, y0 = fh, x1 = -1, y1 = -1;
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (p[(y * fw + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return x1 < 0 ? null : [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+  }));
 
   /* ---------- 規格檢查(回傳問題清單,空的 = 通過) ---------- */
   EA.checkSpec = (s, D) => {
@@ -132,6 +148,8 @@
       if (s.role === 'hero') P.push('主角不能有 hover_height');
       else if (!(typeof s.hover_height === 'number' && s.hover_height >= 0 && s.hover_height <= EA.HOVER_MAX)) P.push('hover_height(離地像素)要是 0~' + EA.HOVER_MAX + ' 的數字');
     }
+    if (s.ai != null && EA.AI[s.role] && !EA.AI[s.role].includes(s.ai)) P.push('ai(' + EA.ROLE_ZH[s.role] + ')要是 ' + EA.AI[s.role].join(' / '));
+    if (s.ultimate_kind != null && !EA.ULT_KINDS.includes(s.ultimate_kind)) P.push('ultimate_kind 要是 ' + EA.ULT_KINDS.join(' / '));
     if (s.attacks != null) {
       const AT = s.attacks, num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
       if (typeof AT !== 'object' || Array.isArray(AT)) P.push('attacks 要是物件');
@@ -140,8 +158,10 @@
         if (!v || typeof v !== 'object') { P.push('attacks.' + k + ' 要是物件'); continue; }
         for (const [f, x] of Object.entries(v)) {
           const ok = f === 'fx' ? typeof x === 'string' && /^[\w\-]+\.png$/i.test(x) : f === 'hitbox' ? Array.isArray(x) && x.length === 2 && x.every(n => num(n, 1, 600))
+            : f === 'cone' ? k === 'ultimate' && Array.isArray(x) && x.length === 2 && x.every(n => num(n, 1, 600)) && x[1] >= x[0]
+            : f === 'element' ? Object.prototype.hasOwnProperty.call(EA.ELEM, x) : f === 'status' ? EA.STATUS.includes(x)
             : f === 'range' ? num(x, 0, 1200) : f === 'damage' ? num(x, 0, 99) : f === 'speed' ? num(x, .5, 20) : f === 'radius' ? num(x, 2, 80) : false;
-          if (!ok) P.push('attacks.' + k + '.' + f + ' 不合規格(欄位:range / hitbox / damage / speed / radius / fx)');
+          if (!ok) P.push('attacks.' + k + '.' + f + ' 不合規格(欄位:range / hitbox / damage / speed / radius / fx / element / status,大絕招另有 cone)');
         }
       }
     }
@@ -285,7 +305,7 @@ ${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" 
       g.save(); g.globalAlpha = (o.alpha == null ? 1 : o.alpha) * .32 * f; g.fillStyle = '#000'; g.beginPath(); g.ellipse(o.x, o.shadowY, (s.box ? s.box[0] : 60) * .5 * f + 6, 7 * f + 2, 0, 0, 7); g.fill(); g.restore();
     }
     g.save(); g.translate(o.x, o.y); if (o.alpha != null) g.globalAlpha *= o.alpha;
-    const hero = s.role === 'hero', k = dh / 360, bl = A.baseline > 0 && A.baseline <= 1 ? A.baseline : 1;      // baseline:圖裡腳底在格子高度的幾成(新規格 0.92,舊圖 1)
+    const hero = s.role === 'hero', k = dh / 360, b0 = (A[own ? act : 'idle'] || {}).baseline || A.baseline, bl = b0 > 0 && b0 <= 1 ? b0 : 1;      // baseline:圖裡腳底在格子高度的幾成(新規格 0.92,舊圖 1)
     if (sh && sh.ok && A.frame_w) {
       const X = own && A[act] ? A[act] : {}, fw = X.frame_w || A.frame_w, fh = X.frame_h || A.frame_h, sc = dh / A.frame_h, row = own && X.rows ? Math.min(X.rows - 1, o.row || 0) : 0, col = EA.frameCol(EA.orderOf(A, own ? act : 'idle'), i);      // 縮放永遠照基本格 frame_h
       if (own) { if (o.facing !== (A.face === 'left' ? -1 : 1)) g.scale(-1, 1); }

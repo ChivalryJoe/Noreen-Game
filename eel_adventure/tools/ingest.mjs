@@ -51,7 +51,7 @@ if (!NOGIT) for (const [name, d] of [['成品倉庫', ROOT], ['上傳倉庫', RE
 /* ---------- 1. 掃 inbox,驗證每個檔案(上傳倉庫是不可信的:任何人拿到 Token 都能放東西進來) ---------- */
 const skipped = [], pendingImgs = new Map(), specPatches = new Map(), accepts = new Map();      // id → …
 const sniff = f => { const b = Buffer.alloc(12), fd = fs.openSync(f, 'r'); fs.readSync(fd, b, 0, 12, 0); fs.closeSync(fd); return b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? 'png' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'jpg' : b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP' ? 'webp' : null; };
-const stampOf = f => SL.stamp(fs.statSync(f).mtime);
+const stampOf = f => SL.stamp(fs.statSync(f).mtime);      // 檔名沒寫時間時用檔案時間
 for (const f of walkFiles(INBOX)) {
   const rel = path.relative(INBOX, f).split(path.sep).join('/'), parts = rel.split('/'), base = parts[parts.length - 1];
   if (/^readme(\.md)?$/i.test(base)) continue;
@@ -59,8 +59,8 @@ for (const f of walkFiles(INBOX)) {
   if (parts.length > 2) { skipped.push([rel, '放太深了:要是 inbox/<角色ID>/檔名']); continue; }
   const dirId = parts.length === 2 ? parts[0] : null;
   let m;
-  if ((m = /^([A-Za-z0-9_]+?)_(spec|accept)\.(\d{8}-\d{6})\.json$/.exec(base))) {
-    const [, id, kind, stamp] = m;
+  if ((m = /^([A-Za-z0-9_]+?)_(spec|accept)(?:\.(\d{8}-\d{6}))?\.json$/.exec(base))) {
+    const [, id, kind, stamp = stampOf(f)] = m;
     if (!SL.idOk(man, id)) { skipped.push([rel, `不認得的角色 ID:${id}`]); continue; }
     if (dirId && dirId !== id) { skipped.push([rel, `資料夾 ${dirId} 和檔名的角色 ${id} 不同`]); continue; }
     if (st.size > MAX_JSON) { skipped.push([rel, `資料檔太大(${st.size} 位元組,上限 ${MAX_JSON})`]); continue; }
@@ -94,6 +94,7 @@ function applyPatch(spec, j, why, rej) {      // 回傳新的 spec(沒改到原�
   const s = clone(spec);
   for (const [k, v] of Object.entries(j)) {
     if (TXT.includes(k)) { if (typeof v === 'string' && v.length <= 300) s[k] = v; else rej.push(`${k} 要是 300 字以內的文字`); }
+    else if (k === 'ai' || k === 'ultimate_kind') s[k] = v;      // 值交給 checkSpec
     else if (k === 'hover_height') { if (s.role !== 'hero' && typeof v === 'number' && v >= 0 && v <= EA.HOVER_MAX) s.hover_height = v; else rej.push(`hover_height 要是 0~${EA.HOVER_MAX} 的數字(主角不能用)`); }
     else if (k === 'stats' && v && typeof v === 'object') for (const [a, n] of Object.entries(v)) { if (NUM[a] && typeof n === 'number' && n >= NUM[a][0] && n <= NUM[a][1]) s.stats[a] = n; else rej.push(`stats.${a} 不合規格`); }
     else if (k === 'attacks' && v && typeof v === 'object' && !Array.isArray(v)) s.attacks = v;      // 內容交給 checkSpec

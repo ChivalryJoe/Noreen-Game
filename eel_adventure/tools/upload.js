@@ -266,7 +266,7 @@
   }
 
   /* ---------- v2:多列 / N 格、黑底特效、腳底基準線 92%、品質檢查(給 ingest 用,自動模式 ?auto=2) ----------
-     slot 的列數、格數、底色、來源格倍數都來自 manifest.json 的 slots。回傳 { canvas, checks:[{level:'error'|'warn',msg}], … }。 */
+     slot 的列數、格數、底色、來源格倍數都來自 manifest.json 的 slots(bg 是 black 的特效圖,黑白底看四個角落自動判斷)。回傳 { canvas, checks:[{level:'error'|'warn',msg}], … }。 */
   const BL = .92, TARGET = .86, OUT_MAX = 1.5;      // 腳底在格高的 92%;怪獸站著的身高 = 格高的 86%;大絕招成品格子最多是本體格的 1.5 倍
   function keyBlack(d) {      // 黑底特效:亮度當透明度(最亮的那個色頻 = 不透明度),顏色還原成「疊在黑底上看起來一樣」
     const p = d.data;
@@ -275,6 +275,15 @@
       if (a < 10) { p[i + 3] = 0; continue; }
       const k = 255 / a; p[i] = Math.min(255, p[i] * k); p[i + 1] = Math.min(255, p[i + 1] * k); p[i + 2] = Math.min(255, p[i + 2] * k); p[i + 3] = Math.round(a * p[i + 3] / 255);
     }
+  }
+  function cornerBg(d, W, H) {      // 特效圖的底色:看四個角落,3 個以上是白 → 白底;透明 → alpha;其他當黑底
+    const p = d.data, n = Math.max(2, Math.round(Math.min(W, H) * .03)), v = { white: 0, black: 0, alpha: 0 };
+    for (const [x0, y0] of [[0, 0], [W - n, 0], [0, H - n], [W - n, H - n]]) {
+      let lo = 0, hi = 0, a = 0;
+      for (let y = y0; y < y0 + n; y++) for (let x = x0; x < x0 + n; x++) { const i = (y * W + x) * 4; lo += Math.min(p[i], p[i + 1], p[i + 2]); hi += Math.max(p[i], p[i + 1], p[i + 2]); a += p[i + 3]; }
+      const k = n * n; if (a / k < 128) v.alpha++; else if (lo / k > 190) v.white++; else if (hi / k < 60) v.black++;
+    }
+    return v.alpha >= 3 ? 'alpha' : v.white >= 3 ? 'white' : v.black >= 3 ? 'black' : null;
   }
   function rowCuts(d, W, H, R) {      // 多列圖:在高的 1/R… 附近找最空的橫線當分界
     const p = d.data, row = new Uint32Array(H), cuts = [0], half = H / (2 * R);
@@ -309,11 +318,9 @@
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
     const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H);
     let mode;
-    if (black) {
-      const b = [], P = d.data; for (let x = 0; x < W; x += 7) b.push(Math.max(P[x * 4], P[x * 4 + 1], P[x * 4 + 2]), Math.max(P[((H - 1) * W + x) * 4], P[((H - 1) * W + x) * 4 + 1], P[((H - 1) * W + x) * 4 + 2]));
-      b.sort((a, z) => a - z); if (b[b.length >> 1] > 60) add('warn', '純特效圖的背景應該是純黑,這張的背景偏亮,特效可能會帶著底色');
-      keyBlack(d); mode = 'black';
-    } else mode = cutout(d, W, H);
+    const bg = black ? cornerBg(d, W, H) : 'white';
+    if (black && !bg) add('warn', '看不出特效圖的底色(四個角落要是純黑或純白),先當黑底處理,特效可能會帶著底色');
+    if (black && bg !== 'white' && bg !== 'alpha') { keyBlack(d); mode = 'black'; } else mode = cutout(d, W, H);
     g.putImageData(d, 0, 0);
     if (key === 'portrait') {      // 主圖:一格,以怪獸本體為中心裁成正方形;檢查全身完整、只有一隻
       const f = keepMain(d, W, H, 0, W); g.putImageData(d, 0, 0);

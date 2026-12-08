@@ -147,7 +147,7 @@
       pgLoad(true);
     } catch (e) { upMsg('❌ ' + esc(e.message)); $('#upGo').disabled = false; }
   }
-  const PT = ['name', 'name_en', 'magic_element', 'melee_name', 'melee_desc', 'magic_name', 'magic_desc', 'ultimate_name', 'ultimate_desc', 'hover_height', 'attacks', 'box', 'draw_h'], PA = ['fps', 'frame_ms', 'hit_frames', 'key_timings'];      // 和 ingest.mjs 的白名單一樣
+  const PT = ['name', 'name_en', 'magic_element', 'melee_name', 'melee_desc', 'magic_name', 'magic_desc', 'ultimate_name', 'ultimate_desc', 'hover_height', 'attacks', 'box', 'draw_h', 'ai', 'ultimate_kind'], PA = ['fps', 'frame_ms', 'hit_frames', 'key_timings'];      // 和 ingest.mjs 的白名單一樣
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function specDiff(a, b) {      // 原本的 a → 編輯後的 b:只列手機可以改的欄位
     const o = {};
@@ -155,6 +155,33 @@
     for (const k of Object.keys(b.stats || {})) if (!same((a.stats || {})[k], b.stats[k])) (o.stats = o.stats || {})[k] = b.stats[k];
     for (const act of EA.ACTIONS) for (const k of PA) if (b.animations[act] && !same((a.animations[act] || {})[k], b.animations[act][k]) && b.animations[act][k] !== undefined) ((o.animations = o.animations || {})[act] = o.animations[act] || {})[k] = b.animations[act][k];
     return o;
+  }
+  async function ghPaste() {      // 手機:貼上 Gemini 的 JSON → 先照電腦同一套規格檢查 → 放進上傳倉庫(檔名帶時間,和其他資料修改照先後套用)
+    const it = ED.items[ED.k], o = it.orig, b = o && R.D.specs[o.id], say = h => { UP.jmsg = h; const el = $('#gjMsg'); if (el) el.innerHTML = h; };
+    if (!o || !b || b._err) return say('⚠️ 手機只能改已經在 manifest 裡的角色');
+    const raw = ($('#gjText') || {}).value || '', t = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+    let j; try { j = JSON.parse(t); } catch (e) { try { j = JSON.parse(t.replace(/[“”]/g, '"')); } catch (e2) { return say('❌ 這不是完整的 JSON:請把 Gemini 給的 { … } 整段貼上'); } }
+    if (!j || typeof j !== 'object') return say('❌ 這不是完整的 JSON:請把 Gemini 給的 { … } 整段貼上');
+    if (j.id != null && j.id !== o.id) return say(`❌ JSON 的 id 是 ${esc(j.id)},現在選的是 ${esc(o.id)}:先換成對的角色`);
+    const send = {}, skip = [], m = clone(b), obj = v => v && typeof v === 'object' && !Array.isArray(v);
+    for (const [k, v] of Object.entries(j)) {
+      if (PT.includes(k)) send[k] = m[k] = v;
+      else if (k === 'stats' && obj(v)) { send.stats = v; Object.assign(m.stats, v); }
+      else if (k === 'animations' && obj(v)) for (const [a, x] of Object.entries(v)) {
+        if (!obj(x) || !m.animations[a]) { skip.push('animations.' + a); continue; }
+        for (const [f, y] of Object.entries(x)) if (PA.includes(f)) { ((send.animations = send.animations || {})[a] = send.animations[a] || {})[f] = m.animations[a][f] = y; } else skip.push(`animations.${a}.${f}`);
+      } else if (k !== 'id') skip.push(k);
+    }
+    if (!Object.keys(send).length) return say('❌ 裡面沒有可以改的欄位');
+    const P = EA.checkSpec(Object.assign(m, { _path: o.spec }), R.D);
+    if (P.length) return say(P.map(p => `<div class="bad">❌ ${esc(p)}</div>`).join('') + '沒有送出:把紅字貼回給 Gemini 請它修正');
+    if (!EA.gh.token()) return say('⚠️ 要先在最上面「🔑 GitHub 連線設定」貼上 Token');
+    say('⏳ 送出中…');
+    try {
+      const name = await EA.gh.patch(R.D.man, o.id, send);
+      UP.json = ''; const el = $('#gjText'); if (el) el.value = '';
+      say(`✅ ${now()} 已放進上傳倉庫:${esc(name)}${skip.length ? `<br>⚠️ 這些欄位沒有送:${skip.map(esc).join('、')}` : ''}<br>👉 到電腦跑 <b>npm run ingest</b> 才會套用`);
+    } catch (e) { say('❌ ' + esc(e.message)); }
   }
   async function ghSave() {      // 手機:改的欄位包成「資料修改檔」放進上傳倉庫,電腦跑 npm run ingest 時合併進 spec.json
     const it = ED.items[ED.k], s = it.s, P = probs(it), o = it.orig, b = o && R.D.specs[o.id];
@@ -245,6 +272,9 @@
         <select id="upSlot" aria-label="哪一張圖">${upSlots(s).map(([k, t]) => `<option value="${k}"${UP.slot === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <input id="upFile" type="file" accept="image/*" aria-label="從相簿選圖片" style="margin-top:6px">
         <div id="upPv"></div><button class="b go" id="upGo" disabled>☁️ 上傳(之後由電腦處理)</button><div id="upMsg" class="probs">${UP.msg}</div></div>
+      <div class="upBox"><b>📋 貼上 Gemini JSON</b> <small>改 ${esc(s.id)} 的名字、招式、移動型態…</small>
+        <textarea id="gjText" aria-label="Gemini 給的 JSON" rows="5" autocapitalize="off" spellcheck="false" placeholder='{ "name": "…" }' style="margin-top:6px">${esc(UP.json || '')}</textarea>
+        <button class="b go" data-do="paste">☁️ 檢查並上傳</button><div id="gjMsg" class="probs">${UP.jmsg || ''}</div></div>
       <div class="grid3">
         <div><label>ID(英文、數字、底線)</label><input data-f="id" value="${esc(s.id)}"></div>
         <div><label>名字 name</label><input data-f="name" value="${esc(s.name)}"></div>
@@ -339,6 +369,7 @@
     const it = ED.items[ED.k], s = it.s;
     if (a === 'save') saveAll(true);
     else if (a === 'gh') ghSave();
+    else if (a === 'paste') ghPaste();
     else if (a === 'spec') { download('spec.json', specText(s)); toast('下載好了:請存到 eel_adventure/' + s.json_file); }
     else if (a === 'copy') copy(specText(s));
     else if (a === 'man') { download('manifest.json', manOut()); toast('下載好了:請覆蓋 eel_adventure/manifest.json'); }
@@ -456,6 +487,7 @@
   });
   $('#edit').addEventListener('input', e => {
     const t = e.target, it = ED.items[ED.k]; if (!it || !t.closest('#edForm,#actBox')) return;
+    if (t.id === 'gjText') { UP.json = t.value; return; }      // 表單重畫時貼好的字還在
     const s = it.s, x = (s.animations || {})[ED.act];
     if (t.dataset.stat) { if (t.value === '') delete s.stats[t.dataset.stat]; else s.stats[t.dataset.stat] = +t.value; }
     else if (t.dataset.en != null) it.enabled = t.checked;

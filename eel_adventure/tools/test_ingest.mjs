@@ -58,6 +58,8 @@ put('Hero_Xiaoju', `Monster_1_2_idle.${T(1)}.png`, strip(6).png());      // 資�
 put(MID, `${MID}_spec.${T(2)}.json`, Buffer.from(JSON.stringify({ name: '測試怪', hover_height: 80, json_file: '../../index.html', portrait: '../../x.png', stats: { hp: 99 } })));
 put(MID, `Monster_9_9_idle.${T(1)}.png`, strip(6).png());      // 不存在的角色
 put(MID, `${MID}_spec.${T(3)}.json`, Buffer.from(JSON.stringify({ hover_height: 9999 })));      // 超出上限:整份不套用
+put('Monster_1_3', 'Monster_1_3_spec.json', Buffer.from(JSON.stringify({ ai: 'caster', ultimate_kind: 'cone', attacks: { ultimate: { range: 600, cone: [40, 260] } } })));      // 手機手打的檔名:沒有時間
+{ const cv = new Cv(1800, 300, W3); for (let k = 0; k < 6; k++) cv.ell(150 + 300 * k, 150, 40 + k * 15, 30 + k * 8, BLUE); put('Monster_1_3', `Monster_1_3_ultimate_fx.${T(1)}.png`, cv.png()); }      // 白底特效
 
 const run = (...extra) => spawnSync(process.execPath, [path.join(PROTO, 'eel_adventure/tools/ingest.mjs'), '--inbox', REPO, '--no-git', '--yes', ...extra], { encoding: 'utf8', timeout: 600000 });
 let r = run(); const o1 = r.stdout + r.stderr; console.log(o1.split('\n').map(x => '    ' + x).join('\n'));
@@ -93,6 +95,8 @@ ok('不存在的角色 → 擋下', fs.existsSync(path.join(REPO, 'inbox', MID, 
 ok('資料修改檔:合法欄位套用(name、hover_height 80、hp 99)', specNow().name === '測試怪' && specNow().hover_height === 80 && specNow().stats.hp === 99, JSON.stringify([specNow().name, specNow().hover_height]));
 ok('資料修改檔:hover_height 9999 → 整份不套用、檔案留在 inbox', specNow().hover_height === 80 && fs.existsSync(path.join(REPO, 'inbox', MID, `${MID}_spec.${T(3)}.json`)));
 ok('資料修改檔:json_file / portrait 路徑穿越不寫進 spec', specNow().json_file === `assets/monsters/${MID}/spec.json` && !/\.\./.test(JSON.stringify(specNow())) && specNow().name === '測試怪');
+{ const s3 = JSON.parse(fs.readFileSync(path.join(PROTO, 'eel_adventure/assets/monsters/Monster_1_3/spec.json'), 'utf8')); ok('資料修改檔(沒有時間):ai、ultimate_kind、cone 套用', s3.ai === 'caster' && s3.ultimate_kind === 'cone' && s3.attacks.ultimate.cone[1] === 260, JSON.stringify([s3.ai, s3.ultimate_kind, s3.attacks])); }
+{ const { W, H, px } = decodePNG(fs.readFileSync(path.join(PROTO, 'eel_adventure/assets/monsters/Monster_1_3/Monster_1_3_ultimate_fx.png'))); let clear = 0, blue = 0; for (let i = 0; i < W * H; i++) { if (px[i * 4 + 3] === 0) clear++; else if (px[i * 4 + 2] > 180 && px[i * 4] < 90) blue++; } ok('白底特效:自動白底去背、顏色保留', clear > W * H * .6 && blue > W * H * .02 && px[3] === 0, [clear / (W * H), blue / (W * H)]); }
 ok('原圖進 raw/', fs.existsSync(path.join(REPO, 'raw', MID, `${MID}_idle.${T(1)}.png`)) && fs.existsSync(path.join(REPO, 'raw', MID, `${MID}_walk.${T(0)}.png`)) && fs.existsSync(path.join(REPO, 'raw', MID, `${MID}_magic_cast.${T(1)}.png`)));
 ok('progress.json:容量欄位', prog().storage.raw_mb >= 0 && prog().storage.limit_mb === 500 && prog().storage.measured);
 ok('progress.json:Monster_1_1 舊圖算已處理(legacy)', prog().characters.Monster_1_1.slots.idle.state === 'ok' && prog().characters.Monster_1_1.slots.portrait.state === 'ok');

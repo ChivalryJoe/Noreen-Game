@@ -8,6 +8,7 @@
   const hit = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - (a.lift || 0) - a.h / 2 - (b.y - (b.lift || 0) - b.h / 2)) * 2 < a.h + b.h;   // 方框:x 是中心、y 是腳底
   const hsh = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const FLY = { fly: 1, flyer: 1 };
+  const ST_T = { freeze: 120, burn: 180, paralyze: 180 }, ST_IMM = 180;      // 持續幾格(60 格 = 1 秒);結束後 3 秒免疫,才不會一直被定住
   const DEF_PH = [{ at: 1, name: '第一階段', speed: 1, cd: 1, moves: ['melee', 'magic'] }, { at: .66, name: '第二階段', speed: 1.25, cd: .8, moves: ['melee', 'magic', 'ultimate'] }, { at: .33, name: '最終階段', speed: 1.5, cd: .6, moves: ['melee', 'magic', 'ultimate'], spread: 3 }];
 
   /* ---------- 聲音:assets/audio 有檔案就播檔案,沒有就用 Web Audio 合成 ---------- */
@@ -86,7 +87,7 @@
 
   /* ---------- 主角魔法:以後加新屬性魔法就在這裡加一個,再寫進 manifest.json 的 magics ---------- */
   const MAGIC = EA.MAGIC = {
-    thunder: { name: '⚡ 雷魔法', icon: '⚡', cost: 20, cast(G, h) { G.shots.push({ from: 'hero', k: 'star', x: h.x + h.facing * 34, y: h.y - h.h * .62, vx: h.facing * 9.5, vy: 0, r: 16, dmg: Math.round(h.spec.stats.atk + 2), life: 60, t: 0 }); AU.sfx('thunder'); } },
+    thunder: { name: '⚡ 雷魔法', icon: '⚡', cost: 20, cast(G, h) { G.shots.push({ from: 'hero', k: 'star', x: h.x + h.facing * 34, y: h.y - h.h * .62, vx: h.facing * 9.5, vy: 0, r: 16, dmg: Math.round(h.spec.stats.atk + 2), life: 60, t: 0, status: EA.attackOf(h.spec, 'magic').status, c: (EA.ELEM[EA.attackOf(h.spec, 'magic').element] || {}).c }); AU.sfx('thunder'); } },
     heal: { name: '💚 醫療魔法', icon: '💚', cost: 30, cast(G, h) { const add = Math.min(h.spec.magic_element === 'heal' ? 4 : 3, h.spec.stats.hp - h.hp); h.hp += add; G.fx.push({ k: 'heal', x: h.x, y: h.y - h.h / 2, t: 40, m: 40 }); G.say(h, add > 0 ? '+' + add + ' 體力' : '體力已經是滿的', '#2fbf63'); AU.sfx('heal'); } }
   };
 
@@ -145,6 +146,11 @@
       const h = this.hero, st = h.spec.stats, an = h.anim;
       if (h.dead) { an.step(); h.vy = Math.min(PH.MAXFALL, h.vy + PH.G); this.move(h); if (--h.dead <= 0) this.respawn(); return; }
       if (h.inv > 0) h.inv--; if (h.stun > 0) h.stun--;
+      this.tickStatus(h);
+      if (this.held(h)) {      // 定住:動畫停在那一格,只剩重力;結冰時每按一下少 0.25 秒
+        if (h.st.k === 'freeze' && ['left', 'right', 'jump', 'melee', 'magic', 'ult', 'switch'].some(k => I.hit.has(k))) { h.st.t -= 15; this.shake = Math.max(this.shake, 3); if (h.st.t <= 0) this.cure(h); }
+        h.vx = 0; h.buf = 0; h.vy = Math.min(PH.MAXFALL, h.vy + PH.G); this.move(h); if (h.y > ROWS * T + 60) this.fall(); return;
+      }
       h.mp = Math.min(st.mp || 100, h.mp + .06);
       const busy = EA.HIT_ACTS.includes(an.act) && !an.done && !an.manual;
       const dir = h.stun ? 0 : (I.held.right ? 1 : 0) - (I.held.left ? 1 : 0), ice = this.B.slippery && h.ground, top = st.speed * (busy && h.ground ? .55 : 1);
@@ -183,29 +189,56 @@
       const h = this.hero, st = h.spec.stats;
       if (act === 'melee') {
         const AT = EA.attackOf(h.spec, 'melee'), box = { x: h.x + h.facing * (h.w / 2 + AT.range), y: h.y + 4, w: AT.hitbox[0], h: AT.hitbox[1] };
-        this.fx.push({ k: 'swipe', x: h.x + h.facing * 26, y: h.y - h.h * .55, f: h.facing, t: 10, m: 10, c: '#fff' });
+        this.fx.push({ k: 'swipe', x: h.x + h.facing * 26, y: h.y - h.h * .55, f: h.facing, t: 10, m: 10, c: (EA.ELEM[AT.element] || {}).c || '#fff' });
+        if (AT.element) this.fx.push({ k: 'ring', x: h.x + h.facing * (h.w / 2 + AT.range), y: h.y - h.h * .55, t: 14, m: 14, c2: EA.ELEM[AT.element].c });
         let n = 0;
-        for (const f of this.foes) if (!f.dead && hit(box, f)) { this.dmgFoe(f, AT.damage, h.facing); n++; }
+        for (const f of this.foes) if (!f.dead && hit(box, f)) { this.dmgFoe(f, AT.damage, h.facing, false, AT.status); n++; }
         n += this.breakAt(box);
         for (const s of this.shots) if (s.from === 'foe' && s.k === 'orb' && Math.abs(s.x - box.x) < 56 && Math.abs(s.y - (h.y - h.h / 2)) < 64) { s.life = 0; n++; this.fx.push({ k: 'spark', x: s.x, y: s.y, t: 10, m: 10 }); }   // 近戰可以打掉魔法彈
         if (n) { this.stop = 3; AU.sfx('hit'); }
       } else if (act === 'magic') { const M = MAGIC[this.magic]; h.mp -= M.cost; M.cast(this, h); }
       else if (act === 'ultimate') {
-        const heal = h.spec.magic_element === 'heal', E = EA.elemOf(h.spec);
+        const heal = h.spec.magic_element === 'heal', E = EA.elemFor(h.spec, 'ultimate');
         this.flash = 8; this.shake = 12;
-        for (const f of this.foes) if (!f.dead && f.x > this.camX - 60 && f.x < this.camX + W + 60) { this.dmgFoe(f, EA.attackOf(h.spec, 'ultimate').damage != null ? EA.attackOf(h.spec, 'ultimate').damage : 6 + st.atk * 2, Math.sign(f.x - h.x) || 1, true); this.fx.push({ k: heal ? 'ring' : 'bolt', x: f.x, y: f.y - f.h / 2, t: 18, m: 18, c: E.c, c2: E.c2 }); }
+        for (const f of this.foes) if (!f.dead && f.x > this.camX - 60 && f.x < this.camX + W + 60) { this.dmgFoe(f, EA.attackOf(h.spec, 'ultimate').damage != null ? EA.attackOf(h.spec, 'ultimate').damage : 6 + st.atk * 2, Math.sign(f.x - h.x) || 1, true, EA.attackOf(h.spec, 'ultimate').status); this.fx.push({ k: heal ? 'ring' : 'bolt', x: f.x, y: f.y - f.h / 2, t: 18, m: 18, c: E.c, c2: E.c2 }); }
         this.shots = this.shots.filter(s => s.from !== 'foe');           // 絕招把敵人的魔法彈全部清掉
         if (heal && fr === h.spec.animations.ultimate.hit_frames[0]) { h.hp = st.hp; this.say(h, '體力全滿!', '#2fbf63'); this.fx.push({ k: 'ring', big: 1, x: h.x, y: h.y - h.h / 2, t: 30, m: 30, c2: E.c2 }); }
         AU.sfx(heal ? 'heal' : 'thunder');
       }
     }
-    hurtHero(d, dir) {
+    hurtHero(d, dir, status) {
       const h = this.hero; if (h.dead || h.inv > 0 || (h.anim.act === 'ultimate' && !h.anim.done)) return;
       h.hp = Math.max(0, h.hp - d); h.inv = 75; h.vx = dir * 5; h.vy = -5.5; h.ground = false; this.shake = 8;
       AU.sfx('hurt'); this.num(h.x, h.y - h.h - 8, '-' + d, '#ff2d55');
-      if (h.hp <= 0) this.die(); else { h.stun = 14; h.anim.play('hurt', EA.hurtRange(h.spec, 'stun')); }    // 受傷硬直 F1~F3
+      if (h.hp <= 0) return this.die();
+      this.afflict(h, status);
+      if (this.held(h)) { h.vx = 0; h.vy = 0; } else { h.stun = 14; h.anim.play('hurt', EA.hurtRange(h.spec, 'stun')); }    // 受傷硬直 F1~F3;被定住時停在原本那一格
     }
-    die() { const h = this.hero; h.dead = 110; h.vx = 0; this.deaths++; h.anim.play('hurt', { ...EA.hurtRange(h.spec, 'down'), loop: false }); AU.sfx('defeat'); }   // 倒下 F4~F6 停在 F6
+    /* ---------- 異常狀態:結冰、灼傷、麻痺(主角和敵人共用) ---------- */
+    afflict(e, k) {
+      if (!ST_T[k] || e.dead || e.st || e.stImm > 0) return;
+      if (k !== 'burn' && e !== this.hero && e.anim.act === 'ultimate' && !e.anim.done) return;      // 放大絕招中定不住(不然預告消失後才打下來)
+      e.st = { k, t: ST_T[k], age: 0 };
+      if (k !== 'burn') { e.vx = 0; e.stun = 0; }
+      this.say(e, { freeze: e === this.hero ? '❄️ 結冰了!連按按鍵破冰' : '❄️ 結冰', burn: '🔥 灼傷', paralyze: '⚡ 麻痺' }[k], { freeze: '#2a8fd0', burn: '#e8590c', paralyze: '#b08900' }[k]);
+    }
+    held(e) { const s = e.st; return !!s && (s.k === 'freeze' || (s.k === 'paralyze' && s.age % 60 < 18)); }      // 麻痺:每秒定住 0.3 秒
+    cure(e) {
+      if (e.st && e.st.k === 'freeze') for (let k = 0; k < 8; k++) this.fx.push({ k: 'chip', c: '#bfe8ff', x: e.x, y: e.y - (e.lift || 0) - e.h / 2, vx: rnd(-4, 4), vy: rnd(-6, -1), g: .4, t: 30, m: 30 });
+      e.st = null; e.stImm = ST_IMM;
+    }
+    tickStatus(e) {
+      if (e.stImm > 0) e.stImm--;
+      const s = e.st; if (!s) return;
+      s.age++; s.t--;
+      if (s.k === 'burn') {
+        if (s.age % 6 === 0) this.fx.push({ k: 'flame', x: e.x + rnd(-e.w * .4, e.w * .4), y: e.y - (e.lift || 0) - rnd(e.h * .2, e.h * .9), vx: rnd(-.4, .4), vy: rnd(-1.8, -.8), t: 24, m: 24 });
+        if (e === this.hero) { if (s.age % 90 === 0 && e.hp > 1) { e.hp--; this.num(e.x, e.y - e.h - 8, '-1', '#e8590c'); } }      // 灼傷不會讓主角倒下
+        else if (s.age % 60 === 0) { e.hp--; this.num(e.x, e.y - e.h - 8, '-1', '#e8590c'); if (e.hp <= 0) return this.kill(e); if (e.role === 'boss') this.bossPhase(e); }
+      }
+      if (s.t <= 0) this.cure(e);
+    }
+    die() { const h = this.hero; h.st = null; h.dead = 110; h.vx = 0; this.deaths++; h.anim.play('hurt', { ...EA.hurtRange(h.spec, 'down'), loop: false }); AU.sfx('defeat'); }   // 倒下 F4~F6 停在 F6
     fall() {        // 掉進坑:扣 2 點體力,回到剛剛站穩的地方
       const h = this.hero; h.hp = Math.max(0, h.hp - 2); Object.assign(h, { x: this.safe.x, y: this.safe.y, vx: 0, vy: 0 }); AU.sfx('hurt');
       if (h.hp <= 0) return this.die();
@@ -213,7 +246,7 @@
     }
     respawn() {
       const h = this.hero, st = h.spec.stats, c = this.cps[this.cp], p = c || this.B.start;
-      Object.assign(h, { x: (p.x + .5) * T, y: p.y * T, vx: 0, vy: 0, hp: st.hp, mp: st.mp || 100, inv: 120, dead: 0, stun: 0 });
+      Object.assign(h, { x: (p.x + .5) * T, y: p.y * T, vx: 0, vy: 0, hp: st.hp, mp: st.mp || 100, inv: 120, dead: 0, stun: 0, st: null, stImm: 0 });
       h.anim.play('idle');
       for (const a of [...this.arenas, this.bossRoom]) if (a && a.state === 'fight') { a.state = 'wait'; const f = a.foe; if (f && !f.dead) Object.assign(f, { x: (a.spawn + .5) * T, y: a.y * T, vx: 0, vy: 0, ult: null, cd: 90, stun: 0 }); }
       this.lock = null; this.warn = []; this.shots = []; this.safe = { x: h.x, y: h.y };
@@ -229,12 +262,15 @@
     updFoes() {
       const h = this.hero;
       for (const f of this.foes) {
-        if (f.hover && !FLY[f.ai]) f.lift += ((f.dead ? 0 : this.hoverTarget(f)) - f.lift) * (f.dead ? .08 : .2);      // 走路的怪獸飄起來:近戰時俯衝到地面,倒下時慢慢降回地面
+        if (f.hover && !FLY[f.ai] && !this.held(f)) f.lift += ((f.dead ? 0 : this.hoverTarget(f)) - f.lift) * (f.dead ? .08 : .2);      // 走路的怪獸飄起來:近戰時俯衝到地面,倒下時慢慢降回地面
         if (f.hover && FLY[f.ai] && !f.hinit) { f.hinit = true; const g0 = this.groundY(f.x, f.y); if (g0 != null && !f.arena) f.y0 = g0 - f.hover; }      // 飛行小兵:從出生點正下方的地面算高度
         if (f.dead) { f.dead++; f.anim.step(); f.vx *= .9; f.vy = Math.min(PH.MAXFALL, f.vy + PH.G); this.move(f); if (f.y > ROWS * T + 80) f.y = ROWS * T + 80; continue; }
         if (f.role === 'minion' && Math.abs(f.x - (this.camX + W / 2)) > W) continue;     // 畫面外的小兵先休息
         if (f.arena && f.arena.state !== 'fight') continue;                               // 小魔王等主角走進來
         f.t++; if (f.inv > 0) f.inv--; if (f.stunCd > 0) f.stunCd--; if (f.ucd > 0) f.ucd--; if (f.jcd > 0) f.jcd--;
+        this.tickStatus(f);
+        if (f.dead) continue;
+        if (this.held(f)) { f.vx = 0; if (!FLY[f.ai]) { f.vy = Math.min(PH.MAXFALL, f.vy + PH.G); this.move(f); } continue; }      // 定住的敵人:不動、不出招、碰到不會痛
         const an = f.anim;
         if (f.stun > 0) { f.stun--; f.vx *= .8; } else this.ai(f);
         if (FLY[f.ai]) { f.x += f.vx; f.y += f.vy; } else { f.vy = Math.min(PH.MAXFALL, f.vy + PH.G); this.move(f); }
@@ -295,30 +331,40 @@
     }
     foeHit(f, act, fr) {          // 只有 hit_frames 那幾格會進來
       if (f.dead) return;
-      const h = this.hero, s = f.spec, E = EA.elemOf(s), atk = s.stats.atk;
+      const h = this.hero, s = f.spec, E = EA.elemFor(s, act), atk = s.stats.atk;
       if (act === 'melee') {
         const AT = EA.attackOf(s, 'melee'), box = { x: f.x + f.facing * (f.w / 2 + AT.range), y: f.y - f.lift + 4, w: AT.hitbox[0], h: AT.hitbox[1] };
         this.fx.push({ k: 'swipe', x: f.x + f.facing * f.w * .4, y: f.y - f.h * .5, f: f.facing, t: 10, m: 10, c: E.c2, r: f.h * .5 });
-        if (!h.dead && hit(box, h)) this.hurtHero(AT.damage, f.facing);
+        if (!h.dead && hit(box, h)) this.hurtHero(AT.damage, f.facing, AT.status);
       } else if (act === 'magic') {
         const AT = EA.attackOf(s, 'magic'), n = f.role === 'boss' ? (this.phaseOf(f).spread || 1) : 1, v = AT.speed, ox = f.x + f.facing * f.w * .45, oy = f.y - f.lift - f.h * .6, a0 = Math.atan2(h.y - h.h / 2 - oy, h.x - ox);
-        for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * .3; this.shots.push({ from: 'foe', k: 'orb', x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: AT.radius, dmg: AT.damage, life: AT.life, c: E.c, c2: E.c2 }); }
+        for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * .3; this.shots.push({ from: 'foe', k: 'orb', x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: AT.radius, dmg: AT.damage, life: AT.life, c: E.c, c2: E.c2, status: AT.status }); }
         AU.sfx('orb');
       } else if (act === 'ultimate') this.ultFire(f, fr);
     }
     ultWarn(f) {        // 大絕招預告:落點畫出 ⚠ 記號
-      const h = this.hero, E = EA.elemOf(f.spec), A = f.arena, x0 = A ? A.x0 * T + 40 : this.camX + 40, x1 = A ? A.x1 * T - 40 : this.camX + W - 40;
+      const h = this.hero, E = EA.elemFor(f.spec, 'ultimate'), A = f.arena, x0 = A ? A.x0 * T + 40 : this.camX + 40, x1 = A ? A.x1 * T - 40 : this.camX + W - 40;
       const kind = f.spec.ultimate_kind || E.ult || 'strikes', xs = [];
       if (kind === 'strikes') { const n = f.role === 'boss' ? 4 : 3; for (let k = 0; k < n; k++) xs.push(clamp(h.x + (k - (n - 1) / 2) * 170 + rnd(-30, 30), x0, x1)); } else xs.push(f.x);
       f.ult = { kind, xs };
-      for (const x of xs) this.warn.push({ x, y: (A ? A.y : ROWS) * T, t: 80, c: E.c, kind, f });
+      if (kind === 'cone') {      // 扇形光束:方向和落點在預告時就固定;中線斜向地面,飄在空中的怪獸也打得到站著的主角
+        const AT = EA.attackOf(f.spec, 'ultimate'), [near, far] = AT.cone, oy = f.y - f.lift - f.h * .55, gy = A ? A.y * T : this.groundY(f.x, f.y);
+        Object.assign(f.ult, { dir: f.facing, ox: f.x + f.facing * f.w * .45, oy, ey: Math.max(oy, (gy == null ? f.y : gy) - far / 2), range: AT.range, near, far });
+        f.vx = 0; if (f.ai === 'flyer') f.vy = 0;
+      }
+      for (const x of xs) this.warn.push({ x, y: (A ? A.y : ROWS) * T, t: 80, c: E.c, kind, f, cone: f.ult });
     }
     ultFire(f, fr) {
-      const U = f.ult, E = EA.elemOf(f.spec), h = this.hero, atk = f.spec.stats.atk; if (!U) return;
+      const U = f.ult, E = EA.elemFor(f.spec, 'ultimate'), h = this.hero, atk = f.spec.stats.atk, status = EA.attackOf(f.spec, 'ultimate').status; if (!U) return;
       this.shake = 10; AU.sfx('thunder');
-      if (U.kind === 'strikes') for (const x of U.xs) { this.fx.push({ k: 'strike', x, y: (f.arena ? f.arena.y : ROWS) * T, t: 16, m: 16, c: E.c, c2: E.c2 }); if (!h.dead && Math.abs(h.x - x) < 46 + h.w / 2) this.hurtHero(atk, Math.sign(h.x - x) || 1); }
-      else if (U.kind === 'wave') for (const d of [-1, 1]) this.shots.push({ from: 'foe', k: 'wave', x: f.x + d * f.w * .5, y: f.y - 26, vx: d * 5.5, vy: 0, r: 26, dmg: atk, life: 150, c: E.c, c2: E.c2, ghost: true });
-      else for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + (fr === 'F5' ? Math.PI / 8 : 0); this.shots.push({ from: 'foe', k: 'orb', x: f.x, y: f.y - f.h * .55, vx: Math.cos(a) * 3.8, vy: Math.sin(a) * 3.8, r: 13, dmg: atk, life: 160, c: E.c, c2: E.c2, ghost: true }); }
+      if (U.kind === 'strikes') for (const x of U.xs) { this.fx.push({ k: 'strike', x, y: (f.arena ? f.arena.y : ROWS) * T, t: 16, m: 16, c: E.c, c2: E.c2 }); if (!h.dead && Math.abs(h.x - x) < 46 + h.w / 2) this.hurtHero(atk, Math.sign(h.x - x) || 1, status); }
+      else if (U.kind === 'wave') for (const d of [-1, 1]) this.shots.push({ from: 'foe', k: 'wave', x: f.x + d * f.w * .5, y: f.y - 26, vx: d * 5.5, vy: 0, r: 26, dmg: atk, life: 150, c: E.c, c2: E.c2, ghost: true, status });
+      else if (U.kind === 'cone') {
+        const d = (h.x - U.ox) * U.dir, p = clamp(d / U.range, 0, 1), cy = U.oy + (U.ey - U.oy) * p, half = (U.near + (U.far - U.near) * p) / 2, AT = EA.attackOf(f.spec, 'ultimate');
+        if (!h.dead && d > -h.w / 2 && d < U.range + h.w / 2 && h.y > cy - half && h.y - h.h < cy + half) this.hurtHero(AT.damage != null ? AT.damage : atk, U.dir, status);
+        if (fr === f.spec.animations.ultimate.hit_frames[0]) this.fx.push({ k: 'cone', U, id: f.spec.id, sheet: f.spec.ultimate_fx, t: 36, m: 36, c: E.c, c2: E.c2 });
+      }
+      else for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + (fr === 'F5' ? Math.PI / 8 : 0); this.shots.push({ from: 'foe', k: 'orb', x: f.x, y: f.y - f.h * .55, vx: Math.cos(a) * 3.8, vy: Math.sin(a) * 3.8, r: 13, dmg: atk, life: 160, c: E.c, c2: E.c2, ghost: true, status }); }
       if (fr === f.spec.animations.ultimate.hit_frames.slice(-1)[0]) { this.warn = this.warn.filter(w => w.f !== f); f.ult = null; }
     }
     phaseOf(f) {
@@ -331,17 +377,19 @@
       Object.assign(f, { phase: P.k, spd: P.speed || 1, inv: 50, cd: 50 }); this.shake = 20; this.flash = 8; AU.sfx('boss');
       this.intro = { t: 70, role: f.spec.name, name: P.name || ('第 ' + (P.k + 1) + ' 階段'), sub: '', c: EA.elemOf(f.spec).c };
     }
-    dmgFoe(f, d, dir, big) {
+    dmgFoe(f, d, dir, big, status) {
       if (f.dead || (f.inv > 0 && !big)) return;
       f.hp -= d; f.inv = 6; this.hero.ult = Math.min(100, this.hero.ult + 4);
       this.num(f.x, f.y - f.h - 8, '-' + d, '#ff4d4d'); this.fx.push({ k: 'spark', x: f.x - dir * f.w * .25, y: f.y - f.h / 2, t: 12, m: 12 });
       if (f.hp <= 0) return this.kill(f);
+      this.afflict(f, status);
+      if (this.held(f)) { if (f.role === 'boss') this.bossPhase(f); return; }      // 定住的敵人不會被打退、不換受傷動作
       if (f.role === 'minion') { f.vx = dir * 4; if (!FLY[f.ai]) { f.vy = -4; f.ground = false; } }
       if (f.role === 'boss') this.bossPhase(f);
       if (f.stunCd <= 0 && !(f.anim.act === 'ultimate' && !f.anim.done)) { f.stun = f.role === 'minion' ? 20 : 16; f.stunCd = f.role === 'minion' ? 0 : 100; f.anim.play('hurt', EA.hurtRange(f.spec, 'stun')); }   // 放大絕招時不會被打斷
     }
     kill(f) {
-      f.dead = 1; f.hp = 0; f.stun = 0; f.anim.play('hurt', { ...EA.hurtRange(f.spec, 'down'), loop: false });     // 倒下 F4~F6,停在 F6
+      f.dead = 1; f.hp = 0; f.stun = 0; f.st = null; f.anim.play('hurt', { ...EA.hurtRange(f.spec, 'down'), loop: false });     // 倒下 F4~F6,停在 F6
       AU.sfx('defeat'); this.hero.ult = Math.min(100, this.hero.ult + (f.role === 'minion' ? 12 : 35));
       this.score += { minion: 20, miniboss: 150, boss: 500 }[f.role] || 0; this.kills[f.role] = (this.kills[f.role] || 0) + 1;
       if (f.role !== 'minion') { this.shake = 18; this.flash = 6; this.warn = this.warn.filter(w => w.f !== f); this.shots = this.shots.filter(s => s.from !== 'foe'); if (this.h.defeat) this.h.defeat(f.id, f.role); }
@@ -361,7 +409,7 @@
         if (s.from === 'hero') {
           const tgt = this.foes.find(f => !f.dead && Math.abs(f.x - s.x) < f.w / 2 + s.r && Math.abs(f.y - f.lift - f.h / 2 - s.y) < f.h / 2 + s.r);
           if (tgt || s.life <= 0 || this.solidAt(s.x, s.y)) this.explode(s, tgt);
-        } else if (!h.dead && h.inv <= 0 && Math.abs(h.x - s.x) < h.w / 2 + s.r - 4 && Math.abs(h.y - h.h / 2 - s.y) < h.h / 2 + s.r - 4) { this.hurtHero(s.dmg, Math.sign(s.vx) || 1); s.life = 0; }
+        } else if (!h.dead && h.inv <= 0 && Math.abs(h.x - s.x) < h.w / 2 + s.r - 4 && Math.abs(h.y - h.h / 2 - s.y) < h.h / 2 + s.r - 4) { this.hurtHero(s.dmg, Math.sign(s.vx) || 1, s.status); s.life = 0; }
         else if (!s.ghost && this.solidAt(s.x, s.y)) s.life = 0;
         if (s.x < this.camX - 300 || s.x > this.camX + W + 300) s.life = 0;
       }
@@ -370,8 +418,8 @@
     explode(s, tgt) {          // 星雷彈:打中目標,再炸開一圈電擊(範圍傷害、打破石塊)
       s.life = 0; AU.sfx('hit'); this.shake = Math.max(this.shake, 4);
       this.fx.push({ k: 'zap', x: s.x, y: s.y, t: 22, m: 22, r: 90 });
-      if (tgt) this.dmgFoe(tgt, s.dmg, Math.sign(s.vx) || 1);
-      for (const f of this.foes) if (f !== tgt && !f.dead && Math.hypot(f.x - s.x, f.y - f.lift - f.h / 2 - s.y) < 90 + f.w / 2) this.dmgFoe(f, Math.max(1, Math.round(s.dmg / 2)), Math.sign(f.x - s.x) || 1);
+      if (tgt) this.dmgFoe(tgt, s.dmg, Math.sign(s.vx) || 1, false, s.status);
+      for (const f of this.foes) if (f !== tgt && !f.dead && Math.hypot(f.x - s.x, f.y - f.lift - f.h / 2 - s.y) < 90 + f.w / 2) this.dmgFoe(f, Math.max(1, Math.round(s.dmg / 2)), Math.sign(f.x - s.x) || 1, false, s.status);
       this.breakAt({ x: s.x, y: s.y + 70, w: 150, h: 140 });
     }
 
@@ -594,8 +642,9 @@
       for (const w of this.warn) {                                      // 大絕招預告
         const a = .55 + .35 * Math.sin(w.t / 3); g.save(); g.globalAlpha = a; g.strokeStyle = w.c; g.fillStyle = w.c; g.lineWidth = 5;
         if (w.kind === 'strikes') { g.globalAlpha = a * .3; g.fillRect(w.x - 40, 0, 80, w.y); g.globalAlpha = a; g.beginPath(); g.ellipse(w.x, w.y - 4, 44, 12, 0, 0, 7); g.stroke(); }
+        else if (w.kind === 'cone') { const C = w.cone; this.conePath(g, C); g.globalAlpha = a * .25; g.fill(); g.globalAlpha = a; g.stroke(); }
         else { g.beginPath(); g.arc(w.x, w.y - 70, 90 + Math.sin(w.t / 4) * 8, 0, 7); g.stroke(); }
-        g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('⚠', w.x, w.kind === 'strikes' ? w.y - 24 : w.y - 170); g.restore();
+        g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(-cam, 0); g.fillText('⚠', w.x, w.kind === 'strikes' ? w.y - 24 : w.y - 170); g.restore();
       }
       for (const f of this.foes) this.actor(g, f, f.dead ? clamp(1 - (f.dead - (f.role === 'minion' ? 25 : 80)) / 30, 0, 1) : f.inv > 0 && f.inv % 4 < 2 ? .6 : 1);
       const h = this.hero; this.actor(g, h, h.inv > 0 && !h.dead && Math.floor(h.inv / 5) % 2 ? .35 : 1, this.acc);
@@ -605,10 +654,35 @@
       for (const t of this.texts) { g.globalAlpha = Math.min(1, t.t / 20); g.font = `bold ${t.big ? 24 : 22}px sans-serif`; g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeText(t.s, t.x, t.y); g.fillStyle = t.c; g.fillText(t.s, t.x, t.y); }
       g.globalAlpha = 1;
     }
+    conePath(g, C) {      // 移到扇形的尖端、轉向中線,畫出梯形;回傳中線長度
+      const L = Math.hypot(C.range, C.ey - C.oy);
+      g.translate(C.ox, C.oy); g.scale(C.dir, 1); g.rotate(Math.atan2(C.ey - C.oy, C.range));
+      g.beginPath(); g.moveTo(0, -C.near / 2); g.lineTo(L, -C.far / 2); g.lineTo(L, C.far / 2); g.lineTo(0, C.near / 2); g.closePath();
+      return L;
+    }
     actor(g, e, alpha, acc) {
       if (!(e.x > this.camX - 300 && e.x < this.camX + W + 300)) return;
       const air = e.hover || FLY[e.ai], gy = air && !e.dead ? this.groundY(e.x, e.y) : null;      // 飄著或飛著的怪獸:正下方有地面才畫影子
       EA.drawActor(g, { spec: e.spec, act: e.anim.act, i: e.anim.i, x: e.x, y: e.y - (e.lift || 0), row: e.anim.row, facing: e.facing, alpha, acc, label: this.labels, shadowY: gy });
+      if (e.st) this.drawStatus(g, e, acc);
+    }
+    drawStatus(g, e, acc) {      // 不用另外畫圖:把角色剪影染色疊上去(iPad 的 canvas 沒有 filter),再加冰塊或電弧
+      const k = e.st.k, y = e.y - (e.lift || 0), blink = Math.floor(this.time / 6) % 2;
+      const c = this.tint || (this.tint = Object.assign(document.createElement('canvas'), { width: 640, height: 640 })), q = c.getContext('2d');
+      q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, 640, 640);
+      EA.drawActor(q, { spec: e.spec, act: e.anim.act, i: e.anim.i, row: e.anim.row, x: 320, y: 480, facing: e.facing, acc });
+      q.globalCompositeOperation = 'source-in'; q.fillStyle = { freeze: '#7fd4ff', burn: '#ff5a1f', paralyze: '#ffe14d' }[k]; q.fillRect(0, 0, 640, 640);
+      g.save(); g.globalAlpha = k === 'freeze' ? .55 : blink ? .5 : .1; g.drawImage(c, e.x - 320, y - 480); g.globalAlpha = 1;
+      if (k === 'freeze') {
+        const w = e.w + 28, h = e.h + 24;
+        g.fillStyle = 'rgba(180,230,255,.38)'; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.beginPath(); g.roundRect(e.x - w / 2, y - h + 6, w, h, 14); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(e.x - w * .32, y - h * .55); g.lineTo(e.x - w * .12, y - h * .82); g.moveTo(e.x - w * .34, y - h * .34); g.lineTo(e.x - w * .26, y - h * .44); g.stroke();
+      } else if (k === 'paralyze' && (this.held(e) || blink)) {
+        g.strokeStyle = '#fff36b'; g.lineWidth = 3; g.beginPath();
+        for (let n = 0; n < 4; n++) { let px = e.x + rnd(-e.w * .6, e.w * .6), py = y - rnd(e.h * .2, e.h); g.moveTo(px, py); for (let j = 0; j < 3; j++) { px += rnd(-14, 14); py += rnd(4, 16); g.lineTo(px, py); } }
+        g.stroke();
+      }
+      g.restore();
     }
     strip(g, im, x, y, size, t) { const fw = im.naturalWidth / 6, col = EA.frameCol(this.D.man.order_default, Math.floor(t / 4) % 6); g.drawImage(im, col * fw, 0, fw, im.naturalHeight, x - size / 2, y - size / 2, size, size); }
     star(g, x, y, r, c, ink) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .48 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 3; g.strokeStyle = ink; g.stroke(); }
@@ -633,6 +707,7 @@
       else { g.font = '40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.k === 'heal' ? '🍙' : '💎', x, y); }
     }
     shotDraw(g, s) {
+      if (s.k === 'star' && s.c) { g.save(); g.globalAlpha = .45; g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, s.r * 1.9, 0, 7); g.fill(); g.restore(); }      // 附魔的星雷彈:外面一圈屬性顏色
       if (s.k === 'star') {        // 星雷彈
         const im = this.img('fx_star_bolt'); if (im) return this.strip(g, im, s.x, s.y, 64, s.t);
         g.save(); g.translate(s.x, s.y); g.rotate(s.t * .3); this.star(g, 0, 0, 18, '#ffe14d', '#9b6bff'); g.restore();
@@ -649,9 +724,17 @@
       else if (e.k === 'heal') { const im = I('fx_heal'); if (im) this.strip(g, im, e.x, e.y, 120, age); else { g.strokeStyle = '#2fbf63'; g.lineWidth = 4; g.beginPath(); g.arc(e.x, e.y, 30 + (1 - p) * 40, 0, 7); g.stroke(); g.fillStyle = '#2fbf63'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; for (let k = 0; k < 4; k++) g.fillText('+', e.x + Math.cos(k * 1.57 + e.t / 6) * 34, e.y - (1 - p) * 60 + Math.sin(k * 1.57) * 20); } }
       else if (e.k === 'bolt') { const im = I('fx_ultimate_thunder'); if (im) this.strip(g, im, e.x, e.y - 100, 200, age); else { g.strokeStyle = e.c2; g.lineWidth = 8; g.beginPath(); g.moveTo(e.x, e.y - 700); for (let y = e.y - 700; y < e.y; y += 60) g.lineTo(e.x + rnd(-26, 26), y); g.lineTo(e.x, e.y); g.stroke(); g.strokeStyle = e.c; g.lineWidth = 3; g.stroke(); } }
       else if (e.k === 'ring') { const im = e.big ? I('fx_ultimate_heal') : null; if (im) this.strip(g, im, e.x, e.y, 260, age); else { g.strokeStyle = e.c2 || '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(e.x, e.y, (e.big ? 160 : 34) * (1.2 - p), 0, 7); g.stroke(); } }
+      else if (e.k === 'cone') {
+        const C = e.U, L = this.conePath(g, C), rec = (EA.sheet[e.id] || {}).ultimate_fx, S = e.sheet, B = rec && rec.ok && S ? EA.frameBoxes(rec, S.frame_w, S.frame_h) : null;
+        if (B && B.some(b => b)) {      // 六格用同一個比例(最大的那格剛好填滿扇形),每格都從左邊中點長出去
+          const k = Math.min(5, Math.floor(age / 6)), b = B[k], sx = L / Math.max(...B.map(v => v ? v[2] : 0)), sy = C.far / Math.max(...B.map(v => v ? v[3] : 0));
+          if (b) g.drawImage(rec.im, k * S.frame_w + b[0], b[1], b[2], b[3], 0, -b[3] * sy / 2, b[2] * sx, b[3] * sy);
+        } else { const gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, e.c2); gr.addColorStop(1, e.c); g.fillStyle = gr; g.fill(); }
+      }
       else if (e.k === 'strike') { g.globalAlpha = p; g.fillStyle = e.c; g.fillRect(e.x - 34, 0, 68, e.y); g.fillStyle = e.c2; g.fillRect(e.x - 12, 0, 24, e.y); }
       else if (e.k === 'dust') { g.fillStyle = '#e8e0d0'; g.beginPath(); g.arc(e.x, e.y, 6 * p + 2, 0, 7); g.fill(); }
-      else if (e.k === 'chip') { g.fillStyle = '#8d6e63'; g.fillRect(e.x - 5, e.y - 5, 10, 10); }
+      else if (e.k === 'flame') { g.fillStyle = '#ff6a1f'; g.beginPath(); g.arc(e.x, e.y, 7 * p + 2, 0, 7); g.fill(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(e.x, e.y + 2, 3.5 * p + 1, 0, 7); g.fill(); }
+      else if (e.k === 'chip') { g.fillStyle = e.c || '#8d6e63'; g.fillRect(e.x - 5, e.y - 5, 10, 10); }
       else if (e.k === 'pop') { g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(e.x, e.y, (e.r || 30) * (1.3 - p), 0, 7); g.stroke(); }
       g.restore();
     }
