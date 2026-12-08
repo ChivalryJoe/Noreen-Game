@@ -186,11 +186,26 @@ function fit() {
   const s = Math.min(aw / 1024, ah / 768);
   stage.style.transform = `translate(${l + (aw - 1024 * s) / 2}px,${t + (ah - 768 * s) / 2}px) scale(${s})`;
   window.SC = s;
+  // iPad(Safari、Chrome 都是 WebKit)轉向或收起鍵盤後,看得到的範圍(visualViewport)有時和版面錯開,整個畫面被推到左上:
+  // 先捲回原點;還是錯開,就把整層畫面(body)移到看得到的地方。打字時鍵盤會自己捲,不動它
+  const v = window.visualViewport, a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if (scrollX || scrollY || (v && (v.offsetLeft || v.offsetTop))) scrollTo(0, 0);
+  const ox = v ? Math.round(v.offsetLeft) : 0, oy = v ? Math.round(v.offsetTop) : 0;
+  document.body.style.transform = ox || oy ? `translate(${ox}px,${oy}px)` : '';
+  if (location.hash === '#vv') vvDebug(v);
 }
-// iPad 重新整理時,一開始量到的視窗大小可能還不對:載入後、下一格、稍後各再算一次,視窗(含 visualViewport)變了也重算
-addEventListener('resize', fit); addEventListener('orientationchange', fit); addEventListener('load', fit); addEventListener('pageshow', fit);
-if (window.visualViewport) visualViewport.addEventListener('resize', fit);
-fit(); requestAnimationFrame(fit); setTimeout(fit, 300); setTimeout(fit, 1000);
+function vvDebug(v) {      // 除錯:網址最後加 #vv,右下角顯示視窗的數字(iPad 畫面又歪掉時拍下來)
+  const d = document.getElementById('vvdbg') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'vvdbg' }), r = x => Math.round(x * 10) / 10;
+  d.style.cssText = 'position:absolute;right:4px;bottom:4px;z-index:99999;background:rgba(0,0,0,.75);color:#fff;font:13px/1.4 monospace;padding:2px 6px;pointer-events:none;white-space:pre';
+  d.textContent = `inner ${innerWidth}×${innerHeight} client ${document.documentElement.clientWidth}×${document.documentElement.clientHeight} scroll ${r(scrollX)},${r(scrollY)} SC ${r(window.SC)}\n` +
+    (v ? `vv ${r(v.width)}×${r(v.height)} offset ${r(v.offsetLeft)},${r(v.offsetTop)} page ${r(v.pageLeft)},${r(v.pageTop)} scale ${r(v.scale)}` : 'vv —') + ` body ${document.body.style.transform || '—'}`;
+}
+// iPad 重新整理、轉向、收起鍵盤後,量到的大小和位置可能晚一點才對:當下、下一格、300 ms、1 秒各算一次(hashchange:網址加 #vv 不會重新載入)
+const refit = () => { fit(); requestAnimationFrame(fit); setTimeout(fit, 300); setTimeout(fit, 1000); };
+['resize', 'orientationchange', 'load', 'pageshow', 'focusout', 'hashchange'].forEach(e => addEventListener(e, refit));
+if (window.visualViewport) { visualViewport.addEventListener('resize', refit); visualViewport.addEventListener('scroll', fit); }
+refit();
 document.addEventListener('gesturestart', e => e.preventDefault());   // iPad 雙指捏合不要放大整個頁面
 let cleanup = null;
 // 柔和粉彩的風景背景(天空、雲、草丘、河流、花、樹)
