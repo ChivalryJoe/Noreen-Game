@@ -95,18 +95,21 @@
   }
   G.ext = f => EXT[f.type];
   G.name = (id, slot, f) => `${id}_${ZH[slot]}.${EXT[f.type]}`;
-  G.upload = async (id, slot, f) => {
+  const readme = async () => {      // inbox/README.md:sha + 最下面那段處理結果
+    const r = await api('GET', cp('inbox/README.md') + ref(), { accept: 'application/vnd.github.object+json' }); if (!r.ok) throw await fail(r, '讀處理結果');
+    const o = await r.json(); return { sha: o.sha, text: (unb64(o.content || '').split(MARK)[1] || '').trim() };
+  };
+  G.upload = async (id, slot, f) => {      // 回傳 { name, before }:before = 上傳前處理結果的版本,用來分辨「上次的結果」和「這次的結果」
     if (!EXT[f.type]) throw new Error('只能上傳 JPG、PNG 或 WebP 的圖片');
-    const name = G.name(id, slot, f), bytes = new Uint8Array(await f.arrayBuffer());
+    const name = G.name(id, slot, f), bytes = new Uint8Array(await f.arrayBuffer()), before = await readme().then(r => r.sha, () => '');
     await save('inbox/' + name, () => bytes, `📱 ${id} ${ZH[slot]}(儀表板上傳)`);
-    return name;
+    return { name, before };
   };
   G.inboxUrl = () => `https://github.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/tree/${cfg.branch.split('/').map(encodeURIComponent).join('/')}/eel_adventure/inbox`;
-  G.results = async name => {      // 處理結果:inbox/README.md 最下面那段;圖還在 inbox = 還在處理,或沒處理成功
-    const r = await api('GET', cp('inbox/README.md') + ref(), { accept: 'application/vnd.github.raw+json' }); if (!r.ok) throw await fail(r, '讀處理結果');
-    const text = ((await r.text()).split(MARK)[1] || '').trim(), f = await api('GET', cp('inbox/' + name) + ref(), { accept: 'application/vnd.github.object+json' });
+  G.results = async (name, before) => {      // 圖不在 inbox 了 = 處理好了;還在、處理結果也換過而且寫到它 = 沒處理成功;其他 = 還在處理
+    const { sha, text } = await readme(), f = await api('GET', cp('inbox/' + name) + ref(), { accept: 'application/vnd.github.object+json' });
     if (!f.ok && f.status !== 404) throw await fail(f, '讀 inbox ');
-    return { text, state: f.status === 404 ? 'done' : text.includes(name) ? 'fail' : 'wait' };
+    return { text, state: f.status === 404 ? 'done' : sha !== before && text.includes(name) ? 'fail' : 'wait' };
   };
   const isO = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const diffs = (a, b, p = [], out = []) => {      // a → b 改了哪些地方:[路徑, 新值](undefined = 刪掉);陣列當成一整個值

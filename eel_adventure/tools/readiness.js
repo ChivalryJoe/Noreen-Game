@@ -121,7 +121,7 @@
   const moved = it => !it.orig || it.s.id !== it.orig.id || it.s.role !== it.orig.role || it.s.json_file !== it.orig.spec;
   // 上傳圖片到 GitHub:檔名「角色ID_待機.jpg」放進 eel_adventure/inbox/,GitHub Actions 自動去背、切格、歸檔
   const UPS = [['portrait', '① 主圖(正面照)'], ['idle', '② 待機呼吸'], ['walk', '③ 走路移動'], ['jump', '④ 跳躍騰空'], ['melee', '⑤ 近戰物理攻擊'], ['magic', '⑥ 遠程魔法攻擊'], ['ultimate', '⑦ 專屬華麗大絕招'], ['hurt', '⑧ 受擊與擊敗反應']];
-  const UP = { slot: 'idle', file: null, url: '', name: '', msg: '' };
+  const UP = { slot: 'idle', file: null, url: '', name: '', before: '', msg: '' };
   const upMsg = h => { UP.msg = h; const el = $('#upMsg'); if (el) el.innerHTML = h; };
   function upPick(f) {      // 選了圖:預覽、大小、會存成什麼檔名
     if (UP.url) URL.revokeObjectURL(UP.url);
@@ -140,7 +140,7 @@
     if (moved(it)) return upMsg('⚠️ 這個角色還沒存到 GitHub:先按「☁️ 儲存資料到 GitHub」,再上傳圖片');
     $('#upGo').disabled = true; upMsg('⏳ 上傳中…(大張的圖要等一下)');
     try {
-      UP.name = await EA.gh.upload(it.s.id, UP.slot, f);
+      Object.assign(UP, await EA.gh.upload(it.s.id, UP.slot, f));
       $('#upFile').value = ''; upPick(null);
       upMsg(`✅ 已送進自動處理(約 15~30 秒完成):<b>${esc(UP.name)}</b><br><button class="b" id="upRes">🔍 查看處理結果</button> <a href="${esc(EA.gh.inboxUrl())}" target="_blank" rel="noopener">在 GitHub 上看</a>`);
     } catch (e) { upMsg('❌ ' + esc(e.message)); $('#upGo').disabled = false; }
@@ -149,8 +149,8 @@
     upMsg('⏳ 讀處理結果…');
     const again = '<button class="b" id="upRes">🔍 再看一次</button>';
     try {
-      const r = await EA.gh.results(UP.name), head = { done: `✅ 處理好了!${esc(UP.name)} 已經去背、切好格子存進 GitHub。`, fail: `❌ ${esc(UP.name)} 沒處理成功,原因在下面;改好可以再傳一次。`, wait: '⏳ 還在處理,等 10 秒再按一次。' }[r.state];
-      upMsg(`${head}<br>${again}${r.text ? `<pre class="upPre">${esc(r.text)}</pre>` : ''}`);
+      const r = await EA.gh.results(UP.name, UP.before), head = { done: `✅ 處理好了!${esc(UP.name)} 已經去背、切好格子存進 GitHub。`, fail: `❌ ${esc(UP.name)} 沒處理成功,原因在下面;改好可以再傳一次。`, wait: '⏳ 還在處理,等 10 秒再按一次。' }[r.state];
+      upMsg(`${head}<br>${again}${r.text && r.state !== 'wait' ? `<pre class="upPre">${esc(r.text)}</pre>` : ''}`);      // 還在處理時,README 裡的是上一次的結果,不顯示
       if (r.state === 'done' && await reload(true)) { EA.gh.status(`✅ 同步好了:${esc(EA.gh.cfg.branch)} 最新版 ${EA.gh.head}`); toast('已同步:新的圖在預覽裡'); }
     } catch (e) { upMsg(`❌ ${esc(e.message)}<br>${again}`); }
   }
