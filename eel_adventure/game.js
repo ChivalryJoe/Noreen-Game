@@ -191,7 +191,7 @@
         if (n) { this.stop = 3; AU.sfx('hit'); }
       } else if (act === 'magic') { const M = MAGIC[this.magic]; h.mp -= M.cost; M.cast(this, h); }
       else if (act === 'ultimate') {
-        const heal = h.spec.magic_element === 'heal', E = EA.ELEM[h.spec.magic_element] || EA.ELEM.thunder;
+        const heal = h.spec.magic_element === 'heal', E = EA.elemOf(h.spec);
         this.flash = 8; this.shake = 12;
         for (const f of this.foes) if (!f.dead && f.x > this.camX - 60 && f.x < this.camX + W + 60) { this.dmgFoe(f, 6 + st.atk * 2, Math.sign(f.x - h.x) || 1, true); this.fx.push({ k: heal ? 'ring' : 'bolt', x: f.x, y: f.y - f.h / 2, t: 18, m: 18, c: E.c, c2: E.c2 }); }
         this.shots = this.shots.filter(s => s.from !== 'foe');           // 絕招把敵人的魔法彈全部清掉
@@ -291,7 +291,7 @@
     }
     foeHit(f, act, fr) {          // 只有 hit_frames 那幾格會進來
       if (f.dead) return;
-      const h = this.hero, s = f.spec, E = EA.ELEM[s.magic_element] || EA.ELEM.thunder, atk = s.stats.atk;
+      const h = this.hero, s = f.spec, E = EA.elemOf(s), atk = s.stats.atk;
       if (act === 'melee') {
         const box = { x: f.x + f.facing * (f.w / 2 + 28), y: f.y + 4, w: 60 + f.w * .3, h: f.h + 10 };
         this.fx.push({ k: 'swipe', x: f.x + f.facing * f.w * .4, y: f.y - f.h * .5, f: f.facing, t: 10, m: 10, c: E.c2, r: f.h * .5 });
@@ -303,14 +303,14 @@
       } else if (act === 'ultimate') this.ultFire(f, fr);
     }
     ultWarn(f) {        // 大絕招預告:落點畫出 ⚠ 記號
-      const h = this.hero, E = EA.ELEM[f.spec.magic_element] || EA.ELEM.thunder, A = f.arena, x0 = A ? A.x0 * T + 40 : this.camX + 40, x1 = A ? A.x1 * T - 40 : this.camX + W - 40;
+      const h = this.hero, E = EA.elemOf(f.spec), A = f.arena, x0 = A ? A.x0 * T + 40 : this.camX + 40, x1 = A ? A.x1 * T - 40 : this.camX + W - 40;
       const kind = f.spec.ultimate_kind || E.ult || 'strikes', xs = [];
       if (kind === 'strikes') { const n = f.role === 'boss' ? 4 : 3; for (let k = 0; k < n; k++) xs.push(clamp(h.x + (k - (n - 1) / 2) * 170 + rnd(-30, 30), x0, x1)); } else xs.push(f.x);
       f.ult = { kind, xs };
       for (const x of xs) this.warn.push({ x, y: (A ? A.y : ROWS) * T, t: 80, c: E.c, kind, f });
     }
     ultFire(f, fr) {
-      const U = f.ult, E = EA.ELEM[f.spec.magic_element] || EA.ELEM.thunder, h = this.hero, atk = f.spec.stats.atk; if (!U) return;
+      const U = f.ult, E = EA.elemOf(f.spec), h = this.hero, atk = f.spec.stats.atk; if (!U) return;
       this.shake = 10; AU.sfx('thunder');
       if (U.kind === 'strikes') for (const x of U.xs) { this.fx.push({ k: 'strike', x, y: (f.arena ? f.arena.y : ROWS) * T, t: 16, m: 16, c: E.c, c2: E.c2 }); if (!h.dead && Math.abs(h.x - x) < 46 + h.w / 2) this.hurtHero(atk, Math.sign(h.x - x) || 1); }
       else if (U.kind === 'wave') for (const d of [-1, 1]) this.shots.push({ from: 'foe', k: 'wave', x: f.x + d * f.w * .5, y: f.y - 26, vx: d * 5.5, vy: 0, r: 26, dmg: atk, life: 150, c: E.c, c2: E.c2, ghost: true });
@@ -325,7 +325,7 @@
     bossPhase(f) {
       const P = this.phaseOf(f); if (P.k === f.phase) return;
       Object.assign(f, { phase: P.k, spd: P.speed || 1, inv: 50, cd: 50 }); this.shake = 20; this.flash = 8; AU.sfx('boss');
-      this.intro = { t: 70, role: f.spec.name, name: P.name || ('第 ' + (P.k + 1) + ' 階段'), sub: '', c: (EA.ELEM[f.spec.magic_element] || {}).c };
+      this.intro = { t: 70, role: f.spec.name, name: P.name || ('第 ' + (P.k + 1) + ' 階段'), sub: '', c: EA.elemOf(f.spec).c };
     }
     dmgFoe(f, d, dir, big) {
       if (f.dead || (f.inv > 0 && !big)) return;
@@ -470,7 +470,7 @@
       let f = a.foe;
       if (!f) { f = a.foe = this.mkFoe(a.id, (a.spawn + .5) * T, a.y * T); if (!f) { a.state = 'done'; return; } f.arena = a; this.foes.push(f); }
       a.state = 'fight'; this.lock = [a.x0 * T, a.x1 * T]; f.cd = 70;      // 畫面鎖在這一場
-      if (!a.seen) { a.seen = true; this.intro = { t: 110, role: boss ? '👑 大魔王出現!' : '😈 小魔王出現!', name: f.spec.name, sub: `近戰「${f.spec.melee_name}」・魔法「${f.spec.magic_name}」・絕招「${f.spec.ultimate_name}」`, c: (EA.ELEM[f.spec.magic_element] || {}).c }; }
+      if (!a.seen) { a.seen = true; this.intro = { t: 110, role: boss ? '👑 大魔王出現!' : '😈 小魔王出現!', name: f.spec.name, sub: `近戰「${f.spec.melee_name}」・魔法「${f.spec.magic_name}」・絕招「${f.spec.ultimate_name}」`, c: EA.elemOf(f.spec).c }; }
       AU.sfx('boss'); if (boss) this.music();
     }
     endFight(a) {

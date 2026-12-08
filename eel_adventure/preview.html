@@ -159,7 +159,7 @@ function showMenu() {
   m.innerHTML = `
   <div class="row" style="justify-content:space-between;align-items:center"><h1>⚡ ${esc(man.title)}</h1>${parent !== window ? '<button class="btn" data-a="back">✖ 回主遊戲</button>' : ''}</div>
   <div class="row" style="gap:18px">
-    <div><h2>① 選主角</h2><div class="row">${man.heroes.map(h => { const s = D.specs[h.id], ok = heroOk(h.id), E = ok && EA.ELEM[s.magic_element];
+    <div><h2>① 選主角</h2><div class="row">${man.heroes.map(h => { const s = D.specs[h.id], ok = heroOk(h.id), E = ok && EA.elemOf(s);
       return `<div class="card ${d.hero === h.id ? 'sel' : ''} ${ok ? '' : 'lock'}" data-h="${esc(h.id)}" style="width:146px"><canvas data-hc="${esc(h.id)}" width="268" height="300" style="width:134px;height:150px"></canvas><b>${esc(ok ? s.name : '新主角')}</b><small>${ok ? `${E.icon} 體力 ${s.stats.hp}・攻擊 ${s.stats.atk}` : '🔒 畫好新主角後開放'}</small></div>`; }).join('')}</div></div>
     <div style="flex:1">
       <h2>② 飾品</h2><div class="chips">${acc.map(a => { const ok = !a.id || d.accessories.includes(a.id);
@@ -301,8 +301,8 @@ function openBook() {
 function bookInfo(id) {
   const s = D.specs[id], el = $('#bkInfo'); if (!el) return;
   if (!Save.data.bestiary[id] || !s || s._err) { el.textContent = '還沒打倒,不知道牠是誰。'; return; }
-  const E = EA.ELEM[s.magic_element] || {};
-  el.innerHTML = `<b>${esc(s.name)}</b>(${E.icon || ''}${E.zh || ''}屬性・體力 ${s.stats.hp})<br>👊 ${esc(s.melee_name)}:${esc(s.melee_desc)}<br>🔮 ${esc(s.magic_name)}:${esc(s.magic_desc)}<br>✨ ${esc(s.ultimate_name)}:${esc(s.ultimate_desc)}`;
+  const E = EA.elemOf(s);
+  el.innerHTML = `<b>${esc(s.name)}</b>(${E.icon}${esc(E.zh)}屬性・體力 ${s.stats.hp})<br>👊 ${esc(s.melee_name)}:${esc(s.melee_desc)}<br>🔮 ${esc(s.magic_name)}:${esc(s.magic_desc)}<br>✨ ${esc(s.ultimate_name)}:${esc(s.ultimate_desc)}`;
 }
 
 function openHelp() {

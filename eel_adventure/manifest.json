@@ -144,7 +144,7 @@
   "minibosses": [
     {
       "id": "Monster_1_1",
-      "name": "紫曜雷角魔",
+      "name": "幽角星靈獸",
       "role": "miniboss",
       "stage": 1,
       "spec": "assets/monsters/Monster_1_1/spec.json"

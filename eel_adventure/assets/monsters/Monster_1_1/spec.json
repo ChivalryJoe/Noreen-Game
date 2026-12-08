@@ -1,22 +1,21 @@
 {
   "id": "Monster_1_1",
-  "name": "紫曜雷角魔",
-  "name_en": "Viohorn",
+  "name": "幽角星靈獸",
   "role": "miniboss",
   "stage": 1,
-  "magic_element": "thunder",
+  "magic_element": "幽靈星塵與夢幻魔力（Ghost Stardust & Dream Magic）",
   "stats": {
     "hp": 36,
     "atk": 2,
     "speed": 2.2,
     "jump": 13
   },
-  "melee_name": "雷角衝撞",
-  "melee_desc": "低下頭,用發光的紫色雷角往前衝撞。看到牠低頭就趕快跳起來!",
-  "magic_name": "紫電球",
-  "magic_desc": "從角尖射出一顆紫色電球,慢慢飛過來,可以跳過去或用近戰打掉。",
-  "ultimate_name": "紫曜落雷",
-  "ultimate_desc": "舉起雷角召喚落雷。地上會先出現紫色記號,看到記號就快閃開!",
+  "melee_name": "紫光波紋拳",
+  "melee_desc": "以細長手腳與幽靈裙擺輕盈滑步近身，揮出附帶紫光波紋的拳擊或肘擊造成近距離打擊與震波",
+  "magic_name": "星塵魔光球",
+  "magic_desc": "掌心凝聚紫金色星塵魔光並向前投射魔法光球，命中後造成遠程魔法傷害與星光爆裂",
+  "ultimate_name": "星河幽舞・幻光超新星",
+  "ultimate_desc": "全身湧現紫金星雲與旋渦星河能量，張開雙臂引爆璀璨星光與流光光束籠罩全場，對範圍內敵人造成重創與精神擾亂",
   "json_file": "assets/monsters/Monster_1_1/spec.json",
   "template": false,
   "ai": "brute",
@@ -41,81 +40,52 @@
     "frame_w": 320,
     "frame_h": 320,
     "idle": {
+      "direction": "right_to_left",
+      "frames": 6,
+      "key_timings": "第6格掌心托起星光微微晃動，第5格恢復雙手微張待機，第4格身體輕微起伏並半閉眼微笑，第3格下擺微動，第2格周身環繞星塵光焰，第1格回到輕盈待機姿態",
       "file": "Monster_1_1_idle.png",
-      "frames": [
-        "F1",
-        "F2",
-        "F3",
-        "F4",
-        "F5",
-        "F6"
-      ],
       "fps": 8
     },
     "walk": {
+      "direction": "right_to_left",
+      "frames": 6,
+      "key_timings": "由右至左循環推進，第6格與第5格為左右腳交替跨步，第4格與第3格為雙腳交錯重心轉換，第2格與第1格延續輕快步伐與幽靈裙擺自然擺動",
       "file": "Monster_1_1_walk.png",
-      "frames": [
-        "F1",
-        "F2",
-        "F3",
-        "F4",
-        "F5",
-        "F6"
-      ],
       "fps": 10
     },
     "jump": {
+      "direction": "right_to_left",
+      "frames": 6,
+      "key_timings": "第6格微蹲起跳蓄力，第5格蹬地揚起塵煙躍起，第4格持續升空張開雙臂，第3格達最高點滯空展開手腳，第2格開始下落，第1格雙腳著地揚起煙塵",
       "file": "Monster_1_1_jump.png",
-      "frames": [
-        "F1",
-        "F2",
-        "F3",
-        "F4",
-        "F5",
-        "F6"
-      ],
       "fps": 10
     },
     "melee": {
+      "direction": "right_to_left",
+      "frames": 6,
+      "key_timings": "第6格左掌凝聚紫光蓄力，第5格側身收拳準備出擊，第4格轉身揮臂帶出弧形紫光，第3格向前揮出重拳並於第2格觸發紫光斬擊判定，第1格收回右拳完成收招",
       "file": "Monster_1_1_melee.png",
-      "frames": [
-        "F1",
-        "F2",
-        "F3",
-        "F4",
-        "F5",
-        "F6"
-      ],
       "fps": 14,
       "hit_frames": [
-        "F4"
+        "F5"
       ]
     },
     "magic": {
+      "direction": "right_to_left",
+      "frames": 6,
+      "key_timings": "第6格掌心托起星塵光團蓄力，第5格雙手捧起光球匯聚魔力，第4格光球膨脹成星光漩渦，第3格揮手向前推出魔法光球，第2格至第1格光球飛出並發出遠程魔法攻擊判定",
       "file": "Monster_1_1_magic.png",
-      "frames": [
-        "F1",
-        "F2",
-        "F3",
-        "F4",
-        "F5",
-        "F6"
-      ],
       "fps": 12,
       "hit_frames": [
-        "F4"
+        "F5",
+        "F6"
       ]
     },
     "ultimate": {
+      "direction": "right_to_left",
+      "frames": 6,
+      "key_timings": "第6格周身燃起紫光魔焰蓄力，第5格全身被星塵光環包圍匯聚能量，第4格頭頂浮現螺旋星河並張開雙臂，第3格至第2格全身爆發璀璨星光與流光光束觸發全範圍大絕招判定，第1格星光散逸收尾",
       "file": "Monster_1_1_ultimate.png",
-      "frames": [
-        "F1",
-        "F2",
-        "F3",
-        "F4",
-        "F5",
-        "F6"
-      ],
       "fps": 9,
       "hit_frames": [
         "F4",
@@ -123,15 +93,10 @@
       ]
     },
     "hurt": {
+      "direction": "right_to_left",
+      "frames": 6,
+      "key_timings": "第6格至第4格為受擊向後仰、眼睛呈「＞＜」痛楚硬直判定；第3格至第1格為體力耗盡、頭冒金星、眼睛呈「ＸＸ」暈倒在地的擊敗動畫",
       "file": "Monster_1_1_hurt.png",
-      "frames": [
-        "F1",
-        "F2",
-        "F3",
-        "F4",
-        "F5",
-        "F6"
-      ],
       "fps": 10,
       "split": {
         "stun": [

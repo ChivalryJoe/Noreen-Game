@@ -53,8 +53,10 @@
 ## 擴充
 
 - **加關卡**:在 `assets/stages/` 放 `stage_6.json`(格式看那裡的 README),manifest.json 的 `stages` 加一行。儀表板會檢查走不走得到終點、有沒有死路。
-- **加角色**:儀表板「角色設計編輯器」選一個相近的角色 →「➕ 複製成新角色」→ 改好 → 下載 spec.json 和 manifest.json。
-- **加主角**:`Hero_Slot_3` 是留給自己畫的新主角;畫好 7 張 6 格圖、改好 spec.json,在編輯器勾「開放這個主角」再下載 manifest.json。
+- **直接存檔**:在放專案的電腦上用 `serve.ps1` 開 `http://localhost:8080/eel_adventure/tools/readiness.html`,編輯器改的數值和文字會自動寫進 JSON 檔(serve.ps1 只接受這台電腦、eel_adventure 底下 .json 的存檔)。iPad 或其他網址打開時改用「⬇️ 下載」/「📋 複製 JSON」。`serve.ps1` 在 .gitignore 裡,是本機檔。
+- **加角色**:儀表板「角色設計編輯器」選一個相近的角色 →「➕ 複製成新角色」→ 改好 → 按「💾 存檔」(不能直接存檔時:下載 spec.json 和 manifest.json)。
+- **加主角**:`Hero_Slot_3` 是留給自己畫的新主角;畫好 7 張 6 格圖、改好 spec.json,在編輯器勾「開放這個主角」(會自動存進 manifest.json)。
+- **角色 JSON 格式**:每個動作可以寫自己的 `direction`、`key_timings`(每一格在做什麼),`frames` 寫 6 或 F1~F6;`magic_element` 可以寫代號或一段描述(用關鍵字借最接近屬性的顏色和絕招)。範例:`assets/monsters/Monster_1_1/spec.json`。
 - **加屬性魔法**:`game.js` 的 `EA.MAGIC` 加一個,`core.js` 的 `EA.ELEM` 加屬性,manifest.json 的 `magics` 加一行。
 
 ## 鑲嵌到主遊戲(現在關閉)

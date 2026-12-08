@@ -25,6 +25,18 @@
     star: { zh: '星', icon: '⭐', c: '#f5b400', c2: '#fff6c0', ult: 'burst' },
     shadow: { zh: '影', icon: '🌑', c: '#6a4a9a', c2: '#d8c8ff', ult: 'burst' }
   };
+  // magic_element 可以寫代號(thunder…),也可以寫一段屬性描述(例:「幽靈星塵與夢幻魔力」):
+  // 描述就用關鍵字找最接近的屬性,借它的顏色、圖示和絕招型態(base 記下借了誰),畫面上照樣顯示原本那段描述
+  const ELEM_KW = [['heal', /醫療|治療|治癒|heal/i], ['thunder', /雷|電|thunder|lightning/i], ['water', /水|海|浪|water|sea/i], ['wind', /風|wind/i],
+    ['fire', /火|炎|熔岩|fire|flame|lava/i], ['ice', /冰|雪|霜|ice|snow|frost/i], ['rock', /岩|石|rock|stone/i], ['star', /星|star/i], ['shadow', /影|幽|暗|夢|ghost|shadow|dark|dream/i]], EC = new Map();
+  EA.elemOf = s => {
+    const v = String((s && s.magic_element) || '');
+    if (Object.prototype.hasOwnProperty.call(EA.ELEM, v)) return EA.ELEM[v];
+    if (!EC.has(v)) { const E = EA.ELEM[(ELEM_KW.find(([, re]) => re.test(v)) || ['thunder'])[0]]; EC.set(v, Object.assign({}, E, { zh: v || E.zh, base: E.icon + E.zh })); }
+    return EC.get(v);
+  };
+  // 6 格的排列:每個動作可以自己寫 direction,沒寫就用整隻角色的 animations.order
+  EA.orderOf = (A, act) => ((A || {})[act] || {}).direction || (A || {}).order;
   EA.THEME = {
     coast: { sky: ['#8fd8ff', '#e8fbff'], far: '#5bb8e6', mid: '#73c4a0', near: '#ff9eb0', ground: '#e8c27a', top: '#fff0c2', edge: '#c99a52', plat: '#b07b4a', pit: '#3fa9f5', props: ['🐚', '🌴', '🪸'] },
     forest: { sky: ['#bfe8cf', '#f2fff5'], far: '#9cc9b0', mid: '#5a9e6a', near: '#3f7f4f', ground: '#8a6440', top: '#7cc95a', edge: '#5e4128', plat: '#9c6b3e', pit: '#2f4a30', props: ['🍄', '🌿', '🌲'] },
@@ -74,19 +86,23 @@
     if (!ROLES.includes(s.role)) P.push('role 要是 hero / minion / miniboss / boss');
     if (!Number.isInteger(s.stage) || s.stage < 1) P.push('stage 要是 1 以上的整數');
     else if (D && s.stage > D.man.stages.length) P.push('還沒有第 ' + s.stage + ' 關');
-    if (!EA.ELEM[s.magic_element]) P.push('magic_element 不認得:' + s.magic_element);
+    if (typeof s.magic_element !== 'string' || !s.magic_element.trim()) P.push('缺少 magic_element(寫屬性代號,例如 thunder,或一段屬性描述)');
     for (const k of s.role === 'hero' ? ['hp', 'atk', 'speed', 'mp', 'jump'] : ['hp', 'atk', 'speed']) if (!(typeof st[k] === 'number' && st[k] >= 0 && (k === 'atk' || st[k] > 0))) P.push('stats.' + k + ' 要是正數');
     if (typeof s.json_file === 'string' && !/\.json$/.test(s.json_file)) P.push('json_file 要以 .json 結尾');
     if (s._path && s.json_file !== s._path) P.push('json_file 和 manifest 裡的位置不同(' + s._path + ')');
     if (!Array.isArray(s.box) || s.box.length !== 2 || !(s.box[0] > 0 && s.box[1] > 0)) P.push('box 要是 [寬, 高]');
-    if (!['right_to_left', 'left_to_right'].includes(A.order)) P.push('animations.order 要是 right_to_left 或 left_to_right');
+    const ORD = ['right_to_left', 'left_to_right'];
+    if (A.order != null && !ORD.includes(A.order)) P.push('animations.order 要是 right_to_left 或 left_to_right');
     if (!['left', 'right'].includes(A.face)) P.push('animations.face 要是 left 或 right');
     if (!(A.frame_w > 0 && A.frame_h > 0)) P.push('animations.frame_w / frame_h 要是正數');
     for (const a of ACTIONS) {
       const x = A[a];
       if (!x) { P.push('缺少動作 ' + a); continue; }
       if (!x.file || !/\.png$/i.test(x.file)) P.push(a + ' 的 file 要是 .png');
-      if (!Array.isArray(x.frames) || x.frames.join() !== FR.join()) P.push(a + ' 要剛好 6 格 F1~F6');
+      if (!(x.frames === 6 || (Array.isArray(x.frames) && x.frames.join() === FR.join()))) P.push(a + ' 要剛好 6 格(frames 寫 6 或 F1~F6)');
+      if (!ORD.includes(EA.orderOf(A, a))) P.push(a + ' 的 direction(或整隻的 animations.order)要是 right_to_left 或 left_to_right');
+      if (x.fps != null && !(x.fps >= 1 && x.fps <= 60)) P.push(a + ' 的 fps 要是 1~60');
+      if (x.key_timings != null && typeof x.key_timings !== 'string') P.push(a + ' 的 key_timings 要是文字');
       const hf = x.hit_frames;
       if (HIT_ACTS.includes(a)) {
         if (!Array.isArray(hf) || !hf.length) P.push(a + ' 要有 hit_frames');
@@ -210,11 +226,11 @@ ${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" 
     if (boss) { const mx = rx * .3, my = cy + ry * .3; g.moveTo(mx - 12, my); for (let k = 0; k < 4; k++) g.lineTo(mx - 9 + k * 7, my + (k % 2 ? 7 : 0)); } else g.arc(rx * .35, cy + ry * .2, h * .08, .2, 2.9);
     g.stroke();
     if (!fly && !F.has('tentacles') && !F.has('cloud')) { const st = act === 'walk' ? Math.sin(i / 6 * 6.283) * h * .07 : 0; ell(g, -rx * .35 + st, -h * .04, rx * .28, h * .06, c, lw); ell(g, rx * .35 - st, -h * .04, rx * .28, h * .06, c, lw); }
-    const E = EA.ELEM[s.magic_element]; if (E) { g.font = `${Math.round(h * .16)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(E.icon, -rx * .55, cy - ry * .55); }
+    const E = EA.elemOf(s); { g.font = `${Math.round(h * .16)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(E.icon, -rx * .55, cy - ry * .55); }
   }
   // 佔位圖上的動作提示(揮擊弧線、魔法球、絕招光環、受傷星星)
   function actFx(g, s, act, i) {
-    const h = s.draw_h || 100, E = EA.ELEM[s.magic_element] || EA.ELEM.thunder;
+    const h = s.draw_h || 100, E = EA.elemOf(s);
     g.save();
     if (act === 'melee' && (i === 3 || i === 4)) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 8; g.beginPath(); g.arc(h * .2, -h * .5, h * .5, -1.1, 1.1); g.stroke(); }
     if (act === 'magic' && i >= 1 && i <= 3) { ell(g, h * .45, -h * .75, 6 + i * 5, 6 + i * 5, E.c2); ell(g, h * .45, -h * .75, 3 + i * 3, 3 + i * 3, E.c); }
@@ -228,7 +244,7 @@ ${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" 
     g.save(); g.translate(o.x, o.y); if (o.alpha != null) g.globalAlpha *= o.alpha;
     const hero = s.role === 'hero', k = dh / 360;
     if (sh && sh.ok && A.frame_w) {
-      const fw = A.frame_w, fh = A.frame_h, sc = dh / fh, col = EA.frameCol(A.order, i);
+      const fw = A.frame_w, fh = A.frame_h, sc = dh / fh, col = EA.frameCol(EA.orderOf(A, act), i);
       if (o.facing !== (A.face === 'left' ? -1 : 1)) g.scale(-1, 1);
       g.drawImage(sh.im, col * fw, 0, fw, fh, -fw * sc / 2, -fh * sc, fw * sc, fh * sc);
       if (hero && o.acc) {

@@ -2,7 +2,8 @@
 /* ===== 素材儀表板 =====
    分頁 1「鑲嵌閘門」:自動掃描 manifest、全部 spec.json、11 個素材資料夾說明、7 個動作的 6 格圖比例、hit_frames / order、5 關無死路。
      必要項目全部 ✅ 才會出現「🚀 已達標」和打開步驟。
-   分頁 2「角色設計編輯器」:改名字、身分、關卡、屬性、數值、招式,即時預覽 6 格動畫,下載 spec.json / manifest.json。 */
+   分頁 2「角色設計編輯器」:改名字、身分、關卡、屬性、數值、招式、每個動作的設定(direction、fps、hit_frames、key_timings),即時預覽 6 格動畫。
+     用 serve.ps1 在這台電腦開(localhost)時,改了就自動寫進 JSON 檔;其他地方(iPad、試看版)改用下載 / 複製。 */
 (function () {
   const BASE = '../', $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -105,9 +106,42 @@
   }
 
   /* ---------- 分頁 2:角色設計編輯器 ---------- */
-  const ED = R.ed = { items: [], k: -1, act: 'melee', face: 1, t0: 0, dirty: false };
+  const ED = R.ed = { items: [], k: -1, act: 'melee', face: 1, t0: 0 };
   const GROUPS = [['hero', '🐍 主角'], ['minion', '👾 小兵'], ['miniboss', '😈 小魔王'], ['boss', '👑 大魔王']];
   const STAT_ZH = { hp: '體力 hp', mp: '魔力 mp', atk: '攻擊 atk', speed: '速度 speed', jump: '跳躍力 jump' };
+  // 直接存檔:serve.ps1 在這台電腦(localhost)開時,回應會帶 X-EEL-Save: 1,儀表板就把修改直接寫進 JSON 檔
+  const SV = R.sv = { can: false, man: '', msg: '', t: 0, q: Promise.resolve() };
+  const moved = it => !it.orig || it.s.id !== it.orig.id || it.s.role !== it.orig.role || it.s.json_file !== it.orig.spec;
+  const now = () => new Date().toLocaleTimeString('zh-TW', { hour12: false });
+  function saveMsg(m) { SV.msg = m; const el = $('#saveSt'); if (el) el.innerHTML = m; }
+  async function put(path, text) {
+    const r = await fetch(BASE + path, { method: 'PUT', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: text });
+    if (!r.ok) throw new Error(`${path} 存檔失敗(${r.status})`);
+  }
+  async function probeSave() {
+    try { const r = await fetch(BASE + 'manifest.json', { cache: 'no-cache' }); SV.can = r.headers.get('X-EEL-Save') === '1'; try { if (r.body) r.body.cancel(); } catch (e) { } } catch (e) { }
+    SV.man = JSON.stringify(R.D.man, null, 2);
+  }
+  function queueSave() { if (!SV.can) return; clearTimeout(SV.t); saveMsg('⏳ 改好了,等一下會自動存檔…'); SV.t = setTimeout(() => saveAll(false), 600); }
+  const saveAll = manual => (SV.q = SV.q.then(() => doSave(manual)));
+  async function doSave(manual) {      // 自動存:數值和文字的修改;改了 ID / 身分 / 位置或新角色(會多出新檔)要按 💾 存檔
+    const done = [], warn = [], left = [];
+    for (const it of ED.items.filter(x => x.dirty)) {
+      const s = it.s, mv = moved(it), P = probs(it);
+      if (mv && !manual) { warn.push(`${esc(s.id)}:改了 ID / 身分 / 位置或是新角色,按「💾 存檔」才會存`); continue; }
+      if (P.length) { warn.push(`${esc(s.id)}:還有 ${P.length} 個問題,修好才會存`); continue; }
+      try { await put(s.json_file, specText(s)); } catch (e) { warn.push(esc(e.message)); continue; }
+      if (mv && it.orig && it.orig.spec !== s.json_file) left.push(it.orig.spec);
+      if (mv) { it.orig = { id: s.id, name: s.name, role: s.role, stage: s.stage, spec: s.json_file }; R.D.specs[s.id] = Object.assign(clone(s), { _path: s.json_file }); }
+      it.dirty = false; done.push(s.json_file);
+    }
+    const m = manOut();      // 角色都存好了才更新 manifest,免得指到還沒存的檔
+    if (!ED.items.some(x => x.dirty) && m !== SV.man) { try { await put('manifest.json', m); SV.man = m; done.push('manifest.json'); } catch (e) { warn.push(esc(e.message)); } }
+    saveMsg((done.length ? `✅ ${now()} 已存進 ${done.map(f => 'eel_adventure/' + esc(f)).join('、')}` : warn.length ? '' : '✅ 已經是最新的了') +
+      (left.length ? `<br>📁 舊檔 ${left.map(esc).join('、')} 還在,不用的話可以手動刪掉` : '') + (warn.length ? '<br>⚠️ ' + warn.join('<br>⚠️ ') : ''));
+    edList();
+  }
+  const jsonFill = () => { const d = $('#jsonView'); if (d && d.open) $('#jsonPre').textContent = specText(ED.items[ED.k].s); };
   const autoPath = (id, role) => `assets/${EA.ROLE_DIR[role] || 'monsters'}/${id}/spec.json`;
   const specText = s => JSON.stringify(s, (k, v) => k === '_path' || k === '_err' ? undefined : v, 2);
   function probs(it) {
@@ -127,7 +161,7 @@
   function edList() {
     $('#edList').innerHTML = GROUPS.map(([role, t]) => {
       const L = ED.items.map((it, k) => [it, k]).filter(([it]) => (EA.ROLES.includes(it.s.role) ? it.s.role : 'minion') === role);
-      return `<h3>${t} ${L.length}</h3>` + L.map(([it, k]) => `<button class="li ${k === ED.k ? 'on' : ''}" data-k="${k}">${probs(it).length ? '<span class="bad">❌</span> ' : ''}${esc(it.s.name || it.s.id)} <small>${esc(it.s.id)}${it.orig ? '' : '・新'}</small></button>`).join('');
+      return `<h3>${t} ${L.length}</h3>` + L.map(([it, k]) => `<button class="li ${k === ED.k ? 'on' : ''}" data-k="${k}">${probs(it).length ? '<span class="bad">❌</span> ' : ''}${esc(it.s.name || it.s.id)} <small>${esc(it.s.id)}${it.orig ? '' : '・新'}${it.dirty ? '・✏️未存' : ''}</small></button>`).join('');
     }).join('');
   }
   function edForm() {
@@ -135,21 +169,23 @@
     if (s._err || !s.animations) { $('#edForm').innerHTML = `<p class="bad">${esc(s._err || '這個 spec.json 缺少 animations')}</p>`; return; }
     const st = s.stats || (s.stats = {}), keys = [...new Set([...(s.role === 'hero' ? ['hp', 'mp', 'atk', 'speed', 'jump'] : ['hp', 'atk', 'speed']), ...Object.keys(st)])];
     $('#edForm').innerHTML = `
-      <div class="note">改好後按「💾 下載 spec.json」,存到下面寫的位置(覆蓋舊檔)。新增角色、改了 ID / 名字 / 身分 / 關卡,也要按「💾 下載 manifest.json」覆蓋 eel_adventure/manifest.json。</div>
+      <div class="note">${SV.can ? '💾 這裡改的數值和文字會<b>自動存進 JSON 檔</b>(位置寫在下面),不用再下載。改了 ID / 身分 / 位置或新增角色,要按「💾 存檔」。'
+        : '這個網址不能直接改檔案:要在放專案的電腦上用 serve.ps1 開 <b>http://localhost:8080</b>,改了才會自動存進 JSON 檔。現在可以先按「⬇️ 下載」或「📋 複製 JSON」。'}</div>
       <div class="grid3">
         <div><label>ID(英文、數字、底線)</label><input data-f="id" value="${esc(s.id)}"></div>
         <div><label>名字 name</label><input data-f="name" value="${esc(s.name)}"></div>
         <div><label>英文名 name_en</label><input data-f="name_en" value="${esc(s.name_en || '')}"></div>
         <div><label>身分 role</label><select data-f="role">${EA.ROLES.map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${EA.ROLE_ZH[r]} ${r}</option>`).join('')}</select></div>
         <div><label>出現關卡 stage</label><input data-f="stage" type="number" min="1" max="${R.D.man.stages.length}" step="1" value="${esc(s.stage)}"></div>
-        <div><label>屬性 magic_element</label><select data-f="magic_element">${Object.entries(EA.ELEM).map(([k, E]) => `<option value="${k}" ${s.magic_element === k ? 'selected' : ''}>${E.icon} ${E.zh} ${k}</option>`).join('')}</select></div>
+        <div><label>屬性 magic_element(代號或一段描述)</label><input data-f="magic_element" list="elemList" value="${esc(s.magic_element)}"><datalist id="elemList">${Object.entries(EA.ELEM).map(([k, E]) => `<option value="${k}">${E.icon} ${E.zh}</option>`).join('')}</datalist></div>
       </div>
       <label>數值 stats</label><div class="grid3">${keys.map(k => `<div><label>${STAT_ZH[k] || k}</label><input data-stat="${esc(k)}" type="number" step="any" value="${esc(st[k] == null ? '' : st[k])}"></div>`).join('')}</div>
       ${EA.HIT_ACTS.map(a => `<div class="grid3" style="grid-template-columns:1fr 2fr"><div><label>${EA.ACT_ZH[a]}招式名 ${a}_name</label><input data-f="${a}_name" value="${esc(s[a + '_name'])}"></div><div><label>${EA.ACT_ZH[a]}說明 ${a}_desc</label><textarea data-f="${a}_desc">${esc(s[a + '_desc'])}</textarea></div></div>`).join('')}
       <label>規格檔位置 json_file</label><input data-f="json_file" value="${esc(s.json_file)}">
       ${s.role === 'hero' ? `<label style="font-size:15px;color:#5a4630"><input type="checkbox" data-en ${it.enabled !== false ? 'checked' : ''} style="width:auto"> 在試玩選單開放這個主角(manifest 的 enabled)</label>` : ''}
       <div id="edProbs" class="probs"></div>
-      <div><button class="b go" data-do="spec">💾 下載 spec.json</button><button class="b" data-do="copy">📋 複製 JSON</button><button class="b go" data-do="man">💾 下載 manifest.json</button><button class="b" data-do="clone">➕ 複製成新角色</button><button class="b" data-do="revert">${it.orig ? '↩️ 還原' : '🗑️ 刪掉這個新角色'}</button></div>`;
+      <div>${SV.can ? '<button class="b go" data-do="save">💾 存檔</button>' : ''}<button class="b" data-do="spec">⬇️ 下載 spec.json</button><button class="b" data-do="copy">📋 複製 JSON</button><button class="b" data-do="man">⬇️ 下載 manifest.json</button><button class="b" data-do="clone">➕ 複製成新角色</button><button class="b" data-do="revert">${it.orig ? '↩️ 還原成打開時的樣子' : '🗑️ 刪掉這個新角色'}</button></div>
+      <details id="jsonView"><summary>📄 JSON 原文(存進檔案的就是這一份)</summary><pre id="jsonPre"></pre></details>`;
     edProbs();
   }
   function edProbs() {
@@ -157,7 +193,7 @@
     el.innerHTML = (P.length ? P.map(p => `<div class="bad">❌ ${esc(p)}</div>`).join('') : '<div class="ok">✅ 規格檢查通過</div>') +
       `<div>📁 要存到:<b>eel_adventure/${esc(s.json_file)}</b>${it.orig && it.orig.spec !== s.json_file ? `<span class="bad">(原本在 ${esc(it.orig.spec)},舊檔記得刪掉)</span>` : ''}</div>` +
       (it.orig && s.id !== it.orig.id ? `<div class="bad">⚠️ ID 改了:關卡檔 assets/stages 裡用到「${esc(it.orig.id)}」的地方也要一起改</div>` : '') +
-      `<div>🖼️ 6 格圖檔名:${EA.ACTIONS.map(a => esc((s.animations[a] || {}).file || '?')).join('、')}</div>`;
+      `<div>🖼️ 6 格圖檔名:${EA.ACTIONS.map(a => esc((s.animations[a] || {}).file || '?')).join('、')}</div><div id="saveSt">${SV.msg}</div>`;
   }
   function edPreview() {
     const it = ED.items[ED.k], s = it.s;
@@ -165,20 +201,29 @@
     $('#edPv').innerHTML = `<canvas id="pvc" width="800" height="600" style="width:400px;height:300px"></canvas>
       <div class="acts">${EA.ACTIONS.map(a => `<button data-act="${a}" class="${ED.act === a ? 'on' : ''}">${EA.ACT_ZH[a]}</button>`).join('')}<button data-flip>↔️ 翻面</button></div>
       <div id="pvInfo" style="font-size:14px;text-align:center;line-height:1.5"></div>
-      <div style="font-size:13px;margin-top:6px">圖片上的排列(<b id="pvOrder"></b>)・紅框 ⚔ = hit_frames 攻擊判定格</div><div class="film" id="film"></div>`;
-    film();
+      <div style="font-size:13px;margin-top:6px">圖片上的排列(<b id="pvOrder"></b>)・紅框 ⚔ = hit_frames 攻擊判定格</div><div class="film" id="film"></div><div id="actBox" class="form"></div>`;
+    film(); actBox();
   }
   function film() {
-    const s = ED.items[ED.k].s, A = s.animations, x = A[ED.act] || {}, hits = new Set(EA.HIT_ACTS.includes(ED.act) ? x.hit_frames || [] : []), sh = (EA.sheet[s.id] || {})[ED.act], hurt = ED.act === 'hurt' && EA.hurtRange(s, 'stun');
-    $('#pvOrder').textContent = A.order === 'right_to_left' ? 'right_to_left:F1 在最右邊、F6 在最左邊' : 'left_to_right:F1 在最左邊';
-    const cols = [0, 1, 2, 3, 4, 5].map(col => EA.frameCol(A.order, col));      // 第 col 格放的是第幾個影格
-    $('#film').innerHTML = cols.map(i => `<div class="${hits.has(EA.FR[i]) ? 'hit' : ''}" data-fi="${i}"><canvas width="120" height="120"></canvas>${EA.FR[i]}${hits.has(EA.FR[i]) ? ' ⚔' : ''}${hurt ? `<br>${i <= hurt.to ? '硬直' : '倒下'}` : ''}</div>`).join('');
+    const s = ED.items[ED.k].s, A = s.animations, x = A[ED.act] || {}, ord = EA.orderOf(A, ED.act), hits = new Set(EA.HIT_ACTS.includes(ED.act) ? x.hit_frames || [] : []), sh = (EA.sheet[s.id] || {})[ED.act], hurt = ED.act === 'hurt' && EA.hurtRange(s, 'stun');
+    $('#pvOrder').textContent = (ord === 'right_to_left' ? 'right_to_left:F1 在最右邊(第6格)、F6 在最左邊(第1格)' : 'left_to_right:F1 在最左邊(第1格)') + (x.direction ? '・這個動作自己設定的' : '');
+    const cols = [0, 1, 2, 3, 4, 5].map(col => EA.frameCol(ord, col));      // 由左數第 col+1 格放的是第幾個影格
+    $('#film').innerHTML = cols.map((i, col) => `<div class="${hits.has(EA.FR[i]) ? 'hit' : ''}" data-fi="${i}"><canvas width="120" height="120"></canvas>${EA.FR[i]}${hits.has(EA.FR[i]) ? ' ⚔' : ''}<br><small>第${col + 1}格</small>${hurt ? `<br>${i <= hurt.to ? '硬直' : '倒下'}` : ''}</div>`).join('');
     $$('#film canvas').forEach((c, col) => {
       const g = c.getContext('2d'), i = cols[col];
       if (sh && sh.ok) { const fw = sh.w / 6, sc = Math.min(120 / fw, 120 / sh.h); g.drawImage(sh.im, col * fw, 0, fw, sh.h, (120 - fw * sc) / 2, 120 - sh.h * sc, fw * sc, sh.h * sc); return; }
       const k = 100 / Math.max(100, s.draw_h || 100); g.translate(60, 114); g.scale(k, k);
       EA.drawActor(g, { spec: s, act: ED.act, i, x: 0, y: 0, facing: A.face === 'left' ? -1 : 1 });
     });
+  }
+  function actBox() {      // 目前這個動作的設定:改了一樣會自動存
+    const el = $('#actBox'), s = ED.items[ED.k].s, A = s.animations, a = ED.act, x = A[a] || {}, ord = EA.orderOf(A, a), H = new Set(x.hit_frames || []); if (!el) return;
+    el.innerHTML = `<label>🎬 ${EA.ACT_ZH[a]} ${a} 的設定</label>
+      <div class="grid3"><div><label>排列 direction</label><select data-af="direction"><option value="">跟整隻(${esc(A.order || '未設定')})</option>${['right_to_left', 'left_to_right'].map(o => `<option ${x.direction === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+        <div><label>速度 fps(格/秒)</label><input data-af="fps" type="number" min="1" max="60" step="1" value="${esc(x.fps == null ? '' : x.fps)}"></div>
+        <div><label>格數 frames</label><input value="6" disabled></div></div>
+      ${EA.HIT_ACTS.includes(a) ? `<label>攻擊判定格 hit_frames(打勾的格子才會打到人)</label><div>${EA.FR.map((f, i) => `<label class="hf"><input type="checkbox" data-hf="${f}" ${H.has(f) ? 'checked' : ''}>${f}<small>・第${EA.frameCol(ord, i) + 1}格</small></label>`).join('')}</div>` : ''}
+      <label>動作說明 key_timings(每一格在做什麼)</label><textarea data-af="key_timings" style="height:110px">${esc(x.key_timings || '')}</textarea>`;
   }
   function pvLoop(now) {
     requestAnimationFrame(pvLoop);
@@ -187,7 +232,7 @@
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 400, 300); g.fillStyle = '#e8c27a'; g.fillRect(0, 266, 400, 34);
     g.save(); g.translate(200, 266); g.scale(k, k); EA.drawActor(g, { spec: s, act: ED.act, i, x: 0, y: 0, facing: ED.face, label: true }); g.restore();
     $$('#film [data-fi]').forEach(d => { d.style.outline = +d.dataset.fi === i ? '3px solid #7b3fbf' : ''; });
-    const E = EA.ELEM[s.magic_element] || {}, st = s.stats || {}, info = `${EA.ROLE_ZH[s.role] || s.role}・${E.icon || ''}${E.zh || s.magic_element}屬性・體力 ${st.hp}・攻擊 ${st.atk}・速度 ${st.speed}${s.ai ? '・AI ' + s.ai : ''}<br>現在:${EA.ACT_ZH[ED.act]} ${EA.FR[i]}・${A.fps || 10} 格/秒・面向${ED.face > 0 ? '右' : '左'}(圖是面向${s.animations.face === 'left' ? '左' : '右'}畫的,自動翻面)`;
+    const E = EA.elemOf(s), st = s.stats || {}, info = `${EA.ROLE_ZH[s.role] || s.role}・${E.icon}${esc(E.zh)}屬性${E.base ? `(顏色和絕招借用${E.base})` : ''}・體力 ${st.hp}・攻擊 ${st.atk}・速度 ${st.speed}${s.ai ? '・AI ' + s.ai : ''}<br>現在:${EA.ACT_ZH[ED.act]} ${EA.FR[i]}・${A.fps || 10} 格/秒・面向${ED.face > 0 ? '右' : '左'}(圖是面向${s.animations.face === 'left' ? '左' : '右'}畫的,自動翻面)`;
     const pi = $('#pvInfo'); if (pi.innerHTML !== info) pi.innerHTML = info;
   }
   function relink(s, old) {      // 改 ID 或身分:規格檔位置、7 張圖的檔名跟著改(只改還是預設命名的)
@@ -214,16 +259,17 @@
   }
   function edDo(a) {
     const it = ED.items[ED.k], s = it.s;
-    if (a === 'spec') { download('spec.json', specText(s)); toast('下載好了:請存到 eel_adventure/' + s.json_file); }
+    if (a === 'save') saveAll(true);
+    else if (a === 'spec') { download('spec.json', specText(s)); toast('下載好了:請存到 eel_adventure/' + s.json_file); }
     else if (a === 'copy') copy(specText(s));
     else if (a === 'man') { download('manifest.json', manOut()); toast('下載好了:請覆蓋 eel_adventure/manifest.json'); }
     else if (a === 'clone') {
       const c = clone(s), old = { id: s.id, role: s.role }; let n = 2;
       while (ED.items.some(o => o.s.id === `${s.id}_${n}`)) n++;
       c.id = `${s.id}_${n}`; c.name = `${s.name} ${n}`; c.template = true; delete c._path;
-      ED.items.push({ s: c, orig: null, enabled: it.enabled }); ED.k = ED.items.length - 1; relink(c, old); ED.dirty = true; edPick(ED.k);
+      ED.items.push({ s: c, orig: null, enabled: it.enabled, dirty: true }); ED.k = ED.items.length - 1; relink(c, old); edPick(ED.k); queueSave();
     } else if (a === 'revert') {
-      if (it.orig) it.s = clone(R.D.specs[it.orig.id]); else { ED.items.splice(ED.k, 1); ED.k = Math.min(ED.k, ED.items.length - 1); }
+      if (it.orig) { it.s = clone(R.D.specs[it.orig.id]); it.dirty = true; queueSave(); } else { ED.items.splice(ED.k, 1); ED.k = Math.min(ED.k, ED.items.length - 1); }
       edPick(ED.k);
     }
   }
@@ -232,28 +278,36 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-k]'); if (!t) return;
     if (t.dataset.tab) { $$('.tab[data-tab]').forEach(b => b.classList.toggle('on', b === t)); $('#gate').hidden = t.dataset.tab !== 'gate'; $('#edit').hidden = t.dataset.tab !== 'edit'; return; }
-    if (t.id === 'rescan') { if (!ED.dirty || confirm('編輯器裡還沒下載的修改會不見,確定重新掃描?')) location.reload(); return; }
+    if (t.id === 'rescan') { if (!ED.items.some(it => it.dirty) || confirm('編輯器裡還沒存檔的修改會不見,確定重新掃描?')) location.reload(); return; }
     if (t.id === 'copySteps') return copy(STEPS);
     if (t.dataset.k != null && t.closest('#edList')) return edPick(+t.dataset.k);
-    if (t.dataset.act) { ED.act = t.dataset.act; ED.t0 = performance.now(); $$('.acts [data-act]').forEach(b => b.classList.toggle('on', b === t)); return film(); }
+    if (t.dataset.act) { ED.act = t.dataset.act; ED.t0 = performance.now(); $$('.acts [data-act]').forEach(b => b.classList.toggle('on', b === t)); film(); return actBox(); }
     if (t.dataset.flip != null) { ED.face *= -1; return; }
     if (t.dataset.do) return edDo(t.dataset.do);
   });
   $('#edit').addEventListener('input', e => {
-    const t = e.target, it = ED.items[ED.k]; if (!it || !t.closest('#edForm')) return;
-    const s = it.s; ED.dirty = true;
+    const t = e.target, it = ED.items[ED.k]; if (!it || !t.closest('#edForm,#actBox')) return;
+    const s = it.s, x = (s.animations || {})[ED.act];
     if (t.dataset.stat) { if (t.value === '') delete s.stats[t.dataset.stat]; else s.stats[t.dataset.stat] = +t.value; }
     else if (t.dataset.en != null) it.enabled = t.checked;
-    else if (t.dataset.f) {
+    else if (t.dataset.af && x) {
+      const f = t.dataset.af;
+      if (t.value === '') delete x[f]; else x[f] = f === 'fps' ? Number(t.value) : t.value;
+      if (f === 'direction') { film(); actBox(); }
+    } else if (t.dataset.hf && x) {
+      const H = new Set(x.hit_frames || []); if (t.checked) H.add(t.dataset.hf); else H.delete(t.dataset.hf);
+      x.hit_frames = EA.FR.filter(f => H.has(f)); film();
+    } else if (t.dataset.f) {
       const f = t.dataset.f, old = { id: s.id, role: s.role };
       s[f] = f === 'stage' ? (t.value === '' ? '' : Number(t.value)) : t.value;
       if (f === 'id' || f === 'role') relink(s, old);
       if (f === 'role') { edForm(); edPreview(); }
       if (f === 'magic_element') film();
-    }
-    edProbs(); edList();
+    } else return;
+    it.dirty = true; edProbs(); edList(); jsonFill(); queueSave();
   });
+  $('#edit').addEventListener('toggle', e => { if (e.target.id === 'jsonView') jsonFill(); }, true);
 
-  Object.assign(R, { scan, manOut, specText });
-  (async () => { await scan(); if (R.D) edInit(R.D); window.__ready = true; })();
+  Object.assign(R, { scan, manOut, specText, saveAll });
+  (async () => { await scan(); if (R.D) { await probeSave(); edInit(R.D); } window.__ready = true; })();
 })();
