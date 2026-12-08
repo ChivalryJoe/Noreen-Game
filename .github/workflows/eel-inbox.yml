@@ -3,6 +3,7 @@
 name: 星雷大冒險・自動處理怪獸圖
 on:
   push:
+    branches: ['feat/eel-adventure']      # 資料都放這個分支(main 也有同樣的資料夾,只是給 GitHub Pages 放儀表板網頁)
     paths: ['eel_adventure/inbox/**']
   workflow_dispatch:
 permissions:

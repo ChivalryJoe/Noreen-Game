@@ -2,8 +2,16 @@
 
 把怪獸的圖(和 JSON)上傳到這個資料夾,GitHub 會自動處理:去背、切成 6 格、對齊腳底、縮成遊戲用的大小,存進 `assets/` 對應的資料夾,更新 `spec.json` 和 `manifest.json`,再把這裡的檔案刪掉。大約 1~2 分鐘,處理結果寫在這一頁最下面。
 
-## 用手機上傳
-1. 在 GitHub 打開這個專案,**先把分支切到 `feat/eel-adventure`**(檔案列表上面的分支選單)。
+## 最簡單:用儀表板上傳(手機也可以)
+打開 https://chivalryjoe.github.io/Noreen-Game/eel_adventure/tools/readiness.html
+1. 最上面「🔑 GitHub 同步設定」貼上 Token(第一次要做,怎麼拿 Token 寫在面板裡;Token 只存在那支手機的瀏覽器)。
+2. 「✏️ 角色設計編輯器」選角色 →「☁️ 上傳圖片到 GitHub」選哪一張圖、從相簿選圖 →「☁️ 上傳並自動去背」。檔名會自動取好,放進這個資料夾。
+3. 等半分鐘按「🔍 查看處理結果」;處理好了,新的圖會自動出現在預覽裡。
+
+名字、屬性、招式改好,按「☁️ 儲存資料到 GitHub」:直接存進那隻角色的 `spec.json` 和 `manifest.json`,不用經過這個資料夾。
+
+## 用 GitHub 網站上傳
+1. 在 GitHub 打開這個專案,**先把分支切到 `feat/eel-adventure`**(檔案列表上面的分支選單)。`main` 分支也有這個資料夾(給 GitHub Pages 放儀表板網頁),傳到那裡不會處理。
 2. 進到 `eel_adventure/inbox/` → 「Add file」→「Upload files」→ 選圖片。
    - 手機上找不到「Add file」:把瀏覽器切成電腦版網站(Safari、Chrome 的選單裡有「要求桌面版網站」或「電腦版網站」)。
 3. 檔名寫「哪一隻 + 哪張圖」,例如 `Monster_1_1_待機.jpg`。
@@ -12,6 +20,7 @@
 
 ## 檔名
 - 怪獸 ID:`Monster_<第幾關>_<編號>`,編號 1 = 大魔王,2、3、4 = 小魔王。
+- 主角、小兵:用 `manifest.json` 裡已經有的 ID,例如 `Hero_Xiaoju_走路.png`、`Minion_1_1_待機.png`(只能換已經有的角色的圖和資料)。
 - 檔名裡要有下面其中一個詞(英文也可以):
 
 | 圖 | 檔名裡寫 | 英文 |

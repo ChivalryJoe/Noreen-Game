@@ -1,4 +1,4 @@
-// 自動處理 eel_adventure/inbox/ 裡的怪獸資料(圖 + JSON):用無頭 Chrome 開怪獸上傳工具(upload.html?auto=1),
+// 自動處理 eel_adventure/inbox/ 裡的怪獸、小兵、主角資料(圖 + JSON):用無頭 Chrome 開怪獸上傳工具(upload.html?auto=1),
 // 照手動上傳的流程去背、切 6 格、對齊,存進 assets 對應的資料夾,更新 spec.json 和 manifest.json。
 // 處理成功的檔案會從 inbox 刪掉;結果寫在 inbox/README.md 最下面。檔名規則也寫在那裡。
 // GitHub 上:.github/workflows/eel-inbox.yml 在上傳後自動跑。電腦上:node eel_adventure/tools/inbox.mjs
@@ -13,9 +13,17 @@ import { fileURLToPath } from 'node:url';
 const EEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.dirname(EEL), INBOX = path.join(EEL, 'inbox'), README = path.join(INBOX, 'README.md');
 const ZH = { portrait: '主圖', idle: '待機呼吸', walk: '走路移動', jump: '跳躍騰空', melee: '近戰物理攻擊', magic: '遠程魔法攻擊', ultimate: '專屬華麗大絕招', hurt: '受擊與擊敗反應' };
 const KEYS = { portrait: /portrait|icon|主圖|正面|圖示|頭像/i, idle: /idle|待機|呼吸/i, walk: /walk|走路|移動/i, jump: /jump|跳躍|跳耀|騰空/i, melee: /melee|近戰|物理/i, magic: /magic|遠程|魔法/i, ultimate: /ultimate|絕招/i, hurt: /hurt|受擊|擊敗|受傷/i };
-const IMG = /\.(jpe?g|png|webp)$/i, ID = /monster_(\d+)_(\d+)/i, MARK = '<!-- 自動處理結果(下面這段每次處理完會換掉) -->';
-const idOf = s => { const m = ID.exec(s || ''); return m ? `Monster_${+m[1]}_${+m[2]}` : null; };
-const slotsIn = s => Object.keys(KEYS).filter(k => KEYS[k].test(String(s || '').replace(ID, '')));
+// ID 最後的 (?!…):Monster_1_2_2(複製出來的角色)不能當成 Monster_1_2
+const IMG = /\.(jpe?g|png|webp)$/i, ID = /(monster|minion)_(\d+)_(\d+)(?!_?\d)/i, MARK = '<!-- 自動處理結果(下面這段每次處理完會換掉) -->';
+let HEROES = [];      // 主角 ID 沒有關卡編號(Hero_Xiaoju、Hero_Slot_3…):照 manifest 認,長的先比
+try { HEROES = JSON.parse(fs.readFileSync(path.join(EEL, 'manifest.json'), 'utf8')).heroes.map(e => e.id).sort((a, b) => b.length - a.length); } catch { }
+const idAt = s => {      // 字串裡的角色 ID(大小寫不拘)+ 拿掉 ID 後剩下的字(用來找是哪個動作)
+  s = String(s || ''); const m = ID.exec(s), low = s.toLowerCase();
+  if (m) return { id: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()}_${+m[2]}_${+m[3]}`, rest: s.replace(m[0], '') };
+  const h = HEROES.find(x => low.includes(x.toLowerCase())), i = h ? low.indexOf(h.toLowerCase()) : -1;
+  return h ? { id: h, rest: s.slice(0, i) + s.slice(i + h.length) } : { id: null, rest: s };
+};
+const idOf = s => idAt(s).id, slotsIn = s => Object.keys(KEYS).filter(k => KEYS[k].test(idAt(s).rest));
 const git = (...a) => { try { return execFileSync('git', ['-c', 'core.quotepath=off', ...a], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 const walk = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name.startsWith('.') ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
 
@@ -33,9 +41,9 @@ for (const f of walk(INBOX)) {
   const rel = path.relative(INBOX, f).split(path.sep).join('/');
   if (rel === 'README.md') continue;
   if (/\.json$/i.test(rel)) {
-    const t = fs.readFileSync(f, 'utf8'), m = /["“”]id["“”]\s*[:：]\s*["“”]\s*(monster_\d+_\d+)/i.exec(t), a = idOf(rel), b = m && idOf(m[1]);
+    const t = fs.readFileSync(f, 'utf8'), m = /["“”]id["“”]\s*[:：]\s*["“”]\s*([A-Za-z]+_[A-Za-z0-9_]+)/i.exec(t), a = idOf(rel), b = m && idOf(m[1]);
     if (a && b && a !== b) { skipped.push([rel, `檔名寫 ${a},JSON 裡的 id 是 ${b}`]); continue; }
-    if (!(a || b)) { skipped.push([rel, 'JSON 裡沒有 "id": "Monster_關_編號",檔名也沒有']); continue; }
+    if (!(a || b)) { skipped.push([rel, 'JSON 裡沒有 "id"(例如 "Monster_1_2"),檔名也看不出來']); continue; }
     const J = jobOf(b || a);
     if (J.json != null) J.err = `有 2 個 JSON(${J.jsonRel}、${rel}),刪掉一個`;
     J.json = t; J.jsonRel = rel; J.used.push(f); continue;
@@ -43,7 +51,7 @@ for (const f of walk(INBOX)) {
   if (!IMG.test(rel)) { skipped.push([rel, '不是圖片(jpg、png、webp)也不是 JSON']); continue; }
   let id = idOf(rel), ks = slotsIn(rel);
   if (!id || !ks.length) { const c = fromCommit(rel); if (c) { id = id || c.id; if (!ks.length) ks = c.slots; } }
-  if (!id) { skipped.push([rel, '看不出是哪一隻:檔名(或上傳時的說明)要有 Monster_關_編號']); continue; }
+  if (!id) { skipped.push([rel, '看不出是哪一隻:檔名(或上傳時的說明)要有角色 ID,例如 Monster_1_2、Minion_1_1、Hero_Xiaoju']); continue; }
   if (ks.length !== 1) { skipped.push([rel, ks.length ? `檔名同時有 ${ks.map(k => ZH[k]).join('、')},不知道是哪一張` : '看不出是哪個動作:檔名(或上傳時的說明)要有「主圖、待機、走路、跳躍、近戰、魔法、絕招、受擊」其中一個']); continue; }
   const J = jobOf(id), k = ks[0];
   if (J.files[k]) J.err = `${ZH[k]}有 2 張(${J.files[k].rel}、${rel}),刪掉一張`;

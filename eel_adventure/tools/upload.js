@@ -3,6 +3,7 @@
    貼上怪獸 JSON、選圖片(主圖 + 7 個動作各一張「橫向 1 列 6 格」),送出後自動去背、切 6 格、對齊腳底、縮成遊戲用的尺寸,
    存進 eel_adventure 對應的資料夾,manifest.json 也一起更新(儀表板重新整理就看得到)。
    ID:Monster_第幾關_編號;編號 1 = 大魔王(assets/bosses/),2、3、4 = 小魔王(assets/monsters/)。ID 已經有了就覆蓋,沒有就新建。
+   主角(Hero_…)和小兵(Minion_關_編號)只能換已經有的角色的圖和資料,位置照 manifest。
    存檔靠 serve.ps1:這台電腦用 localhost 開,或手機輸入 serve.ps1 視窗上的配對碼;其他網址(試看版)只檢查、預覽,不存檔。 */
 (function () {
   const BASE = '../', $ = s => document.querySelector(s);
@@ -10,7 +11,8 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const SLOTS = [['portrait', '① 主圖(正面照,當圖示)'], ['idle', '② 待機呼吸'], ['walk', '③ 走路移動'], ['jump', '④ 跳躍騰空'],
     ['melee', '⑤ 近戰物理攻擊'], ['magic', '⑥ 遠程魔法攻擊'], ['ultimate', '⑦ 專屬華麗大絕招'], ['hurt', '⑧ 受擊與擊敗反應']];
-  const FRAME = { boss: 512, miniboss: 320 }, PIC = 256, MAXPX = 4e6;     // 工作畫布最多 400 萬像素:8 張一起放在 iPhone 記憶體裡也不會爆
+  const FRAME = { boss: 512, miniboss: 320, minion: 192, hero: 256 }, PIC = 256, MAXPX = 4e6;     // 工作畫布最多 400 萬像素:8 張一起放在 iPhone 記憶體裡也不會爆
+  const GROUP = { hero: 'heroes', minion: 'minions', miniboss: 'minibosses', boss: 'bosses' }, ROLE_TAG = { hero: '🐍 主角', minion: '👾 小兵', miniboss: '😈 小魔王', boss: '👑 大魔王' };
   const U = EA.U = { D: null, can: false, code: '', slots: {}, user: null, info: {}, spec: null, ok: false, faceTouched: false };     // 測試會讀這裡
   try { U.code = localStorage.getItem('eel.upload.code') || ''; } catch (e) { }
 
@@ -26,7 +28,10 @@
   }
   U.parseId = id => {
     const m = /^Monster_([1-9]\d*)_(\d+)$/.exec(id || ''), n = U.D ? U.D.man.stages.length : 5;
-    if (!m) return { err: 'ID 要寫成 Monster_第幾關_編號,例如 Monster_1_1' };
+    if (!m) {      // 主角、小兵:只認 manifest 裡已經有的 ID
+      const e = U.D && [...U.D.man.heroes, ...U.D.man.minions].find(x => x.id === id);
+      return e ? { id, stage: e.stage, role: e.role, path: e.spec } : { err: 'ID 要寫成 Monster_第幾關_編號(例如 Monster_1_1),或是已經有的主角、小兵 ID(例如 Hero_Xiaoju、Minion_1_1)' };
+    }
     const stage = +m[1], k = +m[2], role = k === 1 ? 'boss' : 'miniboss';
     if (k < 1 || k > 4) return { err: '編號只能是 1(大魔王)或 2、3、4(小魔王)' };
     if (stage > n) return { err: `還沒有第 ${stage} 關(現在有 ${n} 關)` };
@@ -64,7 +69,7 @@
     if (!isNew) s = clone(cur);
     else {
       if (!user) return { err: ['這是新的怪獸,要貼上 JSON(名字、屬性、招式說明)'] };
-      const e = D.man[info.role === 'boss' ? 'bosses' : 'minibosses'].find(x => D.specs[x.id] && !D.specs[x.id]._err && D.specs[x.id].animations);
+      const e = D.man[GROUP[info.role]].find(x => D.specs[x.id] && !D.specs[x.id]._err && D.specs[x.id].animations);
       if (!e) return { err: ['找不到可以當範本的' + EA.ROLE_ZH[info.role]] };
       s = clone(D.specs[e.id]);      // 只借數值、AI、大小、階段;文字和動作說明下面會換成 JSON 的
       delete s.portrait;
@@ -100,8 +105,8 @@
     if (hasPic) s.portrait = `${info.id}_portrait.png`;
     return { spec: s, notes, isNew };
   };
-  U.manPut = (m, info, name) => {      // manifest:放進大魔王 / 小魔王名單(別的名單有同 ID 就拿掉),依關卡、ID 排好
-    const G = info.role === 'boss' ? 'bosses' : 'minibosses', e = { id: info.id, name, role: info.role, stage: info.stage, spec: info.path };
+  U.manPut = (m, info, name) => {      // manifest:放進這個身分的名單(別的名單有同 ID 就拿掉),依關卡、ID 排好
+    const G = GROUP[info.role], e = { id: info.id, name, role: info.role, stage: info.stage, spec: info.path };
     for (const g of ['heroes', 'minions', 'minibosses', 'bosses']) if (g !== G) m[g] = (m[g] || []).filter(x => x.id !== info.id);
     const L = m[G] = m[G] || [], o = L.find(x => x.id === info.id);
     if (o) Object.assign(o, e); else { L.push(e); L.sort((a, b) => a.stage - b.stage || (a.id < b.id ? -1 : 1)); }
@@ -319,11 +324,11 @@
     const A = spec && spec.animations, fw = A ? A.frame_w : FRAME[info.role] || 320, fh = A ? A.frame_h : FRAME[info.role] || 320;
     composeAll(fw, fh); hitsRender();
     const busy = Object.values(U.slots).some(S => S.busy), files = Object.keys(U.slots).filter(k => U.slots[k].out);
-    const S = U.D.stages[info.stage], used = S && !S._err && (S.segments || []).some(x => x.id === info.id);
+    const S = U.D.stages[info.stage], used = !/boss/.test(info.role) || (S && !S._err && (S.segments || []).some(x => x.id === info.id));      // 只有魔王要在關卡檔裡排一場
     let h = '';
     if (spec) {
       const dir = info.path.replace(/spec\.json$/, ''), cur = U.D.specs[info.id];
-      h += `📍 <b>${esc(info.id)}</b>・第 ${info.stage} 關・${info.role === 'boss' ? '👑 大魔王' : '😈 小魔王'}・${isNew ? '✨ <b>新建</b>' : `♻️ <b>覆蓋</b>現在的「${esc(cur.name)}」`}${spec.name !== (cur || {}).name ? ` → 「${esc(spec.name)}」` : ''}` +
+      h += `📍 <b>${esc(info.id)}</b>・第 ${info.stage} 關・${ROLE_TAG[info.role]}・${isNew ? '✨ <b>新建</b>' : `♻️ <b>覆蓋</b>現在的「${esc(cur.name)}」`}${spec.name !== (cur || {}).name ? ` → 「${esc(spec.name)}」` : ''}` +
         `<br>📁 會存進 eel_adventure/${esc(dir)}:${[U.user || files.length ? 'spec.json' : '', ...files.map(k => `${info.id}_${k}.png`)].filter(Boolean).map(esc).join('、')}` +
         (!files.length ? '<br><small>沒有選圖片:只更新資料,原本的圖不動</small>' : '') + (used ? '' : `<br><span class="warn">⚠️ 第 ${info.stage} 關的關卡檔還沒有用到 ${esc(info.id)},要在 assets/stages/stage_${info.stage}.json 加一場才會在遊戲裡出現</span>`);
     }
@@ -366,7 +371,7 @@
     for (const [k] of SLOTS) slotRender(k);
   }
   function idList() {
-    const m = U.D.man, L = [...m.bosses, ...m.minibosses].sort((a, b) => a.stage - b.stage || (a.id < b.id ? -1 : 1));
+    const m = U.D.man, L = [...m.heroes, ...[...m.bosses, ...m.minibosses, ...m.minions].sort((a, b) => a.stage - b.stage || (a.id < b.id ? -1 : 1))];
     $('#idList').innerHTML = L.map(e => `<option value="${esc(e.id)}">${esc(e.name)}(第 ${e.stage} 關・${EA.ROLE_ZH[e.role]})</option>`).join('');
   }
   function loop(t) {      // 每張動作圖旁邊的小動畫:照這個動作的 fps 和排列播 F1~F6

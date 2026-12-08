@@ -13,6 +13,11 @@
 4. iPad 和電腦連同一個 Wi-Fi 時,iPad 打開 `http://<電腦的 IP>:8080/eel_adventure/preview.html`。
 5. 怪獸上傳工具:`http://localhost:8080/eel_adventure/tools/upload.html`(手機用法看下面「上傳怪獸」)。
 
+**手機、iPad 不用開電腦**:打開 https://chivalryjoe.github.io/Noreen-Game/eel_adventure/tools/readiness.html (GitHub Pages,放在 `main` 分支)。
+最上面「🔑 GitHub 同步設定」貼上 Token 以後,儀表板讀的是 `feat/eel-adventure` 最新的資料:編輯器改名字、屬性、招式按「☁️ 儲存資料到 GitHub」直接存回去;「☁️ 上傳圖片到 GitHub」把相簿的圖送進 `inbox/` 自動去背、切格。
+- Token 用 GitHub 的 fine-grained token:只選 Noreen-Game 這個倉庫、Contents 選 Read and write(面板裡有步驟)。只存在那個瀏覽器的 localStorage(`eeladv.gh.token`),只送到 api.github.com,不會寫進任何檔案。
+- 儀表板程式改了,要把 `main` 也更新成 `feat/eel-adventure` 一樣(`git push origin feat/eel-adventure:main`),手機上的網頁才會換新。資料不用:儀表板一直讀 `feat/eel-adventure`。
+
 ## 上傳怪獸(貼 JSON + 圖)
 
 - **ID 規則**:`Monster_<第幾關>_<編號>`。編號 `1` = 大魔王(存在 `assets/bosses/`),`2`、`3`、`4` = 小魔王(存在 `assets/monsters/`,依序是關卡裡第 1、2、3 場菁英戰)。
@@ -54,7 +59,9 @@
 | `embed_adapter.js` | 鑲嵌主遊戲的預留介面(`EMBED_ENABLED = false`) |
 | `manifest.json` | 總索引:角色、關卡、魔法、飾品、全部素材欄位 |
 | `assets/` | 11 個素材資料夾,每個都有 README.md 說明檔名和尺寸 |
-| `tools/readiness.html` | 素材儀表板:鑲嵌閘門 + 角色設計編輯器 |
+| `tools/readiness.html`、`tools/readiness.js` | 素材儀表板:鑲嵌閘門 + 角色設計編輯器 |
+| `tools/github.js` | 儀表板的 GitHub 同步:Token 設定、讀分支最新的資料、存回 spec.json / manifest.json、上傳圖片到 inbox |
+| `eel-sw.js` | 空的 service worker:在 GitHub Pages 上讓主遊戲的 sw.js 不去快取儀表板讀的資料 |
 | `tools/upload.html`、`tools/upload.js` | 怪獸上傳工具:貼 JSON + 8 張圖,自動去背、切格,存進對應資料夾 |
 | `inbox/`、`tools/inbox.mjs` | 上傳信箱:放進來的圖和 JSON 會自動處理(GitHub 上由 `.github/workflows/eel-inbox.yml` 執行) |
 
