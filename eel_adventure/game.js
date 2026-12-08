@@ -608,7 +608,7 @@
     actor(g, e, alpha, acc) {
       if (!(e.x > this.camX - 300 && e.x < this.camX + W + 300)) return;
       const air = e.hover || FLY[e.ai], gy = air && !e.dead ? this.groundY(e.x, e.y) : null;      // 飄著或飛著的怪獸:正下方有地面才畫影子
-      EA.drawActor(g, { spec: e.spec, act: e.anim.act, i: e.anim.i, x: e.x, y: e.y - (e.lift || 0), facing: e.facing, alpha, acc, label: this.labels, shadowY: gy });
+      EA.drawActor(g, { spec: e.spec, act: e.anim.act, i: e.anim.i, x: e.x, y: e.y - (e.lift || 0), row: e.anim.row, facing: e.facing, alpha, acc, label: this.labels, shadowY: gy });
     }
     strip(g, im, x, y, size, t) { const fw = im.naturalWidth / 6, col = EA.frameCol(this.D.man.order_default, Math.floor(t / 4) % 6); g.drawImage(im, col * fw, 0, fw, im.naturalHeight, x - size / 2, y - size / 2, size, size); }
     star(g, x, y, r, c, ink) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .48 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 3; g.strokeStyle = ink; g.stroke(); }

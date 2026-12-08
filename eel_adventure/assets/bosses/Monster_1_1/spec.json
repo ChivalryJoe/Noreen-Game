@@ -70,35 +70,35 @@
     }
   ],
   "animations": {
-    "order": "right_to_left",
-    "face": "left",
+    "order": "left_to_right",
+    "face": "right",
     "frame_w": 512,
     "frame_h": 512,
     "idle": {
-      "direction": "right_to_left",
+      "direction": "left_to_right",
       "frames": 6,
-      "key_timings": "第6格掌心托起星光微微晃動，第5格恢復雙手微張待機，第4格身體輕微起伏並半閉眼微笑，第3格下擺微動，第2格周身環繞星塵光焰，第1格回到輕盈待機姿態",
+      "key_timings": "第1格掌心托起星光微微晃動，第2格恢復雙手微張待機，第3格身體輕微起伏並半閉眼微笑，第4格下擺微動，第5格周身環繞星塵光焰，第6格回到輕盈待機姿態",
       "file": "Monster_1_1_idle.png",
       "fps": 8
     },
     "walk": {
-      "direction": "right_to_left",
+      "direction": "left_to_right",
       "frames": 6,
-      "key_timings": "由右至左循環推進，第6格與第5格為左右腳交替跨步，第4格與第3格為雙腳交錯重心轉換，第2格與第1格延續輕快步伐與幽靈裙擺自然擺動",
+      "key_timings": "由左至右循環推進，第1格與第2格為左右腳交替跨步，第3格與第4格為雙腳交錯重心轉換，第5格與第6格延續輕快步伐與幽靈裙擺自然擺動",
       "file": "Monster_1_1_walk.png",
       "fps": 10
     },
     "jump": {
-      "direction": "right_to_left",
+      "direction": "left_to_right",
       "frames": 6,
-      "key_timings": "第6格微蹲起跳蓄力，第5格蹬地揚起塵煙躍起，第4格持續升空張開雙臂，第3格達最高點滯空展開手腳，第2格開始下落，第1格雙腳著地揚起煙塵",
+      "key_timings": "第1格微蹲起跳蓄力，第2格蹬地揚起塵煙躍起，第3格持續升空張開雙臂，第4格達最高點滯空展開手腳，第5格開始下落，第6格雙腳著地揚起煙塵",
       "file": "Monster_1_1_jump.png",
       "fps": 10
     },
     "melee": {
-      "direction": "right_to_left",
+      "direction": "left_to_right",
       "frames": 6,
-      "key_timings": "第6格左掌凝聚紫光蓄力，第5格側身收拳準備出擊，第4格轉身揮臂帶出弧形紫光，第3格向前揮出重拳並於第2格觸發紫光斬擊判定，第1格收回右拳完成收招",
+      "key_timings": "第1格左掌凝聚紫光蓄力，第2格側身收拳準備出擊，第3格轉身揮臂帶出弧形紫光，第4格向前揮出重拳並於第5格觸發紫光斬擊判定，第6格收回右拳完成收招",
       "file": "Monster_1_1_melee.png",
       "fps": 14,
       "hit_frames": [
@@ -106,9 +106,9 @@
       ]
     },
     "magic": {
-      "direction": "right_to_left",
+      "direction": "left_to_right",
       "frames": 6,
-      "key_timings": "第6格掌心托起星塵光團蓄力，第5格雙手捧起光球匯聚魔力，第4格光球膨脹成星光漩渦，第3格揮手向前推出魔法光球，第2格至第1格光球飛出並發出遠程魔法攻擊判定",
+      "key_timings": "第1格掌心托起星塵光團蓄力，第2格雙手捧起光球匯聚魔力，第3格光球膨脹成星光漩渦，第4格揮手向前推出魔法光球，第5格至第6格光球飛出並發出遠程魔法攻擊判定",
       "file": "Monster_1_1_magic.png",
       "fps": 12,
       "hit_frames": [
@@ -117,9 +117,9 @@
       ]
     },
     "ultimate": {
-      "direction": "right_to_left",
+      "direction": "left_to_right",
       "frames": 6,
-      "key_timings": "第6格周身燃起紫光魔焰蓄力，第5格全身被星塵光環包圍匯聚能量，第4格頭頂浮現螺旋星河並張開雙臂，第3格至第2格全身爆發璀璨星光與流光光束觸發全範圍大絕招判定，第1格星光散逸收尾",
+      "key_timings": "第1格周身燃起紫光魔焰蓄力，第2格全身被星塵光環包圍匯聚能量，第3格頭頂浮現螺旋星河並張開雙臂，第4格至第5格全身爆發璀璨星光與流光光束觸發全範圍大絕招判定，第6格星光散逸收尾",
       "file": "Monster_1_1_ultimate.png",
       "fps": 9,
       "hit_frames": [
@@ -128,9 +128,9 @@
       ]
     },
     "hurt": {
-      "direction": "right_to_left",
+      "direction": "left_to_right",
       "frames": 6,
-      "key_timings": "第6格至第4格為受擊向後仰、眼睛呈「＞＜」痛楚硬直判定；第3格至第1格為體力耗盡、頭冒金星、眼睛呈「ＸＸ」暈倒在地的擊敗動畫",
+      "key_timings": "第1格至第3格為受擊向後仰、眼睛呈「＞＜」痛楚硬直判定；第4格至第6格為體力耗盡、頭冒金星、眼睛呈「ＸＸ」暈倒在地的擊敗動畫",
       "file": "Monster_1_1_hurt.png",
       "fps": 10,
       "split": {

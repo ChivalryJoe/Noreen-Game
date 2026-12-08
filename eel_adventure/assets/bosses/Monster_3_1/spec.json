@@ -73,8 +73,8 @@
     }
   ],
   "animations": {
-    "order": "right_to_left",
-    "face": "left",
+    "order": "left_to_right",
+    "face": "right",
     "frame_w": 512,
     "frame_h": 512,
     "idle": {

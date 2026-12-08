@@ -30,7 +30,7 @@
     "eel": "a"
   },
   "animations": {
-    "order": "right_to_left",
+    "order": "left_to_right",
     "face": "right",
     "frame_w": 256,
     "frame_h": 256,

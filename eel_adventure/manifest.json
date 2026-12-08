@@ -2,7 +2,7 @@
   "title": "花園鰻大冒險・闖關篇",
   "version": 1,
   "frames": 6,
-  "order_default": "right_to_left",
+  "order_default": "left_to_right",
   "actions": [
     "idle",
     "walk",
@@ -719,5 +719,199 @@
         "kind": "sfx"
       }
     ]
+  },
+  "slots": {
+    "portrait": {
+      "zh": "主圖(正面或微側身正面,外觀標竿)",
+      "action": null,
+      "rows": [
+        {
+          "name": "portrait",
+          "frames": 1
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 1,
+      "roles": [
+        "hero",
+        "minion",
+        "miniboss",
+        "boss"
+      ]
+    },
+    "idle": {
+      "zh": "待機",
+      "rows": [
+        {
+          "name": "idle",
+          "frames": 6
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 1,
+      "roles": [
+        "hero",
+        "minion",
+        "miniboss",
+        "boss"
+      ],
+      "action": "idle"
+    },
+    "walk": {
+      "zh": "走路",
+      "rows": [
+        {
+          "name": "walk",
+          "frames": 6
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 1,
+      "roles": [
+        "hero",
+        "minion",
+        "miniboss",
+        "boss"
+      ],
+      "action": "walk"
+    },
+    "jump": {
+      "zh": "跳躍",
+      "rows": [
+        {
+          "name": "jump",
+          "frames": 6
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 1,
+      "roles": [
+        "hero",
+        "minion",
+        "miniboss",
+        "boss"
+      ],
+      "action": "jump",
+      "optional_ai": [
+        "fly",
+        "flyer"
+      ]
+    },
+    "melee": {
+      "zh": "近戰",
+      "rows": [
+        {
+          "name": "melee",
+          "frames": 6
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 1,
+      "roles": [
+        "hero",
+        "minion",
+        "miniboss",
+        "boss"
+      ],
+      "action": "melee"
+    },
+    "magic_cast": {
+      "zh": "施法姿勢(只畫姿勢,不畫魔法)",
+      "rows": [
+        {
+          "name": "magic",
+          "frames": 6
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 1,
+      "roles": [
+        "hero",
+        "minion",
+        "miniboss",
+        "boss"
+      ],
+      "action": "magic"
+    },
+    "fx": {
+      "zh": "特效(魔法彈 4 格循環、命中爆開 6 格、近戰命中 4 格)",
+      "action": null,
+      "rows": [
+        {
+          "name": "magic_projectile",
+          "frames": 4
+        },
+        {
+          "name": "magic_impact",
+          "frames": 6
+        },
+        {
+          "name": "melee_hit",
+          "frames": 4
+        }
+      ],
+      "bg": "black",
+      "cell_scale": 1,
+      "roles": [
+        "miniboss",
+        "boss"
+      ]
+    },
+    "ultimate": {
+      "zh": "大絕招(怪獸本體,蓄力→爆發→收招)",
+      "action": "ultimate",
+      "rows": [
+        {
+          "name": "ultimate",
+          "frames": 6
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 2,
+      "roles": [
+        "hero",
+        "miniboss",
+        "boss"
+      ]
+    },
+    "ultimate_fx": {
+      "zh": "大絕招特效(大範圍,不畫怪獸)",
+      "action": null,
+      "rows": [
+        {
+          "name": "ultimate_fx",
+          "frames": 6
+        }
+      ],
+      "bg": "black",
+      "cell_scale": 2,
+      "roles": [
+        "hero",
+        "miniboss",
+        "boss"
+      ]
+    },
+    "hurt": {
+      "zh": "受擊(3 格)+ 擊敗(6 格),共 2 列",
+      "action": "hurt",
+      "rows": [
+        {
+          "name": "hurt",
+          "frames": 3
+        },
+        {
+          "name": "death",
+          "frames": 6
+        }
+      ],
+      "bg": "white",
+      "cell_scale": 1,
+      "roles": [
+        "hero",
+        "minion",
+        "miniboss",
+        "boss"
+      ]
+    }
   }
 }

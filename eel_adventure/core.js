@@ -125,6 +125,8 @@
         else if (hf.some(f => !FR.includes(f)) || new Set(hf).size !== hf.length) P.push(a + ' 的 hit_frames 只能是不重複的 F1~F6');
       } else if (hf && hf.length) P.push(a + ' 不能有 hit_frames(只有 melee / magic / ultimate 有攻擊判定)');
     }
+    if (A.hurt && A.hurt.rows != null && A.hurt.rows !== 2) P.push('hurt.rows 只能是 2(第 1 列受擊、第 2 列擊敗)');
+    for (const a of ACTIONS) { const x = A[a]; if (x && ((x.frame_w != null && !(x.frame_w > 0)) || (x.frame_h != null && !(x.frame_h > 0)))) P.push(a + ' 的 frame_w / frame_h 要是正數'); }
     if (A.baseline != null && !(typeof A.baseline === 'number' && A.baseline >= .5 && A.baseline <= 1)) P.push('animations.baseline(腳底在格子高度的幾成)要是 0.5~1');
     if (s.hover_height != null) {
       if (s.role === 'hero') P.push('主角不能有 hover_height');
@@ -151,7 +153,9 @@
   /* ---------- 6 格動畫:order 決定格子在圖上的位置,hit_frames 那幾格才觸發攻擊 ---------- */
   EA.frameCol = (order, i) => order === 'right_to_left' ? 5 - i : i;      // F1 = i 0
   EA.hurtRange = (s, part) => {
-    const sp = ((s.animations || {}).hurt || {}).split || {}, L = sp[part] || (part === 'stun' ? FR.slice(0, 3) : FR.slice(3));
+    const H = (s.animations || {}).hurt || {};
+    if (H.rows === 2) return part === 'stun' ? { from: 0, to: 2, row: 0 } : { from: 0, to: 5, row: 1 };
+    const sp = H.split || {}, L = sp[part] || (part === 'stun' ? FR.slice(0, 3) : FR.slice(3));
     const from = FR.indexOf(L[0]), to = FR.indexOf(L[L.length - 1]);
     return from < 0 || to < from ? (part === 'stun' ? { from: 0, to: 2 } : { from: 3, to: 5 }) : { from, to };
   };
@@ -160,7 +164,7 @@
     // o: from/to(0~5)、loop、hold(停在最後一格)、fps、pause:[第幾格, 停幾下](大絕招蓄力)、onHit(格名)、onEnd()
     play(act, o = {}) {
       const A = (this.spec.animations || {})[act] || {};
-      Object.assign(this, { act, from: o.from || 0, to: o.to == null ? 5 : o.to, t: 0, done: false, manual: false, hold: !!o.hold,
+      Object.assign(this, { act, row: o.row || 0, from: o.from || 0, to: o.to == null ? 5 : o.to, t: 0, done: false, manual: false, hold: !!o.hold,
         loop: o.loop == null ? act === 'idle' || act === 'walk' : o.loop, fps: o.fps || A.fps || 10, ms: Array.isArray(A.frame_ms) && A.frame_ms.length === 6 ? A.frame_ms : null, onHit: o.onHit, onEnd: o.onEnd,
         hits: new Set(HIT_ACTS.includes(act) ? A.hit_frames || [] : []), pause: o.pause ? o.pause.slice() : null });
       this.i = this.from; this.enter();
@@ -283,12 +287,12 @@ ${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" 
     g.save(); g.translate(o.x, o.y); if (o.alpha != null) g.globalAlpha *= o.alpha;
     const hero = s.role === 'hero', k = dh / 360, bl = A.baseline > 0 && A.baseline <= 1 ? A.baseline : 1;      // baseline:圖裡腳底在格子高度的幾成(新規格 0.92,舊圖 1)
     if (sh && sh.ok && A.frame_w) {
-      const fw = A.frame_w, fh = A.frame_h, sc = dh / fh, col = EA.frameCol(EA.orderOf(A, own ? act : 'idle'), i);
+      const X = own && A[act] ? A[act] : {}, fw = X.frame_w || A.frame_w, fh = X.frame_h || A.frame_h, sc = dh / A.frame_h, row = own && X.rows ? Math.min(X.rows - 1, o.row || 0) : 0, col = EA.frameCol(EA.orderOf(A, own ? act : 'idle'), i);      // 縮放永遠照基本格 frame_h
       if (own) { if (o.facing !== (A.face === 'left' ? -1 : 1)) g.scale(-1, 1); }
       else { if (o.facing < 0) g.scale(-1, 1); const p = EA.pose(act, i); g.translate(p.dx, p.dy); g.rotate(p.rot); g.scale(p.sx, p.sy); }
       const flip = !own && A.face === 'left';      // 借用待機圖時:只有圖本身照原圖朝向翻,攻擊提示要朝前進的方向
       if (flip) { g.save(); g.scale(-1, 1); }
-      g.drawImage(sh.im, col * fw, 0, fw, fh, -fw * sc / 2, -fh * sc * bl, fw * sc, fh * sc);
+      g.drawImage(sh.im, col * fw, row * fh, fw, fh, -fw * sc / 2, -fh * sc * bl, fw * sc, fh * sc);
       if (flip) g.restore();
       if (!own) actFx(g, s, act, i);
       if (hero && o.acc) {
