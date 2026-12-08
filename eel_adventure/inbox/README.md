@@ -5,6 +5,7 @@
 ## 用手機上傳
 1. 在 GitHub 打開這個專案,**先把分支切到 `feat/eel-adventure`**(檔案列表上面的分支選單)。
 2. 進到 `eel_adventure/inbox/` → 「Add file」→「Upload files」→ 選圖片。
+   - 手機上找不到「Add file」:把瀏覽器切成電腦版網站(Safari、Chrome 的選單裡有「要求桌面版網站」或「電腦版網站」)。
 3. 檔名寫「哪一隻 + 哪張圖」,例如 `Monster_1_1_待機.jpg`。
    - 不方便改檔名:一次只上傳一張,在「Commit changes」的說明寫 `Monster_1_1 待機` 也可以。
 4. 按「Commit changes」。幾分鐘後重新整理這一頁看結果。
