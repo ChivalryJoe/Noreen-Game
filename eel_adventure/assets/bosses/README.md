@@ -3,7 +3,7 @@
 每關 1 隻:`Monster_<關>_1`(`Monster_1_1` ~ `Monster_5_1`)。大魔王有專屬血條,依 `phases` 分階段(血量剩 66%、33% 時換招式、變快)。
 `Monster_1_1` 幽角星靈獸是完整範例;其他是標準範本(`"template": true`)。
 
-最簡單的做法是用怪獸上傳工具 `tools/upload.html`:貼 JSON、選圖,會自動去背、切格、縮成下面的尺寸並存進來(用法看 eel_adventure/README.md 的「上傳怪獸」)。
+最簡單的做法是用怪獸上傳工具 `tools/upload.html`:貼 JSON、選圖,會自動去背、切格、縮成下面的尺寸並存進來(用法看 eel_adventure/README.md 的「上傳怪獸」)。用手機的話,把圖傳到 GitHub 的 `eel_adventure/inbox/` 也會自動處理(看 `inbox/README.md`)。
 
 ## 資料夾
 `assets/bosses/<ID>/spec.json`、7 張動作圖 `<ID>_<動作>.png`,每格 512×512(整張 3072×512);可以再放一張主圖 `<ID>_portrait.png`。

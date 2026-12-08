@@ -2,7 +2,7 @@
 
 - 小兵:`Minion_<關>_<編號>`,每關 2 種(走路、跳跳、飛行或射擊)。
 - 小魔王:`Monster_<關>_2`、`_3`、`_4`,每關 3 隻,依序在關卡裡的 3 場菁英戰出現。(`Monster_<關>_1` 是大魔王,放在 `assets/bosses/`。)
-- 完整範例在 `assets/bosses/Monster_1_1/spec.json`(幽角星靈獸);這裡的小魔王都是標準範本(`"template": true`),名字、能力都可以在儀表板改,或用怪獸上傳工具 `tools/upload.html` 貼 JSON 和圖直接換掉。
+- 完整範例在 `assets/bosses/Monster_1_1/spec.json`(幽角星靈獸);這裡的小魔王都是標準範本(`"template": true`),名字、能力都可以在儀表板改,或用怪獸上傳工具 `tools/upload.html` 貼 JSON 和圖直接換掉(手機可以把圖傳到 GitHub 的 `eel_adventure/inbox/`,會自動處理)。
 - 小魔王也可以放主圖 `<ID>_portrait.png`(256×256,spec.json 寫 `"portrait"`),會當圖示放在血條的名字前面、圖鑑和儀表板。
 - 每個動作可以多寫:`direction`(這個動作自己的排列,沒寫就用 `animations.order`)、`key_timings`(每一格在做什麼的說明);`frames` 寫 `6` 或 `["F1",…,"F6"]` 都可以。`magic_element` 可以寫代號(例如 `thunder`)或一段屬性描述。
 - `key_timings` 裡的「第N格」是圖上由左數來第 N 格;right_to_left 時第 6 格 = F1、第 1 格 = F6。

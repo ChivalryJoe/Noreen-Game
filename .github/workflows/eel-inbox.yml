@@ -1,0 +1,37 @@
+# 花園鰻星雷大冒險:把怪獸圖(和 JSON)上傳到 eel_adventure/inbox/ 以後,自動去背、切 6 格、對齊,
+# 存進 eel_adventure/assets,再 commit 回同一個分支。用法看 eel_adventure/inbox/README.md。
+name: 星雷大冒險・自動處理怪獸圖
+on:
+  push:
+    paths: ['eel_adventure/inbox/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:          # 連續上傳好幾次:一次處理一個,後面的排隊
+  group: eel-inbox-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # 分支最新的版本(排隊時前一次處理的結果也在)
+          fetch-depth: 50               # 檔名看不出來時要讀上傳時的說明
+      - name: 處理 inbox
+        id: proc
+        continue-on-error: true
+        run: node eel_adventure/tools/inbox.mjs
+      - name: 存回 GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A eel_adventure
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "🤖 自動處理 eel_adventure/inbox 的怪獸圖"
+          git pull -q --rebase origin "${{ github.ref_name }}"
+          git push -q origin "HEAD:${{ github.ref_name }}"
+      - name: 有檔案沒處理成功(原因寫在 eel_adventure/inbox/README.md)
+        if: steps.proc.outcome == 'failure'
+        run: exit 1

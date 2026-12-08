@@ -244,14 +244,20 @@ ${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" 
     g.restore();
   }
   // 畫一個角色:有 6 格圖就切格子畫,沒有就畫向量佔位圖。o = { spec, act, i, x, y(腳底), facing(1 右 / -1 左), alpha, acc, label }
+  // 這個動作還沒有圖、但已經有待機圖:用待機圖加上佔位圖的動作和攻擊提示,才不會一下真的圖、一下佔位圖
   EA.drawActor = (g, o) => {
-    const s = o.spec, A = s.animations || {}, act = o.act, i = o.i, sh = (EA.sheet[s.id] || {})[act], dh = s.draw_h || 100;
+    const s = o.spec, A = s.animations || {}, act = o.act, i = o.i, S = EA.sheet[s.id] || {}, own = !!(S[act] && S[act].ok), sh = own ? S[act] : S.idle, dh = s.draw_h || 100;
     g.save(); g.translate(o.x, o.y); if (o.alpha != null) g.globalAlpha *= o.alpha;
     const hero = s.role === 'hero', k = dh / 360;
     if (sh && sh.ok && A.frame_w) {
-      const fw = A.frame_w, fh = A.frame_h, sc = dh / fh, col = EA.frameCol(EA.orderOf(A, act), i);
-      if (o.facing !== (A.face === 'left' ? -1 : 1)) g.scale(-1, 1);
+      const fw = A.frame_w, fh = A.frame_h, sc = dh / fh, col = EA.frameCol(EA.orderOf(A, own ? act : 'idle'), i);
+      if (own) { if (o.facing !== (A.face === 'left' ? -1 : 1)) g.scale(-1, 1); }
+      else { if (o.facing < 0) g.scale(-1, 1); const p = EA.pose(act, i); g.translate(p.dx, p.dy); g.rotate(p.rot); g.scale(p.sx, p.sy); }
+      const flip = !own && A.face === 'left';      // 借用待機圖時:只有圖本身照原圖朝向翻,攻擊提示要朝前進的方向
+      if (flip) { g.save(); g.scale(-1, 1); }
       g.drawImage(sh.im, col * fw, 0, fw, fh, -fw * sc / 2, -fh * sc, fw * sc, fh * sc);
+      if (flip) g.restore();
+      if (!own) actFx(g, s, act, i);
       if (hero && o.acc) {
         const ai = EA.accImg(o.acc), off = ((A[act] || {}).acc_offset || [])[i] || [0, 0];
         if (o.facing !== 1 && A.face === 'left') g.scale(-1, 1);

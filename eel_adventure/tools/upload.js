@@ -131,6 +131,8 @@
       if (i >= W && !bg[i - W] && isBg(i - W)) { bg[i - W] = 1; st[sp++] = i - W; }
       if (i < n - W && !bg[i + W] && isBg(i + W)) { bg[i + W] = 1; st[sp++] = i + W; }
     }
+    const pure = light ? i => Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) >= 250 : i => (p[i * 4] - med[0]) ** 2 + (p[i * 4 + 1] - med[1]) ** 2 + (p[i * 4 + 2] - med[2]) ** 2 <= 100;
+    d.pockets = pockets(p, W, H, bg, isBg, pure);
     const B = light ? [255, 255, 255] : med;
     for (let i = 0; i < n; i++) {
       if (bg[i]) { p[i * 4 + 3] = 0; continue; }
@@ -143,6 +145,29 @@
       p[i * 4 + 3] = Math.round(p[i * 4 + 3] * a);
     }
     return light ? 'white' : 'color';
+  }
+  function pockets(p, W, H, bg, isBg, pure) {      // 被手臂和身體圍住的背景(從邊框挖不到):跟背景同色、離外面很近、周圍是深色描邊的才挖掉
+    const n = W * H, nb = (i, f) => { const x = i % W; if (x > 0) f(i - 1); if (x < W - 1) f(i + 1); if (i >= W) f(i - W); if (i < n - W) f(i + W); };
+    let top = H, bot = -1;
+    for (let i = 0; i < n; i++) if (!bg[i]) { const y = (i / W) | 0; if (y < top) top = y; bot = y; }
+    const R = Math.min(250, Math.max(4, Math.round((bot - top) * .06)));      // 怪獸身高的 6%:眼睛反光離外面比較遠(約 8% 以上),不會被挖
+    const dist = new Uint8Array(n); let fr = [];
+    for (let i = 0; i < n; i++) if (!bg[i]) { let e = false; nb(i, j => { if (bg[j]) e = true; }); if (e) { dist[i] = 1; fr.push(i); } }
+    for (let d = 2; d <= R && fr.length; d++) { const nx = []; for (const i of fr) nb(i, j => { if (!bg[j] && !dist[j]) { dist[j] = d; nx.push(j); } }); fr = nx; }
+    const seen = new Uint8Array(n), mark = new Int32Array(n); let id = 0, cnt = 0;
+    for (let i0 = 0; i0 < n; i0++) {
+      if (bg[i0] || seen[i0] || !isBg(i0)) continue;
+      const c = [i0]; seen[i0] = 1; let near = 0, np = 0;
+      for (let k = 0; k < c.length; k++) { const i = c[k]; if (dist[i] && (!near || dist[i] < near)) near = dist[i]; if (pure(i)) np++; nb(i, j => { if (!bg[j] && !seen[j] && isBg(j)) { seen[j] = 1; c.push(j); } }); }
+      if (c.length < 12 || !near || np < c.length * .25) continue;      // 細長的口袋邊緣多,純白只佔 3~4 成;身體上的淺色亮面幾乎沒有純白
+      id++; for (const i of c) mark[i] = -id;
+      let ring = c, dark = 0, tot = 0;      // 往外 4 像素一圈:手臂和身體之間的口袋會碰到深色描邊(約 6 成),魔法光球的白心旁邊是亮的(0)
+      for (let s = 0; s < 4; s++) { const nx = []; for (const i of ring) nb(i, j => { if (mark[j] === id || mark[j] === -id || bg[j]) return; mark[j] = id; nx.push(j); tot++; if (Math.max(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) < 170) dark++; }); ring = nx; }
+      if (dark < tot * .3) continue;
+      for (const i of c) bg[i] = 1;
+      cnt++;
+    }
+    return cnt;
   }
   function keepMain(d, W, H, x0, x1) {      // 一格裡:留下最大的一塊和它旁邊的東西,擦掉遠處的小點(浮水印、雜點);算出範圍和下半身的中心
     const p = d.data, w = x1 - x0, lab = new Int32Array(w * H), comps = [], st = [], on = (x, y) => p[(y * W + x0 + x) * 4 + 3] > 40;
@@ -172,7 +197,8 @@
     let sx = 0, sn = 0;
     for (let y = Math.ceil(by1 - (by1 - by0) * .25); y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (keep[lab[y * w + x]]) { sx += x; sn++; }
     const P = 2, X0 = Math.max(0, bx0 - P), Y0 = Math.max(0, by0 - P);      // 多留 2 像素,邊緣的半透明不會被切掉
-    return { x0, x1, bx: x0 + X0, by: Y0, bw: Math.min(w - 1, bx1 + P) - X0 + 1, bh: Math.min(H - 1, by1 + P) - Y0 + 1, ax: x0 + (sn ? sx / sn : (bx0 + bx1) / 2) };
+    return { x0, x1, bx: x0 + X0, by: Y0, bw: Math.min(w - 1, bx1 + P) - X0 + 1, bh: Math.min(H - 1, by1 + P) - Y0 + 1, ax: x0 + (sn ? sx / sn : (bx0 + bx1) / 2),
+      mb: [x0 + L.x0, L.y0, L.x1 - L.x0 + 1, L.y1 - L.y0 + 1] };      // mb:最大那一塊(怪獸本體)的範圍,算身高和裁圖示用,旁邊飄的特效不算
   }
   function frames6(d, W, H) {      // 在寬的 1/6、2/6… 附近找最空的直線當分界(圖沒有剛好等分也切得對)
     const p = d.data, col = new Uint32Array(W), cuts = [0], half = W / 12;
@@ -193,9 +219,9 @@
     const d = g.getImageData(0, 0, c.width, c.height), mode = cutout(d, c.width, c.height);
     const F = key === 'portrait' ? [keepMain(d, c.width, c.height, 0, c.width)] : frames6(d, c.width, c.height);
     g.putImageData(d, 0, 0);
-    return { c, F, H: c.height, mode, size: [w0, h0], ratio: w0 / h0 };
+    return { c, F, H: c.height, mode, size: [w0, h0], ratio: w0 / h0, pockets: d.pockets || 0 };
   };
-  const tall2 = an => { const h = an.F.filter(f => !f.empty).map(f => f.bh).sort((a, b) => b - a); return h.length ? h[Math.min(1, h.length - 1)] / an.H : 0; };     // 第二高的那格 ≈ 站著的身高(佔整張圖高的比例)
+  const tall2 = an => { const h = an.F.filter(f => !f.empty).map(f => f.mb[3]).sort((a, b) => b - a); return h.length ? h[Math.min(1, h.length - 1)] / an.H : 0; };     // 本體第二高的那格 ≈ 站著的身高(佔整張圖高的比例);特效不算,分開上傳的動作圖才會一樣大
   U.sheetOut = (an, fw, fh, ref) => {      // ref:待機圖的身高比例。每張都用它換算,7 個動作的怪獸才會一樣大
     const F = an.F.filter(f => !f.empty); if (!F.length) return null;
     let s = .86 * fh / ((ref || tall2(an)) * an.H);
@@ -210,11 +236,12 @@
     out.dataset.scale = s.toFixed(3);
     return out;
   };
-  U.picOut = an => {
+  U.picOut = an => {      // 圖示:以怪獸本體為中心裁成正方形(血條上只有 26 像素,周圍的特效會被裁掉一些)
     const f = an.F[0]; if (f.empty) return null;
-    const out = document.createElement('canvas'), s = Math.min(PIC * .92 / f.bw, PIC * .92 / f.bh), w = f.bw * s, h = f.bh * s;
-    out.width = out.height = PIC;
-    const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(an.c, f.bx, f.by, f.bw, f.bh, (PIC - w) / 2, (PIC - h) / 2, w, h);
+    const [mx, my, mw, mh] = f.mb, side = Math.max(mw, mh) / .92, sx = mx + mw / 2 - side / 2, sy = my + mh / 2 - side / 2, k = PIC / side;
+    const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(an.c.width, sx + side), y1 = Math.min(an.c.height, sy + side);
+    const out = document.createElement('canvas'); out.width = out.height = PIC;
+    const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(an.c, x0, y0, x1 - x0, y1 - y0, (x0 - sx) * k, (y0 - sy) * k, (x1 - x0) * k, (y1 - y0) * k);
     return out;
   };
   function composeAll(fw, fh) {
@@ -240,11 +267,12 @@
     if (!S) { info.innerHTML = `<small>${DEF_TIP(k)}</small>`; $(`[data-file="${k}"]`).value = ''; return; }
     if (S.busy) { info.innerHTML = `⏳ ${esc(S.name)} 處理中…`; return; }
     if (S.err) { info.innerHTML = `<span class="bad">❌ ${esc(S.name)}:${esc(S.err)}</span>`; return; }
-    const an = S.an, w = [];
-    if (k !== 'portrait' && an.ratio < 2.5) w.push(`這張圖的寬只有高的 ${an.ratio.toFixed(1)} 倍,看起來不像「橫向 1 列 6 格」`);
+    const an = S.an, w = [], G = an.F.filter(f => !f.empty);
+    const cr = G.length ? (Math.max(...G.map(f => f.bx + f.bw)) - Math.min(...G.map(f => f.bx))) / (Math.max(...G.map(f => f.by + f.bh)) - Math.min(...G.map(f => f.by))) : 0;      // 看畫的東西(不是整張圖):16:9 留很多白邊也沒關係
+    if (k !== 'portrait' && cr < 2.5) w.push(`圖裡的東西寬只有高的 ${cr.toFixed(1)} 倍,看起來不像「橫向 1 列 6 格」`);
     if (k !== 'portrait' && an.F.some(f => f.empty)) w.push(`有 ${an.F.filter(f => f.empty).length} 格是空的`);
     if (!S.out) w.push('去背後什麼都沒留下:背景顏色可能和怪獸太像');
-    info.innerHTML = `✅ ${esc(S.name)}・原圖 ${an.size[0]}×${an.size[1]}・${an.mode === 'alpha' ? '原本就是透明背景' : '已去背'}${S.out ? `・存成 ${S.out.width}×${S.out.height}` : ''}` +
+    info.innerHTML = `✅ ${esc(S.name)}・原圖 ${an.size[0]}×${an.size[1]}・${an.mode === 'alpha' ? '原本就是透明背景' : '已去背'}${an.pockets ? `(連手臂和身體之間圍住的 ${an.pockets} 塊背景)` : ''}${S.out ? `・存成 ${S.out.width}×${S.out.height}` : ''}` +
       w.map(x => `<br><span class="warn">⚠️ ${esc(x)}</span>`).join('');
     if (!S.out) return;
     S.out.className = 'chk ' + (k === 'portrait' ? 'pic' : 'strip'); out.append(S.out);
@@ -372,11 +400,36 @@
     if (t.id === 'link') { U.code = $('#code').value.trim(); try { localStorage.setItem('eel.upload.code', U.code); } catch (err) { } await probe(); update(); }
   });
 
+  /* ---------- 自動模式(?auto=1):tools/inbox.mjs 開這一頁,照手動的步驟處理一隻怪獸,結果回報給它 ---------- */
+  async function auto() {
+    const lines = s => [...document.querySelectorAll(s)].flatMap(e => e.innerText.split('\n')).map(t => t.trim()).filter(Boolean);
+    let r;
+    try {
+      const job = await (await fetch('/__job')).json(), keys = Object.keys(job.files);
+      $('#id').value = job.id; if (job.json) $('#json').value = job.json;      // JSON 裡有 id 會蓋過去
+      for (const k of keys) {
+        const S = U.slots[k] = { name: job.files[k].name };
+        try { S.an = await U.analyze(k, await (await fetch(job.files[k].url)).blob()); } catch (e) { S.err = e.message || String(e); }
+      }
+      update(); keys.forEach(slotRender);
+      const plan = lines('#plan'), pics = keys.flatMap(k => lines(`[data-info="${k}"]`)), warn = plan.filter(t => t.startsWith('⚠️'));
+      if (U.info.id && U.info.id !== job.id) r = { ok: false, msg: [`JSON 裡的 id 是 ${U.info.id},可是檔名寫 ${job.id}`] };
+      else if (!U.ok) r = { ok: false, msg: [...plan.filter(t => t.startsWith('❌')), ...pics.filter(t => /^[❌⚠️]/u.test(t))] };
+      else {
+        const name = U.spec.name, isNew = !(U.D.specs[U.info.id] && !U.D.specs[U.info.id]._err);
+        await U.send();
+        r = $('#done .okbox') ? { ok: true, name, isNew, warn, pics } : { ok: false, msg: lines('#res') };
+      }
+    } catch (e) { r = { ok: false, msg: ['自動處理出錯:' + (e.message || e)] }; }
+    await fetch('/__done', { method: 'POST', body: JSON.stringify(r) });
+  }
+
   (async () => {
     slotsInit();
     try { U.D = await EA.loadAll(BASE); }
     catch (e) { $('#conn').innerHTML = `<b class="bad">❌ 讀不到 manifest.json(${esc(e.message)}):要用 serve.ps1 開這一頁</b>`; window.__ready = true; return; }
     idList(); await probe(); update(); requestAnimationFrame(loop);
     window.__ready = true;
+    if (/[?&]auto=1\b/.test(location.search)) auto();
   })();
 })();
