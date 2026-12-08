@@ -1,37 +1,38 @@
 {
   "id": "Monster_2_3",
-  "name": "刺刺鍬形蟲",
-  "name_en": "Spikebeetle",
+  "name": "旋風貓頭鷹",
+  "name_en": "Galeowl",
   "role": "miniboss",
   "stage": 2,
-  "magic_element": "rock",
+  "magic_element": "wind",
   "stats": {
-    "hp": 56,
+    "hp": 50,
     "atk": 2,
-    "speed": 2,
+    "speed": 2.4,
     "jump": 13
   },
-  "melee_name": "大顎夾擊",
-  "melee_desc": "用大顎往前夾。",
-  "magic_name": "碎石彈",
-  "magic_desc": "丟出一顆小石頭。",
-  "ultimate_name": "地震衝擊",
-  "ultimate_desc": "跳起來重重踩地,震波往左右跑,跳起來躲開。",
+  "melee_name": "俯衝爪擊",
+  "melee_desc": "從空中衝下來抓。",
+  "magic_name": "羽毛風刃",
+  "magic_desc": "拍翅膀射出羽毛。",
+  "ultimate_name": "羽毛暴風",
+  "ultimate_desc": "羽毛往四面八方飛出去!",
   "json_file": "assets/monsters/Monster_2_3/spec.json",
   "template": true,
-  "ai": "jumper",
+  "ai": "flyer",
+  "ultimate_kind": "burst",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "wide",
-    "color": "#5d4037",
-    "accent": "#ffb74d",
+    "body": "round",
+    "color": "#8d6e63",
+    "accent": "#ffcc80",
     "features": [
-      "horns",
-      "spikes"
+      "wings",
+      "ears"
     ]
   },
   "animations": {

@@ -1,37 +1,36 @@
 {
   "id": "Monster_1_3",
-  "name": "電光章魚",
-  "name_en": "Zaptopus",
+  "name": "浪花大螯蟹",
+  "name_en": "Surfclaw",
   "role": "miniboss",
   "stage": 1,
-  "magic_element": "thunder",
+  "magic_element": "water",
   "stats": {
-    "hp": 44,
+    "hp": 40,
     "atk": 2,
-    "speed": 1.6,
+    "speed": 1.8,
     "jump": 13
   },
-  "melee_name": "觸手連打",
-  "melee_desc": "用好幾隻觸手往前打。",
-  "magic_name": "墨雷彈",
-  "magic_desc": "噴出帶電的墨汁球。",
-  "ultimate_name": "八爪電網",
-  "ultimate_desc": "八顆小電球往四面八方飛出去,找空隙躲!",
+  "melee_name": "大螯夾夾",
+  "melee_desc": "橫著走過來,用大螯往前夾。",
+  "magic_name": "水泡砲",
+  "magic_desc": "吐出一顆大水泡往前飛。",
+  "ultimate_name": "浪花衝擊",
+  "ultimate_desc": "拍打地面,兩道浪花往左右衝過來,跳起來就能躲開!",
   "json_file": "assets/monsters/Monster_1_3/spec.json",
   "template": true,
-  "ai": "caster",
-  "ultimate_kind": "burst",
+  "ai": "brute",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "tall",
-    "color": "#ba68c8",
-    "accent": "#fff59d",
+    "body": "wide",
+    "color": "#ef5350",
+    "accent": "#bbdefb",
     "features": [
-      "tentacles"
+      "claws"
     ]
   },
   "animations": {

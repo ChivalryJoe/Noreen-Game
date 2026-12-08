@@ -1,36 +1,37 @@
 {
   "id": "Monster_3_2",
-  "name": "噴火石像",
-  "name_en": "Flametotem",
+  "name": "熔岩犰狳",
+  "name_en": "Magmadillo",
   "role": "miniboss",
   "stage": 3,
   "magic_element": "fire",
   "stats": {
-    "hp": 60,
+    "hp": 56,
     "atk": 2,
-    "speed": 1.2,
+    "speed": 2.4,
     "jump": 13
   },
-  "melee_name": "石頭拳",
-  "melee_desc": "用石頭手往前打。",
-  "magic_name": "火焰球",
-  "magic_desc": "嘴巴噴出火焰球。",
-  "ultimate_name": "烈焰之柱",
-  "ultimate_desc": "地上冒出火柱,看到記號快閃開!",
+  "melee_name": "滾滾衝撞",
+  "melee_desc": "縮成一顆球滾過來。",
+  "magic_name": "熔岩彈",
+  "magic_desc": "吐出一顆熱熱的熔岩球。",
+  "ultimate_name": "火山雨",
+  "ultimate_desc": "火球從天上掉下來,看地上的記號閃開。",
   "json_file": "assets/monsters/Monster_3_2/spec.json",
   "template": true,
-  "ai": "caster",
+  "ai": "brute",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "tall",
-    "color": "#795548",
-    "accent": "#ff7043",
+    "body": "round",
+    "color": "#8d4b3a",
+    "accent": "#ff8a50",
     "features": [
-      "horns"
+      "spikes",
+      "tail"
     ]
   },
   "animations": {

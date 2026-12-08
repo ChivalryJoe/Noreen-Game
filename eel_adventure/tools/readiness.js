@@ -17,7 +17,7 @@
   const AWORD = { ok: '✅ 已補齊', todo: '⬜ 待補齊（佔位圖中）', bad: '❌ 要修正' }, CWORD = { ok: '✅ 通過', todo: '⬜ 待補齊', bad: '❌ 要修正' };
   const SEC = { manifest: '📋 清單 manifest.json', readme: '📁 11 個素材資料夾說明 README.md', spec: '🧾 角色規格 spec.json(欄位、order、hit_frames)',
     sheet: '🖼️ 角色 7 個動作 × 6 格動作圖', stage: '🗺️ 5 關關卡(走得到終點、3 場小魔王、大魔王房、檢查點、無死路)', opt: '🎨 選用素材(沒有也能玩:用向量圖和合成音效代替)' };
-  const CAT = { accessories: '飾品', backgrounds: '背景(每關遠/中/近 3 層)', props: '場景配件', tiles: '地形磚', effects: '特效(6 格)', items: '道具(6 格)', audio: '音樂與音效' };
+  const CAT = { portraits: '怪獸主圖(正面照,當圖示)', accessories: '飾品', backgrounds: '背景(每關遠/中/近 3 層)', props: '場景配件', tiles: '地形磚', effects: '特效(6 格)', items: '道具(6 格)', audio: '音樂與音效' };
   const STEPS = `1. eel_adventure/embed_adapter.js:把 EMBED_ENABLED = false 改成 true。
 2. 主遊戲 index.html 的 </body> 前面加:
    <script src="eel_adventure/save.js"></script><script src="eel_adventure/embed_adapter.js"></script>
@@ -54,6 +54,10 @@
       add('stage', `第 ${st.id} 關・${S.name}`, true, P.length ? 'bad' : 'ok', P.join(';') || `寬 ${B.cols} 格・站得到的點 ${r.nodes}・檢查點 ${B.cps.length}・小魔王 ${B.arenas.length} 場・大魔王 1・死路 ${r.dead.length}`, { B, r });
     }
     const ast = (a, rec) => !rec || !rec.ok ? 'todo' : a.frames && !ratioOk(rec, a.frames) ? 'bad' : 'ok';
+    for (const e of [...D.man.bosses, ...D.man.minibosses].sort((a, b) => a.stage - b.stage || (a.id < b.id ? -1 : 1))) {      // 主圖用「📤 上傳怪獸」上傳
+      const s = D.specs[e.id] || {}, r = EA.pic[e.id];
+      add('opt', e.id, false, r && r.ok ? 'ok' : 'todo', r && r.ok ? `${r.w}×${r.h}` : '', { cat: 'portraits', file: e.spec.replace(/[^/]*$/, '') + (s.portrait || e.id + '_portrait.png') });
+    }
     for (const a of D.man.accessories) { const r = EA.asset[a.id], st = ast(a, r); add('opt', a.id, false, st, r && r.ok ? `${r.w}×${r.h}` : '', { cat: 'accessories', file: a.file }); }
     for (const [cat, list] of Object.entries(D.man.assets)) {
       if (cat === 'audio') { await EA.purgeAudio404(); const ok = await Promise.all(list.map(a => exists(BASE + a.file))); list.forEach((a, k) => add('opt', a.id, false, ok[k] ? 'ok' : 'todo', '', { cat, file: a.file })); continue; }
@@ -161,7 +165,7 @@
   function edList() {
     $('#edList').innerHTML = GROUPS.map(([role, t]) => {
       const L = ED.items.map((it, k) => [it, k]).filter(([it]) => (EA.ROLES.includes(it.s.role) ? it.s.role : 'minion') === role);
-      return `<h3>${t} ${L.length}</h3>` + L.map(([it, k]) => `<button class="li ${k === ED.k ? 'on' : ''}" data-k="${k}">${probs(it).length ? '<span class="bad">❌</span> ' : ''}${esc(it.s.name || it.s.id)} <small>${esc(it.s.id)}${it.orig ? '' : '・新'}${it.dirty ? '・✏️未存' : ''}</small></button>`).join('');
+      return `<h3>${t} ${L.length}</h3>` + L.map(([it, k]) => `<button class="li ${k === ED.k ? 'on' : ''}" data-k="${k}">${probs(it).length ? '<span class="bad">❌</span> ' : ''}${picTag(it.s)}${esc(it.s.name || it.s.id)} <small>${esc(it.s.id)}${it.orig ? '' : '・新'}${it.dirty ? '・✏️未存' : ''}</small></button>`).join('');
     }).join('');
   }
   function edForm() {
@@ -195,10 +199,11 @@
       (it.orig && s.id !== it.orig.id ? `<div class="bad">⚠️ ID 改了:關卡檔 assets/stages 裡用到「${esc(it.orig.id)}」的地方也要一起改</div>` : '') +
       `<div>🖼️ 6 格圖檔名:${EA.ACTIONS.map(a => esc((s.animations[a] || {}).file || '?')).join('、')}</div><div id="saveSt">${SV.msg}</div>`;
   }
+  const picTag = s => { const r = EA.pic[s.id]; return r && r.ok ? `<img src="${esc(r.im.src)}" alt="">` : ''; };      // 有主圖就當圖示
   function edPreview() {
     const it = ED.items[ED.k], s = it.s;
     if (s._err || !s.animations) { $('#edPv').innerHTML = ''; return; }
-    $('#edPv').innerHTML = `<canvas id="pvc" width="800" height="600" style="width:400px;height:300px"></canvas>
+    $('#edPv').innerHTML = `${picTag(s) ? `<div class="pvpic">${picTag(s)}主圖(正面照):${esc(s.portrait)}</div>` : ''}<canvas id="pvc" width="800" height="600" style="width:400px;height:300px"></canvas>
       <div class="acts">${EA.ACTIONS.map(a => `<button data-act="${a}" class="${ED.act === a ? 'on' : ''}">${EA.ACT_ZH[a]}</button>`).join('')}<button data-flip>↔️ 翻面</button></div>
       <div id="pvInfo" style="font-size:14px;text-align:center;line-height:1.5"></div>
       <div style="font-size:13px;margin-top:6px">圖片上的排列(<b id="pvOrder"></b>)・紅框 ⚔ = hit_frames 攻擊判定格</div><div class="film" id="film"></div><div id="actBox" class="form"></div>`;

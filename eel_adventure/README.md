@@ -11,6 +11,24 @@
 2. 電腦打開 `http://localhost:8080/eel_adventure/preview.html` 試玩。
 3. 素材儀表板:`http://localhost:8080/eel_adventure/tools/readiness.html`。
 4. iPad 和電腦連同一個 Wi-Fi 時,iPad 打開 `http://<電腦的 IP>:8080/eel_adventure/preview.html`。
+5. 怪獸上傳工具:`http://localhost:8080/eel_adventure/tools/upload.html`(手機用法看下面「上傳怪獸」)。
+
+## 上傳怪獸(貼 JSON + 圖)
+
+- **ID 規則**:`Monster_<第幾關>_<編號>`。編號 `1` = 大魔王(存在 `assets/bosses/`),`2`、`3`、`4` = 小魔王(存在 `assets/monsters/`,依序是關卡裡第 1、2、3 場菁英戰)。
+- **8 張圖都可以各自選、各自換**:① 主圖(正面照,當圖示)② 待機呼吸 ③ 走路移動 ④ 跳躍騰空 ⑤ 近戰物理攻擊 ⑥ 遠程魔法攻擊 ⑦ 專屬華麗大絕招 ⑧ 受擊與擊敗反應。②~⑧ 是「橫向 1 列 6 格」。
+- **送出時自動處理**:去掉白底或單色底(也吃 JPG、透明 PNG)、切成 6 格、清掉浮水印和小雜點、每格的腳對齊底部、身體置中;7 張的角色大小以「待機」那張為準,所以最好 7 張一起上傳。大魔王每格 512×512、小魔王每格 320×320;主圖存成 256×256。原圖不會留下來。
+- **ID 已經有 → 覆蓋**:有貼 JSON 就換掉名字、介紹、數值和每個動作的說明;只上傳圖也可以(不用貼 JSON)。**ID 還沒有 → 新建**:一定要貼 JSON,其他欄位先用同一種魔王的範本補上。
+- **攻擊判定格、受傷分段**:沒寫 `hit_frames` 時,從 `key_timings` 的「第N格…判定/觸發/命中」自動算;受擊和擊敗的格數從「硬直/受擊」「倒地/擊敗」這些字算。
+- 送出成功會顯示「✅ 上傳成功」,清空 JSON 和圖片,可以馬上傳下一隻;manifest.json 和儀表板會一起更新。
+- 主圖會出現在:魔王血條的名字前面、魔王圖鑑、儀表板。
+- **用手機上傳**:手機和電腦連同一個 Wi-Fi,打開 serve.ps1 視窗列出的 `http://<電腦IP>:8080/eel_adventure/tools/upload.html`,輸入視窗顯示的 6 位數「配對碼」(每次開 serve.ps1 都會換)。配對碼打錯 20 次會鎖住,重開 serve.ps1 才恢復。
+  - serve.ps1 要能讓手機連進來,第一次要用「系統管理員」身分開 PowerShell 執行下面兩行(之後一般身分執行 serve.ps1 就可以;Wi-Fi 要設成「私人網路」):
+    ```
+    netsh http add urlacl url=http://+:8080/ user=$env:USERNAME
+    netsh advfirewall firewall add rule name="eel_adventure 8080" dir=in action=allow protocol=TCP localport=8080 profile=private
+    ```
+  - serve.ps1 視窗寫「只開在 localhost」時,就是還沒設定好,手機連不進來。
 
 ## 操作
 
@@ -36,6 +54,7 @@
 | `manifest.json` | 總索引:角色、關卡、魔法、飾品、全部素材欄位 |
 | `assets/` | 11 個素材資料夾,每個都有 README.md 說明檔名和尺寸 |
 | `tools/readiness.html` | 素材儀表板:鑲嵌閘門 + 角色設計編輯器 |
+| `tools/upload.html`、`tools/upload.js` | 怪獸上傳工具:貼 JSON + 8 張圖,自動去背、切格,存進對應資料夾 |
 
 ## 存檔
 
@@ -53,10 +72,10 @@
 ## 擴充
 
 - **加關卡**:在 `assets/stages/` 放 `stage_6.json`(格式看那裡的 README),manifest.json 的 `stages` 加一行。儀表板會檢查走不走得到終點、有沒有死路。
-- **直接存檔**:在放專案的電腦上用 `serve.ps1` 開 `http://localhost:8080/eel_adventure/tools/readiness.html`,編輯器改的數值和文字會自動寫進 JSON 檔(serve.ps1 只接受這台電腦、eel_adventure 底下 .json 的存檔)。iPad 或其他網址打開時改用「⬇️ 下載」/「📋 複製 JSON」。`serve.ps1` 在 .gitignore 裡,是本機檔。
+- **直接存檔**:在放專案的電腦上用 `serve.ps1` 開 `http://localhost:8080/eel_adventure/tools/readiness.html`,編輯器改的數值和文字會自動寫進 JSON 檔(serve.ps1 只接受這台電腦或輸入配對碼的手機,而且只收 eel_adventure 底下的 .json 和 assets 底下的 .png)。不能直接存檔時改用「⬇️ 下載」/「📋 複製 JSON」。`serve.ps1` 在 .gitignore 裡,是本機檔。
 - **加角色**:儀表板「角色設計編輯器」選一個相近的角色 →「➕ 複製成新角色」→ 改好 → 按「💾 存檔」(不能直接存檔時:下載 spec.json 和 manifest.json)。
 - **加主角**:`Hero_Slot_3` 是留給自己畫的新主角;畫好 7 張 6 格圖、改好 spec.json,在編輯器勾「開放這個主角」(會自動存進 manifest.json)。
-- **角色 JSON 格式**:每個動作可以寫自己的 `direction`、`key_timings`(每一格在做什麼),`frames` 寫 6 或 F1~F6;`magic_element` 可以寫代號或一段描述(用關鍵字借最接近屬性的顏色和絕招)。範例:`assets/monsters/Monster_1_1/spec.json`。
+- **角色 JSON 格式**:每個動作可以寫自己的 `direction`、`key_timings`(每一格在做什麼),`frames` 寫 6 或 F1~F6;`magic_element` 可以寫代號或一段描述(用關鍵字借最接近屬性的顏色和絕招)。範例:`assets/bosses/Monster_1_1/spec.json`(幽角星靈獸,第 1 關大魔王)。
 - **加屬性魔法**:`game.js` 的 `EA.MAGIC` 加一個,`core.js` 的 `EA.ELEM` 加屬性,manifest.json 的 `magics` 加一行。
 
 ## 鑲嵌到主遊戲(現在關閉)

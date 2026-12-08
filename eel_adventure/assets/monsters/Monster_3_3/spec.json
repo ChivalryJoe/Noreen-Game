@@ -1,38 +1,36 @@
 {
   "id": "Monster_3_3",
-  "name": "火焰蝙蝠王",
-  "name_en": "Blazebat",
+  "name": "噴火石像",
+  "name_en": "Flametotem",
   "role": "miniboss",
   "stage": 3,
   "magic_element": "fire",
   "stats": {
     "hp": 60,
-    "atk": 3,
-    "speed": 2.6,
+    "atk": 2,
+    "speed": 1.2,
     "jump": 13
   },
-  "melee_name": "火翼衝刺",
-  "melee_desc": "從空中衝過來。",
-  "magic_name": "火焰音波",
-  "magic_desc": "射出一圈火焰。",
-  "ultimate_name": "火雨",
-  "ultimate_desc": "火球四面八方飛出去!",
+  "melee_name": "石頭拳",
+  "melee_desc": "用石頭手往前打。",
+  "magic_name": "火焰球",
+  "magic_desc": "嘴巴噴出火焰球。",
+  "ultimate_name": "烈焰之柱",
+  "ultimate_desc": "地上冒出火柱,看到記號快閃開!",
   "json_file": "assets/monsters/Monster_3_3/spec.json",
   "template": true,
-  "ai": "flyer",
-  "ultimate_kind": "burst",
+  "ai": "caster",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "round",
-    "color": "#d84315",
-    "accent": "#ffd54f",
+    "body": "tall",
+    "color": "#795548",
+    "accent": "#ff7043",
     "features": [
-      "wings",
-      "ears"
+      "horns"
     ]
   },
   "animations": {

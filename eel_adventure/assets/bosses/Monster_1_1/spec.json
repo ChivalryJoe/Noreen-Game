@@ -1,13 +1,13 @@
 {
   "id": "Monster_1_1",
   "name": "幽角星靈獸",
-  "role": "miniboss",
+  "role": "boss",
   "stage": 1,
   "magic_element": "幽靈星塵與夢幻魔力（Ghost Stardust & Dream Magic）",
   "stats": {
-    "hp": 36,
+    "hp": 70,
     "atk": 2,
-    "speed": 2.2,
+    "speed": 2,
     "jump": 13
   },
   "melee_name": "紫光波紋拳",
@@ -16,14 +16,14 @@
   "magic_desc": "掌心凝聚紫金色星塵魔光並向前投射魔法光球，命中後造成遠程魔法傷害與星光爆裂",
   "ultimate_name": "星河幽舞・幻光超新星",
   "ultimate_desc": "全身湧現紫金星雲與旋渦星河能量，張開雙臂引爆璀璨星光與流光光束籠罩全場，對範圍內敵人造成重創與精神擾亂",
-  "json_file": "assets/monsters/Monster_1_1/spec.json",
+  "json_file": "assets/bosses/Monster_1_1/spec.json",
   "template": false,
-  "ai": "brute",
+  "ai": "boss",
   "box": [
-    100,
-    110
+    160,
+    190
   ],
-  "draw_h": 160,
+  "draw_h": 250,
   "placeholder": {
     "body": "round",
     "color": "#7b3fbf",
@@ -34,11 +34,46 @@
       "tail"
     ]
   },
+  "phases": [
+    {
+      "at": 1,
+      "name": "第一階段",
+      "speed": 1,
+      "cd": 1,
+      "moves": [
+        "melee",
+        "magic"
+      ]
+    },
+    {
+      "at": 0.66,
+      "name": "第二階段:生氣了!",
+      "speed": 1.25,
+      "cd": 0.8,
+      "moves": [
+        "melee",
+        "magic",
+        "ultimate"
+      ]
+    },
+    {
+      "at": 0.33,
+      "name": "最終階段:全力出擊!",
+      "speed": 1.5,
+      "cd": 0.6,
+      "moves": [
+        "melee",
+        "magic",
+        "ultimate"
+      ],
+      "spread": 3
+    }
+  ],
   "animations": {
     "order": "right_to_left",
     "face": "left",
-    "frame_w": 320,
-    "frame_h": 320,
+    "frame_w": 512,
+    "frame_h": 512,
     "idle": {
       "direction": "right_to_left",
       "frames": 6,

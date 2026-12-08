@@ -1,0 +1,382 @@
+'use strict';
+/* ===== 怪獸上傳工具 =====
+   貼上怪獸 JSON、選圖片(主圖 + 7 個動作各一張「橫向 1 列 6 格」),送出後自動去背、切 6 格、對齊腳底、縮成遊戲用的尺寸,
+   存進 eel_adventure 對應的資料夾,manifest.json 也一起更新(儀表板重新整理就看得到)。
+   ID:Monster_第幾關_編號;編號 1 = 大魔王(assets/bosses/),2、3、4 = 小魔王(assets/monsters/)。ID 已經有了就覆蓋,沒有就新建。
+   存檔靠 serve.ps1:這台電腦用 localhost 開,或手機輸入 serve.ps1 視窗上的配對碼;其他網址(試看版)只檢查、預覽,不存檔。 */
+(function () {
+  const BASE = '../', $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const SLOTS = [['portrait', '① 主圖(正面照,當圖示)'], ['idle', '② 待機呼吸'], ['walk', '③ 走路移動'], ['jump', '④ 跳躍騰空'],
+    ['melee', '⑤ 近戰物理攻擊'], ['magic', '⑥ 遠程魔法攻擊'], ['ultimate', '⑦ 專屬華麗大絕招'], ['hurt', '⑧ 受擊與擊敗反應']];
+  const FRAME = { boss: 512, miniboss: 320 }, PIC = 256, MAXPX = 4e6;     // 工作畫布最多 400 萬像素:8 張一起放在 iPhone 記憶體裡也不會爆
+  const U = EA.U = { D: null, can: false, code: '', slots: {}, user: null, info: {}, spec: null, ok: false, faceTouched: false };     // 測試會讀這裡
+  try { U.code = localStorage.getItem('eel.upload.code') || ''; } catch (e) { }
+
+  /* ---------- 讀 JSON、ID ---------- */
+  function readJSON(t) {
+    t = t.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');     // 從聊天視窗複製常會帶著 ``` 框
+    if (!t) return {};
+    const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? { user: o } : { err: 'JSON 要是一個 { … } 物件' };
+    try { return obj(JSON.parse(t)); } catch (e) {
+      if (/[“”]/.test(t)) try { return Object.assign(obj(JSON.parse(t.replace(/[“”]/g, '"'))), { note: '把彎引號 “ ” 換成了直引號' }); } catch (e2) { }
+      return { err: 'JSON 格式有錯:' + e.message };
+    }
+  }
+  U.parseId = id => {
+    const m = /^Monster_([1-9]\d*)_(\d+)$/.exec(id || ''), n = U.D ? U.D.man.stages.length : 5;
+    if (!m) return { err: 'ID 要寫成 Monster_第幾關_編號,例如 Monster_1_1' };
+    const stage = +m[1], k = +m[2], role = k === 1 ? 'boss' : 'miniboss';
+    if (k < 1 || k > 4) return { err: '編號只能是 1(大魔王)或 2、3、4(小魔王)' };
+    if (stage > n) return { err: `還沒有第 ${stage} 關(現在有 ${n} 關)` };
+    return { id, stage, k, role, path: `assets/${EA.ROLE_DIR[role]}/${id}/spec.json` };
+  };
+
+  /* ---------- 從動作說明找攻擊判定格:「第N格…觸發/判定」,第 N 格是從圖的左邊數 ---------- */
+  const CN = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6 }, D1 = '([1-6１-６一二兩三四五六])';
+  const num = c => CN[c] || (c.charCodeAt(0) > 0xFF00 ? c.charCodeAt(0) - 0xFF10 : +c);
+  const REF = new RegExp(`第\\s*${D1}\\s*格(?:\\s*(至|到|~|～|-|－|—|、|與|和|及)\\s*第?\\s*${D1}\\s*格)?`, 'g');
+  function cellsNear(text, kw) {      // 每個關鍵字往前找最近的「第N格」「第N格至第M格」「第N格與第M格」
+    const refs = [], out = new Set(); let m;
+    REF.lastIndex = 0;
+    while ((m = REF.exec(text))) {
+      const a = num(m[1]), b = m[3] ? num(m[3]) : a, list = !m[2] || /[、與和及]/.test(m[2]);
+      refs.push({ end: m.index + m[0].length, cells: list ? [a, b] : Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => Math.min(a, b) + i) });
+    }
+    const re = new RegExp(kw, 'g');
+    while ((m = re.exec(text))) { const r = refs.filter(x => x.end <= m.index).pop(); if (r) r.cells.forEach(n => out.add(n)); }
+    return out;
+  }
+  const toFr = (set, dir) => EA.FR.filter((f, i) => set.has(dir === 'right_to_left' ? 6 - i : i + 1));     // right_to_left:第 6 格是 F1
+  U.hits = (text, dir) => toFr(cellsNear(String(text || ''), '判定|觸發|命中|擊中|打中'), dir);
+  U.split = (text, dir) => {
+    const t = String(text || ''), stun = toFr(cellsNear(t, '硬直|受擊|後仰|吃痛'), dir), down = toFr(cellsNear(t, '擊敗|倒地|倒下|暈倒|昏倒|暈|昏|KO'), dir);
+    const row = L => L.length && EA.FR.indexOf(L[L.length - 1]) - EA.FR.indexOf(L[0]) === L.length - 1;      // 要是連續的幾格
+    return row(stun) && row(down) && !stun.some(f => down.includes(f)) ? { stun, down } : null;
+  };
+
+  /* ---------- 合成規格:有 ID 就用現在的規格當底(覆蓋),沒有就借同身分的第一隻(新建) ---------- */
+  const TXT = ['name', 'name_en', 'magic_element', 'melee_name', 'melee_desc', 'magic_name', 'magic_desc', 'ultimate_name', 'ultimate_desc'];
+  U.buildSpec = (user, info, face, hasPic) => {
+    const D = U.D, cur = D.specs[info.id], isNew = !(cur && !cur._err && cur.animations), notes = [];
+    let s;
+    if (!isNew) s = clone(cur);
+    else {
+      if (!user) return { err: ['這是新的怪獸,要貼上 JSON(名字、屬性、招式說明)'] };
+      const e = D.man[info.role === 'boss' ? 'bosses' : 'minibosses'].find(x => D.specs[x.id] && !D.specs[x.id]._err && D.specs[x.id].animations);
+      if (!e) return { err: ['找不到可以當範本的' + EA.ROLE_ZH[info.role]] };
+      s = clone(D.specs[e.id]);      // 只借數值、AI、大小、階段;文字和動作說明下面會換成 JSON 的
+      delete s.portrait;
+      for (const a of EA.ACTIONS) if (s.animations[a]) { delete s.animations[a].key_timings; delete s.animations[a].direction; }
+    }
+    delete s._path; delete s._err;
+    if (user) {
+      const prev = !isNew && cur.template === false && cur.name === user.name ? cur : {};      // 同一隻(名字一樣)再上傳:JSON 沒寫的招式名沿用之前的
+      for (const k of TXT) delete s[k];      // 覆蓋:文字全部換成貼上的(沒寫的不會留下舊怪獸的字)
+      for (const [k, v] of Object.entries(user)) if (k !== 'animations' && k !== 'stats') s[k] = clone(v);
+      if (user.stats && typeof user.stats === 'object') s.stats = Object.assign({}, s.stats, user.stats);
+      const UA = user.animations && typeof user.animations === 'object' ? user.animations : {};
+      for (const k of ['order', 'face', 'frame_w', 'frame_h']) if (UA[k] != null) s.animations[k] = UA[k];
+      for (const a of EA.ACTIONS) {
+        const ua = UA[a] && typeof UA[a] === 'object' ? UA[a] : {}, x = s.animations[a] = s.animations[a] || {};
+        delete x.key_timings; delete x.direction;
+        Object.assign(x, clone(ua));
+        const dir = EA.orderOf(s.animations, a), kt = typeof x.key_timings === 'string' ? x.key_timings : '';
+        if (EA.HIT_ACTS.includes(a) && !ua.hit_frames && kt) {
+          const h = U.hits(kt, dir);
+          if (h.length) x.hit_frames = h; else notes.push(`${EA.ACT_ZH[a]}:說明裡找不到「第N格…判定/觸發」,攻擊判定格先用原本的 ${(x.hit_frames || []).join('、') || '(沒有)'}`);
+        }
+        if (a === 'hurt' && !ua.split && kt) { const sp = U.split(kt, dir); if (sp) x.split = sp; else notes.push('受傷:說明裡分不出哪幾格是「硬直」、哪幾格是「倒下」,先用原本的分法'); }
+      }
+      for (const [k, w] of [['melee_name', '近戰攻擊'], ['magic_name', '魔法攻擊']]) if (!s[k]) { s[k] = prev[k] || w; if (!prev[k]) notes.push(`JSON 沒有 ${k},先叫「${w}」,可以在儀表板改`); }
+      if (user.role != null && user.role !== info.role) notes.push(`JSON 的 role 寫 ${user.role},照 ID 規則改成 ${info.role}(${EA.ROLE_ZH[info.role]})`);
+      if (user.stage != null && user.stage !== info.stage) notes.push(`JSON 的 stage 寫 ${user.stage},照 ID 改成第 ${info.stage} 關`);
+      s.template = false;
+    }
+    Object.assign(s, { id: info.id, role: info.role, stage: info.stage, json_file: info.path });
+    for (const a of EA.ACTIONS) if (s.animations[a]) s.animations[a].file = `${info.id}_${a}.png`;
+    if (face) s.animations.face = face;
+    if (hasPic) s.portrait = `${info.id}_portrait.png`;
+    return { spec: s, notes, isNew };
+  };
+  U.manPut = (m, info, name) => {      // manifest:放進大魔王 / 小魔王名單(別的名單有同 ID 就拿掉),依關卡、ID 排好
+    const G = info.role === 'boss' ? 'bosses' : 'minibosses', e = { id: info.id, name, role: info.role, stage: info.stage, spec: info.path };
+    for (const g of ['heroes', 'minions', 'minibosses', 'bosses']) if (g !== G) m[g] = (m[g] || []).filter(x => x.id !== info.id);
+    const L = m[G] = m[G] || [], o = L.find(x => x.id === info.id);
+    if (o) Object.assign(o, e); else { L.push(e); L.sort((a, b) => a.stage - b.stage || (a.id < b.id ? -1 : 1)); }
+    return m;
+  };
+
+  /* ---------- 圖片:去背 → 切 6 格 → 留主體 → 對齊腳底、同一個比例縮放 ---------- */
+  const loadImage = file => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('讀不出這張圖')); }; im.src = u; });
+  function cutout(d, W, H) {      // 從邊框往內把「和背景同色」的地方挖空,邊緣那一圈再把混到的背景色變透明(不會有白邊)
+    const p = d.data, n = W * H, border = [];
+    for (let x = 0; x < W; x++) border.push(x, (H - 1) * W + x);
+    for (let y = 1; y < H - 1; y++) border.push(y * W, y * W + W - 1);
+    if (border.filter(i => p[i * 4 + 3] < 128).length > border.length / 2) return 'alpha';      // 本來就是透明背景
+    const med = [0, 1, 2].map(ch => { const v = border.map(i => p[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
+    const light = Math.min(...med) >= 175 && Math.max(...med) - Math.min(...med) <= 24;      // 白底或灰白格子底(假透明格子的灰常是 #ccc 或 #c0c0c0,JPEG 還會再暗一點)
+    const isBg = i => {
+      const r = p[i * 4], g = p[i * 4 + 1], b = p[i * 4 + 2];
+      if (p[i * 4 + 3] < 128) return true;
+      return light ? Math.min(r, g, b) >= 175 && Math.max(r, g, b) - Math.min(r, g, b) <= 28 : (r - med[0]) ** 2 + (g - med[1]) ** 2 + (b - med[2]) ** 2 <= 2304;
+    };
+    const bg = new Uint8Array(n), st = new Int32Array(n); let sp = 0;
+    for (const i of border) if (!bg[i] && isBg(i)) { bg[i] = 1; st[sp++] = i; }
+    while (sp) {
+      const i = st[--sp], x = i % W;
+      if (x > 0 && !bg[i - 1] && isBg(i - 1)) { bg[i - 1] = 1; st[sp++] = i - 1; }
+      if (x < W - 1 && !bg[i + 1] && isBg(i + 1)) { bg[i + 1] = 1; st[sp++] = i + 1; }
+      if (i >= W && !bg[i - W] && isBg(i - W)) { bg[i - W] = 1; st[sp++] = i - W; }
+      if (i < n - W && !bg[i + W] && isBg(i + W)) { bg[i + W] = 1; st[sp++] = i + W; }
+    }
+    const B = light ? [255, 255, 255] : med;
+    for (let i = 0; i < n; i++) {
+      if (bg[i]) { p[i * 4 + 3] = 0; continue; }
+      const x = i % W;
+      if (!((x > 0 && bg[i - 1]) || (x < W - 1 && bg[i + 1]) || (i >= W && bg[i - W]) || (i < n - W && bg[i + W]))) continue;
+      let a = 0;
+      for (let ch = 0; ch < 3; ch++) { const c = p[i * 4 + ch], b = B[ch]; a = Math.max(a, c > b ? (c - b) / (255 - b || 1) : c < b ? (b - c) / (b || 1) : 0); }
+      if (a <= 0.02) { p[i * 4 + 3] = 0; continue; }
+      for (let ch = 0; ch < 3; ch++) p[i * 4 + ch] = Math.round((p[i * 4 + ch] - B[ch]) / a + B[ch]);
+      p[i * 4 + 3] = Math.round(p[i * 4 + 3] * a);
+    }
+    return light ? 'white' : 'color';
+  }
+  function keepMain(d, W, H, x0, x1) {      // 一格裡:留下最大的一塊和它旁邊的東西,擦掉遠處的小點(浮水印、雜點);算出範圍和下半身的中心
+    const p = d.data, w = x1 - x0, lab = new Int32Array(w * H), comps = [], st = [], on = (x, y) => p[(y * W + x0 + x) * 4 + 3] > 40;
+    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
+      if (lab[y * w + x] || !on(x, y)) continue;
+      const c = { id: comps.length + 1, n: 0, x0: x, x1: x, y0: y, y1: y, lo: 0, sat: 0 }; comps.push(c); lab[y * w + x] = c.id; st.push(y * w + x);
+      while (st.length) {
+        const q = st.pop(), qx = q % w, qy = (q / w) | 0, i = (qy * W + x0 + qx) * 4, mn = Math.min(p[i], p[i + 1], p[i + 2]); c.n++; c.lo += mn; c.sat += Math.max(p[i], p[i + 1], p[i + 2]) - mn;
+        if (qx < c.x0) c.x0 = qx; if (qx > c.x1) c.x1 = qx; if (qy > c.y1) c.y1 = qy;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = qx + dx, ny = qy + dy;
+          if (nx >= 0 && ny >= 0 && nx < w && ny < H && !lab[ny * w + nx] && on(nx, ny)) { lab[ny * w + nx] = c.id; st.push(ny * w + nx); }
+        }
+      }
+    }
+    if (!comps.length) return { x0, x1, empty: true };
+    const L = comps.reduce((a, b) => b.n > a.n ? b : a), mx = (L.x1 - L.x0) * .25, my = (L.y1 - L.y0) * .25, keep = new Uint8Array(comps.length + 1);
+    const bgLike = c => c.lo / c.n >= 170 && c.sat / c.n <= 40;      // 淺灰白的小碎塊多半是沒挖乾淨的背景
+    for (const c of comps) keep[c.id] = c.n >= L.n * .03 || (!bgLike(c) && c.x0 >= L.x0 - mx && c.x1 <= L.x1 + mx && c.y0 >= L.y0 - my && c.y1 <= L.y1 + my) ? 1 : 0;
+    let bx0 = w, bx1 = -1, by0 = H, by1 = -1;
+    for (let j = 0; j < lab.length; j++) {
+      const id = lab[j]; if (!id) continue;
+      const x = j % w, y = (j / w) | 0;
+      if (!keep[id]) { p[(y * W + x0 + x) * 4 + 3] = 0; continue; }
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+    }
+    let sx = 0, sn = 0;
+    for (let y = Math.ceil(by1 - (by1 - by0) * .25); y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (keep[lab[y * w + x]]) { sx += x; sn++; }
+    const P = 2, X0 = Math.max(0, bx0 - P), Y0 = Math.max(0, by0 - P);      // 多留 2 像素,邊緣的半透明不會被切掉
+    return { x0, x1, bx: x0 + X0, by: Y0, bw: Math.min(w - 1, bx1 + P) - X0 + 1, bh: Math.min(H - 1, by1 + P) - Y0 + 1, ax: x0 + (sn ? sx / sn : (bx0 + bx1) / 2) };
+  }
+  function frames6(d, W, H) {      // 在寬的 1/6、2/6… 附近找最空的直線當分界(圖沒有剛好等分也切得對)
+    const p = d.data, col = new Uint32Array(W), cuts = [0], half = W / 12;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 40) col[x]++;
+    for (let k = 1; k < 6; k++) {
+      const b = Math.round(W * k / 6); let best = b, bv = Infinity;
+      for (let x = Math.max(cuts[k - 1] + 1, Math.round(b - half * .8)); x <= Math.min(W - 1, Math.round(b + half * .8)); x++) { const v = col[x] * W + Math.abs(x - b); if (v < bv) { bv = v; best = x; } }
+      cuts.push(best);
+    }
+    cuts.push(W);
+    return cuts.slice(0, 6).map((x0, k) => keepMain(d, W, H, x0, cuts[k + 1]));
+  }
+  U.analyze = async (key, file) => {
+    const im = file instanceof Blob ? await loadImage(file) : file, w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height;
+    const k = Math.min(1, Math.sqrt(MAXPX / (w0 * h0))), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height), mode = cutout(d, c.width, c.height);
+    const F = key === 'portrait' ? [keepMain(d, c.width, c.height, 0, c.width)] : frames6(d, c.width, c.height);
+    g.putImageData(d, 0, 0);
+    return { c, F, H: c.height, mode, size: [w0, h0], ratio: w0 / h0 };
+  };
+  const tall2 = an => { const h = an.F.filter(f => !f.empty).map(f => f.bh).sort((a, b) => b - a); return h.length ? h[Math.min(1, h.length - 1)] / an.H : 0; };     // 第二高的那格 ≈ 站著的身高(佔整張圖高的比例)
+  U.sheetOut = (an, fw, fh, ref) => {      // ref:待機圖的身高比例。每張都用它換算,7 個動作的怪獸才會一樣大
+    const F = an.F.filter(f => !f.empty); if (!F.length) return null;
+    let s = .86 * fh / ((ref || tall2(an)) * an.H);
+    for (const f of F) s = Math.min(s, .98 * fh / f.bh, .98 * fw / f.bw);      // 最大的那格(大招特效)也要放得下
+    const out = document.createElement('canvas'); out.width = fw * 6; out.height = fh;
+    const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+    an.F.forEach((f, k) => {
+      if (f.empty) return;
+      const w = f.bw * s, h = f.bh * s, x = Math.max(0, Math.min(fw - w, fw / 2 - (f.ax - f.bx) * s));      // 下半身中心放在格子正中間,腳底貼齊格子底
+      g.drawImage(an.c, f.bx, f.by, f.bw, f.bh, k * fw + x, fh - h, w, h);
+    });
+    out.dataset.scale = s.toFixed(3);
+    return out;
+  };
+  U.picOut = an => {
+    const f = an.F[0]; if (f.empty) return null;
+    const out = document.createElement('canvas'), s = Math.min(PIC * .92 / f.bw, PIC * .92 / f.bh), w = f.bw * s, h = f.bh * s;
+    out.width = out.height = PIC;
+    const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(an.c, f.bx, f.by, f.bw, f.bh, (PIC - w) / 2, (PIC - h) / 2, w, h);
+    return out;
+  };
+  function composeAll(fw, fh) {
+    const idle = U.slots.idle && U.slots.idle.an, ref = idle ? tall2(idle) : 0;
+    for (const [k, S] of Object.entries(U.slots)) {
+      if (!S.an) continue;
+      const key = k === 'portrait' ? 'pic' : `${fw}x${fh}/${ref}`;
+      if (S.key === key) continue;
+      S.key = key; S.out = k === 'portrait' ? U.picOut(S.an) : U.sheetOut(S.an, fw, fh, ref);
+      slotRender(k);
+    }
+  }
+
+  /* ---------- 畫面 ---------- */
+  const DEF_TIP = k => k === 'portrait' ? '正面照:會去背、置中,存成 256×256 的圖示' : '橫向 1 列 6 格:會去背、切格、對齊腳底,縮成遊戲用的大小';
+  function slotsInit() {
+    $('#slots').innerHTML = SLOTS.map(([k, t]) => `<div class="slot" data-s="${k}"><h3><span>${t}</span><label class="pick">📷 選圖片<input type="file" accept="image/*" data-file="${k}"></label><button class="b" data-rm="${k}" hidden>✕ 不上傳</button></h3>
+      <div class="msg" data-info="${k}"><small>${DEF_TIP(k)}</small></div><div class="msg" data-hit="${k}"></div><div class="out" data-out="${k}"></div></div>`).join('');
+  }
+  function slotRender(k) {
+    const S = U.slots[k], info = $(`[data-info="${k}"]`), out = $(`[data-out="${k}"]`);
+    $(`[data-rm="${k}"]`).hidden = !S; out.innerHTML = '';
+    if (!S) { info.innerHTML = `<small>${DEF_TIP(k)}</small>`; $(`[data-file="${k}"]`).value = ''; return; }
+    if (S.busy) { info.innerHTML = `⏳ ${esc(S.name)} 處理中…`; return; }
+    if (S.err) { info.innerHTML = `<span class="bad">❌ ${esc(S.name)}:${esc(S.err)}</span>`; return; }
+    const an = S.an, w = [];
+    if (k !== 'portrait' && an.ratio < 2.5) w.push(`這張圖的寬只有高的 ${an.ratio.toFixed(1)} 倍,看起來不像「橫向 1 列 6 格」`);
+    if (k !== 'portrait' && an.F.some(f => f.empty)) w.push(`有 ${an.F.filter(f => f.empty).length} 格是空的`);
+    if (!S.out) w.push('去背後什麼都沒留下:背景顏色可能和怪獸太像');
+    info.innerHTML = `✅ ${esc(S.name)}・原圖 ${an.size[0]}×${an.size[1]}・${an.mode === 'alpha' ? '原本就是透明背景' : '已去背'}${S.out ? `・存成 ${S.out.width}×${S.out.height}` : ''}` +
+      w.map(x => `<br><span class="warn">⚠️ ${esc(x)}</span>`).join('');
+    if (!S.out) return;
+    S.out.className = 'chk ' + (k === 'portrait' ? 'pic' : 'strip'); out.append(S.out);
+    if (k !== 'portrait') { S.anim = S.anim || Object.assign(document.createElement('canvas'), { width: 240, height: 240, className: 'chk anim' }); out.append(S.anim); }
+  }
+  function hitsRender() {      // 每張動作圖下面:這個動作的攻擊判定格 / 受傷分段(從 JSON 換算出來的)
+    const A = U.spec && U.spec.animations;
+    for (const [k] of SLOTS) {
+      const el = $(`[data-hit="${k}"]`), x = A && A[k]; if (!el) continue;
+      const ord = A && EA.orderOf(A, k), cell = f => `第${EA.frameCol(ord, EA.FR.indexOf(f)) + 1}格`;
+      const st = k === 'hurt' && x && EA.hurtRange(U.spec, 'stun'), dn = st && EA.hurtRange(U.spec, 'down');
+      el.innerHTML = !x ? '' : EA.HIT_ACTS.includes(k) ? `<small>⚔ 攻擊判定:${(x.hit_frames || []).map(f => `${f}(${cell(f)})`).join('、') || '沒有'}・排列 ${esc(ord)}</small>`
+        : st ? `<small>💥 硬直 F${st.from + 1}~F${st.to + 1}・倒下 F${dn.from + 1}~F${dn.to + 1}・排列 ${esc(ord)}</small>` : '';
+    }
+  }
+  function connRender() {
+    const el = $('#conn'), http = location.protocol === 'http:';
+    el.innerHTML = U.can ? '<b class="ok">✅ 已連上電腦:送出後會直接存進 eel_adventure 資料夾</b>'
+      : http ? `<b>🔑 輸入電腦上 serve.ps1 視窗顯示的 6 位數配對碼,才能存檔</b><div class="row"><input type="text" id="code" inputmode="numeric" maxlength="6" value="${esc(U.code)}" placeholder="例如 123456"><button class="b" id="link">連線</button></div>${U.code ? '<small class="bad">這個配對碼不對,或 serve.ps1 還是舊版(要關掉重開)</small>' : ''}`
+        : '<b>👀 試看版:可以貼 JSON、選圖看處理結果,但不會存檔。</b><br><small>要存檔:在家用電腦開 serve.ps1,手機連同一個 Wi-Fi,打開 serve.ps1 視窗上寫的上傳網址。</small>';
+    $('#send').textContent = U.can ? '📤 送出' : '🔍 檢查(這裡不會存檔)';
+  }
+  async function probe() {
+    try { const r = await fetch(BASE + 'manifest.json', { cache: 'no-cache', headers: U.code ? { 'X-EEL-Code': U.code } : {} }); U.can = r.headers.get('X-EEL-Save') === '1'; try { if (r.body) r.body.cancel(); } catch (e) { } } catch (e) { U.can = false; }
+    connRender();
+  }
+  function update() {
+    const J = readJSON($('#json').value), idEl = $('#id'), errs = [], notes = J.note ? [J.note] : [];
+    U.user = J.user || null;
+    if (U.user && typeof U.user.id === 'string' && U.user.id.trim()) { idEl.value = U.user.id.trim(); idEl.readOnly = true; } else idEl.readOnly = false;
+    const id = idEl.value.trim(), info = U.info = U.parseId(id), P = U.slots.portrait;
+    if (J.err) errs.push(J.err);
+    else if (info.err && (id || U.user || Object.keys(U.slots).length)) errs.push(id ? info.err : 'JSON 裡沒有 id:請在上面填怪獸 ID');
+    if (U.user && !U.user.id && id) notes.push('JSON 裡沒有 id,用上面填的 ' + id);
+    let spec = null, isNew = false;
+    if (!info.err && !J.err) {
+      const cur = U.D.specs[info.id];
+      if (!U.faceTouched) $('#face').value = (U.user && U.user.animations && U.user.animations.face) || (cur && cur.animations && cur.animations.face) || 'left';
+      const r = U.buildSpec(U.user, info, $('#face').value, !!(P && P.an && !P.an.F[0].empty));
+      if (r.err) errs.push(...r.err);
+      else { spec = r.spec; isNew = r.isNew; notes.push(...r.notes); errs.push(...EA.checkSpec(Object.assign({}, spec, { _path: info.path }), U.D)); }
+    }
+    U.spec = spec;
+    const A = spec && spec.animations, fw = A ? A.frame_w : FRAME[info.role] || 320, fh = A ? A.frame_h : FRAME[info.role] || 320;
+    composeAll(fw, fh); hitsRender();
+    const busy = Object.values(U.slots).some(S => S.busy), files = Object.keys(U.slots).filter(k => U.slots[k].out);
+    const S = U.D.stages[info.stage], used = S && !S._err && (S.segments || []).some(x => x.id === info.id);
+    let h = '';
+    if (spec) {
+      const dir = info.path.replace(/spec\.json$/, ''), cur = U.D.specs[info.id];
+      h += `📍 <b>${esc(info.id)}</b>・第 ${info.stage} 關・${info.role === 'boss' ? '👑 大魔王' : '😈 小魔王'}・${isNew ? '✨ <b>新建</b>' : `♻️ <b>覆蓋</b>現在的「${esc(cur.name)}」`}${spec.name !== (cur || {}).name ? ` → 「${esc(spec.name)}」` : ''}` +
+        `<br>📁 會存進 eel_adventure/${esc(dir)}:${[U.user || files.length ? 'spec.json' : '', ...files.map(k => `${info.id}_${k}.png`)].filter(Boolean).map(esc).join('、')}` +
+        (!files.length ? '<br><small>沒有選圖片:只更新資料,原本的圖不動</small>' : '') + (used ? '' : `<br><span class="warn">⚠️ 第 ${info.stage} 關的關卡檔還沒有用到 ${esc(info.id)},要在 assets/stages/stage_${info.stage}.json 加一場才會在遊戲裡出現</span>`);
+    }
+    h += notes.map(x => `<br><span class="warn">⚠️ ${esc(x)}</span>`).join('') + errs.filter(Boolean).map(x => `<br><span class="bad">❌ ${esc(x)}</span>`).join('');
+    if (!U.user && !files.length) h += '<br><small>貼上 JSON 或選圖片以後就可以送出</small>';
+    $('#plan').innerHTML = h.replace(/^<br>/, '');
+    U.ok = !!spec && !errs.filter(Boolean).length && !busy && !!(U.user || files.length);
+    $('#send').disabled = !U.ok || U.sending;
+    const jo = $('#jsonOut'); if (jo) jo.textContent = spec ? JSON.stringify(spec, null, 2) : '';
+    return U.ok;
+  }
+  const blobOf = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('圖片轉檔失敗')), 'image/png'));
+  async function put(path, body, type) {
+    const r = await fetch(BASE + path, { method: 'PUT', headers: Object.assign({ 'Content-Type': type }, U.code ? { 'X-EEL-Code': U.code } : {}), body });
+    if (!r.ok) throw new Error(`${path} 存檔失敗(${r.status}${r.status === 403 ? ':沒有權限,檢查配對碼' : ''})`);
+  }
+  U.send = async () => {
+    if (!update()) return;
+    const info = U.info, spec = U.spec, dir = info.path.replace(/spec\.json$/, ''), keys = Object.keys(U.slots).filter(k => U.slots[k].out), res = $('#res');
+    if (!U.can) { res.innerHTML = `<span class="ok">✅ 檢查通過。</span>在電腦上送出的話,會存 ${esc(info.path)}${keys.length ? ' 和 ' + keys.length + ' 張圖' : ''}。<small>(這裡是試看版,沒有存檔;下面「📄」可以看 spec.json 的內容)</small>`; return; }
+    U.sending = true; $('#send').disabled = true;
+    const done = [], step = t => { res.innerHTML = `⏳ ${esc(t)}…`; };
+    try {
+      for (const k of keys) { step(`上傳 ${EA.ACT_ZH[k] || '主圖'}(${done.length + 1}/${keys.length + 1})`); await put(dir + `${info.id}_${k}.png`, await blobOf(U.slots[k].out), 'image/png'); done.push(`${info.id}_${k}.png`); }
+      if (U.user || keys.length) { step('存 spec.json'); await put(info.path, JSON.stringify(spec, null, 2), 'application/json; charset=utf-8'); done.push('spec.json'); }
+      const m = await EA.getJSON(BASE + 'manifest.json'), before = JSON.stringify(m, null, 2), after = JSON.stringify(U.manPut(m, info, spec.name), null, 2);      // 重新讀最新的 manifest 再改
+      if (after !== before) { step('更新 manifest.json'); await put('manifest.json', after, 'application/json; charset=utf-8'); done.push('manifest.json'); }
+      const isNew = !(U.D.specs[info.id] && !U.D.specs[info.id]._err);
+      $('#done').innerHTML = `<div class="okbox">✅ 上傳成功!<b>${esc(info.id)} ${esc(spec.name)}</b> 已${isNew ? '新建' : '覆蓋'}。<br><small>存進 eel_adventure/${esc(dir)}:${done.filter(f => f !== 'manifest.json').map(esc).join('、')}${done.includes('manifest.json') ? '・manifest.json 也更新了' : ''}。儀表板按「🔄 重新掃描」或重新整理就看得到。可以接著上傳下一隻。</small></div>`;
+      res.innerHTML = '';
+      clearAll();
+      U.D = await EA.loadAll(BASE); idList();
+      window.scrollTo(0, 0);
+    } catch (e) {
+      res.innerHTML = `<span class="bad">❌ ${esc(e.message)}</span><br><small>${done.length ? '已經存好:' + done.map(esc).join('、') + '。' : ''}表單沒有清掉,檢查好可以再按一次送出。</small>`;
+    } finally { U.sending = false; update(); }
+  };
+  function clearAll() {
+    $('#json').value = ''; $('#id').value = ''; U.slots = {}; U.faceTouched = false;
+    for (const [k] of SLOTS) slotRender(k);
+  }
+  function idList() {
+    const m = U.D.man, L = [...m.bosses, ...m.minibosses].sort((a, b) => a.stage - b.stage || (a.id < b.id ? -1 : 1));
+    $('#idList').innerHTML = L.map(e => `<option value="${esc(e.id)}">${esc(e.name)}(第 ${e.stage} 關・${EA.ROLE_ZH[e.role]})</option>`).join('');
+  }
+  function loop(t) {      // 每張動作圖旁邊的小動畫:照這個動作的 fps 和排列播 F1~F6
+    requestAnimationFrame(loop);
+    const A = (U.spec && U.spec.animations) || { order: (U.D && U.D.man.order_default) || 'right_to_left' };
+    for (const [k, S] of Object.entries(U.slots)) {
+      if (k === 'portrait' || !S.out || !S.anim) continue;
+      const x = A[k] || {}, i = Math.floor(t / 1000 * (x.fps || 10)) % 6, col = EA.frameCol(EA.orderOf(A, k), i), fw = S.out.width / 6, fh = S.out.height, g = S.anim.getContext('2d');
+      g.clearRect(0, 0, 240, 240); g.drawImage(S.out, col * fw, 0, fw, fh, 0, 0, 240, 240);
+    }
+  }
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener('input', e => { if (e.target.id === 'json' || e.target.id === 'id') { $('#done').innerHTML = ''; update(); } });
+  document.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.id === 'face') { U.faceTouched = true; return update(); }
+    const k = t.dataset && t.dataset.file; if (!k || !t.files || !t.files[0]) return;
+    const file = t.files[0], S = U.slots[k] = { busy: true, name: file.name };
+    $('#done').innerHTML = ''; slotRender(k); update();
+    await new Promise(r => setTimeout(r, 30));      // 先讓「處理中」顯示出來
+    try { S.an = await U.analyze(k, file); } catch (err) { S.err = err.message || String(err); }
+    S.busy = false;
+    if (U.slots[k] !== S) return;      // 處理中又換了一張
+    slotRender(k); update();
+  });
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.rm) { delete U.slots[t.dataset.rm]; slotRender(t.dataset.rm); return update(); }
+    if (t.id === 'send') return U.send();
+    if (t.id === 'link') { U.code = $('#code').value.trim(); try { localStorage.setItem('eel.upload.code', U.code); } catch (err) { } await probe(); update(); }
+  });
+
+  (async () => {
+    slotsInit();
+    try { U.D = await EA.loadAll(BASE); }
+    catch (e) { $('#conn').innerHTML = `<b class="bad">❌ 讀不到 manifest.json(${esc(e.message)}):要用 serve.ps1 開這一頁</b>`; window.__ready = true; return; }
+    idList(); await probe(); update(); requestAnimationFrame(loop);
+    window.__ready = true;
+  })();
+})();

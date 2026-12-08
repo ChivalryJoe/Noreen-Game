@@ -1,22 +1,22 @@
 {
   "id": "Monster_1_2",
-  "name": "浪花大螯蟹",
-  "name_en": "Surfclaw",
+  "name": "紫曜雷角魔",
+  "name_en": "Viohorn",
   "role": "miniboss",
   "stage": 1,
-  "magic_element": "water",
+  "magic_element": "thunder",
   "stats": {
-    "hp": 40,
+    "hp": 36,
     "atk": 2,
-    "speed": 1.8,
+    "speed": 2.2,
     "jump": 13
   },
-  "melee_name": "大螯夾夾",
-  "melee_desc": "橫著走過來,用大螯往前夾。",
-  "magic_name": "水泡砲",
-  "magic_desc": "吐出一顆大水泡往前飛。",
-  "ultimate_name": "浪花衝擊",
-  "ultimate_desc": "拍打地面,兩道浪花往左右衝過來,跳起來就能躲開!",
+  "melee_name": "雷角衝撞",
+  "melee_desc": "低下頭,用發光的紫色雷角往前衝撞。看到牠低頭就趕快跳起來!",
+  "magic_name": "紫電球",
+  "magic_desc": "從角尖射出一顆紫色電球,慢慢飛過來,可以跳過去或用近戰打掉。",
+  "ultimate_name": "紫曜落雷",
+  "ultimate_desc": "舉起雷角召喚落雷。地上會先出現紫色記號,看到記號就快閃開!",
   "json_file": "assets/monsters/Monster_1_2/spec.json",
   "template": true,
   "ai": "brute",
@@ -26,11 +26,13 @@
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "wide",
-    "color": "#ef5350",
-    "accent": "#bbdefb",
+    "body": "round",
+    "color": "#7b3fbf",
+    "accent": "#ffe14d",
     "features": [
-      "claws"
+      "horn1",
+      "spikes",
+      "tail"
     ]
   },
   "animations": {

@@ -1,37 +1,37 @@
 {
-  "id": "Monster_2_1",
-  "name": "藤蔓樹精",
-  "name_en": "Vinewisp",
+  "id": "Monster_4_4",
+  "name": "水晶刺蝟",
+  "name_en": "Crystalhog",
   "role": "miniboss",
-  "stage": 2,
-  "magic_element": "wind",
+  "stage": 4,
+  "magic_element": "ice",
   "stats": {
-    "hp": 48,
+    "hp": 70,
     "atk": 2,
     "speed": 1.6,
     "jump": 13
   },
-  "melee_name": "藤鞭",
-  "melee_desc": "甩出藤蔓往前抽。",
-  "magic_name": "飛葉鏢",
-  "magic_desc": "射出旋轉的葉子。",
-  "ultimate_name": "森林旋風",
-  "ultimate_desc": "颳起兩道旋風往左右吹,跳起來躲開。",
-  "json_file": "assets/monsters/Monster_2_1/spec.json",
+  "melee_name": "刺刺滾",
+  "melee_desc": "縮起來滾過來。",
+  "magic_name": "水晶刺",
+  "magic_desc": "射出水晶刺。",
+  "ultimate_name": "水晶爆發",
+  "ultimate_desc": "全身的水晶刺往四面八方飛出去!",
+  "json_file": "assets/monsters/Monster_4_4/spec.json",
   "template": true,
   "ai": "caster",
+  "ultimate_kind": "burst",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "tall",
-    "color": "#66bb6a",
-    "accent": "#c5e1a5",
+    "body": "round",
+    "color": "#90caf9",
+    "accent": "#e1f5fe",
     "features": [
-      "leaf",
-      "ears"
+      "spikes"
     ]
   },
   "animations": {
@@ -40,7 +40,7 @@
     "frame_w": 320,
     "frame_h": 320,
     "idle": {
-      "file": "Monster_2_1_idle.png",
+      "file": "Monster_4_4_idle.png",
       "frames": [
         "F1",
         "F2",
@@ -52,7 +52,7 @@
       "fps": 8
     },
     "walk": {
-      "file": "Monster_2_1_walk.png",
+      "file": "Monster_4_4_walk.png",
       "frames": [
         "F1",
         "F2",
@@ -64,7 +64,7 @@
       "fps": 10
     },
     "jump": {
-      "file": "Monster_2_1_jump.png",
+      "file": "Monster_4_4_jump.png",
       "frames": [
         "F1",
         "F2",
@@ -76,7 +76,7 @@
       "fps": 10
     },
     "melee": {
-      "file": "Monster_2_1_melee.png",
+      "file": "Monster_4_4_melee.png",
       "frames": [
         "F1",
         "F2",
@@ -91,7 +91,7 @@
       ]
     },
     "magic": {
-      "file": "Monster_2_1_magic.png",
+      "file": "Monster_4_4_magic.png",
       "frames": [
         "F1",
         "F2",
@@ -106,7 +106,7 @@
       ]
     },
     "ultimate": {
-      "file": "Monster_2_1_ultimate.png",
+      "file": "Monster_4_4_ultimate.png",
       "frames": [
         "F1",
         "F2",
@@ -122,7 +122,7 @@
       ]
     },
     "hurt": {
-      "file": "Monster_2_1_hurt.png",
+      "file": "Monster_4_4_hurt.png",
       "frames": [
         "F1",
         "F2",

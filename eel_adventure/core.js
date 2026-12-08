@@ -71,9 +71,13 @@
   }));
   EA.sheet = {};        // EA.sheet[角色ID][動作] = { im, ok, w, h }
   EA.asset = {};        // EA.asset[素材ID] = { im, ok, w, h }
-  EA.sheetUrl = (D, s, act) => D.base + (s._path || s.json_file || '').replace(/[^/]*$/, '') + s.animations[act].file;
+  EA.pic = {};          // EA.pic[角色ID] = 主圖(正面照,spec 的 portrait),當圖示用
+  const dirOf = (D, s) => D.base + (s._path || s.json_file || '').replace(/[^/]*$/, '');
+  EA.sheetUrl = (D, s, act) => dirOf(D, s) + s.animations[act].file;
+  EA.picUrl = (D, s) => dirOf(D, s) + s.portrait;
   EA.loadSheets = (D, ids) => Promise.all((ids || Object.keys(D.specs)).map(id => D.specs[id]).filter(s => s && !s._err && s.animations)
-    .flatMap(s => ACTIONS.filter(a => s.animations[a]).map(a => EA.loadImg(EA.sheetUrl(D, s, a)).then(r => { (EA.sheet[s.id] = EA.sheet[s.id] || {})[a] = r; }))));
+    .flatMap(s => [...ACTIONS.filter(a => s.animations[a]).map(a => EA.loadImg(EA.sheetUrl(D, s, a)).then(r => { (EA.sheet[s.id] = EA.sheet[s.id] || {})[a] = r; })),
+      ...(s.portrait ? [EA.loadImg(EA.picUrl(D, s)).then(r => { EA.pic[s.id] = r; })] : [])]));
   // 主遊戲 sw.js 會把網址含 /audio/ 的回應永久存在 eel-audio 快取(連 404 也存):只刪冒險自己「讀失敗」的那幾筆,以後補上的音檔才讀得到
   EA.purgeAudio404 = async () => { try { if (!window.caches) return; const c = await caches.open('eel-audio'); for (const r of await c.keys()) if (r.url.includes('/eel_adventure/')) { const m = await c.match(r); if (!m || !m.ok) await c.delete(r); } } catch (e) { } };
   EA.loadAssets = D => Promise.all([...D.man.accessories, ...Object.entries(D.man.assets).filter(([k]) => k !== 'audio').flatMap(([, v]) => v)]
@@ -91,6 +95,7 @@
     if (typeof s.json_file === 'string' && !/\.json$/.test(s.json_file)) P.push('json_file 要以 .json 結尾');
     if (s._path && s.json_file !== s._path) P.push('json_file 和 manifest 裡的位置不同(' + s._path + ')');
     if (!Array.isArray(s.box) || s.box.length !== 2 || !(s.box[0] > 0 && s.box[1] > 0)) P.push('box 要是 [寬, 高]');
+    if (s.portrait != null && !(typeof s.portrait === 'string' && /\.png$/i.test(s.portrait))) P.push('portrait(主圖)要是 .png 檔名');
     const ORD = ['right_to_left', 'left_to_right'];
     if (A.order != null && !ORD.includes(A.order)) P.push('animations.order 要是 right_to_left 或 left_to_right');
     if (!['left', 'right'].includes(A.face)) P.push('animations.face 要是 left 或 right');

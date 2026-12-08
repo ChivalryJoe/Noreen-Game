@@ -1,36 +1,37 @@
 {
   "id": "Monster_5_2",
-  "name": "影子魔術師",
-  "name_en": "Shadeini",
+  "name": "鐵甲雷鷹",
+  "name_en": "Voltwing",
   "role": "miniboss",
   "stage": 5,
-  "magic_element": "shadow",
+  "magic_element": "thunder",
   "stats": {
-    "hp": 74,
+    "hp": 70,
     "atk": 3,
-    "speed": 1.8,
+    "speed": 2.6,
     "jump": 13
   },
-  "melee_name": "影子拳",
-  "melee_desc": "影子手往前打。",
-  "magic_name": "影子球",
-  "magic_desc": "丟出一顆暗暗的影子球。",
-  "ultimate_name": "影子煙火",
-  "ultimate_desc": "影子球往四面八方飛出去!",
+  "melee_name": "雷爪俯衝",
+  "melee_desc": "從天上衝下來抓。",
+  "magic_name": "雷羽",
+  "magic_desc": "射出帶電的羽毛。",
+  "ultimate_name": "雷雲落雷",
+  "ultimate_desc": "召喚落雷,看地上的記號閃開!",
   "json_file": "assets/monsters/Monster_5_2/spec.json",
   "template": true,
-  "ai": "caster",
+  "ai": "flyer",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "tall",
-    "color": "#4a3a6a",
-    "accent": "#b39ddb",
+    "body": "round",
+    "color": "#5c6bc0",
+    "accent": "#ffee58",
     "features": [
-      "horns"
+      "wings",
+      "horn1"
     ]
   },
   "animations": {

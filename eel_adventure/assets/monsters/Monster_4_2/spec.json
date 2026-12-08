@@ -1,37 +1,37 @@
 {
   "id": "Monster_4_2",
-  "name": "暴風雪狐",
-  "name_en": "Blizzfox",
+  "name": "冰角雪羊",
+  "name_en": "Frosthorn",
   "role": "miniboss",
   "stage": 4,
   "magic_element": "ice",
   "stats": {
-    "hp": 64,
+    "hp": 60,
     "atk": 2,
-    "speed": 2.6,
+    "speed": 2.2,
     "jump": 13
   },
-  "melee_name": "冰爪",
-  "melee_desc": "跳過來用爪子抓。",
-  "magic_name": "冰晶鏢",
-  "magic_desc": "射出尖尖的冰晶。",
-  "ultimate_name": "暴風雪",
-  "ultimate_desc": "冰柱從天上掉下來!",
+  "melee_name": "冰角頂",
+  "melee_desc": "用冰角往前頂。",
+  "magic_name": "雪球",
+  "magic_desc": "丟出一顆大雪球。",
+  "ultimate_name": "冰柱雨",
+  "ultimate_desc": "冰柱從天上掉下來,看記號閃開。",
   "json_file": "assets/monsters/Monster_4_2/spec.json",
   "template": true,
-  "ai": "jumper",
+  "ai": "brute",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "wide",
-    "color": "#b3e5fc",
-    "accent": "#ffffff",
+    "body": "round",
+    "color": "#eceff1",
+    "accent": "#4fc3f7",
     "features": [
-      "ears",
-      "tail"
+      "horns",
+      "ears"
     ]
   },
   "animations": {

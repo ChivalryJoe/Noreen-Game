@@ -1,9 +1,15 @@
 # bosses/ 關底大魔王
 
-每關 1 隻:`Boss_1` ~ `Boss_5`。大魔王有專屬血條,依 `phases` 分階段(血量剩 66%、33% 時換招式、變快)。
+每關 1 隻:`Monster_<關>_1`(`Monster_1_1` ~ `Monster_5_1`)。大魔王有專屬血條,依 `phases` 分階段(血量剩 66%、33% 時換招式、變快)。
+`Monster_1_1` 幽角星靈獸是完整範例;其他是標準範本(`"template": true`)。
+
+最簡單的做法是用怪獸上傳工具 `tools/upload.html`:貼 JSON、選圖,會自動去背、切格、縮成下面的尺寸並存進來(用法看 eel_adventure/README.md 的「上傳怪獸」)。
 
 ## 資料夾
-`assets/bosses/<ID>/spec.json` 和 7 張動作圖 `<ID>_<動作>.png`,每格 512×512(整張 3072×512)。
+`assets/bosses/<ID>/spec.json`、7 張動作圖 `<ID>_<動作>.png`,每格 512×512(整張 3072×512);可以再放一張主圖 `<ID>_portrait.png`。
+
+## 主圖(正面照,可以不放)
+`<ID>_portrait.png`,256×256 透明背景,spec.json 寫 `"portrait": "<ID>_portrait.png"`。會當圖示放在魔王血條的名字前面、魔王圖鑑和儀表板。
 
 ## 6 格橫條 PNG 規格
 - 透明背景 PNG。一張圖 = 一個動作,橫向排 6 格,每格一樣大、中間不留縫。

@@ -1,23 +1,23 @@
 {
-  "id": "Boss_1",
-  "name": "漩渦海龍王",
-  "name_en": "Whirlpool Dragon",
+  "id": "Monster_3_1",
+  "name": "火山岩龍",
+  "name_en": "Volcadrake",
   "role": "boss",
-  "stage": 1,
-  "magic_element": "water",
+  "stage": 3,
+  "magic_element": "fire",
   "stats": {
-    "hp": 70,
-    "atk": 2,
-    "speed": 2,
+    "hp": 110,
+    "atk": 3,
+    "speed": 2.2,
     "jump": 13
   },
-  "melee_name": "龍尾掃",
-  "melee_desc": "用大尾巴橫掃前面。",
-  "magic_name": "漩渦水彈",
-  "magic_desc": "吐出水彈,生氣時會一次吐三顆。",
-  "ultimate_name": "大海嘯",
-  "ultimate_desc": "掀起大浪往左右衝,記得跳起來!",
-  "json_file": "assets/bosses/Boss_1/spec.json",
+  "melee_name": "岩爪重擊",
+  "melee_desc": "用岩石爪子往前抓。",
+  "magic_name": "熔岩吐息",
+  "magic_desc": "吐出熔岩球,生氣時一次三顆。",
+  "ultimate_name": "火山大爆發",
+  "ultimate_desc": "火球從天上掉下來,看記號閃開!",
+  "json_file": "assets/bosses/Monster_3_1/spec.json",
   "template": true,
   "ai": "boss",
   "box": [
@@ -26,14 +26,15 @@
   ],
   "draw_h": 250,
   "placeholder": {
-    "body": "tall",
-    "color": "#26a69a",
-    "accent": "#ffe082",
+    "body": "wide",
+    "color": "#bf360c",
+    "accent": "#ffca28",
     "features": [
       "crown",
-      "fins",
+      "horns",
+      "spikes",
       "tail",
-      "horns"
+      "wings"
     ]
   },
   "phases": [
@@ -77,7 +78,7 @@
     "frame_w": 512,
     "frame_h": 512,
     "idle": {
-      "file": "Boss_1_idle.png",
+      "file": "Monster_3_1_idle.png",
       "frames": [
         "F1",
         "F2",
@@ -89,7 +90,7 @@
       "fps": 8
     },
     "walk": {
-      "file": "Boss_1_walk.png",
+      "file": "Monster_3_1_walk.png",
       "frames": [
         "F1",
         "F2",
@@ -101,7 +102,7 @@
       "fps": 10
     },
     "jump": {
-      "file": "Boss_1_jump.png",
+      "file": "Monster_3_1_jump.png",
       "frames": [
         "F1",
         "F2",
@@ -113,7 +114,7 @@
       "fps": 10
     },
     "melee": {
-      "file": "Boss_1_melee.png",
+      "file": "Monster_3_1_melee.png",
       "frames": [
         "F1",
         "F2",
@@ -128,7 +129,7 @@
       ]
     },
     "magic": {
-      "file": "Boss_1_magic.png",
+      "file": "Monster_3_1_magic.png",
       "frames": [
         "F1",
         "F2",
@@ -143,7 +144,7 @@
       ]
     },
     "ultimate": {
-      "file": "Boss_1_ultimate.png",
+      "file": "Monster_3_1_ultimate.png",
       "frames": [
         "F1",
         "F2",
@@ -159,7 +160,7 @@
       ]
     },
     "hurt": {
-      "file": "Boss_1_hurt.png",
+      "file": "Monster_3_1_hurt.png",
       "frames": [
         "F1",
         "F2",

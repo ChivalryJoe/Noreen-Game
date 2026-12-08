@@ -667,7 +667,9 @@
       const A = [...this.arenas, this.bossRoom].find(a => a && a.state === 'fight'), f = A && A.foe;
       if (f && !f.gone) {          // 小魔王 / 大魔王血條(大魔王有階段刻度)
         this.panel(g, 418, 10, 392, 66);
-        g.textAlign = 'left'; g.fillStyle = '#5a3d1e'; g.font = 'bold 18px sans-serif'; g.fillText(`${EA.ROLE_ZH[f.role]}・${f.spec.name}`, 432, 30);
+        const pic = EA.pic[f.spec.id], nx = pic && pic.ok ? 462 : 432;      // 有主圖就放在名字前面當圖示
+        if (nx > 432) g.drawImage(pic.im, 432, 11, 26, 26);
+        g.textAlign = 'left'; g.fillStyle = '#5a3d1e'; g.font = 'bold 18px sans-serif'; g.fillText(`${EA.ROLE_ZH[f.role]}・${f.spec.name}`, nx, 30);
         this.bar(g, 432, 46, 364, 18, f.hp / f.max, f.role === 'boss' ? '#e53935' : '#ab47bc', `${Math.max(0, Math.ceil(f.hp))} / ${f.max}`);
         if (f.role === 'boss') { g.fillStyle = '#5a3d1e'; for (const p of (f.spec.phases || DEF_PH).slice(1)) g.fillRect(432 + 364 * p.at - 1, 43, 3, 24); }
       }

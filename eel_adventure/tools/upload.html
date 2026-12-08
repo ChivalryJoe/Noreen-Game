@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花園鰻星雷大冒險・怪獸上傳工具</title>
+<style>
+body{margin:0;background:#fff8ec;color:#5a4630;font-family:"Yuanti TC","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:16px}
+header{position:sticky;top:0;z-index:3;background:#7b3fbf;color:#fff;padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;flex:1;min-width:180px}
+header a{color:#4a2a80;background:#e9dcff;border-radius:999px;padding:4px 14px;text-decoration:none}
+main{padding:8px 12px 48px;max-width:760px;margin:0 auto}
+section{background:#fff;border:3px solid #f1e1b0;border-radius:16px;margin:10px 0;padding:8px 14px 12px}
+h2{font-size:18px;margin:6px 0}
+label{display:block;margin:8px 0 2px;font-size:14px;color:#8a7a5a}
+textarea,input,select,button{font-family:inherit;font-size:16px;color:#5a4630}
+textarea,input[type=text],select{width:100%;box-sizing:border-box;border:2px solid #e2cf9a;border-radius:10px;padding:6px 8px;background:#fffdf6}
+textarea{height:170px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+input[readonly]{background:#f3eee0}
+.row{display:flex;gap:6px;margin-top:6px}.row input{flex:1}
+.b{border:3px solid #f1e1b0;border-radius:999px;background:#fffbe8;padding:4px 14px;cursor:pointer}
+#send{background:#ffd966;border-color:#f4b942;font-size:18px;padding:8px 28px;margin:8px 0}
+.b:disabled{opacity:.45;cursor:default}
+.msg{margin:4px 0;line-height:1.55;font-size:15px;overflow-wrap:anywhere}
+.ok{color:#2e7d32}.bad{color:#d32f2f;font-weight:bold}.warn{color:#b26a00}
+small{color:#8a7a5a}
+.slot{border-top:1px dashed #eadbb5;padding:8px 0}
+.slot h3{font-size:16px;margin:2px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.slot h3 span{flex:1;min-width:150px}
+.pick{display:inline-block;margin:0;border:3px solid #f1e1b0;border-radius:999px;background:#fffbe8;padding:3px 14px;cursor:pointer;font-size:15px;color:#5a4630}
+.pick input{display:none}
+.out{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:4px}
+.chk{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:8px;display:block}
+.strip{width:100%;height:auto}
+.anim{width:110px;height:110px}
+.pic{width:110px;height:110px}
+.okbox{background:#e6fbe8;border:3px solid #7fd38d;border-radius:16px;padding:10px 14px;font-size:18px;margin-top:10px}
+details summary{cursor:pointer;color:#7b3fbf;margin:6px 0}
+pre{background:#2b2140;color:#f3eaff;border-radius:12px;padding:10px 14px;white-space:pre-wrap;font-size:13px;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+</style>
+</head>
+<body>
+<header><h1>👾 怪獸上傳工具</h1><a href="readiness.html">📊 儀表板</a></header>
+<main>
+  <section id="conn"><p>連線檢查中…</p></section>
+  <div id="done"></div>
+  <section><h2>① 貼上怪獸 JSON</h2>
+    <textarea id="json" placeholder='{ "id": "Monster_1_1", "name": "…", "role": "boss", … }' autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+    <label>怪獸 ID <small>(JSON 有 id 會自動帶入;只想換圖片時,不用貼 JSON,直接填 ID)</small></label>
+    <input type="text" id="id" list="idList" placeholder="例如 Monster_1_1" autocapitalize="off" autocomplete="off" spellcheck="false"><datalist id="idList"></datalist>
+    <div class="msg"><small>ID 規則:Monster_第幾關_編號。編號 1 = 大魔王,2、3、4 = 小魔王。已經有這個 ID 就覆蓋,沒有就新建。</small></div>
+  </section>
+  <section><h2>② 選圖片 <small>(每一張都可以單獨選;沒選的保留原本的)</small></h2>
+    <div id="slots"></div>
+    <label>圖裡的怪獸臉朝哪邊?</label><select id="face"><option value="left">◀ 朝左</option><option value="right">朝右 ▶</option></select>
+  </section>
+  <section><h2>③ 送出</h2>
+    <div id="plan" class="msg"></div>
+    <button class="b" id="send" disabled>📤 送出</button>
+    <div id="res" class="msg"></div>
+    <details><summary>📄 會存進 spec.json 的內容</summary><pre id="jsonOut"></pre></details>
+  </section>
+</main>
+<script src="../core.js"></script>
+<script src="upload.js"></script>
+</body>
+</html>

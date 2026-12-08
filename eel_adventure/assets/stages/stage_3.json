@@ -96,7 +96,7 @@
     },
     {
       "t": "arena",
-      "id": "Monster_3_1"
+      "id": "Monster_3_2"
     },
     {
       "t": "flat",
@@ -144,7 +144,7 @@
     },
     {
       "t": "arena",
-      "id": "Monster_3_2",
+      "id": "Monster_3_3",
       "p": [
         [
           3,
@@ -219,7 +219,7 @@
     },
     {
       "t": "arena",
-      "id": "Monster_3_3"
+      "id": "Monster_3_4"
     },
     {
       "t": "flat",
@@ -242,7 +242,7 @@
     },
     {
       "t": "boss",
-      "id": "Boss_3",
+      "id": "Monster_3_1",
       "p": [
         [
           2,

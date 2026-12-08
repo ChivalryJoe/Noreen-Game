@@ -292,9 +292,10 @@ function openBook() {
     <button class="btn" data-a="close">關閉</button>`);
   for (const c of $$('#ov canvas[data-bc]')) {
     const s = D.specs[c.dataset.bc]; if (!s || s._err || !s.animations) continue;
-    const g = c.getContext('2d'), k = 118 / (s.draw_h || 100);      // 畫布是 2 倍解析度:身體約 118px 高,頭上的角和皇冠也放得下
-    g.setTransform(k, 0, 0, k, 110, 162);
+    const g = c.getContext('2d'), k = 118 / (s.draw_h || 100), pic = EA.pic[s.id];      // 畫布是 2 倍解析度:身體約 118px 高,頭上的角和皇冠也放得下
     if (!b[s.id]) g.filter = 'brightness(0) opacity(.35)';      // 還沒打倒:只看得到影子
+    if (pic && pic.ok) { const z = Math.min(200 / pic.w, 160 / pic.h); g.drawImage(pic.im, 110 - pic.w * z / 2, 164 - pic.h * z, pic.w * z, pic.h * z); continue; }      // 有主圖(正面照)就用主圖
+    g.setTransform(k, 0, 0, k, 110, 162);
     EA.drawActor(g, { spec: s, act: 'idle', i: 0, x: 0, y: 0, facing: 1 });
   }
 }

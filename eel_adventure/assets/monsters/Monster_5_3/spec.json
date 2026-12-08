@@ -1,37 +1,36 @@
 {
   "id": "Monster_5_3",
-  "name": "雙子星石像",
-  "name_en": "Twinstar Golem",
+  "name": "影子魔術師",
+  "name_en": "Shadeini",
   "role": "miniboss",
   "stage": 5,
-  "magic_element": "star",
+  "magic_element": "shadow",
   "stats": {
-    "hp": 80,
+    "hp": 74,
     "atk": 3,
     "speed": 1.8,
     "jump": 13
   },
-  "melee_name": "星星拳",
-  "melee_desc": "巨大的石頭拳頭往前打。",
-  "magic_name": "星星彈",
-  "magic_desc": "射出一顆星星。",
-  "ultimate_name": "流星雨",
-  "ultimate_desc": "星星從天上掉下來,看記號閃開!",
+  "melee_name": "影子拳",
+  "melee_desc": "影子手往前打。",
+  "magic_name": "影子球",
+  "magic_desc": "丟出一顆暗暗的影子球。",
+  "ultimate_name": "影子煙火",
+  "ultimate_desc": "影子球往四面八方飛出去!",
   "json_file": "assets/monsters/Monster_5_3/spec.json",
   "template": true,
-  "ai": "brute",
-  "ultimate_kind": "strikes",
+  "ai": "caster",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "wide",
-    "color": "#9e9e9e",
-    "accent": "#ffd54f",
+    "body": "tall",
+    "color": "#4a3a6a",
+    "accent": "#b39ddb",
     "features": [
-      "spikes"
+      "horns"
     ]
   },
   "animations": {

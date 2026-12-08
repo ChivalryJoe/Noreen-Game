@@ -1,37 +1,37 @@
 {
   "id": "Monster_4_3",
-  "name": "水晶刺蝟",
-  "name_en": "Crystalhog",
+  "name": "暴風雪狐",
+  "name_en": "Blizzfox",
   "role": "miniboss",
   "stage": 4,
   "magic_element": "ice",
   "stats": {
-    "hp": 70,
+    "hp": 64,
     "atk": 2,
-    "speed": 1.6,
+    "speed": 2.6,
     "jump": 13
   },
-  "melee_name": "刺刺滾",
-  "melee_desc": "縮起來滾過來。",
-  "magic_name": "水晶刺",
-  "magic_desc": "射出水晶刺。",
-  "ultimate_name": "水晶爆發",
-  "ultimate_desc": "全身的水晶刺往四面八方飛出去!",
+  "melee_name": "冰爪",
+  "melee_desc": "跳過來用爪子抓。",
+  "magic_name": "冰晶鏢",
+  "magic_desc": "射出尖尖的冰晶。",
+  "ultimate_name": "暴風雪",
+  "ultimate_desc": "冰柱從天上掉下來!",
   "json_file": "assets/monsters/Monster_4_3/spec.json",
   "template": true,
-  "ai": "caster",
-  "ultimate_kind": "burst",
+  "ai": "jumper",
   "box": [
     100,
     110
   ],
   "draw_h": 160,
   "placeholder": {
-    "body": "round",
-    "color": "#90caf9",
-    "accent": "#e1f5fe",
+    "body": "wide",
+    "color": "#b3e5fc",
+    "accent": "#ffffff",
     "features": [
-      "spikes"
+      "ears",
+      "tail"
     ]
   },
   "animations": {

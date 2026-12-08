@@ -143,146 +143,146 @@
   ],
   "minibosses": [
     {
-      "id": "Monster_1_1",
-      "name": "幽角星靈獸",
-      "role": "miniboss",
-      "stage": 1,
-      "spec": "assets/monsters/Monster_1_1/spec.json"
-    },
-    {
       "id": "Monster_1_2",
-      "name": "浪花大螯蟹",
+      "name": "紫曜雷角魔",
       "role": "miniboss",
       "stage": 1,
       "spec": "assets/monsters/Monster_1_2/spec.json"
     },
     {
       "id": "Monster_1_3",
-      "name": "電光章魚",
+      "name": "浪花大螯蟹",
       "role": "miniboss",
       "stage": 1,
       "spec": "assets/monsters/Monster_1_3/spec.json"
     },
     {
-      "id": "Monster_2_1",
-      "name": "藤蔓樹精",
+      "id": "Monster_1_4",
+      "name": "電光章魚",
       "role": "miniboss",
-      "stage": 2,
-      "spec": "assets/monsters/Monster_2_1/spec.json"
+      "stage": 1,
+      "spec": "assets/monsters/Monster_1_4/spec.json"
     },
     {
       "id": "Monster_2_2",
-      "name": "旋風貓頭鷹",
+      "name": "藤蔓樹精",
       "role": "miniboss",
       "stage": 2,
       "spec": "assets/monsters/Monster_2_2/spec.json"
     },
     {
       "id": "Monster_2_3",
-      "name": "刺刺鍬形蟲",
+      "name": "旋風貓頭鷹",
       "role": "miniboss",
       "stage": 2,
       "spec": "assets/monsters/Monster_2_3/spec.json"
     },
     {
-      "id": "Monster_3_1",
-      "name": "熔岩犰狳",
+      "id": "Monster_2_4",
+      "name": "刺刺鍬形蟲",
       "role": "miniboss",
-      "stage": 3,
-      "spec": "assets/monsters/Monster_3_1/spec.json"
+      "stage": 2,
+      "spec": "assets/monsters/Monster_2_4/spec.json"
     },
     {
       "id": "Monster_3_2",
-      "name": "噴火石像",
+      "name": "熔岩犰狳",
       "role": "miniboss",
       "stage": 3,
       "spec": "assets/monsters/Monster_3_2/spec.json"
     },
     {
       "id": "Monster_3_3",
-      "name": "火焰蝙蝠王",
+      "name": "噴火石像",
       "role": "miniboss",
       "stage": 3,
       "spec": "assets/monsters/Monster_3_3/spec.json"
     },
     {
-      "id": "Monster_4_1",
-      "name": "冰角雪羊",
+      "id": "Monster_3_4",
+      "name": "火焰蝙蝠王",
       "role": "miniboss",
-      "stage": 4,
-      "spec": "assets/monsters/Monster_4_1/spec.json"
+      "stage": 3,
+      "spec": "assets/monsters/Monster_3_4/spec.json"
     },
     {
       "id": "Monster_4_2",
-      "name": "暴風雪狐",
+      "name": "冰角雪羊",
       "role": "miniboss",
       "stage": 4,
       "spec": "assets/monsters/Monster_4_2/spec.json"
     },
     {
       "id": "Monster_4_3",
-      "name": "水晶刺蝟",
+      "name": "暴風雪狐",
       "role": "miniboss",
       "stage": 4,
       "spec": "assets/monsters/Monster_4_3/spec.json"
     },
     {
-      "id": "Monster_5_1",
-      "name": "鐵甲雷鷹",
+      "id": "Monster_4_4",
+      "name": "水晶刺蝟",
       "role": "miniboss",
-      "stage": 5,
-      "spec": "assets/monsters/Monster_5_1/spec.json"
+      "stage": 4,
+      "spec": "assets/monsters/Monster_4_4/spec.json"
     },
     {
       "id": "Monster_5_2",
-      "name": "影子魔術師",
+      "name": "鐵甲雷鷹",
       "role": "miniboss",
       "stage": 5,
       "spec": "assets/monsters/Monster_5_2/spec.json"
     },
     {
       "id": "Monster_5_3",
-      "name": "雙子星石像",
+      "name": "影子魔術師",
       "role": "miniboss",
       "stage": 5,
       "spec": "assets/monsters/Monster_5_3/spec.json"
+    },
+    {
+      "id": "Monster_5_4",
+      "name": "雙子星石像",
+      "role": "miniboss",
+      "stage": 5,
+      "spec": "assets/monsters/Monster_5_4/spec.json"
     }
   ],
   "bosses": [
     {
-      "id": "Boss_1",
-      "name": "漩渦海龍王",
+      "id": "Monster_1_1",
+      "name": "幽角星靈獸",
       "role": "boss",
       "stage": 1,
-      "spec": "assets/bosses/Boss_1/spec.json"
+      "spec": "assets/bosses/Monster_1_1/spec.json"
     },
     {
-      "id": "Boss_2",
+      "id": "Monster_2_1",
       "name": "千年老樹王",
       "role": "boss",
       "stage": 2,
-      "spec": "assets/bosses/Boss_2/spec.json"
+      "spec": "assets/bosses/Monster_2_1/spec.json"
     },
     {
-      "id": "Boss_3",
+      "id": "Monster_3_1",
       "name": "火山岩龍",
       "role": "boss",
       "stage": 3,
-      "spec": "assets/bosses/Boss_3/spec.json"
+      "spec": "assets/bosses/Monster_3_1/spec.json"
     },
     {
-      "id": "Boss_4",
+      "id": "Monster_4_1",
       "name": "冰霜巨熊",
       "role": "boss",
       "stage": 4,
-      "spec": "assets/bosses/Boss_4/spec.json"
+      "spec": "assets/bosses/Monster_4_1/spec.json"
     },
     {
-      "id": "Boss_5",
+      "id": "Monster_5_1",
       "name": "暗雷魔王",
       "role": "boss",
       "stage": 5,
-      "spec": "assets/bosses/Boss_5/spec.json"
+      "spec": "assets/bosses/Monster_5_1/spec.json"
     }
   ],
   "stages": [

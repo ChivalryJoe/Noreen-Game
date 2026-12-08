@@ -1,84 +1,46 @@
 {
-  "id": "Boss_3",
-  "name": "火山岩龍",
-  "name_en": "Volcadrake",
-  "role": "boss",
-  "stage": 3,
-  "magic_element": "fire",
+  "id": "Monster_2_4",
+  "name": "刺刺鍬形蟲",
+  "name_en": "Spikebeetle",
+  "role": "miniboss",
+  "stage": 2,
+  "magic_element": "rock",
   "stats": {
-    "hp": 110,
-    "atk": 3,
-    "speed": 2.2,
+    "hp": 56,
+    "atk": 2,
+    "speed": 2,
     "jump": 13
   },
-  "melee_name": "岩爪重擊",
-  "melee_desc": "用岩石爪子往前抓。",
-  "magic_name": "熔岩吐息",
-  "magic_desc": "吐出熔岩球,生氣時一次三顆。",
-  "ultimate_name": "火山大爆發",
-  "ultimate_desc": "火球從天上掉下來,看記號閃開!",
-  "json_file": "assets/bosses/Boss_3/spec.json",
+  "melee_name": "大顎夾擊",
+  "melee_desc": "用大顎往前夾。",
+  "magic_name": "碎石彈",
+  "magic_desc": "丟出一顆小石頭。",
+  "ultimate_name": "地震衝擊",
+  "ultimate_desc": "跳起來重重踩地,震波往左右跑,跳起來躲開。",
+  "json_file": "assets/monsters/Monster_2_4/spec.json",
   "template": true,
-  "ai": "boss",
+  "ai": "jumper",
   "box": [
-    160,
-    190
+    100,
+    110
   ],
-  "draw_h": 250,
+  "draw_h": 160,
   "placeholder": {
     "body": "wide",
-    "color": "#bf360c",
-    "accent": "#ffca28",
+    "color": "#5d4037",
+    "accent": "#ffb74d",
     "features": [
-      "crown",
       "horns",
-      "spikes",
-      "tail",
-      "wings"
+      "spikes"
     ]
   },
-  "phases": [
-    {
-      "at": 1,
-      "name": "第一階段",
-      "speed": 1,
-      "cd": 1,
-      "moves": [
-        "melee",
-        "magic"
-      ]
-    },
-    {
-      "at": 0.66,
-      "name": "第二階段:生氣了!",
-      "speed": 1.25,
-      "cd": 0.8,
-      "moves": [
-        "melee",
-        "magic",
-        "ultimate"
-      ]
-    },
-    {
-      "at": 0.33,
-      "name": "最終階段:全力出擊!",
-      "speed": 1.5,
-      "cd": 0.6,
-      "moves": [
-        "melee",
-        "magic",
-        "ultimate"
-      ],
-      "spread": 3
-    }
-  ],
   "animations": {
     "order": "right_to_left",
     "face": "left",
-    "frame_w": 512,
-    "frame_h": 512,
+    "frame_w": 320,
+    "frame_h": 320,
     "idle": {
-      "file": "Boss_3_idle.png",
+      "file": "Monster_2_4_idle.png",
       "frames": [
         "F1",
         "F2",
@@ -90,7 +52,7 @@
       "fps": 8
     },
     "walk": {
-      "file": "Boss_3_walk.png",
+      "file": "Monster_2_4_walk.png",
       "frames": [
         "F1",
         "F2",
@@ -102,7 +64,7 @@
       "fps": 10
     },
     "jump": {
-      "file": "Boss_3_jump.png",
+      "file": "Monster_2_4_jump.png",
       "frames": [
         "F1",
         "F2",
@@ -114,7 +76,7 @@
       "fps": 10
     },
     "melee": {
-      "file": "Boss_3_melee.png",
+      "file": "Monster_2_4_melee.png",
       "frames": [
         "F1",
         "F2",
@@ -129,7 +91,7 @@
       ]
     },
     "magic": {
-      "file": "Boss_3_magic.png",
+      "file": "Monster_2_4_magic.png",
       "frames": [
         "F1",
         "F2",
@@ -144,7 +106,7 @@
       ]
     },
     "ultimate": {
-      "file": "Boss_3_ultimate.png",
+      "file": "Monster_2_4_ultimate.png",
       "frames": [
         "F1",
         "F2",
@@ -160,7 +122,7 @@
       ]
     },
     "hurt": {
-      "file": "Boss_3_hurt.png",
+      "file": "Monster_2_4_hurt.png",
       "frames": [
         "F1",
         "F2",
