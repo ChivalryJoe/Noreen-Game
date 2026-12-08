@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 花園鰻星雷大冒險・獨立存檔 =====
+/* ===== 花園鰻大冒險・闖關篇・獨立存檔 =====
    存在 localStorage 的「eeladv.save.v1」:和主遊戲的「eel_名字」分開,兩邊不會互相蓋掉。
    每次有變化 0.3 秒後自動寫入;寫入前先把上一份好的存檔備份到 .bak;讀不出來就自動用備份,壞掉的原文留在 .corrupt。 */
 (function () {
@@ -73,14 +73,14 @@
     exportText() { return JSON.stringify({ app: 'eel_adventure', exported: new Date().toISOString(), ...this.data }, null, 1); },
     importText(t) {
       let d; try { d = JSON.parse(t); } catch (e) { throw new Error('這個檔案不是存檔(不是 JSON 格式)'); }
-      if (!d || d.app !== 'eel_adventure') throw new Error('這不是「花園鰻星雷大冒險」的存檔');
+      if (!d || d.app !== 'eel_adventure') throw new Error('這不是「花園鰻大冒險・闖關篇」的存檔');
       const o = fix(d);
       const prev = get(KEY); if (prev) try { localStorage.setItem(KEY + '.pre_import', prev); } catch (e) { }    // 匯入前的存檔留一份
       this.data = o; this.locked = '';
       if (!this.flush()) throw new Error('存不進去(裝置空間可能滿了)');
       return o;
     },
-    fileName() { const t = new Date(); return `花園鰻星雷大冒險_存檔_${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}.json`; }
+    fileName() { const t = new Date(); return `花園鰻大冒險_闖關篇_存檔_${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}.json`; }
   };
   Save.load();
 })();

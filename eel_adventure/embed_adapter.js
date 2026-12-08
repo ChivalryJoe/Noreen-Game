@@ -23,7 +23,7 @@
     mount(src = 'eel_adventure/preview.html') {
       if (!EMBED_ENABLED) return false;
       const f = document.createElement('iframe');
-      f.src = src; f.title = '花園鰻星雷大冒險'; f.allow = 'autoplay';
+      f.src = src; f.title = '花園鰻大冒險・闖關篇'; f.allow = 'autoplay';
       f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#000';
       document.body.appendChild(f);
       addEventListener('message', function on(e) { if (e.source === f.contentWindow && e.data === 'eel_adventure:close') { f.remove(); removeEventListener('message', on); } });

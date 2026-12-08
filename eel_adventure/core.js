@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 花園鰻星雷大冒險・共用核心 =====
+/* ===== 花園鰻大冒險・闖關篇・共用核心 =====
    試玩頁 preview.html 和儀表板 tools/readiness.html 共用:讀檔、規格檢查、6 格動畫(order、hit_frames、hurt 分段)、
    向量佔位圖、關卡建造、無死路檢查。全部放在 window.EA 底下,以後鑲嵌進主遊戲也不會和主遊戲的全域變數撞名。 */
 (function () {
@@ -49,6 +49,16 @@
   EA.reach = jump => {
     const h1 = jump * jump / (2 * PHYS.G), j2 = jump * PHYS.JUMP2, h2 = j2 * j2 / (2 * PHYS.G), hs = PHYS.SPRING * PHYS.SPRING / (2 * PHYS.G);
     return { up: Math.floor((h1 + h2) / T), spring: Math.min(6, Math.floor((hs + h2) / T) - 1), x: 4 };
+  };
+  // 飄在空中的怪獸最高離地多少像素:主角單跳最高約 140,近戰框再往上 ~96,留一點餘地 → 200 以內主角跳起來一定打得到
+  EA.HOVER_MAX = 200;
+  // 攻擊資料:spec.attacks.{melee,magic,ultimate} 沒寫的欄位,就用原本寫死在引擎裡的數字(所以沒寫 = 行為完全不變)
+  // melee: range 身體外多伸出幾像素、hitbox [寬, 高]、damage;magic: speed 彈速、radius 半徑、range 飛多遠(像素)、damage;ultimate: damage(null = 原本的公式)
+  EA.attackOf = (s, act) => {
+    const a = ((s.attacks || {})[act]) || {}, hero = s.role === 'hero', w = s.box[0], h = s.box[1], atk = (s.stats || {}).atk, mini = s.role === 'minion';
+    if (act === 'melee') return { range: a.range != null ? a.range : hero ? 34 : 28, hitbox: a.hitbox || (hero ? [80, h + 16] : [60 + w * .3, h + 10]), damage: a.damage != null ? a.damage : atk, fx: a.fx || null };
+    if (act === 'magic') { const speed = a.speed != null ? a.speed : mini ? 3.4 : 4.4; return { speed, radius: a.radius != null ? a.radius : mini ? 11 : 14, life: Math.round((a.range != null ? a.range : (mini ? 3.4 : 4.4) * 220) / speed), damage: a.damage != null ? a.damage : atk, fx: a.fx || null }; }
+    return { damage: a.damage != null ? a.damage : null, fx: a.fx || null };
   };
 
   /* ---------- 讀檔 ---------- */
@@ -102,17 +112,36 @@
     if (!(A.frame_w > 0 && A.frame_h > 0)) P.push('animations.frame_w / frame_h 要是正數');
     for (const a of ACTIONS) {
       const x = A[a];
-      if (!x) { P.push('缺少動作 ' + a); continue; }
+      if (!x) { if (!(a === 'jump' && (s.ai === 'fly' || s.ai === 'flyer'))) P.push('缺少動作 ' + a); continue; }      // 飛行怪獸不會跳,jump 可以不寫
       if (!x.file || !/\.png$/i.test(x.file)) P.push(a + ' 的 file 要是 .png');
       if (!(x.frames === 6 || (Array.isArray(x.frames) && x.frames.join() === FR.join()))) P.push(a + ' 要剛好 6 格(frames 寫 6 或 F1~F6)');
       if (!ORD.includes(EA.orderOf(A, a))) P.push(a + ' 的 direction(或整隻的 animations.order)要是 right_to_left 或 left_to_right');
       if (x.fps != null && !(x.fps >= 1 && x.fps <= 60)) P.push(a + ' 的 fps 要是 1~60');
+      if (x.frame_ms != null && !(Array.isArray(x.frame_ms) && x.frame_ms.length === 6 && x.frame_ms.every(v => typeof v === 'number' && v >= 30 && v <= 2000))) P.push(a + ' 的 frame_ms 要是 6 個 30~2000 的毫秒數');
       if (x.key_timings != null && typeof x.key_timings !== 'string') P.push(a + ' 的 key_timings 要是文字');
       const hf = x.hit_frames;
       if (HIT_ACTS.includes(a)) {
         if (!Array.isArray(hf) || !hf.length) P.push(a + ' 要有 hit_frames');
         else if (hf.some(f => !FR.includes(f)) || new Set(hf).size !== hf.length) P.push(a + ' 的 hit_frames 只能是不重複的 F1~F6');
       } else if (hf && hf.length) P.push(a + ' 不能有 hit_frames(只有 melee / magic / ultimate 有攻擊判定)');
+    }
+    if (A.baseline != null && !(typeof A.baseline === 'number' && A.baseline >= .5 && A.baseline <= 1)) P.push('animations.baseline(腳底在格子高度的幾成)要是 0.5~1');
+    if (s.hover_height != null) {
+      if (s.role === 'hero') P.push('主角不能有 hover_height');
+      else if (!(typeof s.hover_height === 'number' && s.hover_height >= 0 && s.hover_height <= EA.HOVER_MAX)) P.push('hover_height(離地像素)要是 0~' + EA.HOVER_MAX + ' 的數字');
+    }
+    if (s.attacks != null) {
+      const AT = s.attacks, num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+      if (typeof AT !== 'object' || Array.isArray(AT)) P.push('attacks 要是物件');
+      else for (const [k, v] of Object.entries(AT)) {
+        if (!HIT_ACTS.includes(k)) { P.push('attacks.' + k + ' 不是攻擊動作(只有 melee / magic / ultimate)'); continue; }
+        if (!v || typeof v !== 'object') { P.push('attacks.' + k + ' 要是物件'); continue; }
+        for (const [f, x] of Object.entries(v)) {
+          const ok = f === 'fx' ? typeof x === 'string' && /^[\w\-]+\.png$/i.test(x) : f === 'hitbox' ? Array.isArray(x) && x.length === 2 && x.every(n => num(n, 1, 600))
+            : f === 'range' ? num(x, 0, 1200) : f === 'damage' ? num(x, 0, 99) : f === 'speed' ? num(x, .5, 20) : f === 'radius' ? num(x, 2, 80) : false;
+          if (!ok) P.push('attacks.' + k + '.' + f + ' 不合規格(欄位:range / hitbox / damage / speed / radius / fx)');
+        }
+      }
     }
     const sp = A.hurt && A.hurt.split;
     if (sp && !['stun', 'down'].every(k => Array.isArray(sp[k]) && sp[k].length && sp[k].every(f => FR.includes(f)))) P.push('hurt.split 的 stun / down 要是 F1~F6');
@@ -132,7 +161,7 @@
     play(act, o = {}) {
       const A = (this.spec.animations || {})[act] || {};
       Object.assign(this, { act, from: o.from || 0, to: o.to == null ? 5 : o.to, t: 0, done: false, manual: false, hold: !!o.hold,
-        loop: o.loop == null ? act === 'idle' || act === 'walk' : o.loop, fps: o.fps || A.fps || 10, onHit: o.onHit, onEnd: o.onEnd,
+        loop: o.loop == null ? act === 'idle' || act === 'walk' : o.loop, fps: o.fps || A.fps || 10, ms: Array.isArray(A.frame_ms) && A.frame_ms.length === 6 ? A.frame_ms : null, onHit: o.onHit, onEnd: o.onEnd,
         hits: new Set(HIT_ACTS.includes(act) ? A.hit_frames || [] : []), pause: o.pause ? o.pause.slice() : null });
       this.i = this.from; this.enter();
     }
@@ -142,11 +171,11 @@
     step(dt = 1 / 60) {
       if (this.done || this.manual) return;
       if (this.pause && this.i === this.pause[0] && this.pause[1] > 0) { this.pause[1]--; return; }
-      this.t += dt * this.fps;
+      this.t += dt * (this.ms ? 1000 / this.ms[this.i] : this.fps);      // frame_ms:每一格自己的毫秒數;沒寫就照 fps
       while (this.t >= 1 && !this.done) {
-        this.t -= 1;
-        if (this.i < this.to) { this.i++; this.enter(); }
-        else if (this.loop) { this.i = this.from; this.enter(); }
+        this.t -= 1; const was = this.ms ? this.ms[this.i] : 0;
+        if (this.i < this.to) { this.i++; if (was) this.t *= was / this.ms[this.i]; this.enter(); }      // 換格時剩下的時間照新那格的長度換算
+        else if (this.loop) { this.i = this.from; if (was) this.t *= was / this.ms[this.i]; this.enter(); }
         else { this.done = true; const f = this.onEnd; this.onEnd = null; if (f) f(); }
       }
     }
@@ -247,15 +276,19 @@ ${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" 
   // 這個動作還沒有圖、但已經有待機圖:用待機圖加上佔位圖的動作和攻擊提示,才不會一下真的圖、一下佔位圖
   EA.drawActor = (g, o) => {
     const s = o.spec, A = s.animations || {}, act = o.act, i = o.i, S = EA.sheet[s.id] || {}, own = !!(S[act] && S[act].ok), sh = own ? S[act] : S.idle, dh = s.draw_h || 100;
+    if (o.shadowY != null) {      // 飄在空中:地面畫一個橢圓影子,越高越小越淡(shadowY = 地面的 y,高度 = 影子和腳底的差)
+      const up = Math.max(0, o.shadowY - o.y), f = Math.max(.35, 1 - up / 420);
+      g.save(); g.globalAlpha = (o.alpha == null ? 1 : o.alpha) * .32 * f; g.fillStyle = '#000'; g.beginPath(); g.ellipse(o.x, o.shadowY, (s.box ? s.box[0] : 60) * .5 * f + 6, 7 * f + 2, 0, 0, 7); g.fill(); g.restore();
+    }
     g.save(); g.translate(o.x, o.y); if (o.alpha != null) g.globalAlpha *= o.alpha;
-    const hero = s.role === 'hero', k = dh / 360;
+    const hero = s.role === 'hero', k = dh / 360, bl = A.baseline > 0 && A.baseline <= 1 ? A.baseline : 1;      // baseline:圖裡腳底在格子高度的幾成(新規格 0.92,舊圖 1)
     if (sh && sh.ok && A.frame_w) {
       const fw = A.frame_w, fh = A.frame_h, sc = dh / fh, col = EA.frameCol(EA.orderOf(A, own ? act : 'idle'), i);
       if (own) { if (o.facing !== (A.face === 'left' ? -1 : 1)) g.scale(-1, 1); }
       else { if (o.facing < 0) g.scale(-1, 1); const p = EA.pose(act, i); g.translate(p.dx, p.dy); g.rotate(p.rot); g.scale(p.sx, p.sy); }
       const flip = !own && A.face === 'left';      // 借用待機圖時:只有圖本身照原圖朝向翻,攻擊提示要朝前進的方向
       if (flip) { g.save(); g.scale(-1, 1); }
-      g.drawImage(sh.im, col * fw, 0, fw, fh, -fw * sc / 2, -fh * sc, fw * sc, fh * sc);
+      g.drawImage(sh.im, col * fw, 0, fw, fh, -fw * sc / 2, -fh * sc * bl, fw * sc, fh * sc);
       if (flip) g.restore();
       if (!own) actFx(g, s, act, i);
       if (hero && o.acc) {

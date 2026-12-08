@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#241b3a">
-<title>花園鰻星雷大冒險・獨立試玩</title>
+<title>花園鰻大冒險・闖關篇・獨立試玩</title>
 <style>
 :root{--ink:#6b5a3a;--cream:#fffbe8;--edge:#f1e1b0;--edge2:#e2cf9a;--sun:#ffd966;--sun2:#f4b942}
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -336,7 +336,7 @@ function openExport() {
     .catch(e => { if (e && e.name === 'AbortError') return; toast('分享沒有成功,改用下載', 4000); $('#dl').click(); });
 }
 function openImport() {      // 不設 accept:iPad 有時認不得 .json 會變灰色;內容由 Save.importText 檢查
-  openOv(`<h2>📂 匯入存檔</h2><p>選擇之前匯出的「花園鰻星雷大冒險_存檔_日期.json」。<br>目前的進度會先自動備份一份。</p>
+  openOv(`<h2>📂 匯入存檔</h2><p>選擇之前匯出的「花園鰻大冒險_闖關篇_存檔_日期.json」。<br>目前的進度會先自動備份一份。</p>
     <label class="btn go" style="position:relative;cursor:pointer">📂 點這裡選擇存檔<input type="file" id="fi" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
     <p><button class="btn" data-a="close">取消</button></p>`);
   const f = $('#fi');

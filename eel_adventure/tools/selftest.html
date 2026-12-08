@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>花園鰻大冒險・闖關篇・引擎自我檢查</title>
+<!-- 給 tools/selftest.mjs 用(無頭 Chrome 打開、把結果印出來);手動打開也看得到結果。
+     固定亂數 + 固定按鍵跑第 1 關,所以改動引擎前後可以直接比對結果是否一樣。 -->
+<canvas id="cv" width="1024" height="768"></canvas>
+<pre id="out">跑測試中…</pre>
+<script src="../core.js"></script>
+<script src="../game.js"></script>
+<script>
+(async () => {
+  const out = { ok: true, checks: [], trace: [], specProblems: {} };
+  const check = (name, pass, info) => { out.checks.push({ name, pass: !!pass, info: info == null ? '' : String(info) }); if (!pass) out.ok = false; };
+  try {
+    let seed = 12345; const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    Math.random = rand;
+    const D = await EA.loadAll('../');
+    for (const [id, s] of Object.entries(D.specs)) { const p = s._err ? [s._err] : EA.checkSpec(s, D); if (p.length) out.specProblems[id] = p; }
+
+    // ① 回歸:固定亂數、固定按鍵跑第 1 關 3000 格,每 100 格記一次狀態(沒填 hover_height / attacks 時,改動前後要一模一樣)
+    const cv = document.getElementById('cv'), G = new EA.Game(cv, D, {});
+    G.start(1, { hero: 'Hero_Xiaoju' }); G.halt();
+    const press = (k, on) => EA.press(k, on);
+    for (let n = 0; n < 3000; n++) {
+      press('right', n % 400 < 330); press('jump', n % 37 === 0); if (n % 37 === 1) press('jump', false);
+      if (n % 53 === 0) press('melee', true); if (n % 53 === 1) press('melee', false);
+      if (n % 211 === 0) press('magic', true); if (n % 211 === 1) press('magic', false);
+      G.tick();
+      if (n % 100 === 99) out.trace.push([n + 1, Math.round(G.hero.x), Math.round(G.hero.y), G.hero.hp, G.score, G.foes.length, G.foes.reduce((a, f) => a + Math.round(f.hp * 10) + Math.round(f.x), 0), G.shots.length].join(','));
+    }
+    press('right', false);
+
+    // ② 飄浮:走路的怪獸 hover_height 80
+    const G2 = new EA.Game(cv, D, {}); G2.start(1, { hero: 'Hero_Xiaoju' }); G2.halt(); G2.foes = [];
+    const gy = G2.hero.y, hx = G2.hero.x;
+    const place = f => { f.x = hx + 70; f.y = gy; f.facing = -1; f.arena = null; G2.foes = [f]; return f; };
+    let f = place(G2.mkFoe.call(G2, 'Monster_1_2', 0, 0, null));
+    f.spec = JSON.parse(JSON.stringify(f.spec)); f.spec.hover_height = 80; f.hover = 80;
+    for (let n = 0; n < 90; n++) { f.t++; f.lift += (G2.hoverTarget(f) - f.lift) * .2; }
+    check('飄浮:90 格後離地 75~85', f.lift > 75 && f.lift < 85, f.lift.toFixed(1));
+    check('飄浮:地面近戰打得到 80 高的怪獸', (() => { const box = { x: hx + 40, y: gy + 4, w: 80, h: G2.hero.h + 16 }; return !!(function (a, b) { return Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - (a.lift || 0) - a.h / 2 - (b.y - (b.lift || 0) - b.h / 2)) * 2 < a.h + b.h; })(box, f); })());
+    f.lift = 200; check('飄浮:200 高(上限)的怪獸,主角站著打不到', (() => { const box = { x: hx + 40, y: gy + 4, w: 80, h: G2.hero.h + 16 }; const a = box, b = f; return !(Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - a.h / 2 - (b.y - b.lift - b.h / 2)) * 2 < a.h + b.h); })());
+    G2.hero.y = gy - 140; { const box = { x: hx + 40, y: G2.hero.y + 4, w: 80, h: G2.hero.h + 16 }; check('飄浮:200 高的怪獸,主角跳到最高點打得到', Math.abs(box.y - box.h / 2 - (f.y - f.lift - f.h / 2)) * 2 < box.h + f.h); }
+    G2.hero.y = gy;
+    f.anim.play('melee'); f.lift = 80; for (let n = 0; n < 30; n++) { f.t++; f.lift += (G2.hoverTarget(f) - f.lift) * .2; }
+    check('飄浮:近戰時俯衝到地面', f.lift < 1, f.lift.toFixed(2));
+    f.anim.play('idle'); f.dead = 1; for (let n = 0; n < 60; n++) f.lift += (0 - f.lift) * .08; check('飄浮:倒下時降回地面', f.lift < 1, f.lift.toFixed(2));
+    check('地面位置:出生點下方找得到地面', G2.groundY(hx, gy - 100) === gy, G2.groundY(hx, gy - 100) + ' / ' + gy);
+
+    // ③ 規格檢查
+    const sp = JSON.parse(JSON.stringify(D.specs.Monster_1_2));
+    const bad = fn => { const s = JSON.parse(JSON.stringify(sp)); fn(s); return EA.checkSpec(s, D).length > 0; };
+    check('checkSpec:hover_height 300 → 錯', bad(s => s.hover_height = 300));
+    check('checkSpec:hover_height "高" → 錯', bad(s => s.hover_height = '高'));
+    check('checkSpec:hover_height 80 → 通過', !bad(s => s.hover_height = 80));
+    check('checkSpec:主角有 hover_height → 錯', (() => { const s = JSON.parse(JSON.stringify(D.specs.Hero_Xiaoju)); s.hover_height = 10; return EA.checkSpec(s, D).length > 0; })());
+    check('checkSpec:attacks.melee.range 填文字 → 錯', bad(s => s.attacks = { melee: { range: 'x' } }));
+    check('checkSpec:attacks.fx 路徑穿越 → 錯', bad(s => s.attacks = { melee: { fx: '../../a.png' } }));
+    check('checkSpec:attacks 合法 → 通過', !bad(s => s.attacks = { melee: { range: 40, hitbox: [90, 100], damage: 2 }, magic: { speed: 5, radius: 12, range: 600 } }));
+    check('checkSpec:frame_ms 長度不對 → 錯', bad(s => s.animations.idle.frame_ms = [100, 100]));
+    check('checkSpec:frame_ms 合法 → 通過', !bad(s => s.animations.idle.frame_ms = [100, 100, 100, 100, 100, 100]));
+    check('checkSpec:飛行怪獸可以沒有 jump', (() => { const s = JSON.parse(JSON.stringify(D.specs.Minion_1_2)); delete s.animations.jump; return EA.checkSpec(s, D).length === 0; })(), D.specs.Minion_1_2.ai);
+    check('checkSpec:走路怪獸沒有 jump → 錯', bad(s => delete s.animations.jump));
+
+    // ④ 攻擊資料預設值 = 原本寫死的數字
+    const h = D.specs.Hero_Xiaoju, m = D.specs.Monster_1_2, mi = D.specs.Minion_1_1;
+    const A1 = EA.attackOf(h, 'melee'), A2 = EA.attackOf(m, 'melee'), A3 = EA.attackOf(mi, 'magic'), A4 = EA.attackOf(m, 'magic');
+    check('預設:主角近戰', A1.range === 34 && A1.hitbox[0] === 80 && A1.hitbox[1] === h.box[1] + 16 && A1.damage === h.stats.atk, JSON.stringify(A1));
+    check('預設:怪獸近戰', A2.range === 28 && Math.abs(A2.hitbox[0] - (60 + m.box[0] * .3)) < 1e-9 && A2.hitbox[1] === m.box[1] + 10, JSON.stringify(A2));
+    check('預設:小兵魔法彈', A3.speed === 3.4 && A3.radius === 11 && A3.life === 220, JSON.stringify(A3));
+    check('預設:小魔王魔法彈', A4.speed === 4.4 && A4.radius === 14 && A4.life === 220, JSON.stringify(A4));
+
+    // ⑤ 逐格速度:frame_ms 100ms = 6 格每 0.6 秒;fps 10 一樣
+    const sA = JSON.parse(JSON.stringify(D.specs.Monster_1_2)); sA.animations.idle.frame_ms = [100, 100, 100, 1000, 100, 100];
+    const an = new EA.Anim(sA); let ticks3 = 0; while (an.i < 3 && ticks3 < 9999) { an.step(); ticks3++; } let tk = 0; while (an.i === 3 && tk < 9999) { an.step(); tk++; }
+    check('frame_ms:第 4 格停約 1 秒(60 格)', tk >= 58 && tk <= 62, tk);
+  } catch (e) { out.ok = false; out.error = String(e && e.stack || e); }
+  document.getElementById('out').textContent = 'SELFTEST_JSON:' + JSON.stringify(out) + ':END';
+})();
+</script>

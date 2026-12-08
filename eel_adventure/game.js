@@ -1,11 +1,11 @@
 'use strict';
-/* ===== 花園鰻星雷大冒險・遊戲引擎 =====
+/* ===== 花園鰻大冒險・闖關篇・遊戲引擎 =====
    畫面 1024×768;每秒固定更新 60 次(iPad 120Hz 也一樣快);canvas 依 devicePixelRatio × 舞台縮放放大(最多 2 倍,Retina 清楚)。
    攻擊只在 spec.json 的 hit_frames 那幾格觸發;受傷播 hurt F1~F3,倒下播 F4~F6 停在 F6。 */
 (function () {
   const EA = window.EA, T = EA.T, ROWS = EA.ROWS, W = 1024, H = 768, PH = EA.PHYS;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a);
-  const hit = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - a.h / 2 - (b.y - b.h / 2)) * 2 < a.h + b.h;   // 方框:x 是中心、y 是腳底
+  const hit = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - (a.lift || 0) - a.h / 2 - (b.y - (b.lift || 0) - b.h / 2)) * 2 < a.h + b.h;   // 方框:x 是中心、y 是腳底
   const hsh = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const FLY = { fly: 1, flyer: 1 };
   const DEF_PH = [{ at: 1, name: '第一階段', speed: 1, cd: 1, moves: ['melee', 'magic'] }, { at: .66, name: '第二階段', speed: 1.25, cd: .8, moves: ['melee', 'magic', 'ultimate'] }, { at: .33, name: '最終階段', speed: 1.5, cd: .6, moves: ['melee', 'magic', 'ultimate'], spread: 3 }];
@@ -182,10 +182,10 @@
     heroHit(act, fr) {          // 只有 hit_frames 那幾格會進來
       const h = this.hero, st = h.spec.stats;
       if (act === 'melee') {
-        const box = { x: h.x + h.facing * (h.w / 2 + 34), y: h.y + 4, w: 80, h: h.h + 16 };
+        const AT = EA.attackOf(h.spec, 'melee'), box = { x: h.x + h.facing * (h.w / 2 + AT.range), y: h.y + 4, w: AT.hitbox[0], h: AT.hitbox[1] };
         this.fx.push({ k: 'swipe', x: h.x + h.facing * 26, y: h.y - h.h * .55, f: h.facing, t: 10, m: 10, c: '#fff' });
         let n = 0;
-        for (const f of this.foes) if (!f.dead && hit(box, f)) { this.dmgFoe(f, st.atk, h.facing); n++; }
+        for (const f of this.foes) if (!f.dead && hit(box, f)) { this.dmgFoe(f, AT.damage, h.facing); n++; }
         n += this.breakAt(box);
         for (const s of this.shots) if (s.from === 'foe' && s.k === 'orb' && Math.abs(s.x - box.x) < 56 && Math.abs(s.y - (h.y - h.h / 2)) < 64) { s.life = 0; n++; this.fx.push({ k: 'spark', x: s.x, y: s.y, t: 10, m: 10 }); }   // 近戰可以打掉魔法彈
         if (n) { this.stop = 3; AU.sfx('hit'); }
@@ -193,7 +193,7 @@
       else if (act === 'ultimate') {
         const heal = h.spec.magic_element === 'heal', E = EA.elemOf(h.spec);
         this.flash = 8; this.shake = 12;
-        for (const f of this.foes) if (!f.dead && f.x > this.camX - 60 && f.x < this.camX + W + 60) { this.dmgFoe(f, 6 + st.atk * 2, Math.sign(f.x - h.x) || 1, true); this.fx.push({ k: heal ? 'ring' : 'bolt', x: f.x, y: f.y - f.h / 2, t: 18, m: 18, c: E.c, c2: E.c2 }); }
+        for (const f of this.foes) if (!f.dead && f.x > this.camX - 60 && f.x < this.camX + W + 60) { this.dmgFoe(f, EA.attackOf(h.spec, 'ultimate').damage != null ? EA.attackOf(h.spec, 'ultimate').damage : 6 + st.atk * 2, Math.sign(f.x - h.x) || 1, true); this.fx.push({ k: heal ? 'ring' : 'bolt', x: f.x, y: f.y - f.h / 2, t: 18, m: 18, c: E.c, c2: E.c2 }); }
         this.shots = this.shots.filter(s => s.from !== 'foe');           // 絕招把敵人的魔法彈全部清掉
         if (heal && fr === h.spec.animations.ultimate.hit_frames[0]) { h.hp = st.hp; this.say(h, '體力全滿!', '#2fbf63'); this.fx.push({ k: 'ring', big: 1, x: h.x, y: h.y - h.h / 2, t: 30, m: 30, c2: E.c2 }); }
         AU.sfx(heal ? 'heal' : 'thunder');
@@ -224,11 +224,13 @@
     mkFoe(id, x, y, uid) {
       const s = this.D.specs[id]; if (!s || s._err || !s.animations || !s.stats) return null;
       return { uid, id, spec: s, role: s.role, ai: s.ai || 'walk', x, y, y0: y, vx: 0, vy: 0, w: s.box[0], h: s.box[1], facing: -1, hp: s.stats.hp, max: s.stats.hp, anim: new EA.Anim(s),
-        cd: rnd(50, 100), ucd: s.role === 'boss' ? 300 : 360, jcd: 120, inv: 0, stun: 0, stunCd: 0, dead: 0, t: rnd(0, 200), phase: 0, spd: 1, ground: false };
+        cd: rnd(50, 100), ucd: s.role === 'boss' ? 300 : 360, jcd: 120, inv: 0, stun: 0, stunCd: 0, dead: 0, t: rnd(0, 200), phase: 0, spd: 1, ground: false, hover: s.hover_height || 0, lift: 0, hinit: false };
     }
     updFoes() {
       const h = this.hero;
       for (const f of this.foes) {
+        if (f.hover && !FLY[f.ai]) f.lift += ((f.dead ? 0 : this.hoverTarget(f)) - f.lift) * (f.dead ? .08 : .2);      // 走路的怪獸飄起來:近戰時俯衝到地面,倒下時慢慢降回地面
+        if (f.hover && FLY[f.ai] && !f.hinit) { f.hinit = true; const g0 = this.groundY(f.x, f.y); if (g0 != null && !f.arena) f.y0 = g0 - f.hover; }      // 飛行小兵:從出生點正下方的地面算高度
         if (f.dead) { f.dead++; f.anim.step(); f.vx *= .9; f.vy = Math.min(PH.MAXFALL, f.vy + PH.G); this.move(f); if (f.y > ROWS * T + 80) f.y = ROWS * T + 80; continue; }
         if (f.role === 'minion' && Math.abs(f.x - (this.camX + W / 2)) > W) continue;     // 畫面外的小兵先休息
         if (f.arena && f.arena.state !== 'fight') continue;                               // 小魔王等主角走進來
@@ -248,6 +250,8 @@
       for (const f of this.foes) if (f.dead && !f.gone && f.dead > (f.role === 'minion' ? 45 : 110)) { f.gone = true; this.gone(f); }
       this.foes = this.foes.filter(f => !f.gone);
     }
+    hoverTarget(f) { return EA.HIT_ACTS.includes(f.anim.act) && f.anim.act === 'melee' && !f.anim.done ? 0 : f.hover + Math.sin(f.t * Math.PI / 60) * 5; }      // 約 2 秒上下 ±5 像素
+    groundY(x, y) { for (let r = Math.max(0, Math.floor(y / T)); r < ROWS; r++) { const v = this.tile(Math.floor(x / T), r); if (v === 1 || v === 2 || v === 3 || v === 4) return r * T; } return null; }      // 腳下最近的地面(坑上面是 null,不畫影子)
     ai(f) {
       const h = this.hero, dx = h.x - f.x, adx = Math.abs(dx), sp = f.spec.stats.speed * f.spd, an = f.anim;
       if (f.cd > 0) f.cd--;
@@ -261,7 +265,7 @@
       } else if (f.ai === 'fly') {
         if (adx < 460) f.facing = Math.sign(dx) || f.facing;
         f.vx = adx < 460 ? f.facing * sp * .7 : Math.sin(f.t / 90) * sp * .5;
-        f.vy = (f.y0 + Math.sin(f.t / 28) * 34 - f.y) * .1;
+        f.vy = (f.y0 + Math.sin(f.t / 28) * (f.hover ? 5 : 34) - f.y) * .1;
       } else if (f.ai === 'shoot') {
         f.vx = 0; f.facing = Math.sign(dx) || f.facing;
         if (adx < 600 && f.cd <= 0) { this.foeAct(f, 'magic'); f.cd = 160; }
@@ -271,7 +275,7 @@
       const h = this.hero, P = f.role === 'boss' ? this.phaseOf(f) : null, moves = P ? P.moves : ['melee', 'magic', 'ultimate'], ck = P ? P.cd : 1, A = f.arena;
       f.facing = Math.sign(dx) || f.facing;
       const want = f.ai === 'caster' ? 320 : f.ai === 'flyer' ? 160 : 80;
-      if (FLY[f.ai]) { const ty = ((A ? A.y : this.B.start.y) - 3.4) * T + Math.sin(f.t / 45) * 40; f.vy = (ty - f.y) * .04; f.vx = adx > want + 40 ? Math.sign(dx) * sp : adx < want - 40 ? -Math.sign(dx) * sp * .6 : f.vx * .9; }
+      if (FLY[f.ai]) { const ty = f.hover ? (A ? A.y : this.B.start.y) * T - f.hover + Math.sin(f.t / 45) * 5 : ((A ? A.y : this.B.start.y) - 3.4) * T + Math.sin(f.t / 45) * 40; f.vy = (ty - f.y) * .04; f.vx = adx > want + 40 ? Math.sign(dx) * sp : adx < want - 40 ? -Math.sign(dx) * sp * .6 : f.vx * .9; }
       else if (f.ground) {
         f.vx = adx > want + 30 ? Math.sign(dx) * sp : (f.ai === 'caster' && adx < want - 60) ? -Math.sign(dx) * sp * .8 : f.vx * .8;
         if (f.ai === 'jumper' && f.jcd <= 0 && adx > 140) { f.vy = -12.5; f.vx = Math.sign(dx) * sp * 2.2; f.ground = false; f.jcd = 170; }
@@ -293,12 +297,12 @@
       if (f.dead) return;
       const h = this.hero, s = f.spec, E = EA.elemOf(s), atk = s.stats.atk;
       if (act === 'melee') {
-        const box = { x: f.x + f.facing * (f.w / 2 + 28), y: f.y + 4, w: 60 + f.w * .3, h: f.h + 10 };
+        const AT = EA.attackOf(s, 'melee'), box = { x: f.x + f.facing * (f.w / 2 + AT.range), y: f.y - f.lift + 4, w: AT.hitbox[0], h: AT.hitbox[1] };
         this.fx.push({ k: 'swipe', x: f.x + f.facing * f.w * .4, y: f.y - f.h * .5, f: f.facing, t: 10, m: 10, c: E.c2, r: f.h * .5 });
-        if (!h.dead && hit(box, h)) this.hurtHero(atk, f.facing);
+        if (!h.dead && hit(box, h)) this.hurtHero(AT.damage, f.facing);
       } else if (act === 'magic') {
-        const n = f.role === 'boss' ? (this.phaseOf(f).spread || 1) : 1, v = f.role === 'minion' ? 3.4 : 4.4, ox = f.x + f.facing * f.w * .45, oy = f.y - f.h * .6, a0 = Math.atan2(h.y - h.h / 2 - oy, h.x - ox);
-        for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * .3; this.shots.push({ from: 'foe', k: 'orb', x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: f.role === 'minion' ? 11 : 14, dmg: atk, life: 220, c: E.c, c2: E.c2 }); }
+        const AT = EA.attackOf(s, 'magic'), n = f.role === 'boss' ? (this.phaseOf(f).spread || 1) : 1, v = AT.speed, ox = f.x + f.facing * f.w * .45, oy = f.y - f.lift - f.h * .6, a0 = Math.atan2(h.y - h.h / 2 - oy, h.x - ox);
+        for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * .3; this.shots.push({ from: 'foe', k: 'orb', x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: AT.radius, dmg: AT.damage, life: AT.life, c: E.c, c2: E.c2 }); }
         AU.sfx('orb');
       } else if (act === 'ultimate') this.ultFire(f, fr);
     }
@@ -355,7 +359,7 @@
       for (const s of this.shots) {
         s.x += s.vx; s.y += s.vy; s.life--; s.t = (s.t || 0) + 1;
         if (s.from === 'hero') {
-          const tgt = this.foes.find(f => !f.dead && Math.abs(f.x - s.x) < f.w / 2 + s.r && Math.abs(f.y - f.h / 2 - s.y) < f.h / 2 + s.r);
+          const tgt = this.foes.find(f => !f.dead && Math.abs(f.x - s.x) < f.w / 2 + s.r && Math.abs(f.y - f.lift - f.h / 2 - s.y) < f.h / 2 + s.r);
           if (tgt || s.life <= 0 || this.solidAt(s.x, s.y)) this.explode(s, tgt);
         } else if (!h.dead && h.inv <= 0 && Math.abs(h.x - s.x) < h.w / 2 + s.r - 4 && Math.abs(h.y - h.h / 2 - s.y) < h.h / 2 + s.r - 4) { this.hurtHero(s.dmg, Math.sign(s.vx) || 1); s.life = 0; }
         else if (!s.ghost && this.solidAt(s.x, s.y)) s.life = 0;
@@ -367,7 +371,7 @@
       s.life = 0; AU.sfx('hit'); this.shake = Math.max(this.shake, 4);
       this.fx.push({ k: 'zap', x: s.x, y: s.y, t: 22, m: 22, r: 90 });
       if (tgt) this.dmgFoe(tgt, s.dmg, Math.sign(s.vx) || 1);
-      for (const f of this.foes) if (f !== tgt && !f.dead && Math.hypot(f.x - s.x, f.y - f.h / 2 - s.y) < 90 + f.w / 2) this.dmgFoe(f, Math.max(1, Math.round(s.dmg / 2)), Math.sign(f.x - s.x) || 1);
+      for (const f of this.foes) if (f !== tgt && !f.dead && Math.hypot(f.x - s.x, f.y - f.lift - f.h / 2 - s.y) < 90 + f.w / 2) this.dmgFoe(f, Math.max(1, Math.round(s.dmg / 2)), Math.sign(f.x - s.x) || 1);
       this.breakAt({ x: s.x, y: s.y + 70, w: 150, h: 140 });
     }
 
@@ -601,7 +605,11 @@
       for (const t of this.texts) { g.globalAlpha = Math.min(1, t.t / 20); g.font = `bold ${t.big ? 24 : 22}px sans-serif`; g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeText(t.s, t.x, t.y); g.fillStyle = t.c; g.fillText(t.s, t.x, t.y); }
       g.globalAlpha = 1;
     }
-    actor(g, e, alpha, acc) { if (e.x > this.camX - 300 && e.x < this.camX + W + 300) EA.drawActor(g, { spec: e.spec, act: e.anim.act, i: e.anim.i, x: e.x, y: e.y, facing: e.facing, alpha, acc, label: this.labels }); }
+    actor(g, e, alpha, acc) {
+      if (!(e.x > this.camX - 300 && e.x < this.camX + W + 300)) return;
+      const air = e.hover || FLY[e.ai], gy = air && !e.dead ? this.groundY(e.x, e.y) : null;      // 飄著或飛著的怪獸:正下方有地面才畫影子
+      EA.drawActor(g, { spec: e.spec, act: e.anim.act, i: e.anim.i, x: e.x, y: e.y - (e.lift || 0), facing: e.facing, alpha, acc, label: this.labels, shadowY: gy });
+    }
     strip(g, im, x, y, size, t) { const fw = im.naturalWidth / 6, col = EA.frameCol(this.D.man.order_default, Math.floor(t / 4) % 6); g.drawImage(im, col * fw, 0, fw, im.naturalHeight, x - size / 2, y - size / 2, size, size); }
     star(g, x, y, r, c, ink) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .48 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 3; g.strokeStyle = ink; g.stroke(); }
     crate(g, x, y) { g.fillStyle = '#b58a5a'; g.fillRect(x + 1, y + 1, T - 2, T - 2); g.strokeStyle = '#6d4c2f'; g.lineWidth = 3; g.strokeRect(x + 3, y + 3, T - 6, T - 6); g.beginPath(); g.moveTo(x + 14, y + 10); g.lineTo(x + 30, y + 30); g.lineTo(x + 22, y + 46); g.moveTo(x + 30, y + 30); g.lineTo(x + 48, y + 24); g.stroke(); }

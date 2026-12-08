@@ -24,7 +24,7 @@
   const STEPS = `1. eel_adventure/embed_adapter.js:把 EMBED_ENABLED = false 改成 true。
 2. 主遊戲 index.html 的 </body> 前面加:
    <script src="eel_adventure/save.js"></script><script src="eel_adventure/embed_adapter.js"></script>
-3. 在主遊戲選單加一個「⚡ 星雷大冒險」按鈕,按下去呼叫 EA.Embed.mount()。冒險選單的「✖ 回主遊戲」會自動關掉。
+3. 在主遊戲選單加一個「⚔️ 闖關篇」按鈕,按下去呼叫 EA.Embed.mount()。冒險選單的「✖ 回主遊戲」會自動關掉。
 4. 存檔保險箱:主遊戲匯出備份時,把 EA.Embed.bundle() 放進備份檔的 adventure 欄位;匯入時呼叫 EA.Embed.restore(備份.adventure)。
 5. (選用)主遊戲的衣服與朋友技能:EA.Embed.fromMain(S, FRIENDS, 冒險飾品名單) 算出可用的飾品與魔法,加進冒險存檔。
 6. sw.js:FILES 加入 eel_adventure 底下的 html、js、json 和補齊的圖,VERSION 加一。
