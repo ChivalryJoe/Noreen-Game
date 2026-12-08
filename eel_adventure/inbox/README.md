@@ -10,6 +10,8 @@
 
 名字、屬性、招式改好,按「☁️ 儲存資料到 GitHub」:直接存進那隻角色的 `spec.json` 和 `manifest.json`,不用經過這個資料夾。
 
+一次傳一整隻(JSON + 好幾張圖、或是新的怪獸):儀表板標題列按「📤 上傳怪獸」,貼 JSON、選圖,按「☁️ 送到 GitHub 自動處理」(全部放進同一個 commit),再按「🔍 查看處理結果」。按鈕如果寫「🔍 檢查(這裡不會存檔)」,就是這個瀏覽器還沒貼 Token:只會檢查,不會上傳。
+
 ## 用 GitHub 網站上傳
 1. 在 GitHub 打開這個專案,**先把分支切到 `feat/eel-adventure`**(檔案列表上面的分支選單)。`main` 分支也有這個資料夾(給 GitHub Pages 放儀表板網頁),傳到那裡不會處理。
 2. 進到 `eel_adventure/inbox/` → 「Add file」→「Upload files」→ 選圖片。

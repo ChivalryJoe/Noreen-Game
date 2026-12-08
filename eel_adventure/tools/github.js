@@ -46,9 +46,11 @@
     if (!G.token()) throw new Error('還沒貼 Token');
     const u = await api('GET', '/user'); if (!u.ok) throw await fail(u, '登入 GitHub ');
     const who = (await u.json()).login, r = await api('GET', rp()); if (!r.ok) throw await fail(r, `讀 ${cfg.owner}/${cfg.repo} `);
-    const push = ((await r.json()).permissions || {}).push, b = await api('GET', `${rp()}/branches/${encodeURIComponent(cfg.branch)}`);
-    if (!b.ok) throw await fail(b, `找分支 ${cfg.branch} `);
-    return push === false ? `⚠️ 連得上,但 ${who} 只能讀、不能上傳(Token 的 Contents 要選 Read and write)` : `✅ 連線成功:${who} 可以讀寫 ${cfg.owner}/${cfg.repo} 的 ${cfg.branch}`;
+    const b = await api('GET', `${rp()}/branches/${encodeURIComponent(cfg.branch)}`); if (!b.ok) throw await fail(b, `找分支 ${cfg.branch} `);
+    // 寫入權限要真的試:fine-grained Token 的 Contents 只給「讀」時,倉庫資料一樣說可以 push。故意送一個不合格的分支(不存在的 sha):
+    // 能寫的話會被擋在「不合格」(422,什麼都沒建立);不能寫是 403 / 404
+    const w = await api('POST', rp() + '/git/refs', { body: { ref: 'refs/heads', sha: '0'.repeat(40) } });
+    return w.status !== 422 ? `⚠️ 連得上(${who}),但這個 Token 不能上傳:Token 的 Contents 要選「Read and write」` : `✅ 連線成功:${who} 可以讀寫 ${cfg.owner}/${cfg.repo} 的 ${cfg.branch}`;
   };
 
   /* ---------- 讀:分支最新的檔案清單 + 內容 ---------- */
@@ -99,17 +101,38 @@
     const r = await api('GET', cp('inbox/README.md') + ref(), { accept: 'application/vnd.github.object+json' }); if (!r.ok) throw await fail(r, '讀處理結果');
     const o = await r.json(); return { sha: o.sha, text: (unb64(o.content || '').split(MARK)[1] || '').trim() };
   };
-  G.upload = async (id, slot, f) => {      // 回傳 { name, before }:before = 上傳前處理結果的版本,用來分辨「上次的結果」和「這次的結果」
+  G.commit = async (files, message) => {      // 好幾個檔放進同一個 commit:只觸發一次自動處理,處理時檔案都到齊了
+    const tree = [];
+    for (const f of files) {
+      const r = await api('POST', rp() + '/git/blobs', { body: { content: b64(f.bytes), encoding: 'base64' } }); if (!r.ok) throw await fail(r, `上傳 ${f.path} `);
+      tree.push({ path: 'eel_adventure/' + f.path, mode: '100644', type: 'blob', sha: (await r.json()).sha });
+    }
+    for (let n = 0; ; n++) {
+      const b = await api('GET', `${rp()}/branches/${encodeURIComponent(cfg.branch)}`); if (!b.ok) throw await fail(b, `讀分支 ${cfg.branch} `);
+      const c = (await b.json()).commit, t = await api('POST', rp() + '/git/trees', { body: { base_tree: c.commit.tree.sha, tree } }); if (!t.ok) throw await fail(t, '存檔');
+      const k = await api('POST', rp() + '/git/commits', { body: { message, tree: (await t.json()).sha, parents: [c.sha] } }); if (!k.ok) throw await fail(k, '存檔');
+      const u = await api('PATCH', `${rp()}/git/refs/heads/${cfg.branch.split('/').map(encodeURIComponent).join('/')}`, { body: { sha: (await k.json()).sha } });
+      if (u.ok) return;
+      if (u.status === 422 && n < 2) continue;      // 分支剛好被往前推了(例如自動處理剛存好):用最新的再做一次
+      throw await fail(u, '存檔');
+    }
+  };
+  G.inbox = async (files, message) => {      // files:[{ name, bytes }] 放進 inbox/;回傳 { names, before }:before = 放進去之前處理結果的版本,用來分辨「上次的結果」和「這次的結果」
+    const before = await readme().then(r => r.sha, () => '');
+    await G.commit(files.map(f => ({ path: 'inbox/' + f.name, bytes: f.bytes })), message);
+    return { names: files.map(f => f.name), before };
+  };
+  G.upload = async (id, slot, f) => {      // 儀表板:一張圖
     if (!EXT[f.type]) throw new Error('只能上傳 JPG、PNG 或 WebP 的圖片');
-    const name = G.name(id, slot, f), bytes = new Uint8Array(await f.arrayBuffer()), before = await readme().then(r => r.sha, () => '');
-    await save('inbox/' + name, () => bytes, `📱 ${id} ${ZH[slot]}(儀表板上傳)`);
-    return { name, before };
+    const name = G.name(id, slot, f);
+    return Object.assign(await G.inbox([{ name, bytes: new Uint8Array(await f.arrayBuffer()) }], `📱 ${id} ${ZH[slot]}(儀表板上傳)`), { name });
   };
   G.inboxUrl = () => `https://github.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/tree/${cfg.branch.split('/').map(encodeURIComponent).join('/')}/eel_adventure/inbox`;
-  G.results = async (name, before) => {      // 圖不在 inbox 了 = 處理好了;還在、處理結果也換過而且寫到它 = 沒處理成功;其他 = 還在處理
-    const { sha, text } = await readme(), f = await api('GET', cp('inbox/' + name) + ref(), { accept: 'application/vnd.github.object+json' });
-    if (!f.ok && f.status !== 404) throw await fail(f, '讀 inbox ');
-    return { text, state: f.status === 404 ? 'done' : sha !== before && text.includes(name) ? 'fail' : 'wait' };
+  G.results = async (names, before) => {      // 都不在 inbox 了 = 處理好了;有留著的、處理結果也換過而且寫到它 = 沒處理成功;其他 = 還在處理
+    names = [].concat(names);
+    const { sha, text } = await readme(), r = await api('GET', cp('inbox') + ref()); if (!r.ok) throw await fail(r, '讀 inbox ');
+    const have = new Set((await r.json()).map(x => x.name)), left = names.filter(n => have.has(n));
+    return { text, left, state: !left.length ? 'done' : sha !== before && left.some(n => text.includes(n)) ? 'fail' : 'wait' };
   };
   const isO = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const diffs = (a, b, p = [], out = []) => {      // a → b 改了哪些地方:[路徑, 新值](undefined = 刪掉);陣列當成一整個值
@@ -159,12 +182,13 @@
     s.textContent = (G.on ? `・顯示 GitHub ${cfg.branch} 最新版(${G.head},${G.time} 同步)` : '・顯示這個網站上的檔案') + (t ? `・🔑 已存 Token(…${t.slice(-4)})` : '・還沒貼 Token');
     if (msg != null) $('#ghMsg').innerHTML = msg;
   };
-  function keepTok() {      // 格子裡貼了 Token 就存起來,然後清掉格子(畫面上不留 Token)
-    const el = $('#ghTok'), v = el ? el.value.trim() : ''; if (!v) return;
+  function keepTok() {      // 格子裡貼了 Token 就存起來,然後清掉格子(畫面上不留 Token);存了回傳 true
+    const el = $('#ghTok'), v = el ? el.value.trim() : ''; if (!v) return false;
     el.value = '';
-    if (/\s/.test(v)) return G.status('❌ 這不像 Token(中間有空白),請重新複製一次');
+    if (/\s/.test(v)) { G.status('❌ 這不像 Token(中間有空白),請重新複製一次'); return false; }
     memTok = v;
     G.status(store(TKEY, v) ? '🔑 Token 存好了(只存在這個瀏覽器)' : '⚠️ 這個瀏覽器不讓網頁存資料(無痕模式?):Token 只在這一頁有效,重新整理要再貼');
+    return true;
   }
   const box = $('#ghBox');
   if (box) {
@@ -184,7 +208,7 @@
     G.status();
     box.addEventListener('change', e => {
       const t = e.target;
-      if (t.id === 'ghTok') return keepTok();
+      if (t.id === 'ghTok') { if (keepTok() && !G.on) $('#ghSync').click(); return; }      // 貼好 Token 就直接同步,不用再找按鈕
       const k = { ghOwner: 'owner', ghRepo: 'repo', ghBranch: 'branch' }[t.id]; if (!k) return;
       cfg[k] = t.value.trim() || DEF[k]; t.value = cfg[k]; store(KEY, JSON.stringify(cfg));
       G.status('設定改好了。按「🔄 從 GitHub 同步最新進度」讀新的位置。');

@@ -4,16 +4,19 @@
    存進 eel_adventure 對應的資料夾,manifest.json 也一起更新(儀表板重新整理就看得到)。
    ID:Monster_第幾關_編號;編號 1 = 大魔王(assets/bosses/),2、3、4 = 小魔王(assets/monsters/)。ID 已經有了就覆蓋,沒有就新建。
    主角(Hero_…)和小兵(Minion_關_編號)只能換已經有的角色的圖和資料,位置照 manifest。
-   存檔靠 serve.ps1:這台電腦用 localhost 開,或手機輸入 serve.ps1 視窗上的配對碼;其他網址(試看版)只檢查、預覽,不存檔。 */
+   存檔靠 serve.ps1:這台電腦用 localhost 開,或手機輸入 serve.ps1 視窗上的配對碼。
+   GitHub Pages 上、儀表板貼過 Token(tools/github.js):讀 GitHub 上最新的資料檢查,送出時把 JSON 和原圖放進 inbox/(一個 commit),
+   GitHub Actions 用這一頁(?auto=1)照一樣的流程處理。其他網址(試看版)只檢查、預覽,不存檔。 */
 (function () {
-  const BASE = '../', $ = s => document.querySelector(s);
+  let BASE = '../';
+  const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clone = o => JSON.parse(JSON.stringify(o));
   const SLOTS = [['portrait', '① 主圖(正面照,當圖示)'], ['idle', '② 待機呼吸'], ['walk', '③ 走路移動'], ['jump', '④ 跳躍騰空'],
     ['melee', '⑤ 近戰物理攻擊'], ['magic', '⑥ 遠程魔法攻擊'], ['ultimate', '⑦ 專屬華麗大絕招'], ['hurt', '⑧ 受擊與擊敗反應']];
   const FRAME = { boss: 512, miniboss: 320, minion: 192, hero: 256 }, PIC = 256, MAXPX = 4e6;     // 工作畫布最多 400 萬像素:8 張一起放在 iPhone 記憶體裡也不會爆
   const GROUP = { hero: 'heroes', minion: 'minions', miniboss: 'minibosses', boss: 'bosses' }, ROLE_TAG = { hero: '🐍 主角', minion: '👾 小兵', miniboss: '😈 小魔王', boss: '👑 大魔王' };
-  const U = EA.U = { D: null, can: false, code: '', slots: {}, user: null, info: {}, spec: null, ok: false, faceTouched: false };     // 測試會讀這裡
+  const U = EA.U = { D: null, can: false, gh: false, ghErr: '', job: null, code: '', slots: {}, user: null, info: {}, spec: null, ok: false, faceTouched: false };     // 測試會讀這裡
   try { U.code = localStorage.getItem('eel.upload.code') || ''; } catch (e) { }
 
   /* ---------- 讀 JSON、ID ---------- */
@@ -296,12 +299,14 @@
   function connRender() {
     const el = $('#conn'), http = location.protocol === 'http:';
     el.innerHTML = U.can ? '<b class="ok">✅ 已連上電腦:送出後會直接存進 eel_adventure 資料夾</b>'
+      : U.gh ? `<b class="ok">☁️ 已連上 GitHub(${esc(EA.gh.cfg.branch)} 最新版 ${esc(EA.gh.head)}):送出後 JSON 和原圖放進 eel_adventure/inbox/,GitHub 自動去背、切格、存檔</b>`
       : http ? `<b>🔑 輸入電腦上 serve.ps1 視窗顯示的 6 位數配對碼,才能存檔</b><div class="row"><input type="text" id="code" inputmode="numeric" maxlength="6" value="${esc(U.code)}" placeholder="例如 123456"><button class="b" id="link">連線</button></div>${U.code ? '<small class="bad">這個配對碼不對,或 serve.ps1 還是舊版(要關掉重開)</small>' : ''}`
+      : /\.github\.io$/.test(location.hostname) ? `<b>👀 還沒連上 GitHub:現在只能檢查,不會存檔。</b><br><small>先到 <a href="readiness.html">📊 儀表板</a> 最上面「🔑 GitHub 同步設定」貼上 Token,再回來重新整理這一頁,按鈕會變成「☁️ 送到 GitHub 自動處理」。</small>${U.ghErr ? `<br><span class="bad">❌ ${esc(U.ghErr)}</span>` : ''}`
         : '<b>👀 試看版:可以貼 JSON、選圖看處理結果,但不會存檔。</b><br><small>要存檔:在家用電腦開 serve.ps1,手機連同一個 Wi-Fi,打開 serve.ps1 視窗上寫的上傳網址。</small>';
-    $('#send').textContent = U.can ? '📤 送出' : '🔍 檢查(這裡不會存檔)';
+    $('#send').textContent = U.can ? '📤 送出' : U.gh ? '☁️ 送到 GitHub 自動處理' : '🔍 檢查(這裡不會存檔)';
   }
   async function probe() {
-    try { const r = await fetch(BASE + 'manifest.json', { cache: 'no-cache', headers: U.code ? { 'X-EEL-Code': U.code } : {} }); U.can = r.headers.get('X-EEL-Save') === '1'; try { if (r.body) r.body.cancel(); } catch (e) { } } catch (e) { U.can = false; }
+    if (!U.gh) try { const r = await fetch(BASE + 'manifest.json', { cache: 'no-cache', headers: U.code ? { 'X-EEL-Code': U.code } : {} }); U.can = r.headers.get('X-EEL-Save') === '1'; try { if (r.body) r.body.cancel(); } catch (e) { } } catch (e) { U.can = false; }
     connRender();
   }
   function update() {
@@ -348,6 +353,7 @@
   U.send = async () => {
     if (!update()) return;
     const info = U.info, spec = U.spec, dir = info.path.replace(/spec\.json$/, ''), keys = Object.keys(U.slots).filter(k => U.slots[k].out), res = $('#res');
+    if (U.gh) return ghSend(info, keys, res);
     if (!U.can) { res.innerHTML = `<span class="ok">✅ 檢查通過。</span>在電腦上送出的話,會存 ${esc(info.path)}${keys.length ? ' 和 ' + keys.length + ' 張圖' : ''}。<small>(這裡是試看版,沒有存檔;下面「📄」可以看 spec.json 的內容)</small>`; return; }
     U.sending = true; $('#send').disabled = true;
     const done = [], step = t => { res.innerHTML = `⏳ ${esc(t)}…`; };
@@ -366,6 +372,32 @@
       res.innerHTML = `<span class="bad">❌ ${esc(e.message)}</span><br><small>${done.length ? '已經存好:' + done.map(esc).join('、') + '。' : ''}表單沒有清掉,檢查好可以再按一次送出。</small>`;
     } finally { U.sending = false; update(); }
   };
+  async function ghSend(info, keys, res) {      // GitHub:JSON 和原圖放進 inbox/(同一個 commit),GitHub Actions 用這一頁照一樣的流程處理
+    const bad = keys.filter(k => !EA.gh.ext(U.slots[k].file));
+    if (bad.length) { res.innerHTML = `<span class="bad">❌ ${bad.map(k => EA.ACT_ZH[k] || '主圖').join('、')}:送到 GitHub 只能用 JPG、PNG 或 WebP 的圖</span>`; return; }
+    // 「臉朝哪邊」只能跟著 JSON 送(animations.face);只送圖時 GitHub 會用原本的方向
+    const face = $('#face').value, cur = U.D.specs[info.id], was = (cur && cur.animations && cur.animations.face) || 'left';
+    if (U.faceTouched && !U.user && face !== was) { res.innerHTML = `<span class="bad">❌ 只送圖片時,改過的「臉朝哪邊」送不到 GitHub:請把 JSON 一起貼上,或改回${was === 'left' ? '◀ 朝左' : '朝右 ▶'}</span>`; return; }
+    const user = U.user && U.faceTouched ? Object.assign({}, U.user, { animations: Object.assign({}, U.user.animations, { face }) }) : U.user;
+    U.sending = true; $('#send').disabled = true; res.innerHTML = '⏳ 送到 GitHub…(圖大的話要等一下)';
+    try {
+      const files = await Promise.all(keys.map(async k => ({ name: EA.gh.name(info.id, k, U.slots[k].file), bytes: new Uint8Array(await U.slots[k].file.arrayBuffer()) })));
+      if (user) files.unshift({ name: info.id + '.json', bytes: new TextEncoder().encode(JSON.stringify(user, null, 2)) });
+      U.job = await EA.gh.inbox(files, `📱 ${info.id}:${[user ? 'JSON' : '', ...keys.map(k => EA.gh.ZH[k])].filter(Boolean).join('、')}(上傳工具)`);
+      $('#gh').innerHTML = `<div class="okbox">✅ 已送進自動處理(約 15~30 秒完成):<b>${esc(info.id)}</b><br><small>${U.job.names.map(esc).join('、')}</small><br><button class="b" id="ghRes">🔍 查看處理結果</button> <a href="${esc(EA.gh.inboxUrl())}" target="_blank" rel="noopener">在 GitHub 上看</a><div id="ghOut" class="msg"></div></div>`;
+      res.innerHTML = ''; clearAll(); window.scrollTo(0, 0);
+    } catch (e) { res.innerHTML = `<span class="bad">❌ ${esc(e.message)}</span><br><small>表單沒有清掉,檢查好可以再按一次。</small>`; }
+    finally { U.sending = false; update(); }
+  }
+  async function ghRes() {      // 處理好了就重新讀 GitHub,下一隻用最新的資料檢查
+    const out = $('#ghOut'); out.innerHTML = '⏳ 讀處理結果…';
+    try {
+      const r = await EA.gh.results(U.job.names, U.job.before);
+      out.innerHTML = { done: '✅ 處理好了!已經去背、切好格子存進 GitHub;儀表板重新整理就看得到。', fail: '❌ 有檔案沒處理成功,原因在下面;改好可以再送一次。', wait: '⏳ 還在處理,等 10 秒再按一次。' }[r.state] +
+        (r.text && r.state !== 'wait' ? `<pre>${esc(r.text)}</pre>` : '');      // 還在處理時,README 裡的是上一次的結果,不顯示
+      if (r.state === 'done') { await EA.gh.sync(); U.D = await EA.loadAll(BASE); idList(); connRender(); update(); }
+    } catch (e) { out.innerHTML = '❌ ' + esc(e.message); }
+  }
   function clearAll() {
     $('#json').value = ''; $('#id').value = ''; U.slots = {}; U.faceTouched = false;
     for (const [k] of SLOTS) slotRender(k);
@@ -390,7 +422,7 @@
     const t = e.target;
     if (t.id === 'face') { U.faceTouched = true; return update(); }
     const k = t.dataset && t.dataset.file; if (!k || !t.files || !t.files[0]) return;
-    const file = t.files[0], S = U.slots[k] = { busy: true, name: file.name };
+    const file = t.files[0], S = U.slots[k] = { busy: true, name: file.name, file };      // 原圖留著:送到 GitHub 時傳原圖
     $('#done').innerHTML = ''; slotRender(k); update();
     await new Promise(r => setTimeout(r, 30));      // 先讓「處理中」顯示出來
     try { S.an = await U.analyze(k, file); } catch (err) { S.err = err.message || String(err); }
@@ -402,6 +434,7 @@
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.rm) { delete U.slots[t.dataset.rm]; slotRender(t.dataset.rm); return update(); }
     if (t.id === 'send') return U.send();
+    if (t.id === 'ghRes') return ghRes();
     if (t.id === 'link') { U.code = $('#code').value.trim(); try { localStorage.setItem('eel.upload.code', U.code); } catch (err) { } await probe(); update(); }
   });
 
@@ -431,6 +464,7 @@
 
   (async () => {
     slotsInit();
+    if (EA.gh.auto()) try { await EA.gh.sync(); BASE = EA.gh.P; U.gh = true; } catch (e) { U.ghErr = e.message; }      // GitHub Pages 上、貼過 Token:讀 GitHub 最新的
     try { U.D = await EA.loadAll(BASE); }
     catch (e) { $('#conn').innerHTML = `<b class="bad">❌ 讀不到 manifest.json(${esc(e.message)}):要用 serve.ps1 開這一頁</b>`; window.__ready = true; return; }
     idList(); await probe(); update(); requestAnimationFrame(loop);
