@@ -1,0 +1,147 @@
+{
+  "id": "Minion_4_2",
+  "name": "冰晶蜂",
+  "name_en": "Frostbee",
+  "role": "minion",
+  "stage": 4,
+  "magic_element": "ice",
+  "stats": {
+    "hp": 3,
+    "atk": 1,
+    "speed": 1.6
+  },
+  "melee_name": "冰針",
+  "melee_desc": "飛過來用冰針刺。",
+  "magic_name": "(無)",
+  "magic_desc": "(小兵不用魔法)",
+  "ultimate_name": "(無)",
+  "ultimate_desc": "(小兵沒有絕招)",
+  "json_file": "assets/monsters/Minion_4_2/spec.json",
+  "template": true,
+  "ai": "fly",
+  "box": [
+    56,
+    56
+  ],
+  "draw_h": 84,
+  "placeholder": {
+    "body": "round",
+    "color": "#81d4fa",
+    "accent": "#e1f5fe",
+    "features": [
+      "wings"
+    ]
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 192,
+    "frame_h": 192,
+    "idle": {
+      "file": "Minion_4_2_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Minion_4_2_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Minion_4_2_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Minion_4_2_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Minion_4_2_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Minion_4_2_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Minion_4_2_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

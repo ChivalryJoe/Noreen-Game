@@ -1,0 +1,723 @@
+{
+  "title": "花園鰻星雷大冒險",
+  "version": 1,
+  "frames": 6,
+  "order_default": "right_to_left",
+  "actions": [
+    "idle",
+    "walk",
+    "jump",
+    "melee",
+    "magic",
+    "ultimate",
+    "hurt"
+  ],
+  "folders": [
+    "characters",
+    "accessories",
+    "monsters",
+    "bosses",
+    "stages",
+    "backgrounds",
+    "props",
+    "tiles",
+    "effects",
+    "items",
+    "audio"
+  ],
+  "embed_gate": {
+    "sprites_required_for": [
+      "hero",
+      "minion",
+      "miniboss",
+      "boss"
+    ],
+    "optional_folders": [
+      "accessories",
+      "backgrounds",
+      "props",
+      "tiles",
+      "effects",
+      "items",
+      "audio"
+    ],
+    "note": "必要項目全部綠燈才可以鑲嵌進主遊戲;選用項目沒有圖時會用向量圖與合成音效代替。"
+  },
+  "heroes": [
+    {
+      "id": "Hero_Xiaoju",
+      "name": "小橘",
+      "role": "hero",
+      "stage": 1,
+      "spec": "assets/characters/Hero_Xiaoju/spec.json",
+      "enabled": true
+    },
+    {
+      "id": "Hero_Baibai",
+      "name": "白白",
+      "role": "hero",
+      "stage": 1,
+      "spec": "assets/characters/Hero_Baibai/spec.json",
+      "enabled": true
+    },
+    {
+      "id": "Hero_Slot_3",
+      "name": "新主角(待設計)",
+      "role": "hero",
+      "stage": 1,
+      "spec": "assets/characters/Hero_Slot_3/spec.json",
+      "enabled": false
+    }
+  ],
+  "minions": [
+    {
+      "id": "Minion_1_1",
+      "name": "泡泡寄居蟹",
+      "role": "minion",
+      "stage": 1,
+      "spec": "assets/monsters/Minion_1_1/spec.json"
+    },
+    {
+      "id": "Minion_1_2",
+      "name": "跳跳水母",
+      "role": "minion",
+      "stage": 1,
+      "spec": "assets/monsters/Minion_1_2/spec.json"
+    },
+    {
+      "id": "Minion_2_1",
+      "name": "蘑菇跳跳",
+      "role": "minion",
+      "stage": 2,
+      "spec": "assets/monsters/Minion_2_1/spec.json"
+    },
+    {
+      "id": "Minion_2_2",
+      "name": "葉子蝙蝠",
+      "role": "minion",
+      "stage": 2,
+      "spec": "assets/monsters/Minion_2_2/spec.json"
+    },
+    {
+      "id": "Minion_3_1",
+      "name": "火花小蜥",
+      "role": "minion",
+      "stage": 3,
+      "spec": "assets/monsters/Minion_3_1/spec.json"
+    },
+    {
+      "id": "Minion_3_2",
+      "name": "熔岩泡泡",
+      "role": "minion",
+      "stage": 3,
+      "spec": "assets/monsters/Minion_3_2/spec.json"
+    },
+    {
+      "id": "Minion_4_1",
+      "name": "雪球企鵝",
+      "role": "minion",
+      "stage": 4,
+      "spec": "assets/monsters/Minion_4_1/spec.json"
+    },
+    {
+      "id": "Minion_4_2",
+      "name": "冰晶蜂",
+      "role": "minion",
+      "stage": 4,
+      "spec": "assets/monsters/Minion_4_2/spec.json"
+    },
+    {
+      "id": "Minion_5_1",
+      "name": "雲朵小兵",
+      "role": "minion",
+      "stage": 5,
+      "spec": "assets/monsters/Minion_5_1/spec.json"
+    },
+    {
+      "id": "Minion_5_2",
+      "name": "星光飛魚",
+      "role": "minion",
+      "stage": 5,
+      "spec": "assets/monsters/Minion_5_2/spec.json"
+    }
+  ],
+  "minibosses": [
+    {
+      "id": "Monster_1_1",
+      "name": "紫曜雷角魔",
+      "role": "miniboss",
+      "stage": 1,
+      "spec": "assets/monsters/Monster_1_1/spec.json"
+    },
+    {
+      "id": "Monster_1_2",
+      "name": "浪花大螯蟹",
+      "role": "miniboss",
+      "stage": 1,
+      "spec": "assets/monsters/Monster_1_2/spec.json"
+    },
+    {
+      "id": "Monster_1_3",
+      "name": "電光章魚",
+      "role": "miniboss",
+      "stage": 1,
+      "spec": "assets/monsters/Monster_1_3/spec.json"
+    },
+    {
+      "id": "Monster_2_1",
+      "name": "藤蔓樹精",
+      "role": "miniboss",
+      "stage": 2,
+      "spec": "assets/monsters/Monster_2_1/spec.json"
+    },
+    {
+      "id": "Monster_2_2",
+      "name": "旋風貓頭鷹",
+      "role": "miniboss",
+      "stage": 2,
+      "spec": "assets/monsters/Monster_2_2/spec.json"
+    },
+    {
+      "id": "Monster_2_3",
+      "name": "刺刺鍬形蟲",
+      "role": "miniboss",
+      "stage": 2,
+      "spec": "assets/monsters/Monster_2_3/spec.json"
+    },
+    {
+      "id": "Monster_3_1",
+      "name": "熔岩犰狳",
+      "role": "miniboss",
+      "stage": 3,
+      "spec": "assets/monsters/Monster_3_1/spec.json"
+    },
+    {
+      "id": "Monster_3_2",
+      "name": "噴火石像",
+      "role": "miniboss",
+      "stage": 3,
+      "spec": "assets/monsters/Monster_3_2/spec.json"
+    },
+    {
+      "id": "Monster_3_3",
+      "name": "火焰蝙蝠王",
+      "role": "miniboss",
+      "stage": 3,
+      "spec": "assets/monsters/Monster_3_3/spec.json"
+    },
+    {
+      "id": "Monster_4_1",
+      "name": "冰角雪羊",
+      "role": "miniboss",
+      "stage": 4,
+      "spec": "assets/monsters/Monster_4_1/spec.json"
+    },
+    {
+      "id": "Monster_4_2",
+      "name": "暴風雪狐",
+      "role": "miniboss",
+      "stage": 4,
+      "spec": "assets/monsters/Monster_4_2/spec.json"
+    },
+    {
+      "id": "Monster_4_3",
+      "name": "水晶刺蝟",
+      "role": "miniboss",
+      "stage": 4,
+      "spec": "assets/monsters/Monster_4_3/spec.json"
+    },
+    {
+      "id": "Monster_5_1",
+      "name": "鐵甲雷鷹",
+      "role": "miniboss",
+      "stage": 5,
+      "spec": "assets/monsters/Monster_5_1/spec.json"
+    },
+    {
+      "id": "Monster_5_2",
+      "name": "影子魔術師",
+      "role": "miniboss",
+      "stage": 5,
+      "spec": "assets/monsters/Monster_5_2/spec.json"
+    },
+    {
+      "id": "Monster_5_3",
+      "name": "雙子星石像",
+      "role": "miniboss",
+      "stage": 5,
+      "spec": "assets/monsters/Monster_5_3/spec.json"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "Boss_1",
+      "name": "漩渦海龍王",
+      "role": "boss",
+      "stage": 1,
+      "spec": "assets/bosses/Boss_1/spec.json"
+    },
+    {
+      "id": "Boss_2",
+      "name": "千年老樹王",
+      "role": "boss",
+      "stage": 2,
+      "spec": "assets/bosses/Boss_2/spec.json"
+    },
+    {
+      "id": "Boss_3",
+      "name": "火山岩龍",
+      "role": "boss",
+      "stage": 3,
+      "spec": "assets/bosses/Boss_3/spec.json"
+    },
+    {
+      "id": "Boss_4",
+      "name": "冰霜巨熊",
+      "role": "boss",
+      "stage": 4,
+      "spec": "assets/bosses/Boss_4/spec.json"
+    },
+    {
+      "id": "Boss_5",
+      "name": "暗雷魔王",
+      "role": "boss",
+      "stage": 5,
+      "spec": "assets/bosses/Boss_5/spec.json"
+    }
+  ],
+  "stages": [
+    {
+      "id": 1,
+      "name": "珊瑚海岸",
+      "theme": "coast",
+      "file": "assets/stages/stage_1.json"
+    },
+    {
+      "id": 2,
+      "name": "雲霧森林",
+      "theme": "forest",
+      "file": "assets/stages/stage_2.json"
+    },
+    {
+      "id": 3,
+      "name": "熔岩溫泉",
+      "theme": "volcano",
+      "file": "assets/stages/stage_3.json"
+    },
+    {
+      "id": 4,
+      "name": "冰晶雪峰",
+      "theme": "snow",
+      "file": "assets/stages/stage_4.json"
+    },
+    {
+      "id": 5,
+      "name": "雷雲天空城",
+      "theme": "sky",
+      "file": "assets/stages/stage_5.json"
+    }
+  ],
+  "magics": [
+    {
+      "id": "thunder",
+      "name": "雷魔法",
+      "icon": "⚡",
+      "cost": 20,
+      "unlocked": true,
+      "desc": "射出星雷彈,碰到敵人炸開一圈電擊(遠程+範圍)"
+    },
+    {
+      "id": "heal",
+      "name": "醫療魔法",
+      "icon": "💚",
+      "cost": 30,
+      "unlocked": true,
+      "desc": "恢復體力"
+    }
+  ],
+  "accessories": [
+    {
+      "id": "蝴蝶結",
+      "file": "assets/accessories/acc_bow.png",
+      "unlock": "一開始就有",
+      "chest_stage": 0
+    },
+    {
+      "id": "墨鏡",
+      "file": "assets/accessories/acc_glasses.png",
+      "unlock": "一開始就有",
+      "chest_stage": 0
+    },
+    {
+      "id": "帽子",
+      "file": "assets/accessories/acc_hat.png",
+      "unlock": "第 1 關的隱藏寶箱",
+      "chest_stage": 1
+    },
+    {
+      "id": "圍巾",
+      "file": "assets/accessories/acc_scarf.png",
+      "unlock": "第 2 關的隱藏寶箱",
+      "chest_stage": 2
+    },
+    {
+      "id": "皇冠",
+      "file": "assets/accessories/acc_crown.png",
+      "unlock": "第 3 關的隱藏寶箱",
+      "chest_stage": 3
+    }
+  ],
+  "assets": {
+    "backgrounds": [
+      {
+        "id": "stage1_far",
+        "file": "assets/backgrounds/stage1_far.png",
+        "layer": "far"
+      },
+      {
+        "id": "stage1_mid",
+        "file": "assets/backgrounds/stage1_mid.png",
+        "layer": "mid"
+      },
+      {
+        "id": "stage1_near",
+        "file": "assets/backgrounds/stage1_near.png",
+        "layer": "near"
+      },
+      {
+        "id": "stage2_far",
+        "file": "assets/backgrounds/stage2_far.png",
+        "layer": "far"
+      },
+      {
+        "id": "stage2_mid",
+        "file": "assets/backgrounds/stage2_mid.png",
+        "layer": "mid"
+      },
+      {
+        "id": "stage2_near",
+        "file": "assets/backgrounds/stage2_near.png",
+        "layer": "near"
+      },
+      {
+        "id": "stage3_far",
+        "file": "assets/backgrounds/stage3_far.png",
+        "layer": "far"
+      },
+      {
+        "id": "stage3_mid",
+        "file": "assets/backgrounds/stage3_mid.png",
+        "layer": "mid"
+      },
+      {
+        "id": "stage3_near",
+        "file": "assets/backgrounds/stage3_near.png",
+        "layer": "near"
+      },
+      {
+        "id": "stage4_far",
+        "file": "assets/backgrounds/stage4_far.png",
+        "layer": "far"
+      },
+      {
+        "id": "stage4_mid",
+        "file": "assets/backgrounds/stage4_mid.png",
+        "layer": "mid"
+      },
+      {
+        "id": "stage4_near",
+        "file": "assets/backgrounds/stage4_near.png",
+        "layer": "near"
+      },
+      {
+        "id": "stage5_far",
+        "file": "assets/backgrounds/stage5_far.png",
+        "layer": "far"
+      },
+      {
+        "id": "stage5_mid",
+        "file": "assets/backgrounds/stage5_mid.png",
+        "layer": "mid"
+      },
+      {
+        "id": "stage5_near",
+        "file": "assets/backgrounds/stage5_near.png",
+        "layer": "near"
+      }
+    ],
+    "props": [
+      {
+        "id": "prop_coast_shell",
+        "file": "assets/props/prop_coast_shell.png"
+      },
+      {
+        "id": "prop_coast_palm",
+        "file": "assets/props/prop_coast_palm.png"
+      },
+      {
+        "id": "prop_forest_mushroom",
+        "file": "assets/props/prop_forest_mushroom.png"
+      },
+      {
+        "id": "prop_forest_fern",
+        "file": "assets/props/prop_forest_fern.png"
+      },
+      {
+        "id": "prop_volcano_rock",
+        "file": "assets/props/prop_volcano_rock.png"
+      },
+      {
+        "id": "prop_volcano_steam",
+        "file": "assets/props/prop_volcano_steam.png"
+      },
+      {
+        "id": "prop_snow_snowman",
+        "file": "assets/props/prop_snow_snowman.png"
+      },
+      {
+        "id": "prop_snow_pine",
+        "file": "assets/props/prop_snow_pine.png"
+      },
+      {
+        "id": "prop_sky_cloud",
+        "file": "assets/props/prop_sky_cloud.png"
+      },
+      {
+        "id": "prop_sky_crystal",
+        "file": "assets/props/prop_sky_crystal.png"
+      }
+    ],
+    "tiles": [
+      {
+        "id": "tile_coast_ground",
+        "file": "assets/tiles/tile_coast_ground.png"
+      },
+      {
+        "id": "tile_coast_platform",
+        "file": "assets/tiles/tile_coast_platform.png"
+      },
+      {
+        "id": "tile_forest_ground",
+        "file": "assets/tiles/tile_forest_ground.png"
+      },
+      {
+        "id": "tile_forest_platform",
+        "file": "assets/tiles/tile_forest_platform.png"
+      },
+      {
+        "id": "tile_volcano_ground",
+        "file": "assets/tiles/tile_volcano_ground.png"
+      },
+      {
+        "id": "tile_volcano_platform",
+        "file": "assets/tiles/tile_volcano_platform.png"
+      },
+      {
+        "id": "tile_snow_ground",
+        "file": "assets/tiles/tile_snow_ground.png"
+      },
+      {
+        "id": "tile_snow_platform",
+        "file": "assets/tiles/tile_snow_platform.png"
+      },
+      {
+        "id": "tile_sky_ground",
+        "file": "assets/tiles/tile_sky_ground.png"
+      },
+      {
+        "id": "tile_sky_platform",
+        "file": "assets/tiles/tile_sky_platform.png"
+      },
+      {
+        "id": "tile_mover",
+        "file": "assets/tiles/tile_mover.png"
+      },
+      {
+        "id": "tile_spring",
+        "file": "assets/tiles/tile_spring.png"
+      },
+      {
+        "id": "tile_break",
+        "file": "assets/tiles/tile_break.png"
+      }
+    ],
+    "effects": [
+      {
+        "id": "fx_thunder",
+        "file": "assets/effects/fx_thunder.png",
+        "name": "雷魔法",
+        "frames": 6
+      },
+      {
+        "id": "fx_heal",
+        "file": "assets/effects/fx_heal.png",
+        "name": "醫療魔法",
+        "frames": 6
+      },
+      {
+        "id": "fx_star_bolt",
+        "file": "assets/effects/fx_star_bolt.png",
+        "name": "星雷彈",
+        "frames": 6
+      },
+      {
+        "id": "fx_ultimate_thunder",
+        "file": "assets/effects/fx_ultimate_thunder.png",
+        "name": "大絕招・落雷",
+        "frames": 6
+      },
+      {
+        "id": "fx_ultimate_heal",
+        "file": "assets/effects/fx_ultimate_heal.png",
+        "name": "大絕招・白光",
+        "frames": 6
+      },
+      {
+        "id": "fx_hit_spark",
+        "file": "assets/effects/fx_hit_spark.png",
+        "name": "受擊火花",
+        "frames": 6
+      }
+    ],
+    "items": [
+      {
+        "id": "item_coin",
+        "file": "assets/items/item_coin.png",
+        "name": "星星幣",
+        "frames": 6
+      },
+      {
+        "id": "item_heal",
+        "file": "assets/items/item_heal.png",
+        "name": "補血點心",
+        "frames": 6
+      },
+      {
+        "id": "item_mana",
+        "file": "assets/items/item_mana.png",
+        "name": "魔力水晶",
+        "frames": 6
+      },
+      {
+        "id": "item_chest",
+        "file": "assets/items/item_chest.png",
+        "name": "隱藏寶箱",
+        "frames": 6
+      },
+      {
+        "id": "item_portal",
+        "file": "assets/items/item_portal.png",
+        "name": "終點傳送門",
+        "frames": 6
+      },
+      {
+        "id": "item_checkpoint",
+        "file": "assets/items/item_checkpoint.png",
+        "name": "檢查點旗子",
+        "frames": 6
+      }
+    ],
+    "audio": [
+      {
+        "id": "bgm_stage1",
+        "file": "assets/audio/bgm_stage1.mp3",
+        "kind": "bgm"
+      },
+      {
+        "id": "bgm_stage2",
+        "file": "assets/audio/bgm_stage2.mp3",
+        "kind": "bgm"
+      },
+      {
+        "id": "bgm_stage3",
+        "file": "assets/audio/bgm_stage3.mp3",
+        "kind": "bgm"
+      },
+      {
+        "id": "bgm_stage4",
+        "file": "assets/audio/bgm_stage4.mp3",
+        "kind": "bgm"
+      },
+      {
+        "id": "bgm_stage5",
+        "file": "assets/audio/bgm_stage5.mp3",
+        "kind": "bgm"
+      },
+      {
+        "id": "bgm_boss",
+        "file": "assets/audio/bgm_boss.mp3",
+        "kind": "bgm"
+      },
+      {
+        "id": "sfx_jump",
+        "file": "assets/audio/sfx_jump.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_melee",
+        "file": "assets/audio/sfx_melee.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_hit",
+        "file": "assets/audio/sfx_hit.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_thunder",
+        "file": "assets/audio/sfx_thunder.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_heal",
+        "file": "assets/audio/sfx_heal.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_ultimate",
+        "file": "assets/audio/sfx_ultimate.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_hurt",
+        "file": "assets/audio/sfx_hurt.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_coin",
+        "file": "assets/audio/sfx_coin.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_defeat",
+        "file": "assets/audio/sfx_defeat.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_checkpoint",
+        "file": "assets/audio/sfx_checkpoint.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_spring",
+        "file": "assets/audio/sfx_spring.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_break",
+        "file": "assets/audio/sfx_break.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_boss",
+        "file": "assets/audio/sfx_boss.mp3",
+        "kind": "sfx"
+      },
+      {
+        "id": "sfx_clear",
+        "file": "assets/audio/sfx_clear.mp3",
+        "kind": "sfx"
+      }
+    ]
+  }
+}

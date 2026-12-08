@@ -1,0 +1,149 @@
+{
+  "id": "Monster_4_3",
+  "name": "水晶刺蝟",
+  "name_en": "Crystalhog",
+  "role": "miniboss",
+  "stage": 4,
+  "magic_element": "ice",
+  "stats": {
+    "hp": 70,
+    "atk": 2,
+    "speed": 1.6,
+    "jump": 13
+  },
+  "melee_name": "刺刺滾",
+  "melee_desc": "縮起來滾過來。",
+  "magic_name": "水晶刺",
+  "magic_desc": "射出水晶刺。",
+  "ultimate_name": "水晶爆發",
+  "ultimate_desc": "全身的水晶刺往四面八方飛出去!",
+  "json_file": "assets/monsters/Monster_4_3/spec.json",
+  "template": true,
+  "ai": "caster",
+  "ultimate_kind": "burst",
+  "box": [
+    100,
+    110
+  ],
+  "draw_h": 160,
+  "placeholder": {
+    "body": "round",
+    "color": "#90caf9",
+    "accent": "#e1f5fe",
+    "features": [
+      "spikes"
+    ]
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 320,
+    "frame_h": 320,
+    "idle": {
+      "file": "Monster_4_3_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Monster_4_3_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Monster_4_3_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Monster_4_3_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Monster_4_3_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Monster_4_3_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Monster_4_3_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

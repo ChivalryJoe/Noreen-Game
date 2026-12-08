@@ -1,0 +1,185 @@
+{
+  "id": "Boss_4",
+  "name": "冰霜巨熊",
+  "name_en": "Glacier Bear",
+  "role": "boss",
+  "stage": 4,
+  "magic_element": "ice",
+  "stats": {
+    "hp": 130,
+    "atk": 3,
+    "speed": 2.2,
+    "jump": 13
+  },
+  "melee_name": "冰熊掌",
+  "melee_desc": "大大的熊掌往前拍。",
+  "magic_name": "冰塊投擲",
+  "magic_desc": "丟出冰塊,生氣時一次三塊。",
+  "ultimate_name": "冰河崩落",
+  "ultimate_desc": "冰柱從天上掉下來,看記號閃開!",
+  "json_file": "assets/bosses/Boss_4/spec.json",
+  "template": true,
+  "ai": "boss",
+  "box": [
+    160,
+    190
+  ],
+  "draw_h": 250,
+  "placeholder": {
+    "body": "tall",
+    "color": "#e3f2fd",
+    "accent": "#29b6f6",
+    "features": [
+      "crown",
+      "ears",
+      "claws"
+    ]
+  },
+  "phases": [
+    {
+      "at": 1,
+      "name": "第一階段",
+      "speed": 1,
+      "cd": 1,
+      "moves": [
+        "melee",
+        "magic"
+      ]
+    },
+    {
+      "at": 0.66,
+      "name": "第二階段:生氣了!",
+      "speed": 1.25,
+      "cd": 0.8,
+      "moves": [
+        "melee",
+        "magic",
+        "ultimate"
+      ]
+    },
+    {
+      "at": 0.33,
+      "name": "最終階段:全力出擊!",
+      "speed": 1.5,
+      "cd": 0.6,
+      "moves": [
+        "melee",
+        "magic",
+        "ultimate"
+      ],
+      "spread": 3
+    }
+  ],
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 512,
+    "frame_h": 512,
+    "idle": {
+      "file": "Boss_4_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Boss_4_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Boss_4_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Boss_4_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Boss_4_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Boss_4_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Boss_4_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

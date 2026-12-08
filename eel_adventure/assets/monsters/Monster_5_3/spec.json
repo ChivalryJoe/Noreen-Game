@@ -1,0 +1,149 @@
+{
+  "id": "Monster_5_3",
+  "name": "雙子星石像",
+  "name_en": "Twinstar Golem",
+  "role": "miniboss",
+  "stage": 5,
+  "magic_element": "star",
+  "stats": {
+    "hp": 80,
+    "atk": 3,
+    "speed": 1.8,
+    "jump": 13
+  },
+  "melee_name": "星星拳",
+  "melee_desc": "巨大的石頭拳頭往前打。",
+  "magic_name": "星星彈",
+  "magic_desc": "射出一顆星星。",
+  "ultimate_name": "流星雨",
+  "ultimate_desc": "星星從天上掉下來,看記號閃開!",
+  "json_file": "assets/monsters/Monster_5_3/spec.json",
+  "template": true,
+  "ai": "brute",
+  "ultimate_kind": "strikes",
+  "box": [
+    100,
+    110
+  ],
+  "draw_h": 160,
+  "placeholder": {
+    "body": "wide",
+    "color": "#9e9e9e",
+    "accent": "#ffd54f",
+    "features": [
+      "spikes"
+    ]
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 320,
+    "frame_h": 320,
+    "idle": {
+      "file": "Monster_5_3_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Monster_5_3_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Monster_5_3_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Monster_5_3_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Monster_5_3_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Monster_5_3_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Monster_5_3_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#241b3a">
+<title>花園鰻星雷大冒險・獨立試玩</title>
+<style>
+:root{--ink:#6b5a3a;--cream:#fffbe8;--edge:#f1e1b0;--edge2:#e2cf9a;--sun:#ffd966;--sun2:#f4b942}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}   /* 不然 display:flex 會蓋過 hidden,空的視窗擋住所有點擊 */
+html,body{margin:0;position:fixed;inset:0;background:#241b3a;overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:"Yuanti TC","Hiragino Maru Gothic ProN","Arial Rounded MT Bold","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:var(--ink)}
+#sa{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:absolute;left:0;top:0;width:1024px;height:768px;transform-origin:0 0;overflow:hidden;background:#8fd8ff}
+#cv{position:absolute;left:0;top:0;width:1024px;height:768px;touch-action:none}
+.btn{border:4px solid var(--edge);border-radius:999px;background:var(--cream);color:var(--ink);font-size:21px;padding:3px 16px;background-image:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 55%);box-shadow:0 5px 0 var(--edge2),0 8px 12px rgba(120,90,40,.2);cursor:pointer;font-family:inherit;line-height:1.6;white-space:nowrap;text-decoration:none;display:inline-block}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge2)}
+.btn.go{background-color:var(--sun);border-color:#ffe9a0;box-shadow:0 5px 0 var(--sun2),0 8px 12px rgba(180,120,20,.25)}
+.btn.off{opacity:.55}
+/* 選單 */
+#menu{position:absolute;inset:0;background:linear-gradient(#ffe6c4,#fff8ec 60%);padding:12px 22px}
+h1{margin:0;font-size:40px;color:#7b3fbf;text-shadow:2px 2px 0 #ffe14d}
+h2{margin:8px 0 6px;font-size:22px}
+.row{display:flex;gap:10px;align-items:stretch}
+.card{background:#fffdf6;border:4px solid var(--edge);border-radius:20px;padding:4px 6px;text-align:center;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center}
+.card.sel{border-color:#ff9f1a;box-shadow:0 0 0 4px #ffd966}
+.card.lock{filter:grayscale(1);opacity:.6;cursor:default}
+.card b{font-size:21px}.card small{font-size:15px;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:3px solid var(--edge);border-radius:999px;background:#fffdf6;font-size:18px;padding:2px 12px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.sel{border-color:#ff9f1a;background:#fff1c9}
+.chip.lock{opacity:.5;cursor:default}
+.stg{width:182px;height:150px;justify-content:space-between}
+.stg .em{font-size:40px;line-height:1.1}
+.grade{display:inline-block;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:bold;font-size:22px;line-height:34px}
+.gS{background:#ff4d8d}.gA{background:#ff9f1a}.gB{background:#43a5f5}.gC{background:#8bc34a}
+.bar2{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+/* 觸控按鈕(畫面座標 1024×768) */
+#pad{position:absolute;inset:0;pointer-events:none}
+#pad .k{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:rgba(255,255,255,.32);border:4px solid rgba(255,255,255,.8);color:#fff;font-weight:bold;text-shadow:0 2px 3px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:32px;line-height:1.05}
+#pad .k small{font-size:15px}
+#pad .on{background:rgba(255,217,102,.75)!important}
+#dpad{position:absolute;left:18px;bottom:20px;width:310px;height:150px;pointer-events:auto;touch-action:none;display:flex;gap:14px}
+#dpad div{flex:1;border-radius:30px;background:rgba(255,255,255,.32);border:4px solid rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-size:56px;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.45)}
+#bUlt.full{animation:glow .45s infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 0 #ffd23a}to{box-shadow:0 0 26px 12px #ffd23a;background:rgba(255,210,58,.8)}}
+#bPause{position:absolute;right:14px;top:92px;width:62px;height:62px;padding:0;font-size:28px}
+/* 疊加視窗 */
+#ov{position:absolute;inset:0;background:rgba(30,20,50,.55);display:flex;align-items:center;justify-content:center}
+#ov .box{background:#fffdf6;border:5px solid var(--edge);border-radius:26px;padding:14px 26px 18px;max-width:960px;max-height:740px;overflow:auto;touch-action:pan-y;text-align:center;font-size:20px}
+#ov h2{font-size:32px;margin:4px 0 8px}
+#ov .btn{margin:6px}
+.big{font-size:96px;width:140px;height:140px;line-height:140px;margin:0 auto}
+.res{margin:6px auto;border-collapse:collapse;font-size:21px;text-align:left}
+.res td{padding:3px 12px;border-bottom:2px dashed var(--edge)}
+.new{color:#e53935;font-weight:bold}
+.book{display:grid;grid-template-columns:repeat(7,120px);gap:8px;justify-content:center}
+.bk{background:#fff8e6;border:3px solid var(--edge);border-radius:14px;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.bk canvas{width:110px;height:84px}.bk b{font-size:16px}.bk small{font-size:13px}
+.bk.no b{color:#aaa}
+.help{text-align:left;font-size:19px;line-height:1.55}
+.help td{padding:2px 10px;vertical-align:top}
+kbd{border:2px solid #c9b48a;border-radius:6px;padding:0 6px;background:#fff;font-family:inherit}
+#toast{position:absolute;left:50%;top:136px;transform:translateX(-50%);background:rgba(40,30,60,.88);color:#fff;font-size:22px;padding:8px 22px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;z-index:5}
+</style>
+</head>
+<body>
+<div id="sa"></div>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="pad" hidden>
+    <div id="dpad"><div data-k="left">◀</div><div data-k="right">▶</div></div>
+    <div class="k" data-k="jump" style="right:24px;bottom:28px;width:138px;height:138px">⤴<small>跳・再按二段跳</small></div>
+    <div class="k" data-k="melee" style="right:178px;bottom:24px;width:114px;height:114px">👊<small>近戰</small></div>
+    <div class="k" data-k="magic" style="right:170px;bottom:154px;width:106px;height:106px"><span id="mIcon">⚡</span><small>魔法</small></div>
+    <div class="k" data-k="switch" style="right:296px;bottom:152px;width:76px;height:76px;font-size:24px">🔄<small>換魔法</small></div>
+    <div class="k" id="bUlt" data-k="ult" style="right:40px;bottom:184px;width:104px;height:104px">✨<small>絕招</small></div>
+  </div>
+  <button id="bPause" class="btn" hidden aria-label="暫停">⏸</button>
+  <div id="menu" hidden></div>
+  <div id="ov" hidden></div>
+  <div id="toast"></div>
+</div>
+<script src="core.js"></script>
+<script src="game.js"></script>
+<script src="save.js"></script>
+<script src="embed_adapter.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], stage = $('#stage'), cv = $('#cv'), Save = EA.Save, AU = EA.Audio;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const THEME_ICON = { coast: '🏖️', forest: '🌲', volcano: '🌋', snow: '🏔️', sky: '🌩️' };
+let D = null, G = null, menuRaf = 0, uFull = false, ovClose = null;
+
+/* ---------- 舞台縮放(和主遊戲一樣:扣掉安全區、置中) ---------- */
+function fit() {
+  const cs = getComputedStyle($('#sa')), n = p => parseFloat(cs[p]) || 0;
+  const l = n('paddingLeft'), t = n('paddingTop'), aw = innerWidth - l - n('paddingRight'), ah = innerHeight - t - n('paddingBottom'), s = Math.min(aw / 1024, ah / 768);
+  stage.style.transform = `translate(${l + (aw - 1024 * s) / 2}px,${t + (ah - 768 * s) / 2}px) scale(${s})`;
+  EA.scale = s; if (G) G.resize();
+}
+addEventListener('resize', fit); addEventListener('orientationchange', fit); addEventListener('pageshow', fit);
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+fit(); setTimeout(fit, 300);
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+let tt = 0;
+function toast(s, ms = 2600) { const t = $('#toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => { t.style.opacity = 0; }, ms); }
+Save.onerror = () => toast('存檔失敗了(裝置空間可能滿了)!請回選單按「匯出存檔」備份', 5000);
+// iPad 要碰過螢幕才能出聲:第一次碰就把聲音打開,並讀 assets/audio 裡有的音檔
+const unlockAudio = () => { AU.ac(); if (D) AU.load(D.man, D.base); };
+addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
+
+function applySettings() { const st = Save.data.settings; AU.on.sfx = st.sfx; AU.on.bgm = st.bgm; if (G) G.labels = st.labels; }
+const heroOk = id => { const e = D.man.heroes.find(h => h.id === id), s = D.specs[id]; return !!(e && e.enabled !== false && s && !s._err); };
+const stageOk = id => D.stages[id] && !D.stages[id]._err;
+function tidy() {      // 存檔裡的選擇如果不能用了(例如素材改名),換回預設
+  const d = Save.data;
+  if (!heroOk(d.hero)) d.hero = 'Hero_Xiaoju';
+  if (d.accessory && !d.accessories.includes(d.accessory)) d.accessory = '';
+  d.magics = d.magics.filter(m => EA.MAGIC[m]); if (!d.magics.length) d.magics = ['thunder'];
+  if (!d.magics.includes(d.magic)) d.magic = d.magics[0];
+}
+
+/* ---------- 遊戲事件 → 存檔 ---------- */
+const hooks = {
+  checkpoint: s => Save.setCheckpoint(s),
+  defeat: id => { if (Save.defeat(id, D.specs[id].role)) toast(`📖 圖鑑新增:${D.specs[id].name}`); },
+  reward: acc => { if (Save.reward(acc)) toast(`🎁 解鎖新飾品「${acc}」!回選單就能戴上`, 4000); },
+  magic: m => { Save.data.magic = m; Save.commit(); $('#mIcon').textContent = EA.MAGIC[m].icon; },
+  clear: r => { const info = Save.stageClear(r, D.man.stages.length); setTimeout(() => showResult(r, info), 900); },
+  pause: () => openPause(),
+  frame: g => { const f = g.hero.ult >= 100; if (f !== uFull) { uFull = f; $('#bUlt').classList.toggle('full', f); } }
+};
+
+async function boot() {
+  try { D = await EA.loadAll(''); }
+  catch (e) {
+    $('#menu').hidden = false;
+    $('#menu').innerHTML = `<h1>讀取失敗</h1><p style="font-size:22px">${esc(e.message)}</p><p style="font-size:21px;line-height:1.6">請用本機伺服器開啟:在 prototype 資料夾執行 <b>serve.ps1</b>,再打開<br><b>http://localhost:8080/eel_adventure/preview.html</b><br>(直接雙擊 html 檔案時,瀏覽器不讓網頁讀取 JSON)</p>`;
+    return;
+  }
+  await Promise.all([EA.loadSheets(D), EA.loadAssets(D)]);      // 沒有的圖會 404,改用向量佔位圖
+  G = new EA.Game(cv, D, hooks); fit(); tidy(); applySettings();
+  if (Save.recovered) toast('存檔讀取有問題,已經自動用備份還原', 5000);
+  if (Save.locked) toast(Save.locked, 6000);
+  showMenu();
+  window.__ready = true;
+}
+
+/* ---------- 選單 ---------- */
+const tg = (k, on, label) => `<button class="btn ${on ? '' : 'off'}" data-t="${k}">${label}${on ? '' : '(關)'}</button>`;
+const toggles = () => { const st = Save.data.settings; return tg('sfx', st.sfx, '🔊 音效') + tg('bgm', st.bgm, '🎵 音樂') + tg('labels', st.labels, '🏷️ 動作標籤'); };
+function showMenu() {
+  if (G) G.halt(); closeOv(); $('#pad').hidden = true; $('#bPause').hidden = true;
+  const d = Save.data, man = D.man, cp = d.checkpoint, m = $('#menu'), book = [...man.minibosses, ...man.bosses];
+  const acc = [{ id: '', unlock: '' }, ...man.accessories];
+  m.innerHTML = `
+  <div class="row" style="justify-content:space-between;align-items:center"><h1>⚡ ${esc(man.title)}</h1>${parent !== window ? '<button class="btn" data-a="back">✖ 回主遊戲</button>' : ''}</div>
+  <div class="row" style="gap:18px">
+    <div><h2>① 選主角</h2><div class="row">${man.heroes.map(h => { const s = D.specs[h.id], ok = heroOk(h.id), E = ok && EA.ELEM[s.magic_element];
+      return `<div class="card ${d.hero === h.id ? 'sel' : ''} ${ok ? '' : 'lock'}" data-h="${esc(h.id)}" style="width:146px"><canvas data-hc="${esc(h.id)}" width="268" height="300" style="width:134px;height:150px"></canvas><b>${esc(ok ? s.name : '新主角')}</b><small>${ok ? `${E.icon} 體力 ${s.stats.hp}・攻擊 ${s.stats.atk}` : '🔒 畫好新主角後開放'}</small></div>`; }).join('')}</div></div>
+    <div style="flex:1">
+      <h2>② 飾品</h2><div class="chips">${acc.map(a => { const ok = !a.id || d.accessories.includes(a.id);
+        return `<button class="chip ${d.accessory === a.id ? 'sel' : ''} ${ok ? '' : 'lock'}" data-acc="${esc(a.id)}">${a.id ? (ok ? (EA.ACC_ICON[a.id] || '🎀') + ' ' + esc(a.id) : '🔒 ' + esc(a.unlock)) : '不戴'}</button>`; }).join('')}</div>
+      <h2>③ 一開始用的魔法(遊戲中按 🔄 換)</h2><div class="chips">${man.magics.filter(g => d.magics.includes(g.id) && EA.MAGIC[g.id]).map(g => `<button class="chip ${d.magic === g.id ? 'sel' : ''}" data-mg="${g.id}">${g.icon} ${esc(g.name)}(${g.cost} 魔力)</button>`).join('')}</div>
+      <p style="font-size:16px;margin:6px 0 0;line-height:1.4">${esc((man.magics.find(g => g.id === d.magic) || {}).desc || '')}</p>
+    </div>
+  </div>
+  <h2>④ 選關卡(每關 3 場小魔王 + 1 隻大魔王)</h2>
+  <div class="row">${man.stages.map(s => { const st = d.stages[s.id] || {}, lock = s.id > d.unlocked || !stageOk(s.id), seg = stageOk(s.id) && (D.stages[s.id].segments || []).find(x => x.t === 'boss'), bs = seg && D.specs[seg.id];
+    return `<div class="card stg ${lock ? 'lock' : ''}" data-st="${s.id}"><div class="em">${lock ? '🔒' : THEME_ICON[s.theme] || '⭐'}</div><small>第 ${s.id} 關</small><b>${esc(s.name)}</b>
+      <small>👑 ${bs && d.bestiary[bs.id] ? esc(bs.name) : '？？？'}</small><small>${st.clears ? `最高 ${st.best} 分 <span class="grade g${st.grade}">${st.grade}</span>` : lock ? (stageOk(s.id) ? '過了前一關就開放' : '關卡檔讀不到') : '還沒過關'}</small></div>`; }).join('')}</div>
+  <div class="bar2">
+    ${cp && stageOk(cp.stage) && cp.stage <= d.unlocked ? `<button class="btn go" data-a="cont">▶ 從檢查點繼續(第 ${cp.stage} 關・第 ${cp.cp + 1} 個檢查點)</button>` : ''}
+    <button class="btn" data-a="book">📖 魔王圖鑑 ${book.filter(e => d.bestiary[e.id]).length}/${book.length}</button>
+    <button class="btn" data-a="help">❓ 操作說明</button>
+  </div>
+  <div class="bar2"><button class="btn" data-a="exp">💾 匯出存檔</button><button class="btn" data-a="imp">📂 匯入存檔</button>${toggles()}</div>`;
+  m.hidden = false;
+  cancelAnimationFrame(menuRaf); menuRaf = requestAnimationFrame(menuLoop);
+}
+function menuLoop(now) {      // 主角卡片上的待機動畫(戴著選好的飾品)
+  if ($('#menu').hidden) return;
+  for (const c of $$('#menu canvas[data-hc]')) {
+    const s = D.specs[c.dataset.hc], g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 134, 150);
+    if (!s || s._err || !s.animations) continue;
+    EA.drawActor(g, { spec: s, act: 'idle', i: Math.floor(now / 1000 * (s.animations.idle.fps || 8)) % 6, x: 67, y: 142, facing: 1, acc: s.id === Save.data.hero ? Save.data.accessory : '' });
+  }
+  menuRaf = requestAnimationFrame(menuLoop);
+}
+$('#menu').addEventListener('click', e => {
+  const t = e.target.closest('[data-h],[data-acc],[data-mg],[data-st],[data-a],[data-t]'); if (!t) return;
+  const d = Save.data, x = t.dataset;
+  if (x.h != null) { if (!heroOk(x.h)) return toast('這一格留給你畫的新主角:畫好 6 格圖、寫好 spec.json 就會開放'); d.hero = x.h; }
+  else if (x.acc != null) { if (x.acc && !d.accessories.includes(x.acc)) return toast('還沒拿到:' + t.textContent.replace('🔒 ', '')); d.accessory = x.acc; }
+  else if (x.mg != null) d.magic = x.mg;
+  else if (x.st != null) { const id = +x.st; if (t.classList.contains('lock')) return toast(stageOk(id) ? '先過前一關才會開放' : '關卡檔讀不到'); return play(id); }
+  else if (x.t) { d.settings[x.t] = !d.settings[x.t]; applySettings(); }
+  else return menuAct(x.a);
+  AU.sfx('select'); Save.commit(); showMenu();
+});
+function menuAct(a) {
+  if (a === 'cont') { const cp = Save.data.checkpoint; return play(cp.stage, cp); }
+  if (a === 'book') return openBook();
+  if (a === 'help') return openHelp();
+  if (a === 'exp') return openExport();
+  if (a === 'imp') return openImport();
+  if (a === 'back') { Save.flush(); parent.postMessage('eel_adventure:close', '*'); }
+}
+
+/* ---------- 開始遊戲 ---------- */
+function play(sid, resume) {
+  cancelAnimationFrame(menuRaf); $('#menu').hidden = true; closeOv(); $('#pad').hidden = false; $('#bPause').hidden = false;
+  const d = Save.data; uFull = false; $('#bUlt').classList.remove('full');
+  G.start(sid, { hero: d.hero, acc: d.accessory, magic: d.magic, magics: d.magics, labels: d.settings.labels, resume });
+  $('#mIcon').textContent = EA.MAGIC[G.magic].icon;
+}
+
+/* ---------- 觸控按鈕:每根手指分開追蹤;左右鍵可以按著滑過去換方向 ---------- */
+const held = new Map();
+const padEl = k => k === 'left' || k === 'right' ? $(`#dpad [data-k=${k}]`) : $(`#pad .k[data-k=${k}]`);
+function setKey(id, k) {
+  const o = held.get(id); if (o === k) return;
+  if (o) { held.delete(id); if (![...held.values()].includes(o)) { EA.press(o, false); padEl(o).classList.remove('on'); } }
+  if (k) { held.set(id, k); EA.press(k, true); padEl(k).classList.add('on'); }
+}
+const keyAt = (el, e) => { if (el.id !== 'dpad') return el.dataset.k; const r = el.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? 'left' : 'right'; };
+for (const el of [$('#dpad'), ...$$('#pad .k')]) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { } setKey(e.pointerId, keyAt(el, e)); });
+  el.addEventListener('pointermove', e => { if (held.has(e.pointerId) && el.id === 'dpad') setKey(e.pointerId, keyAt(el, e)); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, e => setKey(e.pointerId, null));
+}
+$('#bPause').addEventListener('click', () => openPause());
+
+/* ---------- 疊加視窗 ---------- */
+function openOv(html, onClose) { closeOv(); const o = $('#ov'); o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; ovClose = onClose || null; }
+function closeOv() { const o = $('#ov'); if (o.hidden) return; o.hidden = true; o.innerHTML = ''; const f = ovClose; ovClose = null; if (f) f(); }
+$('#ov').addEventListener('click', e => {
+  const t = e.target.closest('[data-a],[data-t],[data-b]'); if (!t) return;
+  const a = t.dataset.a;
+  if (t.dataset.t) { const st = Save.data.settings; st[t.dataset.t] = !st[t.dataset.t]; applySettings(); Save.commit(); t.outerHTML = tg(t.dataset.t, st[t.dataset.t], { sfx: '🔊 音效', bgm: '🎵 音樂', labels: '🏷️ 動作標籤' }[t.dataset.t]); return; }
+  if (t.dataset.b) return bookInfo(t.dataset.b);
+  AU.sfx('select');
+  if (a === 'close') closeOv();
+  else if (a === 'resume') resumeGame();
+  else if (a === 'restart') play(G.sid);
+  else if (a === 'menu') { Save.flush(); showMenu(); }
+  else if (a === 'next') play(G.sid + 1);
+  else if (a === 'again') play(G.sid);
+});
+
+function openPause() {
+  if (!G || !G.running || G.state !== 'play') return;
+  G.state = 'pause'; AU.stopBgm(); Save.flush();
+  for (const id of [...held.keys()]) setKey(id, null);
+  openOv(`<h2>⏸ 暫停</h2><div><button class="btn go" data-a="resume">▶ 繼續</button></div><div><button class="btn" data-a="restart">🔁 這關從頭開始</button><button class="btn" data-a="menu">🏠 回選單</button></div>
+    <p style="font-size:17px">碰過的檢查點已經存好,回選單也可以「從檢查點繼續」。</p><div>${toggles()}</div>`);
+}
+function resumeGame() { closeOv(); EA.input.hit.clear(); G.state = 'play'; G.last = 0; G.music(); }
+addEventListener('keydown', e => { if (['Escape', 'p', 'P'].includes(e.key) && G && G.state === 'pause' && !$('#ov').hidden) resumeGame(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Save.flush(); openPause(); } });
+addEventListener('pagehide', () => Save.flush());
+
+function showResult(r, info) {
+  if (G.state !== 'clear' || G.sid !== r.stage || !$('#menu').hidden) return;      // 0.9 秒內已經離開這關:不要蓋在別的畫面上
+  const next = r.stage < D.man.stages.length && stageOk(r.stage + 1);
+  openOv(`<div class="big grade g${r.grade}">${r.grade}</div>
+    <h2>🎉 第 ${r.stage} 關「${esc(r.name)}」過關!</h2>
+    <table class="res">
+      <tr><td>🏆 分數</td><td>${r.score} / ${r.max}(${Math.round(r.ratio * 100)}%)${info.newBest ? ' <span class="new">新紀錄!</span>' : ''}</td></tr>
+      <tr><td>⭐ 星星幣</td><td>${r.coins} / ${r.coinsAll}</td></tr>
+      <tr><td>👾 打倒</td><td>小兵 ${r.kills.minion} / ${r.minions}・小魔王 ${r.kills.miniboss} / ${r.minibosses}・大魔王 ${r.kills.boss} / 1</td></tr>
+      <tr><td>🎁 寶箱</td><td>${r.chests ? (r.chest ? '找到了!' : '沒找到(打破石塊牆後面找找看)') : '這關沒有寶箱'}</td></tr>
+      <tr><td>💫 倒下</td><td>${r.deaths} 次${r.deaths ? '(每次 -100 分)' : '(零失誤 +300 分)'}</td></tr>
+      <tr><td>⏱️ 時間</td><td>${Math.floor(r.time / 60)} 分 ${r.time % 60} 秒(不計時,慢慢玩)</td></tr>
+    </table>
+    ${info.unlocked ? `<p class="new">🔓 第 ${info.unlocked} 關開放了!</p>` : ''}
+    <p style="font-size:16px;margin:4px">評級:S ≥ 90%・A ≥ 70%・B ≥ 45%・其他 C</p>
+    <div>${next ? '<button class="btn go" data-a="next">下一關 ▶</button>' : ''}<button class="btn" data-a="again">🔁 再玩一次</button><button class="btn" data-a="menu">🏠 回選單</button></div>`);
+}
+
+/* ---------- 魔王圖鑑(小魔王 15 + 大魔王 5,依關卡排) ---------- */
+function bookList() { const m = D.man, L = []; for (const s of m.stages) L.push(...m.minibosses.filter(e => e.stage === s.id), ...m.bosses.filter(e => e.stage === s.id)); return L; }
+function openBook() {
+  const L = bookList(), b = Save.data.bestiary;
+  openOv(`<h2>📖 魔王圖鑑 ${L.filter(e => b[e.id]).length} / ${L.length}</h2>
+    <div class="book">${L.map(e => { const s = D.specs[e.id], got = !!(b[e.id] && s && !s._err);
+      return `<div class="bk ${got ? '' : 'no'}" data-b="${esc(e.id)}"><canvas data-bc="${esc(e.id)}" width="220" height="168"></canvas><b>${e.role === 'boss' ? '👑' : ''}${got ? esc(s.name) : '？？？'}</b><small>第 ${e.stage} 關${got ? `・打倒 ${b[e.id].n} 次` : ''}</small></div>`; }).join('')}</div>
+    <p id="bkInfo" style="font-size:18px;min-height:56px;margin:8px 0;line-height:1.45">點一下打倒過的魔王,看牠的招式</p>
+    <button class="btn" data-a="close">關閉</button>`);
+  for (const c of $$('#ov canvas[data-bc]')) {
+    const s = D.specs[c.dataset.bc]; if (!s || s._err || !s.animations) continue;
+    const g = c.getContext('2d'), k = 118 / (s.draw_h || 100);      // 畫布是 2 倍解析度:身體約 118px 高,頭上的角和皇冠也放得下
+    g.setTransform(k, 0, 0, k, 110, 162);
+    if (!b[s.id]) g.filter = 'brightness(0) opacity(.35)';      // 還沒打倒:只看得到影子
+    EA.drawActor(g, { spec: s, act: 'idle', i: 0, x: 0, y: 0, facing: 1 });
+  }
+}
+function bookInfo(id) {
+  const s = D.specs[id], el = $('#bkInfo'); if (!el) return;
+  if (!Save.data.bestiary[id] || !s || s._err) { el.textContent = '還沒打倒,不知道牠是誰。'; return; }
+  const E = EA.ELEM[s.magic_element] || {};
+  el.innerHTML = `<b>${esc(s.name)}</b>(${E.icon || ''}${E.zh || ''}屬性・體力 ${s.stats.hp})<br>👊 ${esc(s.melee_name)}:${esc(s.melee_desc)}<br>🔮 ${esc(s.magic_name)}:${esc(s.magic_desc)}<br>✨ ${esc(s.ultimate_name)}:${esc(s.ultimate_desc)}`;
+}
+
+function openHelp() {
+  openOv(`<h2>❓ 操作說明</h2><div class="help"><table>
+    <tr><td><b>移動</b></td><td>左下 ◀ ▶(按著滑過去可以換方向)・鍵盤 <kbd>←</kbd><kbd>→</kbd> 或 <kbd>A</kbd><kbd>D</kbd></td></tr>
+    <tr><td><b>跳</b></td><td>⤴ 按一下跳,在空中再按一次是二段跳;按久跳比較高・<kbd>空白鍵</kbd> <kbd>↑</kbd> <kbd>W</kbd> <kbd>Z</kbd></td></tr>
+    <tr><td><b>近戰</b></td><td>👊 打前面的敵人、打破石塊、打掉魔法彈・<kbd>X</kbd> <kbd>J</kbd></td></tr>
+    <tr><td><b>魔法</b></td><td>⚡ 雷魔法:射出星雷彈,碰到東西炸開一圈電擊;💚 醫療魔法:回復體力・<kbd>C</kbd> <kbd>K</kbd></td></tr>
+    <tr><td><b>換魔法</b></td><td>🔄・<kbd>Q</kbd> <kbd>V</kbd></td></tr>
+    <tr><td><b>絕招</b></td><td>✨ 打敵人會集滿能量,按鈕發光就能用,畫面上的敵人全部受傷・<kbd>E</kbd> <kbd>L</kbd></td></tr>
+    <tr><td><b>暫停</b></td><td>右上 ⏸・<kbd>Esc</kbd> <kbd>P</kbd></td></tr></table>
+    <p>🛡️ 小魔王、大魔王出現時畫面會鎖住,打倒才能繼續。看到 ⚠ 記號趕快離開,那是大絕招要落下的地方!</p>
+    <p>💗 倒下會回到最近的檢查點,體力魔力全滿,魔王剩下的體力不會恢復,可以一直挑戰。掉進坑只扣 2 點體力。</p>
+    <p>🏆 分數:星星幣、打倒敵人、找到寶箱都會加分,零失誤再加 300 分。評級 S / A / B / C。</p></div>
+    <button class="btn go" data-a="close">知道了</button>`);
+}
+
+/* ---------- 匯出 / 匯入(和主遊戲的存檔保險箱同一套做法:iPad 可以存到「檔案」App) ---------- */
+function openExport() {
+  Save.flush();
+  const fn = Save.fileName(), blob = new Blob([Save.exportText()], { type: 'application/json' }), url = URL.createObjectURL(blob);
+  const file = new File([blob], fn, { type: 'application/json' });      // 先做好,點擊當下才能直接分享
+  let canShare = false; try { canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { }
+  openOv(`<h2>💾 匯出存檔</h2><p>關卡、分數、評級、圖鑑、飾品、檢查點都打包好了。建議存到「檔案」App,換 iPad 時再匯入。</p>
+    <a class="btn go" id="dl" href="${url}" download="${esc(fn)}">💾 點這裡下載存檔</a>
+    ${canShare ? '<p><button class="btn" id="sh">📤 用分享存到「檔案」或 AirDrop</button><br><small>如果按下載沒有反應,改按這個</small></p>' : ''}
+    <p><button class="btn" data-a="close">關閉</button></p>`, () => setTimeout(() => URL.revokeObjectURL(url), 60000));
+  const sh = $('#sh');
+  if (sh) sh.onclick = () => navigator.share({ files: [file], title: fn }).then(() => toast('分享好了!'))
+    .catch(e => { if (e && e.name === 'AbortError') return; toast('分享沒有成功,改用下載', 4000); $('#dl').click(); });
+}
+function openImport() {      // 不設 accept:iPad 有時認不得 .json 會變灰色;內容由 Save.importText 檢查
+  openOv(`<h2>📂 匯入存檔</h2><p>選擇之前匯出的「花園鰻星雷大冒險_存檔_日期.json」。<br>目前的進度會先自動備份一份。</p>
+    <label class="btn go" style="position:relative;cursor:pointer">📂 點這裡選擇存檔<input type="file" id="fi" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+    <p><button class="btn" data-a="close">取消</button></p>`);
+  const f = $('#fi');
+  f.onchange = () => { const file = f.files[0]; f.value = ''; if (!file) return; file.text().then(t => { Save.importText(t); tidy(); applySettings(); showMenu(); toast('匯入好了!'); }).catch(e => toast('匯入失敗:' + (e.message || e), 4500)); };
+}
+
+boot();
+</script>
+</body>
+</html>

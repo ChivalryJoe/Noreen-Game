@@ -1,0 +1,144 @@
+{
+  "id": "Hero_Slot_3",
+  "name": "新主角(待設計)",
+  "name_en": "New Hero",
+  "role": "hero",
+  "stage": 1,
+  "magic_element": "star",
+  "stats": {
+    "hp": 10,
+    "mp": 100,
+    "atk": 3,
+    "speed": 5,
+    "jump": 14.5
+  },
+  "melee_name": "(待命名)",
+  "melee_desc": "小朋友手繪、再用 Gemini 畫好 7 張動作圖後,在儀表板填寫招式。",
+  "magic_name": "(待命名)",
+  "magic_desc": "可以選雷魔法、醫療魔法,或以後新增的屬性魔法。",
+  "ultimate_name": "(待命名)",
+  "ultimate_desc": "大絕招的名字和效果說明。",
+  "json_file": "assets/characters/Hero_Slot_3/spec.json",
+  "template": true,
+  "ai": "player",
+  "box": [
+    44,
+    84
+  ],
+  "draw_h": 120,
+  "placeholder": {
+    "eel": "c"
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "right",
+    "frame_w": 256,
+    "frame_h": 256,
+    "idle": {
+      "file": "Hero_Slot_3_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Hero_Slot_3_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Hero_Slot_3_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Hero_Slot_3_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Hero_Slot_3_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Hero_Slot_3_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Hero_Slot_3_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "id": "Monster_3_2",
+  "name": "噴火石像",
+  "name_en": "Flametotem",
+  "role": "miniboss",
+  "stage": 3,
+  "magic_element": "fire",
+  "stats": {
+    "hp": 60,
+    "atk": 2,
+    "speed": 1.2,
+    "jump": 13
+  },
+  "melee_name": "石頭拳",
+  "melee_desc": "用石頭手往前打。",
+  "magic_name": "火焰球",
+  "magic_desc": "嘴巴噴出火焰球。",
+  "ultimate_name": "烈焰之柱",
+  "ultimate_desc": "地上冒出火柱,看到記號快閃開!",
+  "json_file": "assets/monsters/Monster_3_2/spec.json",
+  "template": true,
+  "ai": "caster",
+  "box": [
+    100,
+    110
+  ],
+  "draw_h": 160,
+  "placeholder": {
+    "body": "tall",
+    "color": "#795548",
+    "accent": "#ff7043",
+    "features": [
+      "horns"
+    ]
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 320,
+    "frame_h": 320,
+    "idle": {
+      "file": "Monster_3_2_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Monster_3_2_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Monster_3_2_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Monster_3_2_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Monster_3_2_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Monster_3_2_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Monster_3_2_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

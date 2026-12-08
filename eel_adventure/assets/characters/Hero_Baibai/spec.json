@@ -1,0 +1,143 @@
+{
+  "id": "Hero_Baibai",
+  "name": "白白",
+  "name_en": "Baibai",
+  "role": "hero",
+  "stage": 1,
+  "magic_element": "heal",
+  "stats": {
+    "hp": 12,
+    "mp": 120,
+    "atk": 2.5,
+    "speed": 4.8,
+    "jump": 15
+  },
+  "melee_name": "斑點頭槌",
+  "melee_desc": "用頭往前頂一下,力氣小一點,但比較好瞄準。",
+  "magic_name": "💚 醫療魔法・暖心光",
+  "magic_desc": "用溫暖的光恢復體力。(按「換」可以改用雷魔法)",
+  "ultimate_name": "白光守護陣",
+  "ultimate_desc": "絕招能量集滿才能用:白光打中畫面上所有敵人,而且體力全部補滿。",
+  "json_file": "assets/characters/Hero_Baibai/spec.json",
+  "template": false,
+  "ai": "player",
+  "box": [
+    44,
+    84
+  ],
+  "draw_h": 120,
+  "placeholder": {
+    "eel": "b"
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "right",
+    "frame_w": 256,
+    "frame_h": 256,
+    "idle": {
+      "file": "Hero_Baibai_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Hero_Baibai_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Hero_Baibai_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Hero_Baibai_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Hero_Baibai_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Hero_Baibai_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "hurt": {
+      "file": "Hero_Baibai_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

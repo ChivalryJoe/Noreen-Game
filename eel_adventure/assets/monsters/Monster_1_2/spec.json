@@ -1,0 +1,148 @@
+{
+  "id": "Monster_1_2",
+  "name": "浪花大螯蟹",
+  "name_en": "Surfclaw",
+  "role": "miniboss",
+  "stage": 1,
+  "magic_element": "water",
+  "stats": {
+    "hp": 40,
+    "atk": 2,
+    "speed": 1.8,
+    "jump": 13
+  },
+  "melee_name": "大螯夾夾",
+  "melee_desc": "橫著走過來,用大螯往前夾。",
+  "magic_name": "水泡砲",
+  "magic_desc": "吐出一顆大水泡往前飛。",
+  "ultimate_name": "浪花衝擊",
+  "ultimate_desc": "拍打地面,兩道浪花往左右衝過來,跳起來就能躲開!",
+  "json_file": "assets/monsters/Monster_1_2/spec.json",
+  "template": true,
+  "ai": "brute",
+  "box": [
+    100,
+    110
+  ],
+  "draw_h": 160,
+  "placeholder": {
+    "body": "wide",
+    "color": "#ef5350",
+    "accent": "#bbdefb",
+    "features": [
+      "claws"
+    ]
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 320,
+    "frame_h": 320,
+    "idle": {
+      "file": "Monster_1_2_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Monster_1_2_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Monster_1_2_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Monster_1_2_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Monster_1_2_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Monster_1_2_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Monster_1_2_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

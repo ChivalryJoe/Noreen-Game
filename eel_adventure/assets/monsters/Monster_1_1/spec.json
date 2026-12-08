@@ -1,0 +1,150 @@
+{
+  "id": "Monster_1_1",
+  "name": "紫曜雷角魔",
+  "name_en": "Viohorn",
+  "role": "miniboss",
+  "stage": 1,
+  "magic_element": "thunder",
+  "stats": {
+    "hp": 36,
+    "atk": 2,
+    "speed": 2.2,
+    "jump": 13
+  },
+  "melee_name": "雷角衝撞",
+  "melee_desc": "低下頭,用發光的紫色雷角往前衝撞。看到牠低頭就趕快跳起來!",
+  "magic_name": "紫電球",
+  "magic_desc": "從角尖射出一顆紫色電球,慢慢飛過來,可以跳過去或用近戰打掉。",
+  "ultimate_name": "紫曜落雷",
+  "ultimate_desc": "舉起雷角召喚落雷。地上會先出現紫色記號,看到記號就快閃開!",
+  "json_file": "assets/monsters/Monster_1_1/spec.json",
+  "template": false,
+  "ai": "brute",
+  "box": [
+    100,
+    110
+  ],
+  "draw_h": 160,
+  "placeholder": {
+    "body": "round",
+    "color": "#7b3fbf",
+    "accent": "#ffe14d",
+    "features": [
+      "horn1",
+      "spikes",
+      "tail"
+    ]
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 320,
+    "frame_h": 320,
+    "idle": {
+      "file": "Monster_1_1_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Monster_1_1_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Monster_1_1_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Monster_1_1_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Monster_1_1_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Monster_1_1_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Monster_1_1_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

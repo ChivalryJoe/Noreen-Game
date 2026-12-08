@@ -1,0 +1,186 @@
+{
+  "id": "Boss_1",
+  "name": "漩渦海龍王",
+  "name_en": "Whirlpool Dragon",
+  "role": "boss",
+  "stage": 1,
+  "magic_element": "water",
+  "stats": {
+    "hp": 70,
+    "atk": 2,
+    "speed": 2,
+    "jump": 13
+  },
+  "melee_name": "龍尾掃",
+  "melee_desc": "用大尾巴橫掃前面。",
+  "magic_name": "漩渦水彈",
+  "magic_desc": "吐出水彈,生氣時會一次吐三顆。",
+  "ultimate_name": "大海嘯",
+  "ultimate_desc": "掀起大浪往左右衝,記得跳起來!",
+  "json_file": "assets/bosses/Boss_1/spec.json",
+  "template": true,
+  "ai": "boss",
+  "box": [
+    160,
+    190
+  ],
+  "draw_h": 250,
+  "placeholder": {
+    "body": "tall",
+    "color": "#26a69a",
+    "accent": "#ffe082",
+    "features": [
+      "crown",
+      "fins",
+      "tail",
+      "horns"
+    ]
+  },
+  "phases": [
+    {
+      "at": 1,
+      "name": "第一階段",
+      "speed": 1,
+      "cd": 1,
+      "moves": [
+        "melee",
+        "magic"
+      ]
+    },
+    {
+      "at": 0.66,
+      "name": "第二階段:生氣了!",
+      "speed": 1.25,
+      "cd": 0.8,
+      "moves": [
+        "melee",
+        "magic",
+        "ultimate"
+      ]
+    },
+    {
+      "at": 0.33,
+      "name": "最終階段:全力出擊!",
+      "speed": 1.5,
+      "cd": 0.6,
+      "moves": [
+        "melee",
+        "magic",
+        "ultimate"
+      ],
+      "spread": 3
+    }
+  ],
+  "animations": {
+    "order": "right_to_left",
+    "face": "left",
+    "frame_w": 512,
+    "frame_h": 512,
+    "idle": {
+      "file": "Boss_1_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Boss_1_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Boss_1_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Boss_1_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Boss_1_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Boss_1_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Boss_1_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

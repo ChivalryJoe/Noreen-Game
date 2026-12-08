@@ -1,0 +1,245 @@
+{
+  "id": 4,
+  "name": "冰晶雪峰",
+  "name_en": "Crystal Peak",
+  "theme": "snow",
+  "intro": "第 4 關新東西:滑溜溜的冰地、連續移動平台",
+  "bgm": "bgm_stage4",
+  "ground": 9,
+  "reward": {
+    "chest": null
+  },
+  "slippery": true,
+  "segments": [
+    {
+      "t": "flat",
+      "w": 9,
+      "coins": 3
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "dy": -1,
+      "foes": [
+        [
+          "Minion_4_1",
+          3
+        ]
+      ]
+    },
+    {
+      "t": "move",
+      "w": 7,
+      "h": 1,
+      "len": 2,
+      "coins": 3
+    },
+    {
+      "t": "move",
+      "w": 7,
+      "h": 2,
+      "len": 2
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "foes": [
+        [
+          "Minion_4_2",
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "spring": 4,
+      "heal": 2
+    },
+    {
+      "t": "flat",
+      "w": 7,
+      "dy": -4,
+      "coins": 4,
+      "foes": [
+        [
+          "Minion_4_1",
+          4
+        ]
+      ]
+    },
+    {
+      "t": "flat",
+      "w": 4,
+      "dy": 3
+    },
+    {
+      "t": "cp",
+      "w": 3
+    },
+    {
+      "t": "arena",
+      "id": "Monster_4_1"
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "coins": 3,
+      "foes": [
+        [
+          "Minion_4_2",
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "t": "plats",
+      "w": 10,
+      "pit": true,
+      "p": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          4,
+          1,
+          2
+        ],
+        [
+          7,
+          0,
+          2
+        ]
+      ],
+      "coins": 3
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "dy": -1,
+      "mana": 3
+    },
+    {
+      "t": "break",
+      "w": 6,
+      "h": 3,
+      "item": "chest"
+    },
+    {
+      "t": "flat",
+      "w": 5,
+      "dy": 2,
+      "foes": [
+        [
+          "Minion_4_1",
+          2
+        ]
+      ]
+    },
+    {
+      "t": "cp",
+      "w": 3
+    },
+    {
+      "t": "arena",
+      "id": "Monster_4_2",
+      "p": [
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          7,
+          3,
+          2
+        ],
+        [
+          12,
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "spring": 4,
+      "coins": 2
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "dy": -4,
+      "coins": 3
+    },
+    {
+      "t": "move",
+      "w": 8,
+      "h": 0,
+      "len": 2,
+      "foes": [
+        [
+          "Minion_4_2",
+          4,
+          2
+        ]
+      ]
+    },
+    {
+      "t": "flat",
+      "w": 5,
+      "dy": 3,
+      "heal": 2
+    },
+    {
+      "t": "cp",
+      "w": 3
+    },
+    {
+      "t": "arena",
+      "id": "Monster_4_3"
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "coins": 3
+    },
+    {
+      "t": "move",
+      "w": 7,
+      "h": 1,
+      "len": 2
+    },
+    {
+      "t": "flat",
+      "w": 6,
+      "heal": 2,
+      "mana": 4
+    },
+    {
+      "t": "cp",
+      "w": 3
+    },
+    {
+      "t": "boss",
+      "id": "Boss_4",
+      "p": [
+        [
+          3,
+          3,
+          3
+        ],
+        [
+          10,
+          3,
+          3
+        ]
+      ]
+    }
+  ]
+}

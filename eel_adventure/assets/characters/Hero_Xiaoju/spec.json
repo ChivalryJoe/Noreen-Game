@@ -1,0 +1,144 @@
+{
+  "id": "Hero_Xiaoju",
+  "name": "小橘",
+  "name_en": "Xiaoju",
+  "role": "hero",
+  "stage": 1,
+  "magic_element": "thunder",
+  "stats": {
+    "hp": 10,
+    "mp": 100,
+    "atk": 3,
+    "speed": 5.2,
+    "jump": 14.5
+  },
+  "melee_name": "橘尾旋風拍",
+  "melee_desc": "用尾巴往前快速拍一下,可以打倒小兵,也能打破有裂痕的石塊。",
+  "magic_name": "⚡ 雷魔法・星雷彈",
+  "magic_desc": "射出一顆帶電的星星,碰到敵人會炸開一圈電擊,旁邊的敵人也會被電到。(按「換」可以改用醫療魔法)",
+  "ultimate_name": "星雷大風暴",
+  "ultimate_desc": "絕招能量集滿才能用:畫面上所有敵人連續被落雷打中兩次。",
+  "json_file": "assets/characters/Hero_Xiaoju/spec.json",
+  "template": false,
+  "ai": "player",
+  "box": [
+    44,
+    84
+  ],
+  "draw_h": 120,
+  "placeholder": {
+    "eel": "a"
+  },
+  "animations": {
+    "order": "right_to_left",
+    "face": "right",
+    "frame_w": 256,
+    "frame_h": 256,
+    "idle": {
+      "file": "Hero_Xiaoju_idle.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 8
+    },
+    "walk": {
+      "file": "Hero_Xiaoju_walk.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "jump": {
+      "file": "Hero_Xiaoju_jump.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10
+    },
+    "melee": {
+      "file": "Hero_Xiaoju_melee.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 14,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "magic": {
+      "file": "Hero_Xiaoju_magic.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 12,
+      "hit_frames": [
+        "F4"
+      ]
+    },
+    "ultimate": {
+      "file": "Hero_Xiaoju_ultimate.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 9,
+      "hit_frames": [
+        "F4",
+        "F5"
+      ]
+    },
+    "hurt": {
+      "file": "Hero_Xiaoju_hurt.png",
+      "frames": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "fps": 10,
+      "split": {
+        "stun": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "down": [
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}
