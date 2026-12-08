@@ -1,5 +1,9 @@
 {
   "dependencies": {
     "@google/genai": "^3.7.0"
+  },
+  "scripts": {
+    "ingest": "node eel_adventure/tools/ingest.mjs",
+    "eel:test": "node eel_adventure/tools/selftest.mjs && node eel_adventure/tools/test_ingest.mjs && node eel_adventure/tools/test_git.mjs"
   }
 }

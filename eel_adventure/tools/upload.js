@@ -14,7 +14,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const SLOTS = [['portrait', '① 主圖(正面照,當圖示)'], ['idle', '② 待機呼吸'], ['walk', '③ 走路移動'], ['jump', '④ 跳躍騰空'],
     ['melee', '⑤ 近戰物理攻擊'], ['magic', '⑥ 遠程魔法攻擊'], ['ultimate', '⑦ 專屬華麗大絕招'], ['hurt', '⑧ 受擊與擊敗反應']];
-  const FRAME = { boss: 512, miniboss: 320, minion: 192, hero: 256 }, PIC = 256, MAXPX = 4e6;     // 工作畫布最多 400 萬像素:8 張一起放在 iPhone 記憶體裡也不會爆
+  const FRAME = { boss: 512, miniboss: 320, minion: 192, hero: 256 }, PIC = 256, MAXPX = 8e6;     // 工作畫布最多 800 萬像素(電腦端處理用;手機端上傳前先縮到 800 萬)
   const GROUP = { hero: 'heroes', minion: 'minions', miniboss: 'minibosses', boss: 'bosses' }, ROLE_TAG = { hero: '🐍 主角', minion: '👾 小兵', miniboss: '😈 小魔王', boss: '👑 大魔王' };
   const U = EA.U = { D: null, can: false, gh: false, ghErr: '', job: null, code: '', slots: {}, user: null, info: {}, spec: null, ok: false, faceTouched: false };     // 測試會讀這裡
   try { U.code = localStorage.getItem('eel.upload.code') || ''; } catch (e) { }
@@ -205,20 +205,22 @@
     let sx = 0, sn = 0;
     for (let y = Math.ceil(by1 - (by1 - by0) * .25); y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (keep[lab[y * w + x]]) { sx += x; sn++; }
     const P = 2, X0 = Math.max(0, bx0 - P), Y0 = Math.max(0, by0 - P);      // 多留 2 像素,邊緣的半透明不會被切掉
-    return { x0, x1, bx: x0 + X0, by: Y0, bw: Math.min(w - 1, bx1 + P) - X0 + 1, bh: Math.min(H - 1, by1 + P) - Y0 + 1, ax: x0 + (sn ? sx / sn : (bx0 + bx1) / 2),
+    const big = comps.filter(c => c.n >= L.n * .25).length;
+    return { x0, x1, big, bx: x0 + X0, by: Y0, bw: Math.min(w - 1, bx1 + P) - X0 + 1, bh: Math.min(H - 1, by1 + P) - Y0 + 1, ax: x0 + (sn ? sx / sn : (bx0 + bx1) / 2),
       mb: [x0 + L.x0, L.y0, L.x1 - L.x0 + 1, L.y1 - L.y0 + 1] };      // mb:最大那一塊(怪獸本體)的範圍,算身高和裁圖示用,旁邊飄的特效不算
   }
-  function frames6(d, W, H) {      // 在寬的 1/6、2/6… 附近找最空的直線當分界(圖沒有剛好等分也切得對)
-    const p = d.data, col = new Uint32Array(W), cuts = [0], half = W / 12;
+  function framesN(d, W, H, N) {      // 在寬的 1/N、2/N… 附近找最空的直線當分界(圖沒有剛好等分也切得對)
+    const p = d.data, col = new Uint32Array(W), cuts = [0], half = W / (2 * N);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 40) col[x]++;
-    for (let k = 1; k < 6; k++) {
-      const b = Math.round(W * k / 6); let best = b, bv = Infinity;
+    for (let k = 1; k < N; k++) {
+      const b = Math.round(W * k / N); let best = b, bv = Infinity;
       for (let x = Math.max(cuts[k - 1] + 1, Math.round(b - half * .8)); x <= Math.min(W - 1, Math.round(b + half * .8)); x++) { const v = col[x] * W + Math.abs(x - b); if (v < bv) { bv = v; best = x; } }
       cuts.push(best);
     }
     cuts.push(W);
-    return cuts.slice(0, 6).map((x0, k) => keepMain(d, W, H, x0, cuts[k + 1]));
+    return cuts.slice(0, N).map((x0, k) => Object.assign(keepMain(d, W, H, x0, cuts[k + 1]), { cutDirty: k > 0 && col[x0] > 0 }));      // cutDirty:分界線上還有東西 = 這格和上一格的內容連在一起,可能被切到
   }
+  const frames6 = (d, W, H) => framesN(d, W, H, 6);
   U.analyze = async (key, file) => {
     const im = file instanceof Blob ? await loadImage(file) : file, w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height;
     const k = Math.min(1, Math.sqrt(MAXPX / (w0 * h0))), c = document.createElement('canvas');
@@ -261,6 +263,136 @@
       S.key = key; S.out = k === 'portrait' ? U.picOut(S.an) : U.sheetOut(S.an, fw, fh, ref);
       slotRender(k);
     }
+  }
+
+  /* ---------- v2:多列 / N 格、黑底特效、腳底基準線 92%、品質檢查(給 ingest 用,自動模式 ?auto=2) ----------
+     slot 的列數、格數、底色、來源格倍數都來自 manifest.json 的 slots。回傳 { canvas, checks:[{level:'error'|'warn',msg}], … }。 */
+  const BL = .92, TARGET = .86, OUT_MAX = 1.5;      // 腳底在格高的 92%;怪獸站著的身高 = 格高的 86%;大絕招成品格子最多是本體格的 1.5 倍
+  function keyBlack(d) {      // 黑底特效:亮度當透明度(最亮的那個色頻 = 不透明度),顏色還原成「疊在黑底上看起來一樣」
+    const p = d.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const a = Math.max(p[i], p[i + 1], p[i + 2]);
+      if (a < 10) { p[i + 3] = 0; continue; }
+      const k = 255 / a; p[i] = Math.min(255, p[i] * k); p[i + 1] = Math.min(255, p[i + 1] * k); p[i + 2] = Math.min(255, p[i + 2] * k); p[i + 3] = Math.round(a * p[i + 3] / 255);
+    }
+  }
+  function rowCuts(d, W, H, R) {      // 多列圖:在高的 1/R… 附近找最空的橫線當分界
+    const p = d.data, row = new Uint32Array(H), cuts = [0], half = H / (2 * R);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 40) row[y]++;
+    for (let k = 1; k < R; k++) {
+      const b = Math.round(H * k / R); let best = b, bv = Infinity;
+      for (let y = Math.max(cuts[k - 1] + 1, Math.round(b - half * .8)); y <= Math.min(H - 1, Math.round(b + half * .8)); y++) { const v = row[y] * H + Math.abs(y - b); if (v < bv) { bv = v; best = y; } }
+      cuts.push(best);
+    }
+    cuts.push(H); return cuts;
+  }
+  function mainHue(d, W, f) {      // 怪獸的主色調(色相 0~360):只看飽和的像素;太淡(白、灰、黑)的怪獸回傳 null,不拿來比
+    const p = d.data, bins = new Float64Array(36); let tot = 0, col = 0;
+    const [mx, my, mw, mh] = f.mb;
+    for (let y = my; y < my + mh; y += 2) for (let x = mx; x < mx + mw; x += 2) {
+      const i = (y * W + x) * 4; if (p[i + 3] < 200) continue; tot++;
+      const r = p[i], g = p[i + 1], b = p[i + 2], mxv = Math.max(r, g, b), mnv = Math.min(r, g, b), s = mxv ? (mxv - mnv) / mxv : 0; if (s < .25 || mxv < 60) continue;
+      let h = mxv === r ? ((g - b) / (mxv - mnv)) % 6 : mxv === g ? (b - r) / (mxv - mnv) + 2 : (r - g) / (mxv - mnv) + 4; h = (h * 60 + 360) % 360;
+      bins[Math.floor(h / 10) % 36] += s; col++;
+    }
+    if (!tot || col < tot * .04) return null;
+    let bi = 0; for (let k = 1; k < 36; k++) if (bins[k] > bins[bi]) bi = k;
+    return bi * 10 + 5;
+  }
+  // 把一張原圖處理成 slot 規定的樣子。ctx = { fw, fh(角色的基本格大小), refFrac(待機圖的身高比例,沒有就用這張自己的) }
+  U.v2 = async (file, key, ctx) => {
+    const def = U.D.man.slots[key]; if (!def) throw new Error('不認得的圖種類:' + key);
+    const checks = [], add = (level, msg) => checks.push({ level, msg }), R = def.rows.length, cs = def.cell_scale || 1, black = def.bg === 'black';
+    const im = await loadImage(file), w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height;
+    const k0 = Math.min(1, Math.sqrt(MAXPX / (w0 * h0))), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w0 * k0)); c.height = Math.max(1, Math.round(h0 * k0));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
+    const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H);
+    let mode;
+    if (black) {
+      const b = [], P = d.data; for (let x = 0; x < W; x += 7) b.push(Math.max(P[x * 4], P[x * 4 + 1], P[x * 4 + 2]), Math.max(P[((H - 1) * W + x) * 4], P[((H - 1) * W + x) * 4 + 1], P[((H - 1) * W + x) * 4 + 2]));
+      b.sort((a, z) => a - z); if (b[b.length >> 1] > 60) add('warn', '純特效圖的背景應該是純黑,這張的背景偏亮,特效可能會帶著底色');
+      keyBlack(d); mode = 'black';
+    } else mode = cutout(d, W, H);
+    g.putImageData(d, 0, 0);
+    if (key === 'portrait') {      // 主圖:一格,以怪獸本體為中心裁成正方形;檢查全身完整、只有一隻
+      const f = keepMain(d, W, H, 0, W); g.putImageData(d, 0, 0);
+      if (f.empty) { add('error', '去背後什麼都沒有:背景顏色可能和怪獸太像,或是整張都是空的'); return { checks, mode, size: [w0, h0] }; }
+      const an = { c, F: [f], H };
+      if (f.bx <= 0 || f.by <= 0 || f.bx + f.bw >= W || f.by + f.bh >= H) add('warn', '怪獸碰到圖的邊緣:主圖要全身完整、四周留白');
+      if (f.big > 1) add('warn', `圖裡有 ${f.big} 個大塊的東西,主圖應該只有一隻怪獸`);
+      if (Math.min(f.mb[2], f.mb[3]) < 120) add('warn', '怪獸在原圖裡太小(不到 120 像素),圖示會糊');
+      return { canvas: U.picOut(an), checks, mode, size: [w0, h0], hue: mainHue(d, W, f) };
+    }
+    // 切列、切格
+    const cuts = R > 1 ? rowCuts(d, W, H, R) : [0, H], rowsF = [], bands = [];
+    for (let r = 0; r < R; r++) {
+      const y0 = cuts[r], bh = cuts[r + 1] - y0, bd = new ImageData(W, bh); bd.data.set(d.data.subarray(y0 * W * 4, (y0 + bh) * W * 4));
+      const F = framesN(bd, W, bh, def.rows[r].frames), bc = document.createElement('canvas'); bc.width = W; bc.height = bh; bc.getContext('2d').putImageData(bd, 0, 0);
+      rowsF.push(F); bands.push({ bc, bh, bd });
+    }
+    const A = ctx, ow = Math.round(A.fw * Math.min(cs, OUT_MAX)), oh = Math.round(A.fh * Math.min(cs, OUT_MAX)), COLS = 6;
+    // 檢查
+    let hasBody = !black && !/fx/.test(key), foot = [];
+    rowsF.forEach((F, r) => {
+      const nm = def.rows[r].name, empties = F.filter(f => f.empty).length;
+      if (empties === F.length) add('error', `「${nm}」整列都是空的:切不出任何東西`);
+      else if (empties) add('error', `「${nm}」有 ${empties} 格是空的(要 ${F.length} 格)`);
+      F.forEach((f, k) => {
+        if (f.empty) return;
+        const bh = bands[r].bh, t = [];
+        if (f.bx <= f.x0) t.push('左'); if (f.bx + f.bw >= f.x1) t.push('右'); if (f.by <= 0) t.push('上'); if (f.by + f.bh >= bh) t.push('下');
+        if (f.cutDirty) t.push('和上一格連在一起');
+        if (t.length) add('warn', `「${nm}」第 ${k + 1} 格的內容碰到格子邊緣(${t.join('、')}),可能被切到`);
+      });
+      if (hasBody && ['idle', 'walk', 'melee', 'magic_cast'].includes(key)) {      // 腳底基準:這幾個動作腳都在地上,每格最低點應該差不多高
+        const fs = F.filter(f => !f.empty).map(f => f.mb[1] + f.mb[3]), bh = Math.max(...F.filter(f => !f.empty).map(f => f.mb[3]), 1);
+        if (fs.length > 1) { const med = fs.slice().sort((a, b) => a - b)[fs.length >> 1], dev = Math.max(...fs.map(v => Math.abs(v - med))) / bh; if (dev > (key === 'walk' ? .08 : .05)) add('warn', `腳底高低不一(最多差身高的 ${(dev * 100).toFixed(0)}%),動畫會上下抖`); }
+      }
+    });
+    const small = Math.min(...rowsF.flatMap((F, r) => F.filter(f => !f.empty).map(f => Math.min(f.x1 - f.x0, bands[r].bh)))) ;
+    if (isFinite(small) && small < 100) add('warn', `原圖的格子只有約 ${small} 像素,放大後會糊`);
+    if (checks.some(x => x.level === 'error')) return { checks, mode, size: [w0, h0] };
+    // 比例:全部圖共用「待機圖的身高比例」,分開上傳的動作大小才會一樣
+    const own = hasBody ? (() => { const hs = rowsF.flatMap(F => F.filter(f => !f.empty).map(f => f.mb[3])).sort((a, b) => b - a); return hs.length ? hs[Math.min(1, hs.length - 1)] / (bands[0].bh / cs) : 0; })() : 0;      // 站著的身高:第二高的那格,佔「一般大小的格」高的比例
+    const frac = A.refFrac || own, bandH = bands[0].bh / cs;
+    if (hasBody && !A.refFrac && key !== 'idle') add('warn', '還沒有待機圖當大小基準,這張先用自己的身高算;之後上傳待機圖時要重新處理這張');
+    let s = frac ? TARGET * A.fh / (frac * bandH) : oh / bands[0].bh;
+    if (!frac) add('warn', '沒有待機圖當比例基準,特效大小暫時用整格比例');
+    // 放得下:最大的那格不能超出格子
+    for (const [r, F] of rowsF.entries()) for (const f of F) if (!f.empty) s = Math.min(s, .98 * ow / f.bw, (hasBody ? .98 * BL * oh : .98 * oh) / f.bh);
+    const out = document.createElement('canvas'); out.width = ow * COLS; out.height = oh * R;
+    const og = out.getContext('2d'); og.imageSmoothingQuality = 'high'; let over = 0;
+    rowsF.forEach((F, r) => F.forEach((f, k) => {
+      if (f.empty) return;
+      const wv = f.bw * s, hv = f.bh * s, x = Math.max(0, Math.min(ow - wv, ow / 2 - (hasBody ? f.ax - f.bx : f.bw / 2) * s));
+      let y;
+      if (hasBody) y = BL * oh - (f.mb[1] + f.mb[3] - f.by) * s;      // 本體最低點對齊基準線,下面的特效(煙塵、水花)留在基準線下方
+      else if (key === 'ultimate_fx') y = BL * oh - hv;      // 大範圍特效從地面長出來:底邊貼基準線
+      else y = (oh - hv) / 2;      // 魔法彈、命中特效:置中
+      if (y + hv > oh) { over++; y = oh - hv; } if (y < 0) y = 0;
+      og.drawImage(bands[r].bc, f.bx, f.by, f.bw, f.bh, k * ow + x, r * oh + y, wv, hv);
+    }));
+    if (over) add('warn', `${over} 格的特效超出格子下緣(基準線下面只留 8%),已經往上移`);
+    const first = rowsF[0].find(f => !f.empty);
+    return { canvas: out, checks, mode, size: [w0, h0], out: [ow, oh], rows: R, scale: +s.toFixed(4), bodyFrac: key === 'idle' ? +own.toFixed(4) : null, hue: hasBody && first ? mainHue(bands[0].bd, W, first) : null };
+  };
+  async function auto2() {      // 電腦端 ingest 開這一頁:拿工作清單、處理每個 slot、把結果(PNG 用 base64)和檢查結果回報
+    let r;
+    try {
+      const job = await (await fetch('/__job')).json(), results = [];
+      let refFrac = job.body_frac || null;
+      for (const s of [...job.slots].sort((a, b) => (b.slot === 'idle') - (a.slot === 'idle'))) {      // 待機圖先處理,其他圖才有大小基準
+        try {
+          const o = await U.v2(await (await fetch(s.url)).blob(), s.slot, { fw: job.frame_w, fh: job.frame_h, refFrac });
+          if (s.slot === 'idle' && o.bodyFrac) refFrac = o.bodyFrac;
+          results.push({ slot: s.slot, checks: o.checks, mode: o.mode, size: o.size, out: o.out || null, scale: o.scale || null, bodyFrac: o.bodyFrac || null, hue: o.hue == null ? null : o.hue,
+            png: o.canvas && !o.checks.some(x => x.level === 'error') ? o.canvas.toDataURL('image/png').split(',')[1] : null });
+        } catch (e) { results.push({ slot: s.slot, checks: [{ level: 'error', msg: '處理出錯:' + (e.message || e) }], png: null }); }
+      }
+      r = { ok: true, results };
+    } catch (e) { r = { ok: false, msg: ['自動處理出錯:' + (e.message || e)] }; }
+    await fetch('/__done', { method: 'POST', body: JSON.stringify(r) });
   }
 
   /* ---------- 畫面 ---------- */
@@ -469,6 +601,6 @@
     catch (e) { $('#conn').innerHTML = `<b class="bad">❌ 讀不到 manifest.json(${esc(e.message)}):要用 serve.ps1 開這一頁</b>`; window.__ready = true; return; }
     idList(); await probe(); update(); requestAnimationFrame(loop);
     window.__ready = true;
-    if (/[?&]auto=1\b/.test(location.search)) auto();
+    if (/[?&]auto=2\b/.test(location.search)) auto2(); else if (/[?&]auto=1\b/.test(location.search)) auto();
   })();
 })();
