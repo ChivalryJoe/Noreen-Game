@@ -13,28 +13,24 @@ Object.keys(XFR).forEach(f => { const x = XFR[f]; if (!FRIENDS[f]) return; INTRO
 
 /* ---------- 2. 評級、最高紀錄、同行朋友 ---------- */
 const ADV = { rare: null, extra: [], photoRare: false };
-const PERF = { miss: 0, shield: 0 };
+const PERF = { miss: 0, shield: 0, hint: 0 };
 const compId = () => (!ADV.mg && S.comp && S.friends.includes(S.comp) ? S.comp : ''),   // 同行夥伴只在出門冒險生效,小遊戲頁(ADV.mg)不帶
   compSkill = () => (compId() && FRIENDS[compId()] ? FRIENDS[compId()].skill || '' : '');
-function perfStart() { PERF.miss = 0; PERF.shield = buff('shield', 0); ADV.photoRare = false; ADV.extra = []; }
+function perfStart() { PERF.miss = 0; PERF.hint = 0; PERF.shield = buff('shield', 0); ADV.photoRare = false; ADV.extra = []; }
 function perfMiss() {      // 失誤一次;再生護盾可以擋掉第一次。回傳 true = 真的算失誤
   if (PERF.shield > 0) { PERF.shield--; compFire(); return false; }
   PERF.miss++; return true;
 }
-const gradeOf = sc => sc >= .9 ? 'S' : sc >= .7 ? 'A' : sc >= .45 ? 'B' : 'C';
-const GCOL = { S: '#ff9800', A: '#43a047', B: '#1e88e5', C: '#8d6e63' };
-const gbadge = g => g ? `<span style="display:inline-block;min-width:34px;padding:0 8px;border-radius:14px;background:${GCOL[g]};color:#fff;font-weight:700;font-size:22px;text-align:center">${g}</span>` : '';
+// 評級改成透明 3 顆星(growth.js judgeStars);gbadge 收星數或舊的 { s } 紀錄
+const gbadge = b => sbadge(b);
 const bestOf = (loc, g) => ((S.best || {})[loc.id] || {})[g] || null;
 function scoreOf(res) {      // 小遊戲結果 → 0~1 分(沒回傳分數的舊遊戲,用失誤次數算)
   let sc = res && res.sc != null ? res.sc : Math.max(0, 1 - PERF.miss * .12);
   sc *= buff('score', 1);
   return Math.max(0, Math.min(1, sc));
 }
-function recordBest(loc, g, sc) {      // 回傳 { grade, first(第一次拿到 S), best(破紀錄) }
-  const b = (S.best[loc.id] = S.best[loc.id] || {}), old = b[g], grade = gradeOf(sc), rank = x => 'CBAS'.indexOf(x);
-  const first = grade === 'S' && !(old && old.g === 'S'), best = !old || sc > old.sc;
-  if (best) b[g] = { g: grade, sc: Math.round(sc * 100) / 100 }; save();
-  return { grade, first, best };
+function recordBest(loc, g, J) {      // 回傳 { s, newStars, best, old }(星數紀錄在 S.best[景點][遊戲])
+  const r = recordStars(S.best[loc.id] = S.best[loc.id] || {}, g, J); save(); return r;
 }
 /* 13 種夥伴技能的效果表(階段 3):每個技能在哪些小遊戲有效、效果多少。遊戲裡只用 buff('鍵', 預設值) 取值,不再寫技能名字。
    '*' = 所有小遊戲都有效;遊戲代號的那一格會和 '*' 合併(同一個鍵以遊戲那一格為準)。文字是夥伴泡泡和選夥伴時看到的說明。 */
@@ -87,16 +83,16 @@ function compFire(msg = compSkill() + '發動!' + ((skillFx(compId(), ADV.g) || 
 // 稀有事件:評級夠高時,有機會讓這個景點的稀有/傳說朋友現身(直接登錄圖鑑)
 function rareCheck(loc, grade, how) {
   const cand = loc.friends.filter(f => FRIENDS[f] && FRIENDS[f].rar && FRIENDS[f].rar !== '一般' && !S.friends.includes(f)); if (!cand.length) return;
-  const legend = ADV.photoRare || grade === 'S' || how === 'treasure', rare = ADV.photoRare || 'SA'.includes(grade);
+  const legend = ADV.photoRare || grade === 3 || how === 'treasure', rare = ADV.photoRare || grade >= 2;      // grade = 星數:稀有朋友機率看星數
   const pool = cand.filter(f => FRIENDS[f].rar === '傳說' ? legend : rare); if (!pool.length) return;
-  const p = (grade === 'S' ? .5 : .3) + buff('rare', 0) + (ADV.photoRare ? .3 : 0);
+  const p = (grade === 3 ? .5 : .3) + buff('rare', 0) + (ADV.photoRare ? .3 : 0);
   if (Math.random() < p) ADV.rare = rand(pool);
 }
 function rareShow(f, cb) {
   const F = FRIENDS[f]; SND.ok();
   dialog([['✨', '稀有事件', `咦?草叢裡有動靜……是${F.rar}的「${F.n}」現身了!`, null], [F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => {
     S.rare[f] = Date.now();
-    if (!S.friends.includes(f)) { S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); }
+    if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); Object.values(S.eels).forEach(e => e.love += 3); }
     save(); overlay('✨ 稀有事件!', `<div style="text-align:center;font-size:90px">${F.e}</div><div class="row">${zh('和' + F.rar + '的「' + F.n + '」成為朋友了!已登錄到圖鑑')}</div>`, cb, '太棒了');
   });
 }
@@ -118,7 +114,7 @@ function advMenu(loc) {
   ADV_GAMES.forEach(([k, em, n]) => {
     const b = bestOf(loc, k), c = document.createElement('div'); c.className = 'card';
     c.style.cssText = 'position:relative;left:auto;top:auto;width:auto;height:138px;display:flex;align-items:center;gap:10px;padding:0 12px;box-sizing:border-box;text-align:left';
-    c.innerHTML = `<div style="font-size:46px">${em}</div><div style="flex:1;min-width:0;font-size:22px;font-weight:700;line-height:1.15">${zh(n)}</div><div style="position:absolute;right:8px;top:6px">${b ? gbadge(b.g) : ''}</div>${pl.includes(k) ? '' : '<span style="position:absolute;right:10px;bottom:6px;font-size:15px;background:#ff7043;color:#fff;border-radius:8px;padding:0 6px">NEW</span>'}`;
+    c.innerHTML = `<div style="font-size:46px">${em}</div><div style="flex:1;min-width:0;font-size:22px;font-weight:700;line-height:1.15">${zh(n)}</div><div style="position:absolute;right:8px;top:6px">${b ? gbadge(b) : ''}</div>${pl.includes(k) ? '' : '<span style="position:absolute;right:10px;bottom:6px;font-size:15px;background:#ff7043;color:#fff;border-radius:8px;padding:0 6px">NEW</span>'}`;
     c.onclick = () => { SND.pop(); say(n, 'guide'); pickCompanion(k, () => runGame(loc, k)); }; box.appendChild(c);   // 先選遊戲,再選同行夥伴
   });
   moreHint(sc.querySelector('#agw'), box);
@@ -422,14 +418,15 @@ GAMES.run = (play, done, loc, Ls) => {
 /* ---------- 9. 結算:評級、最高紀錄、被動技能獎勵、稀有事件 ---------- */
 function advBonus(loc, g, res) {
   // 結算順序(共用外框):評級(含分數加成)→ 技能加成 → 獎勵(reward 顯示)→ 稀有事件(只在出門冒險)
-  const sc = scoreOf(res), rec = recordBest(loc, g, sc), ex = { grade: rec.grade, items: ADV.extra.slice(), love: 0, shard: 0 };
+  const J = Object.assign(judgeStars(g, res), { g }), rec = recordBest(loc, g, J);
+  const ex = { J, g, items: ADV.extra.slice(), love: 0, newStars: rec.newStars.length, firstClear: !rec.old };
   const rareItem = () => { const l = loc.loot.slice().sort((a, b) => (S.inv[a] || 0) - (S.inv[b] || 0)); return l[0] || rand(allLoot()); };
-  if (rec.first) { ex.items.push(rareItem()); ex.outfit = true; ex.shard = 1; toast('⭐ 第一次拿到 S 級!有額外獎勵', 2600); }
-  else if (rec.best && 'SA'.includes(rec.grade)) ex.items.push(rareItem());
+  if (rec.newStars.includes(3)) { ex.items.push(rareItem()); ex.outfit = true; toast('⭐ 第一次拿到 3 顆星!有額外獎勵', 2600); }
+  else if (rec.best && J.s >= 2) ex.items.push(rareItem());
   for (let i = 0; i < buff('loot', 0); i++) ex.items.push(rand(loc.loot));
   if (Math.random() < buff('lucky', 0)) ex.items.push(rareItem());
   if (Math.random() < buff('rareItem', 0)) ex.items.push(rareItem());
   ex.love += buff('love', 0); ex.more = buff('exp', 0) > 0;
-  rareCheck(loc, rec.grade, res && res.how);
+  rareCheck(loc, J.s, res && res.how);
   return ex;
 }

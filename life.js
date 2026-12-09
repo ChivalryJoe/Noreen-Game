@@ -32,8 +32,8 @@ function greeting(e) {
 /* ---------- 每日禮物(每天第一次進遊戲) ---------- */
 const allLoot = () => [...new Set(LOCS.flatMap(l => l.loot))];
 function dailyCheck() {
-  const key = dateKey(); if (S.daily && S.daily.date === key) return;
-  const y = dateKey(new Date(Date.now() - 864e5));
+  const key = gDay(); if (S.daily && S.daily.date === key) return;      // 用時間保護後的日期(時鐘往回調不會再拿一次)
+  const y = numDay(dayNum(key) - 1);
   const streak = S.daily && S.daily.date === y ? S.daily.streak + 1 : 1;
   S.daily = { date: key, streak };
   const pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), got = [];
@@ -42,8 +42,8 @@ function dailyCheck() {
   const fes = sp.filter(x => x.fest).map(x => x.fest); fes.forEach(x => festRecord(x.f, x.day));   // 放假的節慶:記進收藏
   const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
   if (ou.length && (fes.length || Math.random() < .35)) { const x = rand(ou); S.outfits.push(x); got.push('👕新衣服:' + x); }
-  if (streak % 7 === 0) { S.shards++; got.push('💎魔法碎片'); extra = '連續來玩 ' + streak + ' 天,好棒!'; }
-  if (sp.length) { S.shards++; got.push('💎魔法碎片'); }
+  if (streak % 7 === 0) { earn(20, 'twd', '連續來玩'); got.push('💰零用錢 20 元'); extra = '連續來玩 ' + streak + ' 天,好棒!'; }
+  if (sp.length) { earn(10, 'twd', '特別的日子'); got.push('💰零用錢 10 元'); }
   save();
   const d = new Date();
   const body = `<div class="row" style="background:#fff7d6">${zh('今天是' + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WEEK[d.getDay()])}</div>` +
@@ -188,27 +188,31 @@ function mgPlay(g, n) {
   playGame(loc, g, res => {
     clearResume(); st.next[g] = Math.max(st.next[g] || 1, n + 1);
     // 共用結算外框(小遊戲頁):評級 → 最高紀錄 → 獎勵;沒有夥伴技能、沒有稀有事件
-    const sc = scoreOf(res), gr = gradeOf(sc), B = st.best[g] = st.best[g] || {}, old = B[n], rec = !old || sc > old.sc;
-    if (rec) B[n] = { g: gr, sc: Math.round(sc * 100) / 100 };
-    const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), it = rand(lack.length ? lack : pool);
-    S.inv[it] = (S.inv[it] || 0) + 1; add(e, 'mood', 5); save();
-    celebrate(() => mgCard(g, n, gr, old, rec, it));
+    const J = Object.assign(judgeStars(g, res), { g }), R = recordStars(st.best[g] = st.best[g] || {}, n, J);
+    const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), its = [];
+    for (let i = 0; i < J.s; i++) { const it = rand(lack.length ? lack : pool); its.push(it); S.inv[it] = (S.inv[it] || 0) + 1; }      // 星越多食材越多
+    // 第一次拿到的每一顆星:經驗 + 零用錢(小遊戲頁的關卡用台幣)
+    const k = R.newStars.length, x = k ? gainXP(k * XP_VAL.star, 'star') : { got: 0, ups: [] }, cash = k ? earn(k * 5, 'twd', '小遊戲星星') : 0;
+    add(e, 'mood', 5); save();
+    celebrate(() => mgCard(g, n, J, R, its, x, cash), J);
   }, { key: 'mg' + g + n, title: `${T[2]}·第${n}關`, back: () => home(), extra: ['📋 關卡', () => mgList(g)], L: [mgSpec(g, n)] });
 }
 // 過關卡片:這次的評級、最高紀錄、得到的東西;下一關 / 再玩一次 / 回關卡表
-function mgCard(g, n, gr, old, rec, it) {
-  const last = n >= mgN(g), best = rec ? gr : old.g;
+function mgCard(g, n, J, R, its, x, cash) {
+  const last = n >= mgN(g), best = Math.max(J.s, R.old ? R.old.s || 0 : 0), gr = J.s;
   const row = (h, st = '') => `<div class="row" style="${st}"><div style="flex:1;min-width:0">${h}</div></div>`;   // 包一層,字多時才會換行
   const o = overlay('第 ' + n + ' 關過關!', `<div style="text-align:center;margin:6px 0 10px"><span style="display:inline-block;transform:scale(2.2);margin:22px 0">${gbadge(gr)}</span></div>` +
-    row(`${zh('這次評級')} ${gbadge(gr)}　${zh('最高紀錄')} ${gbadge(best)}${rec && old ? ' ' + zh('🎉 新紀錄!') : ''}`) +
-    row(`${zh('得到')} ${ico(it)}${zh(it)}　😊 ${zh('心情變好了')}`) +
-    (gr === 'S' ? '' : row(zh(gr === 'C' ? '慢慢來沒關係,多玩幾次就會更熟練!' : '少一點失誤、少用提示,就能拿到更高的評級喔!'), 'font-size:20px;background:#fff7d6')) +
+    row(`${zh('這次')} ${gbadge(gr)}　${zh('最高紀錄')} ${gbadge(best)}${R.best && R.old ? ' ' + zh('🎉 新紀錄!') : ''}`) +
+    starCheckHtml(g, J) +
+    row(`${zh('得到')} ${its.map(it => ico(it) + zh(it)).join(' ')}${x.got ? '　✨' + zh('經驗 +' + x.got) : ''}${cash ? '　💰' + zh(money(cash)) : ''}　😊 ${zh('心情變好了')}`) +
+    (x.ups.length ? row(zh('升到' + x.ups[x.ups.length - 1] + '級了!得到:' + lvUnlockText(x.ups[x.ups.length - 1]).join('、')), 'background:#fff0b3') : '') +
+    (R.newStars.length && !x.got && xpLeft() === 0 ? row(zh(XP_TIRED), 'font-size:20px;background:#fff7d6') : '') +
     (last ? row(zh('這個小遊戲的關卡全部通過了!太厲害了!'), 'background:#fff0b3') : ''),
     () => mgList(g), '📋 關卡');
   const pf = o.querySelector('.pf'), go = (f) => () => { o.remove(); f(); };
   pf.prepend(btn('🔁 再玩一次', 0, 0, go(() => mgPlay(g, n)), ''));
   if (!last) pf.append(btn('▶ 下一關', 0, 0, go(() => mgPlay(g, n + 1)), 'go'));
-  say(last ? '全部通過了!' : '第' + n + '關過關,評級' + gr);
+  say(last ? '全部通過了!' : '第' + n + '關過關,拿到' + gr + '顆星');
 }
 function mgList(g) {
   const st = mgState(); st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N), T = MG_TABS.find(t => t[0] === g);
@@ -226,7 +230,7 @@ function mgList(g) {
     const c = document.createElement('div'), ok = n < nx, now = n === cur && nx <= N, lock = n > nx;
     c.style.cssText = `height:84px;border-radius:16px;text-align:center;font-weight:700;padding-top:8px;box-sizing:border-box;border:3px solid ${now ? '#ff9800' : ok ? '#43a047' : '#999'};background:${now ? '#ffe27a' : ok ? '#d8f3dc' : '#e4e4e4'};opacity:${lock ? .55 : 1};cursor:${lock ? 'default' : 'pointer'}`;
     const b = ok && mgBest(g, n);      // 過關的格子顯示最高評級(舊存檔沒有評級就打勾)
-    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:22px">${b ? gbadge(b.g) : ok ? '✓' : lock ? '🔒' : T[1]}</div>`;
+    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:15px">${b ? gbadge(b) : ok ? '✓' : lock ? '🔒' : T[1]}</div>`;
     if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };
     box.appendChild(c);
   }

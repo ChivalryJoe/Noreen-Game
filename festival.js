@@ -150,7 +150,7 @@ function collection() {
       else if (!q) h += sec('食材', zh('空空的'));
     } else {
       h += sec('技能', Object.keys(S.eels).map(k => { const E = S.eels[k], l = SKILLS.filter(x => skLv(x, E)).map(x => zh(x) + zh('第') + skLv(x, E) + zh('級')).join('、'); return zh(E.name) + ':' + (l || zh('尚未學會')) + (skPts(E) ? ' ⭐' + skPts(E) : ''); }).join('<br>'));
-      h += sec('魔法碎片', '💎x' + S.shards);
+      h += sec('錢包', '💰' + money(wallet().twd) + (wallet().jpy ? ' ・ ' + money(wallet().jpy, 'jpy') : ''));
     }
     body.innerHTML = h || `<div style="margin-top:14px">${zh('找不到喔,換個字試試看!')}</div>`;
     body.querySelectorAll('.stp').forEach(el => el.onclick = () => {

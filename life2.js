@@ -74,7 +74,7 @@ function sleepRoom() {
     () => ['🌛 說晚安', () => {
       const comfy = (st.fan || st.ac || st.heat ? 1 : 0) + (!st.light ? 1 : 0) + (st.blanket ? 1 : 0) + (st.n > 2 ? 1 : 0);
       const t = rand(SLEEP_LINES.goodnight); $('sm').innerHTML = zh(t); say(t, key); SND.soft();
-      add(e, 'sleep', 40 + comfy * 8); add(e, 'energy', 30 + comfy * 8); add(e, 'mood', 6); e.love += st.n > 2 ? 1 : 0; save();
+      add(e, 'sleep', 40 + comfy * 8); add(e, 'energy', 30 + comfy * 8); add(e, 'mood', 6); e.love += st.n > 2 ? 1 : 0; careXP('sleep'); save();
       $('zz').style.display = 'block'; if (st.light) { st.light = false; cool(); }
       setTimeout(() => { toast('睡得好飽,精神變好了!'); home(); }, 2600);
     }]

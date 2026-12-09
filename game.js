@@ -126,7 +126,7 @@ const MAGICS = [{ n: '雷魔法', cost: 5, e: '⚡' }, { n: '醫療魔法', cost
 const MAGICS_ON = false;   // 雷魔法、醫療魔法暫時隱藏(程式保留,改成 true 就會回來)
 const MAX_SK = 5;           // 生活技能最高等級
 const skLv = (k, e = S.eels[S.active]) => (e.sklv || {})[k] || 0;
-const skPts = e => Math.max(0, lv(e) - 1 - SKILLS.reduce((a, k) => a + skLv(k, e), 0));   // 鰻每升 1 級,得到 1 點技能點數
+const skPts = e => Math.max(0, gLv() - 1 - ['a', 'b'].reduce((t, x) => t + SKILLS.reduce((a, k) => a + skLv(k, S.eels[x]), 0), 0));   // 等級共用:每升 1 級得到 1 點技能點數,兩隻共用點數、各自學技能
 const hasSkill = (k, e = S.eels[S.active]) => (MAGICS.some(m => m.n === k) && !MAGICS_ON) ? false : e.skills.includes(k);
 const ZAP = { until: 0, uses: 0 };   // 雷魔法:暫停車子與蜜蜂的時間、剩餘次數
 const zapped = () => Date.now() < ZAP.until;
@@ -162,15 +162,14 @@ const LOCS = [
     post: [['🐧', '船長[ㄓㄤˇ]', '出發囉!', null]]
   }
 ];
-const STATS = [['mood', '😊', '心情'], ['hunger', '🍙', '飽足'], ['thirst', '💧', '水分'], ['sleep', '😴', '精神'], ['energy', '💪', '體力']];
-const NEEDS = { hunger: '我肚子餓了', thirst: '我口渴了', sleep: '我想睡覺了', energy: '我沒有力氣了', mood: '我有一點無聊' };
+const STATS = [['mood', '😊', '心情'], ['hunger', '🍙', '飽足'], ['thirst', '💧', '水分'], ['sleep', '😴', '精神'], ['energy', '💪', '體力'], ['clean', '🫧', '清潔']];
+const NEEDS = { hunger: '我肚子餓了', thirst: '我口渴了', sleep: '我想睡覺了', energy: '我沒有力氣了', mood: '我有一點無聊', clean: '我身上髒髒的,想洗澡' };
 
 /* ===== 存檔 ===== */
 let S = null;
-const LEVELS = ['🌱 簡單', '🌿 普通', '🌳 困難'];
-const lvl = () => (S && S.settings && S.settings.level != null ? S.settings.level : 1);   // 小遊戲難度:0 簡單、1 普通(預設)、2 困難
-const mkEel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, love: 0, exp: 0, skills: [], sklv: {}, outfit: null });
-const lv = e => 1 + Math.floor(e.exp / 2);
+const lvl = () => 1;   // 難度設定已刪除(改版 A):一律用「普通」的數值,關卡依個人進度出
+const mkEel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, clean: 80, love: 0, exp: 0, skills: [], sklv: {}, outfit: null });
+const lv = () => gLv();   // 等級兩隻共用(growth.js)
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (e, k, v) => { e[k] = clamp(e[k] + v); };
 const rand = a => a[Math.floor(Math.random() * a.length)];
@@ -439,14 +438,22 @@ function pick(name) {
 let calledAt = 0;
 function home(fresh) {
   setMute(S.settings && S.settings.mute); ZY_ON = !(S.settings && S.settings.zy === false);
-  if (fresh) {
-    const hrs = Math.min(5, (Date.now() - (S.t || Date.now())) / 36e5);   // 離開多久(現實時間),最多算 5 小時
-    ['a', 'b'].forEach(k => ['hunger', 'thirst', 'sleep', 'energy'].forEach(s => add(S.eels[k], s, -Math.round(hrs * 6))));
+  let away = null;
+  if (fresh) {      // 離開多久(現實時間):壞的最多算 3 天、狀態最低 30;銀行照真實天數結算(growth.js)
+    const now = gNow(), hrs = Math.max(0, (now - (S.t || now)) / 36e5), ev = bankAccrue();
+    awayDecay(hrs); S.t = now; save();
+    if (hrs >= 24) {
+      if (['a', 'b'].some(k => ['hunger', 'thirst', 'clean'].some(x => S.eels[k][x] < 40))) ev.push('兩隻鰻肚子有點餓、身上有點髒,快來照顧牠們吧!');
+      away = { days: Math.floor(hrs / 24), ev };
+    }
+    bkInit();
   }
   const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
-  const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 62}px">${ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
+  const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 56}px">${ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
   const sc = screen('bg-home', `
     <div class="say" style="left:376px;top:14px;max-width:465px;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
+    <div class="say" id="xpb" style="left:376px;top:58px;width:465px;box-sizing:border-box;font-size:18px;padding:0 14px;line-height:1.6;white-space:nowrap">${zh('再 ' + (xpNeed(gLv()) - (S.xp || 0)) + ' 點升到 ' + (gLv() + 1) + ' 級')} ${xpLeft() ? '☀️' : '🌙'}</div>
+    <div class="say" id="wal" style="left:14px;top:60px;font-size:19px;padding:0 12px;line-height:1.7;z-index:2;cursor:pointer">💰 ${money(wallet().twd)}${wallet().jpy ? ' ・ ' + money(wallet().jpy, 'jpy') : ''}</div>
     <div class="say" id="clk" style="left:14px;top:14px;font-size:21px;padding:0 14px;line-height:1.7;z-index:2"></div>
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
@@ -457,12 +464,14 @@ function home(fresh) {
     <div class="say" style="left:700px;top:526px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
+  document.getElementById('wal').onclick = () => { SND.pop(); walletMenu(); };
+  document.getElementById('xpb').onclick = () => { SND.pop(); eelInfo(); };
   document.getElementById('ot').onclick = () => { const w = document.getElementById('ot'); if (w._shy) return; shy(w, () => { S.active = ok; save(); home(); }); };
   const sb = put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
     ['🍙 餵食', feedMenu, ''],
-    ['😴 睡覺', sleepRoom, ''],
+    ['😴 睡覺', sleepRoom, ''], ['🛁 洗澡', bathTime, ''],
     ['🎈 玩耍', playMenu, ''],
     ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['⭐ 技能', magicMenu, ''], ['🏡 小鎮', () => town(), ''], ['📖 收藏', collection, ''], ['🎮 小遊戲', miniGames, ''],
     ['🧭 出門冒險', map, 'go']
@@ -480,7 +489,23 @@ function home(fresh) {
   const tick = () => { const c = document.getElementById('clk'); if (c) c.innerHTML = clockHTML(); };
   tick(); const iv = setInterval(tick, 20000);
   cleanup = () => { clearTimeout(t); clearInterval(iv); };
-  if (fresh) setTimeout(() => { if (document.getElementById('clk')) dailyCheck(); }, 900);
+  if (fresh) setTimeout(() => { if (!document.getElementById('clk')) return; const go = () => { dailyCheck(); setTimeout(bkFirstAsk, 400); }; if (away) awayShow(away.days, away.ev, go); else go(); }, 900);
+}
+// 洗澡(暫時放在主畫面;B 階段搬進浴室)
+function bathTime() {
+  const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
+  if (e.clean >= 95) { SND.soft(); toast('我已經很乾淨了!'); say('我已經很乾淨了!', key); return; }
+  add(e, 'clean', 50); add(e, 'mood', 5); SND.ok(); save();
+  const w = '洗得香香的,好舒服!'; toast('🛁 ' + w, 1600); say(w, key); setTimeout(() => home(), 1200);
+}
+// 鰻資訊面板(15):經驗來源、今日剩餘經驗、下一級解鎖什麼、技能;數字給家長看
+function eelInfo() {
+  const T = xpToday(), need = xpNeed(gLv());
+  const src = Object.keys(XP_SRC).map(k => `<div class="row" style="font-size:20px">${zh(XP_SRC[k])}<span style="margin-left:auto">${zh('今天 +' + (T.by[k] || 0))}</span></div>`).join('');
+  overlay('成長紀錄', `<div class="row" style="font-size:24px;background:#fff7d6">${zh('等級 ' + gLv() + ',經驗 ' + (S.xp || 0) + ' / ' + need + '(再 ' + (need - (S.xp || 0)) + ' 點升級)')}</div>
+    <div class="row" style="font-size:22px">☀️ ${zh('今天的成長能量:還剩 ' + xpLeft() + ' / ' + XP_CAP)}</div>
+    <div class="row" style="font-size:20px;background:#e8f6ff">${zh('升到 ' + (gLv() + 1) + ' 級會得到:' + lvUnlockText(gLv() + 1).join('、'))}</div>${src}
+    <div style="font-size:18px;line-height:1.6">${zh('經驗來源:出門冒險過關(最多)、小遊戲第一次拿到某顆星、第一次做出一道料理、結交新朋友、每天第一次餵食與哄睡、今日一頁。同一關重複玩不會再給經驗;每天最多 60 點,用完了照樣可以玩。')}</div>`);
 }
 // 餵食:可以一直點,吃飽了會說「我吃飽了」;按「回主畫面」才離開
 function feedMenu() {
@@ -506,7 +531,7 @@ function feedMenu() {
   }
   function eat(apply) {
     if (e.hunger >= 98) { SND.soft(); toast('我吃飽了!'); say('我吃飽了,謝謝你!', eelKey); return; }
-    apply(); add(e, 'mood', 3); SND.ok(); save();
+    apply(); add(e, 'mood', 3); careXP('feed'); SND.ok(); save();
     const word = rand(['好好吃!', '好好吃喔!', '真好吃!', '謝謝你!']); toast(word, 1100); say(word, eelKey);
     render();
   }
@@ -521,27 +546,25 @@ function settings() {
     <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${S.eels.b.name}" maxlength="6"></div>
     <div class="row">🎂 ${zh('生日')}<input id="bm" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="12" placeholder="月" value="${S.settings.bm || ''}">${zh('月')}<input id="bd" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="31" placeholder="日" value="${S.settings.bd || ''}">${zh('日')}</div>
     <div class="row">🔤 ${zh('注音')}<button class="btn" id="zt">${zh(ZY_ON ? '開' : '關')}</button></div>
-    <div class="row" style="flex-wrap:wrap;height:auto;padding-bottom:6px">🎮 ${zh('小遊戲難度')}${LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}" style="position:static;margin:4px 4px;padding:0 10px;font-size:20px;${i === lvl() ? 'outline:5px solid #ffb02e' : ''}">${n.slice(0, 2)}${zh(n.slice(2))}</button>`).join('')}</div>
     <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
     <div style="font-size:20px;line-height:2;margin-top:8px">
       ${zh('女聲')} <select id="vf" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
       ${zh('男聲')} <select id="vm" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
       <button class="btn" id="dl" style="position:static;padding:0 14px;font-size:20px">⬇️ ${zh('下載全部配音')}</button> <span id="dlp"></span><br>
-      <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>${vaultHtml()}`;
+      <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>${bkHtml()}${vaultHtml()}`;
   const o = overlay('設定', body, () => {
     const a = o.querySelector('#na').value.trim(), b = o.querySelector('#nb').value.trim();
     if (a) S.eels.a.name = a.slice(0, 6); if (b) S.eels.b.name = b.slice(0, 6);
     const bm = +o.querySelector('#bm').value, bd = +o.querySelector('#bd').value; S.settings.bm = bm >= 1 && bm <= 12 ? bm : 0; S.settings.bd = bd >= 1 && bd <= 31 ? bd : 0;
     save(); home();
   });
-  vaultWire(o);
+  vaultWire(o); bkWire(o);
   o.querySelector('#mt').onclick = () => {
     S.settings.mute = !S.settings.mute; setMute(S.settings.mute); save();
     o.querySelector('#mi').textContent = MUTE ? '🔇' : '🔊'; o.querySelector('#mt').innerHTML = zh(MUTE ? '關' : '開');
     if (!MUTE) { SND.ok(); say('聲音打開了', 'guide'); }
   };
   o.querySelector('#zt').onclick = () => { S.settings.zy = !ZY_ON; ZY_ON = S.settings.zy; save(); o.querySelector('#zt').innerHTML = zh(ZY_ON ? '開' : '關'); };
-  o.querySelectorAll('.lv').forEach(b => b.onclick = () => { S.settings.level = +b.dataset.l; save(); o.querySelectorAll('.lv').forEach(x => x.style.outline = x === b ? '5px solid #ffb02e' : ''); SND.pop(); });
   o.querySelector('#vf').onchange = e => { S.settings.voiceF = e.target.value || null; save(); };
   o.querySelector('#vm').onchange = e => { S.settings.voiceM = e.target.value || null; save(); };
   o.querySelector('#dl').onclick = () => {
@@ -552,13 +575,13 @@ function settings() {
   o.querySelector('#tm').onclick = () => say('哈囉,我是壞壞,嘿嘿嘿!', 'bad');
 }
 // 過關慶祝:彩帶、獎盃、三顆星,還有誇獎的話
-function celebrate(cb) {
+function celebrate(cb, J) {      // J:judgeStars 的結果(星數與逐項打勾);沒有就顯示三顆星
   const e = S.eels[S.active], eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   const praise = rand(['你好棒喔!', '太厲害了!', '你是最棒的小冒險家!', '哇,好聰明!', '做得太好了!', '我們成功了,好開心!', '好厲害,你真是小天才!']);
   const sc = screen('bg-map', `<div id="conf" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5"></div>
     <div class="title" style="top:40px;font-size:80px">${zh('過關了!')}</div>
     <div class="pop" style="position:absolute;left:0;right:0;top:150px;text-align:center;font-size:70px">🏆</div>
-    <div class="pop2" style="position:absolute;left:0;right:0;top:240px;text-align:center;font-size:56px;letter-spacing:12px">⭐⭐⭐</div>
+    <div class="pop2" style="position:absolute;left:0;right:0;top:240px;text-align:center;font-size:56px;letter-spacing:12px">${J ? starTxt(J.s) : '⭐⭐⭐'}</div>
     <div class="eelw jump" style="left:405px;top:320px;width:230px;height:260px;overflow:hidden">${eelSVG(S.active, e.outfit, 230)}</div>
     <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:112px;top:600px;width:800px;box-sizing:border-box;text-align:center;font-size:36px">${zh(S.name + ',' + praise)}</div>`);
@@ -571,6 +594,7 @@ function celebrate(cb) {
   SND.ok(); setTimeout(() => SND.ok(), 500);
   setTimeout(() => say(praise, eelKey), 700);
   put(sc, btn('🎁 領取獎勵', 380, 676, cb, 'go'));
+  if (J && J.g) put(sc, btn('⭐ 星星怎麼拿', 40, 676, () => overlay('這次的星星', starCheckHtml(J.g, J)), ''));
 }
 const recipeSrc = r => (S.recipeSrc || {})[r] || (LOCS.find(l => l.recipes.includes(r)) || {}).n || '升級獎勵';
 let cookFilter = 'all';     // all 全部 / can 只看能做的 / hide 隱藏能做的
@@ -593,7 +617,8 @@ function cookMenu() {
       const R = RECIPES[b.dataset.r]; if (!canMake(R)) return;
       Object.keys(R.need).forEach(k => S.inv[k] -= R.need[k]);
       const n = 1 + skLv('點心達人');
-      S.dishes[R.n] = (S.dishes[R.n] || 0) + n; save(); o.remove();
+      S.dishes[R.n] = (S.dishes[R.n] || 0) + n; const cx = xpOnce('dish:' + b.dataset.r, XP_VAL.dish, 'dish'); save(); o.remove();
+      if (cx.got) setTimeout(() => toast('第一次做出' + R.n + '!經驗 +' + cx.got, 2200), 2500);
       cookAnim(R, n, () => { toast(R.n + '做好了!' + moreDish(n)); cookMenu(); });
     });
   }
@@ -654,7 +679,8 @@ function runGame(loc, g) {
     if (!pl.includes(g)) { pl.push(g); S.played[loc.id] = pl; }
     S.prog[loc.id] = Math.max(S.prog[loc.id] || 0, pl.length);
     const ex = advBonus(loc, g, res);
-    celebrate(() => dialog(loc.post, () => reward(loc, first, ex)));
+    advSync(g);      // 冒險打過的關同步算進遊戲廳進度(40)
+    celebrate(() => dialog(loc.post, () => reward(loc, first, ex)), ex.J);
   });
 }
 // 中途存檔:小遊戲每過一個回合就記下進度,離開再回來可以接著玩
@@ -675,7 +701,7 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   fitTitle(t);
   const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
-  put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
+  put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint) { PERF.hint++; H.hint(); } }, 'go'));
   if (g === 'bridge' && hasSkill('雷魔法')) {
     const z = put(sc, btn('⚡ 雷魔法 x3', 560, 12, () => {
       if (ZAP.uses <= 0) { toast('雷魔法用完了'); return; }
@@ -684,9 +710,9 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   }
   // 關卡設定:小遊戲頁傳入那一關(opt.L);出門冒險依難度設定挑連續幾關當回合(levels.js)
   const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); };
-  // 小遊戲頁:先用一張小卡說明「這一關的新東西」,按「開始」才開始(有時間性的遊戲才不會偷跑)
-  if (opt.L && L[0].t) { overlay(ttl, `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>`, go, '▶ 開始!'); say(L[0].t); }
-  else go();
+  // 開始前的目標卡:這一關的新東西(小遊戲頁)+ 三顆星的條件(透明 3 顆星);按「開始」才開始,有時間性的遊戲才不會偷跑
+  const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
+  overlay(ttl, nw + starGoalHtml(g), go, '▶ 開始!'); if (nw) say(L[0].t);
   cleanup = () => H && H.stop && H.stop();
 }
 // 過關掉落:優先給「還缺的食材」,讓料理不會卡關
@@ -700,27 +726,32 @@ function pickLoot(loc, taken) {
 }
 function reward(loc, first, ex = {}) {
   const got = [], taken = {};
-  if (ex.grade) got.push('⭐評級:' + ex.grade);
-  const nLoot = 2 + (BONUS.n || 0); BONUS.n = 0;
+  const stars = ex.J ? ex.J.s : 1;
+  if (ex.J) got.push(starTxt(stars) + ' ' + stars + ' 顆星');
+  const nLoot = 1 + stars + (BONUS.n || 0); BONUS.n = 0;      // 星越多食材越多
   for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; S.inv[it] = (S.inv[it] || 0) + 1; got.push('🥕' + it); }
   (ex.items || []).forEach(it => { S.inv[it] = (S.inv[it] || 0) + 1; got.push('🌟' + it); });
   if (ex.outfit) { const o2 = OUTFIT_NAMES.filter(x => !S.outfits.includes(x)); if (o2.length) { const x = rand(o2); S.outfits.push(x); got.push('👕限定配件:' + x); } }
-  if (ex.shard) { S.shards += ex.shard; got.push('💎魔法碎片 +' + ex.shard); }
   const un = loc.recipes.filter(r => !S.recipes.includes(r));
   if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); (S.recipeSrc = S.recipeSrc || {})[un[0]] = loc.n; got.push('📜食譜:' + RECIPES[un[0]].n); }
   const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
   if (ou.length && Math.random() < .65) { const x = rand(ou); S.outfits.push(x); got.push('👕' + x); }
-  S.shards++; got.push('💎魔法碎片');
-  const ups = [];
+  // 錢:台灣景點給台幣、日本景點給日圓;第一次拿到的星星另外加
+  const jp = isJapanLoc(loc), cur = jp ? 'jpy' : 'twd', pay = (jp ? 100 : 20) + (ex.newStars || 0) * (jp ? 50 : 10);
+  const net = earn(pay, cur, '過關獎勵'); got.push('💰' + money(pay, cur) + (net < pay ? '(先還銀行 ' + (pay - net) + ' 元)' : ''));
+  // 經驗:第一次通過這個景點的這個遊戲,加上第一次拿到的每一顆星;重複玩不給
+  const x1 = ex.firstClear ? xpOnce('adv:' + loc.id + ':' + ex.g, XP_VAL.advFirst + (ex.more ? 2 : 0), 'adv') : { got: 0, ups: [] };
+  const x2 = ex.newStars ? gainXP(ex.newStars * XP_VAL.star, 'star') : { got: 0, ups: [] };
+  const xp = x1.got + x2.got, ups = [];
+  if (xp) got.push('✨經驗 +' + xp); else if (xpLeft() === 0) ups.push(XP_TIRED);
   Object.values(S.eels).forEach(e => {
-    const before = lv(e); e.exp += 1 + (ex.more && Math.random() < .5 ? 1 : 0); if (ex.love) e.love += ex.love;
+    if (ex.love) e.love += ex.love;
     STATS.forEach(([k]) => { if (k !== 'mood') add(e, k, -(5 + Math.floor(Math.random() * 8))); });
     add(e, 'mood', 12);
-    if (lv(e) > before) {
-      ups.push(e.name + '升到' + lv(e) + '級了!');
-      ups.push(e.name + '得到 1 點技能點數!到「技能」去升級吧');
-      const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push(e.name + '學會做' + RECIPES[r].n + '!'); }
-    }
+  });
+  x1.ups.concat(x2.ups).forEach(n => {
+    ups.push('升到' + n + '級了!得到:' + lvUnlockText(n).join('、'));
+    const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push('學會做' + RECIPES[r].n + '!'); }
   });
   let stampMsg = '';
   if ((S.played[loc.id] || []).length >= STAMP_NEED && !S.stamps.includes(loc.id)) { S.stamps.push(loc.id); stampMsg = '🏅得到' + loc.n + '紀念章!'; }
@@ -740,7 +771,7 @@ function meet(loc) {
   const f = nf[0], F = FRIENDS[f];
   if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
-    if (!S.friends.includes(f)) S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
+    if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); save();
     toast('和' + F.n + '成為朋友了!'); setTimeout(() => home(), 1200);   // 一次通關只認識一位新朋友
   })));
 }

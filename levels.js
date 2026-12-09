@@ -6,10 +6,20 @@
    新遊戲(貝殼推推樂、泡泡珊瑚射擊、彩虹花園拼圖)的關卡寫在各自的檔案裡。 */
 const MGL = {};
 const ADV_R = { quiz: 1, photo: 1, foodchain: 1, cooking: 1, run: 1, stars: 1, bubble: 2 };   // 一場只有一(兩)個挑戰的遊戲,其他都是 3 個回合
+// 難度設定已刪除(改版 A,40):依個人進度出關卡——從遊戲廳這個遊戲「下一關」開始連續幾關,已過的關較少出現、優先出下一關
+const ADV_PICK = {};      // 這一場出門冒險挑到的最後一關(過關後同步進遊戲廳進度)
 function advSpecs(g) {
-  if (g === 'bridge') return [{}];      // 畫線保護:出門冒險沿用 S.bee 的無限關卡(每過一關 +5)
-  const A = MGL[g] || [{}], n = Math.min(A.length, ADV_R[g] || 3), i = Math.round([.1, .35, .6][lvl()] * (A.length - n));
+  if (g === 'bridge') return [{}];      // 畫線保護:出門冒險沿用 S.bee 的無限關卡(E 階段改成章節)
+  const A = MGL[g] || [{}], n = Math.min(A.length, ADV_R[g] || 3);
+  const nx = typeof mgNext === 'function' && S ? mgNext(g) : 1;
+  const i = nx > A.length ? Math.floor(Math.random() * (A.length - n + 1)) : Math.max(0, Math.min(nx - 1, A.length - n));   // 全部過了:隨機複習
+  ADV_PICK[g] = i + n;
   return A.slice(i, i + n);
+}
+// 冒險打過的最高關同步算進遊戲廳進度
+function advSync(g) {
+  if (!ADV_PICK[g] || !S || typeof mgState !== 'function') return;
+  const st = mgState(); st.next[g] = Math.max(st.next[g] || 1, ADV_PICK[g] + 1); save();
 }
 
 /* ---------- 找不同 k:c 換顏色、h 不見、s 多了貼紙、b 變大、m 換位置、f 左右相反;sm:小差異 ---------- */
