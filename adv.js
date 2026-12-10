@@ -166,7 +166,7 @@ GAMES.quiz = (play, done, loc, Ls) => {
       if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; ST[i].done = 1; saveResume({ Q, ST }); setTimeout(() => { pn.remove(); board(); if (ST.every(s => s.done)) finish(); }, 900); }
       else { SND.soft(); ST[i].miss++; perfMiss(); b.classList.add('shake'); b.style.opacity = .35; b.disabled = true; setTimeout(() => b.classList.remove('shake'), 400); const gh = pn.querySelector('#gh'); gh.style.display = 'block'; gh.innerHTML = '🧭 ' + zh('導遊提示:' + (q.exp || '再想想看喔')); requestAnimationFrame(() => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })); }
     });
-    say(q.q);
+    if (typeof RA !== 'undefined') RA.read(box.querySelector('.say'), () => say(q.q)); else say(q.q);   // 題目念到哪亮到哪
   }
   function finish() {
     const w = i => Q[i].gold ? 2 : 1, all = Q.reduce((s, q, i) => s + w(i), 0), right = ST.reduce((s, x, i) => s + (x.miss ? 0 : w(i)), 0);

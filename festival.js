@@ -116,7 +116,12 @@ function showFestivalChain(list, done) {
 
 /* ---------- 收藏:有搜尋框,可以一次搜尋紀念章、朋友、明信片、節慶、食材 ---------- */
 function collection() {
-  const ov = overlay('收藏', `<div class="row" style="padding:2px 10px"><span style="font-size:30px">🔍</span><input id="cq" placeholder="${'搜尋朋友、明信片、節慶、食材…'}" style="font-size:24px;flex:1;min-width:0;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit"></div><div id="ctabs" style="margin:6px 0 0"></div><div id="ccb" style="margin:6px 0"></div><div id="cbody"></div>`);
+  const ov = overlay('收藏', `<div class="row" style="padding:2px 10px"><span style="font-size:30px">🔍</span><input id="cq" placeholder="${'搜尋朋友、明信片、節慶、食材…'}" style="font-size:24px;flex:1;min-width:0;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit"></div><div id="ctabs" style="margin:8px 0 0"></div><div id="cbody"></div>`);
+  { const pn = ov.querySelector('.panel'), pb = pn.querySelector('.pb'), cb = document.createElement('div');
+    pn.classList.add('wide');   // 收藏內容多,用大一點的面板
+    cb.id = 'ccb'; cb.style.cssText = 'position:absolute;top:28px;right:46px;display:flex'; pn.appendChild(cb);   // 國家按鈕放在標題右邊的空位
+    pn.insertBefore(ov.querySelector('#cq').closest('.row'), pb); pn.insertBefore(ov.querySelector('#ctabs'), pb);   // 搜尋和分頁固定在上面,捲動時不會跑掉
+  }
   const body = ov.querySelector('#cbody'), inp = ov.querySelector('#cq');
   const sec = (title, inner, tip) => `<div style="margin-top:12px"><b>${zh(title)}</b>${tip ? '(' + zh(tip) + ')' : ''}<br>${inner}</div>`;
   const TABS = ['紀念章', '朋友', '明信片', '貼紙', '節慶', '食材', '技能'];
@@ -124,12 +129,12 @@ function collection() {
   function draw() {
     const q = inp.value.trim(), has = (s) => !q || String(s).includes(q);
     const cb = ov.querySelector('#ccb'); cb.innerHTML = ctryBar(); bindCtryBar(cb, draw);
-    const tb = ov.querySelector('#ctabs'); tb.innerHTML = TABS.map(t => `<button class="ctab" data-t="${t}" style="font-family:inherit;font-size:24px;padding:4px 16px;margin:0 6px 6px 0;border-radius:18px;border:3px solid ${t === tab ? '#ffb02e' : '#c9b48a'};background:${t === tab ? '#ffe9a8' : '#fff8e0'};cursor:pointer">${zh(t)}</button>`).join('');
+    const tb = ov.querySelector('#ctabs'); tb.innerHTML = TABS.map(t => `<button class="ctab" data-t="${t}" style="font-family:inherit;font-size:19px;padding:2px 8px;margin:0 4px 4px 0;border-radius:18px;border:3px solid ${t === tab ? '#ffb02e' : '#c9b48a'};background:${t === tab ? '#ffe9a8' : '#fff8e0'};cursor:pointer">${zh(t)}</button>`).join('');
     tb.querySelectorAll('.ctab').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
     let h = '';
     if (tab === '紀念章') {
       const stamps = LOCS.filter(l => has(l.n) && (CTRY === 'all' || l.country === CTRY));
-      if (stamps.length) h += sec('紀念章', '<div class="sgrid">' + stamps.map(l => { const got = S.stamps.includes(l.id); return `<span class="stp" data-id="${l.id}" style="opacity:${got ? 1 : .25}"><span style="font-size:46px;display:block">${l.e}</span><small>${zh(l.n)}</small></span>`; }).join('') + '</div>', '點一下看景點介紹');
+      if (stamps.length) h += sec('紀念章', '<div class="sgrid">' + stamps.map(l => { const got = S.stamps.includes(l.id); return `<span class="stp" data-id="${l.id}" style="opacity:${got ? 1 : .25}"><span style="display:block;height:76px">${locIcon(l, 72)}</span><small>${zh(l.n)}</small></span>`; }).join('') + '</div>', '點一下看景點介紹');
     } else if (tab === '朋友') {
       const fr = friendGrid(q);
       if (fr) h += sec('朋友', `<div id="fg">${fr}</div>`, '點一下聽自我介紹');
@@ -157,7 +162,7 @@ function collection() {
       const l = LOCS.find(x => x.id === el.dataset.id); if (!l) return;
       if (!S.stamps.includes(l.id)) { SND.soft(); toast('在' + l.n + '玩過 3 種不同的小遊戲,就能得到這個紀念章喔!', 2600); return; }
       const fr = (l.friends || []).filter(f => FRIENDS[f]).map(f => face(f, 40) + zh(FRIENDS[f].n)).join('  ');
-      overlay(l.e + ' ' + l.n, `<div style="font-size:26px;line-height:1.8">${zh(l.blurb || '')}</div>${fr ? `<div style="margin-top:12px;font-size:26px">${zh('在這裡認識的朋友')}:${fr}</div>` : ''}`, stopVoice).style.zIndex = 50;
+      overlay(LOC_IMG.has(l.id) ? l.n : l.e + ' ' + l.n, `${LOC_IMG.has(l.id) ? `<div style="float:right;margin:0 0 8px 16px">${locIcon(l, 170)}</div>` : ''}<div style="font-size:26px;line-height:1.8">${zh(l.blurb || '')}</div>${fr ? `<div style="margin-top:12px;font-size:26px">${zh('在這裡認識的朋友')}:${fr}</div>` : ''}`, stopVoice).style.zIndex = 50;
       say(l.blurb || l.n);
     });
     body.querySelectorAll('#fg .fr').forEach(el => el.onclick = () => introduce(el.dataset.f));

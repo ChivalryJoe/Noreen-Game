@@ -94,3 +94,8 @@ NEWP.forEach(p => LOCS.push({
 }));
 // 淡水一帶的五個景點:都在新北市(淡水、八里),也各有一張明信片
 LOCS.forEach(l => { if (!l.scene) l.scene = l.id; if (!l.city) l.city = 2; });
+// 景點徽章:有 B 扁平貼紙風的圓形徽章(img/places/*.webp)就用徽章,其餘、或圖載不到時,照舊用表情符號
+// LOC_IMG:有徽章的景點,寫在 artindex.js(tools/art_index.py 自動產生)
+const locIcon = (l, px) => LOC_IMG.has(l.id)
+  ? `<img class="locb" src="img/places/${l.id}.webp" alt="" draggable="false" style="width:${px}px;height:${px}px" onerror="this.outerHTML='${l.e}'">`
+  : `<span style="font-size:${Math.round(px * .72)}px;line-height:${px}px">${l.e}</span>`;

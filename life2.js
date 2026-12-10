@@ -141,7 +141,7 @@ function friendChat(f) {
 }
 function friendGrid(q) {
   const list = uniqFriends().filter(f => (!q || FRIENDS[f].n.includes(q)) && inCtry(friendCtrys(f)));
-  return list.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin:0 14px 10px 0;text-align:center;width:96px"><span style="font-size:46px;display:block;height:64px">${face(f, 60)}</span>${zh(FRIENDS[f].n)}${JP_ENDEMIC.has(f) ? '<small title="日本特有種"> ⭐</small>' : ''}</span>`).join('') || zh(q ? '找不到這個朋友' : '還沒有朋友,先去冒險吧!');
+  return list.map(f => `<span class="fr" data-f="${f}" style="cursor:pointer;display:inline-block;margin:0 6px 12px 0;text-align:center;width:136px;vertical-align:top;font-size:18px;line-height:1.5"><span style="font-size:46px;display:block;height:78px">${face(f, 72)}</span><span style="display:block;text-wrap:balance">${zh(FRIENDS[f].n)}</span>${JP_ENDEMIC.has(f) ? '<small title="日本特有種"> ⭐</small>' : ''}</span>`).join('') || zh(q ? '找不到這個朋友' : '還沒有朋友,先去冒險吧!');
 }
 // 共用:有搜尋框的朋友清單。onPick(f) 是點朋友時要做的事
 function friendBox(title, onPick) {
@@ -158,6 +158,6 @@ function quizPick() {
   const played = LOCS.filter(l => (S.played[l.id] || []).length || S.prog[l.id] > 0 || S.stamps.includes(l.id));
   if (!played.length) { toast('先出門冒險,玩過的景點才能考考你!'); return; }
   const o = overlay('選一個去過的景點', `<div class="row" style="font-size:20px">${zh('問答題庫:每個景點 30 題,每次抽 5 題')}</div>` +
-    played.map(l => `<div class="row"><span style="font-size:40px">${l.e}</span>${zh(l.n)}<button class="btn" data-l="${l.id}" style="position:static;margin-left:auto">${zh('考我')}</button></div>`).join(''), () => playMenu());
+    played.map(l => `<div class="row">${locIcon(l, 56)}${zh(l.n)}<button class="btn" data-l="${l.id}" style="position:static;margin-left:auto">${zh('考我')}</button></div>`).join(''), () => playMenu());
   o.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { o.remove(); playMini('quiz', LOCS.find(l => l.id === b.dataset.l)); });
 }

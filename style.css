@@ -20,6 +20,38 @@ html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;b
 .zy .p.hasT{padding-right:.5em}   /* 有聲調的字,右邊留給聲調 */
 .pnow{white-space:nowrap}
 .bi{height:1.4em;width:auto;vertical-align:middle;margin:-.25em .25em -.15em -.12em;pointer-events:none}   /* 按鈕、狀態列開頭的圖示 */
+/* 伴讀(read.js):念過的字底下淡黃、正在念的字深黃;按住一個字時變淡藍,再久一點跳出大字卡 */
+.ra .zy>.c,.ra .rc,.zy.hold>.c,.rc.hold{border-radius:.16em;transition:background-color .15s,box-shadow .15s}
+.zy.rd>.c,.rc.rd{background:linear-gradient(transparent 66%,#ffe6a0 66%)}
+.zy.now>.c,.rc.now{background:#ffd54a;box-shadow:0 0 0 .08em #ffd54a}
+.zy.hold>.c,.rc.hold{background:#cfe8ff;box-shadow:0 0 0 .1em #cfe8ff}
+.rp{width:48px;height:48px;border-radius:50%;border:4px solid var(--edge);background:#fff;padding:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:10px;box-shadow:0 4px 0 var(--edge2);cursor:pointer}
+.rp img{width:32px;height:32px;pointer-events:none}
+.rp:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge2)}
+.dlg .rp{position:absolute;right:30px;top:-30px;margin:0;width:56px;height:56px}
+.zcardx{position:absolute;inset:0;z-index:60;background:rgba(40,30,20,.35);display:flex;align-items:center;justify-content:center;animation:dlgin .2s ease-out}
+.zcardx.out{opacity:0;transition:opacity .15s}
+.zcard{background:#fffbe8;border:6px solid var(--edge);border-radius:40px;box-shadow:0 10px 0 var(--edge2),0 20px 40px rgba(60,40,10,.3);padding:22px 44px 26px;display:flex;flex-direction:column;align-items:center;gap:16px;min-width:380px;max-width:760px;box-sizing:border-box}
+.zbig{font-size:150px;line-height:1.15;cursor:pointer}
+.zbig .zy .p{font-size:.46em}
+.zword{font-size:54px;line-height:1.5;background:#fff;border:4px solid var(--edge);border-radius:30px;padding:2px 22px 2px 26px;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 4px 0 var(--edge2)}
+.zword .zs{height:46px;margin-left:8px}
+.zbtns{display:flex;gap:18px;margin-top:6px}
+.zcard .btn{position:static}
+/* 小遊戲大廳的遊戲卡 */
+.mgcard{position:relative;height:158px;box-sizing:border-box;border:4px solid var(--edge);border-radius:24px;background:var(--cream);box-shadow:0 5px 0 var(--edge2);display:flex;flex-direction:column;align-items:center;padding:6px 4px 9px;cursor:pointer;overflow:hidden}
+.mgcard:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge2)}
+.mgcard.last{border-color:#ff9800;background:#fff3c4}
+.mgcard img{height:44px;flex:none;pointer-events:none}
+.mgcard .mgn{font-size:19px;line-height:1.5;text-align:center;font-weight:700;flex:1;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.mgcard .mgn>span{text-wrap:balance}
+.mgcard .mgp{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(0,0,0,.08)}
+.mgcard .mgp i{display:block;height:100%;background:#7cc35a}
+.mgcard .mgc{position:absolute;right:8px;top:4px;font-size:15px;font-weight:700;color:#5b7a3a}
+/* 輸入框的注音提示字(kidui.js) */
+.zphw{position:relative;display:inline-flex;align-items:center;min-width:0}
+.zphw>input{min-height:54px}
+.zph{position:absolute;left:14px;right:8px;top:50%;transform:translateY(-50%);pointer-events:none;color:#a08a64;white-space:nowrap;overflow:hidden;line-height:1.5}
 .scr{position:absolute;inset:0;animation:scrin .26s ease-out both}
 .scr::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 62%,rgba(30,70,110,.16))}
 @keyframes scrin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
@@ -48,7 +80,7 @@ html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;b
 .dlg{position:absolute;left:250px;bottom:128px;width:720px;min-height:170px;background:rgba(255,251,232,.92);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);letter-spacing:.05em;border:5px solid var(--edge);border-radius:40px;padding:34px 36px 20px;box-sizing:border-box;box-shadow:0 8px 0 var(--edge2),0 16px 28px rgba(80,60,20,.2);font-size:30px;line-height:2;animation:dlgin .25s ease-out}
 @keyframes dlgin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 .dlg .tag{position:absolute;left:34px;top:-26px;background:var(--leaf);color:#fff;border:4px solid #fff;border-radius:999px;padding:0 24px;font-size:28px;font-weight:700;line-height:1.6;box-shadow:0 4px 0 var(--leaf2)}
-.dlg .nx{position:absolute;right:26px;bottom:10px;font-size:26px;color:var(--sun2);animation:bob .8s ease-in-out infinite alternate}
+.dlg .nx{position:absolute;right:34px;bottom:-24px;width:44px;height:44px;line-height:42px;text-align:center;box-sizing:border-box;background:#fff;border:4px solid var(--edge);border-radius:50%;font-size:22px;color:var(--sun2);animation:bob .8s ease-in-out infinite alternate}   /* ▼ 放在框線上,不蓋到字 */
 @keyframes bob{to{transform:translateY(6px)}}
 .portrait{position:absolute;left:60px;top:430px;width:170px;height:170px;border-radius:50%;background:#fff;border:6px solid var(--edge);box-shadow:0 8px 0 var(--edge2);display:flex;align-items:center;justify-content:center;font-size:110px;line-height:1}
 /* 狀態條 */
@@ -109,6 +141,8 @@ input,select{font-family:inherit;color:var(--ink)}
 .pin::before{content:'';position:absolute;left:-26px;top:-60px;width:52px;height:64px}
 .pinbody{position:absolute;left:-23px;top:-58px;width:46px;height:58px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));transition:transform .15s;transform-origin:50% 100%}
 .pinbody span{position:absolute;left:0;right:0;top:9px;text-align:center;font-size:22px;line-height:26px}
+.pinbody span>.locb{display:block;margin:-2px auto 0}
+.locb{vertical-align:middle;flex:none}
 .pinbody .ck{position:absolute;right:-12px;top:-10px;background:#2e9e3a;color:#fff;border-radius:50%;width:30px;height:30px;font-size:21px;font-weight:900;line-height:26px;text-align:center;border:3px solid #fff;box-shadow:0 2px 3px rgba(0,0,0,.35)}
 .pinlabel{position:absolute;left:0;top:4px;transform:translateX(-50%);white-space:nowrap;font-size:20px;font-weight:700;color:#4a3826;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 0 6px #fff;pointer-events:none}
 .pin.sel .pinbody{transform:scale(1.25)}
@@ -161,6 +195,10 @@ input,select{font-family:inherit;color:var(--ink)}
 .qpan .mh{color:#ffe9a8;background:linear-gradient(rgba(40,30,60,0),rgba(40,30,60,.85) 60%)}
 .panel .pf{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px 16px;padding-top:12px}
 .panel .pf .btn{position:static}
+.panel.wide{left:22px;top:12px;width:980px;height:744px}
+.fface{display:inline-block;vertical-align:middle;border-radius:50%;background:#e3f4ff;position:relative}
+.fface>img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;pointer-events:none}
+.panel.wide>.row,.panel.wide>#ctabs{flex:none}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 8px;margin-top:6px}
 .sgrid .stp{text-align:center;cursor:pointer;line-height:1.3}
 .sgrid small{font-size:18px}

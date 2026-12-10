@@ -182,7 +182,22 @@ const mgN = g => MGL[g] ? MGL[g].length : MG_N;      // 每個小遊戲的關卡
 const mgSpec = (g, n) => (MGL[g] || [])[n - 1] || {};
 const mgNext = g => Math.min(mgN(g) + 1, mgState().next[g] || 1);   // 舊存檔的進度超過關卡數 = 全部破關(存檔裡的數字不改)
 const mgBest = (g, n) => (mgState().best[g] || {})[n] || null;
-function miniGames() { mgList(mgState().tab); }
+function miniGames() { mgHall(); }
+// 小遊戲大廳:19 張有圖示和名字的遊戲卡(5 欄 × 4 排),點一張進到那個遊戲的關卡表;上次玩的那張發亮
+function mgHall() {
+  const st = mgState();
+  const sc = screen('bg-home', `<div class="title" style="top:14px">${zh('小遊戲')}</div><div id="mgh" style="position:absolute;left:20px;top:98px;width:984px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px 10px"></div>`);
+  MG_TABS.forEach(([k, em, nm]) => {
+    const N = mgN(k), done = Math.min(N, (st.next[k] || 1) - 1), last = k === st.tab, all = done >= N;
+    const c = document.createElement('div'); c.className = 'mgcard' + (last ? ' last' : '');
+    c.innerHTML = `<img src="img/games/${k}.svg" alt="" draggable="false"><div class="mgn"><span>${zh(nm)}</span></div>` +
+      `<div class="mgp"><i style="width:${Math.round(done / N * 100)}%"></i></div><div class="mgc">${all ? '✓' : done + '/' + N}</div>`;
+    c.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); };
+    sc.querySelector('#mgh').appendChild(c);
+  });
+  put(sc, btn('🏠 回主畫面', 20, 16, () => home(), ''));
+  say('想玩哪一個小遊戲?', 'guide');
+}
 function mgPlay(g, n) {
   const loc = mgLoc(g, n), T = MG_TABS.find(t => t[0] === g), st = mgState(); st.tab = g; BONUS.n = 0; ADV.mg = true;   // 小遊戲頁不帶同行夥伴
   playGame(loc, g, res => {
@@ -212,27 +227,22 @@ function mgCard(g, n, gr, old, rec, it) {
 }
 function mgList(g) {
   const st = mgState(); st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N), T = MG_TABS.find(t => t[0] === g);
-  const sc = screen('bg-home', `<div class="title" style="top:100px;left:20px;right:20px;white-space:nowrap;font-size:34px">${zh(T[2])} · ${zh(N + ' 關')}</div><div id="mgt" style="position:absolute;left:20px;top:10px;width:984px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px"></div>
-    <div id="mglw" style="position:absolute;left:20px;top:196px;width:984px;height:390px"><div id="mgl" style="height:100%;overflow-y:auto;display:grid;grid-template-columns:repeat(10,1fr);gap:8px;align-content:start;padding:6px 6px 26px;box-sizing:border-box"></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div></div>`);
+  const sc = screen('bg-home', `<div class="title" style="top:14px;left:20px;right:20px;white-space:nowrap;font-size:34px"><img src="img/games/${g}.svg" alt="" draggable="false" style="height:44px;vertical-align:middle;margin-right:8px">${zh(T[2])} · ${zh(N + ' 關')}</div>
+    <div id="mglw" style="position:absolute;left:20px;top:112px;width:984px;height:474px"><div id="mgl" style="height:100%;overflow-y:auto;display:grid;grid-template-columns:repeat(10,1fr);gap:8px;align-content:start;padding:6px 6px 26px;box-sizing:border-box"></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div></div>`);
   fitTitle(sc.querySelector('.title'));
-  MG_TABS.forEach(([k, em, nm]) => {      // 頁籤只放圖示(10 欄 × 2 排),選中的那一個發亮;下方標題寫名字
-    const t = document.createElement('div'), done = Math.min(mgN(k), (st.next[k] || 1) - 1);
-    t.style.cssText = `height:40px;border-radius:12px;text-align:center;font-size:24px;line-height:40px;white-space:nowrap;cursor:pointer;border:3px solid ${k === g ? '#ff9800' : '#bbb'};background:${k === g ? '#ffe27a' : '#f4f0e4'}`;
-    t.innerHTML = `<img src="img/games/${k}.svg" alt="" draggable="false" style="height:34px;vertical-align:middle">` + (done ? `<span style="font-size:13px;color:#2e7d32"> ${done}</span>` : ''); t.title = nm;
-    t.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); }; sc.querySelector('#mgt').appendChild(t);
-  });
+  // 換別的小遊戲:回小遊戲大廳(有名字的遊戲卡),這裡只留關卡
   const box = sc.querySelector('#mgl');
   for (let n = 1; n <= N; n++) {
     const c = document.createElement('div'), ok = n < nx, now = n === cur && nx <= N, lock = n > nx;
     c.style.cssText = `height:84px;border-radius:16px;text-align:center;font-weight:700;padding-top:8px;box-sizing:border-box;border:3px solid ${now ? '#ff9800' : ok ? '#43a047' : '#999'};background:${now ? '#ffe27a' : ok ? '#d8f3dc' : '#e4e4e4'};opacity:${lock ? .55 : 1};cursor:${lock ? 'default' : 'pointer'}`;
     const b = ok && mgBest(g, n);      // 過關的格子顯示最高評級(舊存檔沒有評級就打勾)
-    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:22px">${b ? gbadge(b.g) : ok ? '✓' : lock ? '🔒' : `<img src="img/games/${g}.svg" alt="" draggable="false" style="height:30px;vertical-align:middle">`}</div>`;
+    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:22px">${b ? gbadge(b.g) : ok ? '✓' : lock ? uiImg('lock', 'bi') : `<img src="img/games/${g}.svg" alt="" draggable="false" style="height:30px;vertical-align:middle">`}</div>`;
     if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };
     box.appendChild(c);
   }
   moreHint(sc.querySelector('#mglw'), box);
   { const at = box.children[cur - 1]; if (at && cur > 30) box.scrollTop = at.offsetTop - 120; }   // 關卡很多時,捲到下一關
-  put(sc, btn('🏠 回主畫面', 20, 600, () => home(), ''));
+  put(sc, btn('↩ 全部小遊戲', 20, 600, () => mgHall(), ''));
   put(sc, btn(nx > N ? '🔁 再玩第 ' + N + ' 關' : `▶ 繼續第${cur}關`, 600, 600, () => mgPlay(g, cur), 'go', 400));
   say(T[2] + ',點數字就能玩那一關,黃色是下一關', 'guide');
 }

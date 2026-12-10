@@ -177,7 +177,7 @@ function map() {
   mine.forEach(([l, i]) => {
     const [bx, by] = mapProj(l.lon, l.lat), done = S.stamps.includes(l.id);
     const el = document.createElement('div'); el.className = 'pin' + (done ? ' done' : '') + (i === nextI ? ' pulse' : '');
-    el.innerHTML = `<div class="pinbody"><svg width="46" height="58" viewBox="0 0 46 58"><path d="M23 56 C23 56 4 34 4 22 A19 19 0 1 1 42 22 C42 34 23 56 23 56Z" fill="${done ? '#43a047' : '#ea4335'}" stroke="#fff" stroke-width="3"/><circle cx="23" cy="22" r="14" fill="#fff"/></svg><span>${l.e}</span>${done ? '<b class="ck">✓</b>' : ''}</div><div class="pinlabel">${zh(l.n)}</div>${i === nextI ? PTR : ''}`;
+    el.innerHTML = `<div class="pinbody"><svg width="46" height="58" viewBox="0 0 46 58"><path d="M23 56 C23 56 4 34 4 22 A19 19 0 1 1 42 22 C42 34 23 56 23 56Z" fill="${done ? '#43a047' : '#ea4335'}" stroke="#fff" stroke-width="3"/><circle cx="23" cy="22" r="14" fill="#fff"/></svg><span>${locIcon(l, 30)}</span>${done ? '<b class="ck">✓</b>' : ''}</div><div class="pinlabel">${zh(l.n)}</div>${i === nextI ? PTR : ''}`;
     el.onclick = () => { if (moved < 8) select(i); };
     pinsEl.appendChild(el); items.push({ el, bx, by, i });
   });

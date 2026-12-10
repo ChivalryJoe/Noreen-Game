@@ -263,8 +263,14 @@ function iconInner(id) {
   return `<g stroke="#4a3826" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${A.regs.map(([n, s, f], i) => `<g fill="${f || fills[i] || '#ffffff'}">${s}</g>`).join('')}</g>` +
     `<g fill="none" stroke="#4a3826" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${A.extra}</g>`;
 }
-// 動植物的圖:全部是畫出來的可愛角色(保留真實生物的特徵)
-function face(id, px) {
+// 動植物的圖:有 B 扁平貼紙風新圖(img/friends/*.svg)就用新圖;其餘、或新圖載不到時,用原本畫的可愛角色
+// (原本的線稿 FRIEND_ART 保留給明信片著色用)
+// FRIEND_IMG:有新圖的朋友,寫在 artindex.js(tools/art_index.py 自動產生)
+function faceArt(id, px) {
   if (!FRIEND_ART[id]) return FRIENDS[id] ? FRIENDS[id].e : '';
   return `<svg viewBox="-14 -12 238 224" width="${px}" height="${px}" style="vertical-align:middle;border-radius:50%;background:#e3f4ff">${iconInner(id)}</svg>`;
+}
+function face(id, px) {
+  if (!FRIEND_IMG.has(id)) return faceArt(id, px);
+  return `<span class="fface" style="width:${px}px;height:${px}px"><img src="img/friends/${id}.svg" alt="" draggable="false" onerror="this.parentNode.outerHTML=faceArt('${id}',${px})"></span>`;
 }

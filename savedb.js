@@ -161,7 +161,7 @@ function longPress(el, fn) {
   el.onpointerup = el.onpointerleave = el.onpointercancel = stop;
   el.onclick = e => e.preventDefault();
 }
-const vaultBtn = (id, label) => `<button class="btn" id="${id}" style="position:static;margin:4px 6px;padding:0 14px;font-size:20px;touch-action:none">${zh(label)}</button>`;
+const vaultBtn = (id, label) => `<button class="btn" id="${id}" style="position:static;margin:4px 6px;padding:0 14px;font-size:20px;touch-action:none">${iconLabel(label)}</button>`;
 // 備份提醒:從來沒匯出過,或超過 3 天沒匯出,主畫面「⚙️ 設定」角落會出現提示點
 const exportDue = () => !!S && (!S.lastExport || Date.now() - S.lastExport > 3 * 864e5);
 function markExported(name) { if (S && S.name === name) { S.lastExport = Date.now(); save(); } }
@@ -218,7 +218,7 @@ async function vaultImport(text) {
     <div style="text-align:center;margin-top:10px">${vaultBtn('io', '覆蓋(目前的會先備份)')}${vaultBtn('in', '另存新名字')}</div>`);
   ov.querySelector('#io').onclick = async () => { ov.remove(); await writeSave(name, o.main, o.art); vaultDone(name, '覆蓋好了,原本的已備份'); };
   ov.querySelector('#in').onclick = async () => {
-    const nn = (prompt('新的名字', name + '2') || '').trim().slice(0, 8);
+    const nn = ((typeof askText === 'function' ? await askText('新的名字', name + '2') : prompt('新的名字', name + '2')) || '').trim().slice(0, 8);
     if (!nn) return; if (localStorage.getItem('eel_' + nn)) { toast('這個名字已經有存檔了,換一個'); return; }
     ov.remove(); await writeSave(nn, o.main, o.art); vaultDone(nn, '另存成「' + nn + '」了');
   };

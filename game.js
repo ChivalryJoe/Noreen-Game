@@ -98,9 +98,9 @@ function introduce(f) {
   const F = FRIENDS[f];
   if (SND[F.snd]) SND[F.snd]();
   const txt = flavor(F.n, INTRO[f]);
-  const o = overlay(F.n, `<div style="text-align:center">${face(f, 90)}</div><div style="font-size:26px;line-height:1.9">${zh(txt)}</div>`, stopVoice);
+  const o = overlay(F.n, `<div style="text-align:center">${face(f, 90)}</div><div class="ztext" style="font-size:26px;line-height:1.9">${zh(txt)}</div>`, stopVoice);
   o.style.zIndex = 40;
-  setTimeout(() => { if (o.isConnected && !o.classList.contains('out')) say(txt, f); }, 900);   // 叫聲之後再念;已經關掉就不念
+  setTimeout(() => { if (o.isConnected && !o.classList.contains('out')) { const sp = () => say(txt, f); typeof RA !== 'undefined' ? RA.read(o.querySelector('.ztext'), sp, { who: f }) : sp(); } }, 900);   // 叫聲之後再念;已經關掉就不念
 }
 const RECIPES = {
   agei: { n: '阿給', need: { 豆皮: 1, 魚漿: 1 } },
@@ -271,7 +271,9 @@ function screen(cls, html) {
   return stage.firstChild;
 }
 // 按鈕開頭的表情符號換成 B 風格圖示(img/ui/*.svg);沒有對應圖示的照舊顯示表情符號
-const UI_ICON = { '🍙': 'rice', '😴': 'moon', '🎈': 'ball', '🍳': 'pan', '👕': 'shirt', '⭐': 'star', '🏡': 'town', '📖': 'book', '🎮': 'games', '🧭': 'compass', '⚙': 'gear', '✨': 'magic', '🏠': 'home', '💡': 'hint', '🔒': 'lock', '🗺': 'map', '❤': 'heart', '🔊': 'sound', '🎁': 'chest', '💪': 'energy', '😊': 'heart' };
+const UI_ICON = { '🍙': 'rice', '😴': 'moon', '🎈': 'ball', '🍳': 'pan', '👕': 'shirt', '⭐': 'star', '🏡': 'town', '📖': 'book', '🎮': 'games', '🧭': 'compass', '⚙': 'gear', '✨': 'magic', '🏠': 'home', '💡': 'hint', '🔒': 'lock', '🗺': 'map', '❤': 'heart', '🔊': 'sound', '🎁': 'chest', '💪': 'energy', '😊': 'heart',
+  '💧': 'water', '▶': 'play', '🔁': 'retry', '🔄': 'retry', '↺': 'retry', '✏': 'edit', '✅': 'done', '⏩': 'skip', '❓': 'help', '🔓': 'unlock', '🗑': 'trash',
+  '⬇': 'save', '⬆': 'load', '📋': 'list', '🌏': 'globe', '🏝': 'taiwan', '🗾': 'japan', '🏷': 'tag', '↩': 'back' };
 const uiImg = (k, cls = 'bi') => `<img class="${cls}" src="img/ui/${k}.svg" alt="" draggable="false">`;
 function iconLabel(label) {
   const m = /^(\S+)\s+([^]+)$/u.exec(String(label)), k = m && UI_ICON[m[1].replace(/\uFE0F/g, '')];
@@ -313,27 +315,31 @@ function moreHint(wrap, pb) {
   pb.addEventListener('scroll', more); new MutationObserver(() => requestAnimationFrame(more)).observe(pb, { childList: true, subtree: true });
   requestAnimationFrame(more);
 }
-// 很長的對白(例如擴寫後的自我介紹、導覽詞)自動切成好幾頁,每頁不超過 78 字,點一下翻下一頁
+// 很長的對白(例如擴寫後的自我介紹、導覽詞)自動切成好幾頁,點一下翻下一頁
 const DLG_MAX = 52;   // 一頁最多幾個字:3、4 年級讀起來不吃力,字也不用縮小
 function splitDlg(l) {
   const t = l[2]; if (!t || t.length <= DLG_MAX) return [l];
+  const full = flavor(l[1], t);   // 先加口頭禪再切頁:整句的配音檔才對得上(伴讀會只播這一頁的那一段)
   const group = parts => { const out = []; let cur = ''; parts.forEach(p => { if (cur && (cur + p).length > DLG_MAX) { out.push(cur); cur = p; } else cur += p; }); if (cur) out.push(cur); return out; };
-  const pages = group(t.match(/[^。!?;]+[。!?;]?/g) || [t]).flatMap(x => x.length > DLG_MAX ? group(x.match(/[^,]+,?/g) || [x]) : [x]);
-  return pages.map((x, i) => [l[0], l[1], x, i ? null : l[3], 1]);
+  const pages = group(full.match(/[^。!?;]+[。!?;]?/g) || [full]).flatMap(x => x.length > DLG_MAX ? group(x.match(/[^,]+,?/g) || [x]) : [x]);
+  let at = 0;
+  return pages.map((x, i) => { const o = full.indexOf(x, at); if (o >= 0) at = o + x.length; return [l[0], l[1], x, i ? null : l[3], 1, full, o]; });
 }
 function dialog(lines0, cb) {
   const lines = lines0.flatMap(splitDlg); let i = 0;
   const o = document.createElement('div'); o.className = 'overlay'; stage.appendChild(o);
   const next = () => {
     if (i >= lines.length) { o.remove(); cb && cb(); return; }
-    const [em, who, text0, snd, cut] = lines[i++], text = cut ? text0 : flavor(who, text0);   // 動植物角色加上自己的口頭禪(切頁的長句不加)
+    const [em, who, text0, snd, cut, full, off] = lines[i++], text = cut ? text0 : flavor(who, text0);   // 動植物角色加上自己的口頭禪(切頁的長句在切頁前就加好了)
     const fid = FRIEND_BY_NAME[cleanSpeech(who)];
     // 自己的鰻說話時畫縮小的鰻(🟠/⚪ 表情符號在 iPad 上只是一個圓圈)
     const ek = em === '🟠' ? 'a' : em === '⚪' ? 'b' : !fid && S && S.eels ? Object.keys(S.eels).find(k => S.eels[k].name === cleanSpeech(who)) : null;
     o.innerHTML = `<div class="portrait${ek && S && S.eels[ek] ? ' eelp' : ''}">${ek && S && S.eels[ek] ? `<div style="margin-top:12px">${eelSVG(ek, S.eels[ek].outfit, 100)}</div>` : fid ? face(fid, 130) : em}</div>
       <div class="dlg" ${text.length > 40 ? 'style="font-size:27px"' : ''}><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
     if (snd && SND[snd]) SND[snd]();
-    say(text, voiceKeyFor(who));   // 只念這個角色說的話,用這個角色自己的口氣
+    // 只念這個角色說的話,用這個角色自己的口氣;念到哪個字,哪個字就亮起來(read.js)
+    const vk = voiceKeyFor(who), sp = () => say(text, vk);
+    if (typeof RA !== 'undefined') { RA.read(o.querySelector('.dlg'), sp, { who: vk, full: cut && off >= 0 ? full : null, off, page: text }); raHintOnce(); } else sp();
   };
   o.onclick = next; next();
 }
@@ -434,9 +440,9 @@ function pick(name) {
   const sc = screen('bg-start', `<div class="title" style="top:50px">${zh('選一隻鰻來冒險')}</div>`);
   [['a', '橘橘', 180], ['b', '小斑', 600]].forEach(([k, n, x]) => {
     const c = document.createElement('div'); c.className = 'card'; c.style.cssText = `left:${x}px;top:170px;width:240px;height:500px`;
-    c.innerHTML = `<div class="wiggle" style="margin-top:20px">${eelSVG(k, null, 170)}</div><div>${zh(k === 'a' ? '橘白條紋鰻' : '白底黑斑鰻')}</div>`;
-    c.onclick = () => {
-      const nm = prompt('幫牠取個名字吧!', n) || n;
+    c.innerHTML = `<div class="wiggle" style="margin-top:20px">${eelSVG(k, null, 170)}</div><div style="white-space:nowrap;font-size:22px;letter-spacing:0">${zh(k === 'a' ? '橘白條紋鰻' : '白底黑斑鰻')}</div>`;
+    c.onclick = async () => {
+      const nm = (typeof askText === 'function' ? await askText('幫牠取個名字吧!', n) : prompt('幫牠取個名字吧!', n)) || n;   // 遊戲裡的輸入框(kidui.js),有注音
       const other = k === 'a' ? '白白' : '橘橘';
       S = migrateSave({ name, active: k, eels: { a: mkEel(k === 'a' ? nm : other), b: mkEel(k === 'b' ? nm : other) }, ver: SAVE_VER, t: Date.now() });
       SND.eel(); save(); home(true);

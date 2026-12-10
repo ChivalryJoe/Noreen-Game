@@ -140,6 +140,6 @@ function recipeCtry(rid) { const l = LOCS.find(x => x.recipes.includes(rid)); re
 const inCtry = (set, c = CTRY) => c === 'all' || set.has(c);
 // 切換國家的按鈕列(收藏、朋友清單共用)
 function ctryBar(onPick) {
-  return COUNTRIES.map(([k, t, e]) => `<button class="btn" data-c="${k}" style="position:static;padding:0 14px;margin-right:8px;font-size:22px;${CTRY === k ? 'background:#ffd54f' : 'opacity:.8'}">${e} ${zh(t)}</button>`).join('');
+  return COUNTRIES.map(([k, t, e]) => `<button class="btn" data-c="${k}" style="position:static;padding:0 12px;margin-right:6px;font-size:21px;${CTRY === k ? 'background:#ffd54f' : 'opacity:.8'}">${iconLabel(e + ' ' + t)}</button>`).join('');
 }
 function bindCtryBar(root, redraw) { root.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { CTRY = b.dataset.c; SND.pop(); redraw(); }); }
