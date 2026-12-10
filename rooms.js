@@ -141,7 +141,7 @@ function cleanRoom(id, forced) {
   upg(R.bg, im => { im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px'; sc.insertBefore(im, sc.children[1]); });
   const N = 6; let left = N;
   for (let i = 0; i < N; i++) {
-    const s = document.createElement('div'); s.textContent = '🟤'; let hp = 3;
+    const s = document.createElement('div'); s.textContent = '🟤'; let hp = S.shop && S.shop.own && S.shop.own.broom ? 2 : 3;   // 買了好掃把少打一下
     s.style.cssText = `position:absolute;left:${110 + (i % 3) * 300 + Math.random() * 60}px;top:${170 + Math.floor(i / 3) * 230 + Math.random() * 60}px;font-size:88px;cursor:pointer;transition:opacity .2s,transform .2s;user-select:none`;
     s.onpointerdown = () => { SND.pop(); hp--; s.style.opacity = hp / 3; s.style.transform = 'scale(' + (0.6 + hp * .13) + ')'; if (hp <= 0) { s.textContent = '✨'; s.style.opacity = 1; s.style.transform = 'none'; s.onpointerdown = null; setTimeout(() => s.remove(), 500); if (--left === 0) doneClean(id); } };
     sc.appendChild(s);
