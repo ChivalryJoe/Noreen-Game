@@ -64,13 +64,13 @@ function farm2() {
   }
   function render() { box.innerHTML = data.plots.map(view).join('') + zoneBar(); }
   function picker(i) {
-    const Z = ZONES[i % 4], items = Object.keys(S.inv).filter(k => S.inv[k] > 0 && C.ok(k));
-    const rows = items.map(k => { const okz = zoneOf(k) === Z.id; return `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.inv[k]}${okz ? `<button class="btn" data-k="${k}">${zh('種')}</button>` : `<button class="btn" data-w="${k}" style="opacity:.5">${zh('要種在' + ZONES.find(z => z.id === zoneOf(k)).n)}</button>`}</div>`; }).join('');
+    const Z = ZONES[i % 4], sd = S.seed || {}, items = [...new Set(Object.keys(S.inv).concat(Object.keys(sd)))].filter(k => ((S.inv[k] || 0) > 0 || (sd[k] || 0) > 0) && C.ok(k));      // 市場買的種子(S.seed)也能種
+    const rows = items.map(k => { const okz = zoneOf(k) === Z.id; return `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)}${(S.inv[k] || 0) > 0 ? ' x' + S.inv[k] : ''}${(sd[k] || 0) > 0 ? ' 🌱' + zh('種子') + ' x' + sd[k] : ''}${okz ? `<button class="btn" data-k="${k}">${zh('種')}</button>` : `<button class="btn" data-w="${k}" style="opacity:.5">${zh('要種在' + ZONES.find(z => z.id === zoneOf(k)).n)}</button>`}</div>`; }).join('');
     const o = overlay('種什麼?', `<div style="margin-bottom:8px">${Z.ic} ${zh('這是' + Z.n + ':' + Z.why)}</div>` + (rows || `<div>${zh(C.empty)}</div>`));
     o.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const Z2 = ZONES.find(z => z.id === zoneOf(b.dataset.w)); SND.soft(); say(b.dataset.w + '要種在' + Z2.n + '。' + Z2.why, 'guide'); });
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-      const k = b.dataset.k; if (!(S.inv[k] > 0) || data.plots[i]) return;
-      S.inv[k]--; data.plots[i] = { k, w: 0, last: now() - ivl(), t: now() }; save(); SND.pop(); o.remove(); render();
+      const k = b.dataset.k; if (!(S.inv[k] > 0 || (S.seed && S.seed[k] > 0)) || data.plots[i]) return;
+      if (S.seed && S.seed[k] > 0) S.seed[k]--; else S.inv[k]--; data.plots[i] = { k, w: 0, last: now() - ivl(), t: now() }; save(); SND.pop(); o.remove(); render();
       toast(C.start(k)); say(C.startSay(k), key);
     });
   }

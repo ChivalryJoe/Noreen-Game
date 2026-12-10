@@ -115,40 +115,6 @@ GAMES.slide = (play, done, loc, Ls) => g3(play, done, '滑動方塊,排回原來
   return { t, solved, hint() { say('先把最上面一排排好,再排下一排,最後兩排一起處理'); toast(m === 'col' ? '先把最上面一排換成同一種顏色' : '先排好最上面一排'); } };
 }, Ls);
 
-/* ---------- 3. 算出目標數:用 + − × ÷ 把所有數字算成目標數 ---------- */
-const CALC_OP = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => b && a % b === 0 ? a / b : NaN };
-const calcOk = v => Number.isInteger(v) && v >= 0;
-GAMES.calc = (play, done, loc, Ls) => g3(play, done, '用加、減、乘、除,把所有的數字算成目標數!每個數字都要用到一次', (box, sp, win, later) => {
-  const n = sp.n || 3, ops = [...(sp.ops || '+−×')], mx = sp.mx || 9, tmin = sp.tmin || 2;
-  let nums, target;
-  for (;;) {      // 隨機湊一個一定有解的題目(必須用到這一關的新運算)
-    nums = Array.from({ length: n }, () => rnd(1, mx)); let x = nums.slice(), ok = true; const usedOp = new Set();
-    while (x.length > 1 && ok) { const i = rnd(0, x.length - 1); let j = rnd(0, x.length - 1); if (i === j) continue; const o = rand(ops), v = CALC_OP[o](x[i], x[j]); if (!calcOk(v)) { ok = false; break; } usedOp.add(o); x = x.filter((_, k) => k !== i && k !== j).concat(v); }
-    if (ok && x[0] >= tmin && x[0] <= 99 && !nums.includes(x[0]) && (!sp.must || usedOp.has(sp.must))) { target = x[0]; break; }
-  }
-  const solves = (x, tgt) => x.length === 1 ? x[0] === tgt : x.some((_, i) => x.some((_, j) => i !== j && ops.some(o => { const v = CALC_OP[o](x[i], x[j]); return calcOk(v) && solves(x.filter((_, k) => k !== i && k !== j).concat(v), tgt); })));
-  let tiles = nums.slice(), sel = -1, op = null; const hist = [];
-  function render() {
-    box.innerHTML = `<div style="text-align:center;font-size:40px;font-weight:700;margin:6px 0 18px">${zh('目標')} <span id="tg" style="color:#d84315;font-size:64px">${target}</span></div><div id="tl" style="display:flex;gap:18px;justify-content:center;margin-bottom:26px"></div><div id="ol" style="display:flex;gap:18px;justify-content:center;margin-bottom:26px"></div><div id="bl" style="display:flex;gap:18px;justify-content:center"></div>`;
-    tiles.forEach((v, i) => { const el = document.createElement('div'); el.style.cssText = g3css(110, 110, sel === i ? '#ffe27a' : '#e8f4ff', 52); el.textContent = v; el.onclick = () => tap(i); box.querySelector('#tl').appendChild(el); });
-    ops.forEach(o => { const el = document.createElement('div'); el.style.cssText = g3css(90, 90, op === o ? '#ffe27a' : '#fff0d0', 52); el.textContent = o; el.onclick = () => { if (sel < 0) { toast('先點一個數字'); return; } op = o; render(); }; box.querySelector('#ol').appendChild(el); });
-    [['↶ 上一步', () => { if (hist.length) { tiles = hist.pop(); sel = -1; op = null; render(); } }], ['↺ 重來', () => { if (hist.length) restartAsk(() => { tiles = nums.slice(); hist.length = 0; sel = -1; op = null; render(); }); }]].forEach(([l, f]) => { const el = document.createElement('div'); el.style.cssText = g3css(170, 64, '#fff', 26); el.innerHTML = zh(l); el.onclick = f; box.querySelector('#bl').appendChild(el); });
-  }
-  function tap(i) {
-    if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; op = null; render(); return; }
-    if (!op) { sel = i; render(); return; }      // 還沒選運算,就改選這個數字
-    const v = CALC_OP[op](tiles[sel], tiles[i]);
-    if (!calcOk(v)) { SND.soft(); toast('這樣算不行:不能出現負數或小數喔'); sel = -1; op = null; render(); return; }
-    hist.push(tiles); tiles = tiles.filter((_, k) => k !== sel && k !== i).concat(v); sel = -1; op = null; SND.pop(); render();
-    if (tiles.length === 1) { if (tiles[0] === target) later(win, 400); else { SND.soft(); toast('算出來是 ' + tiles[0] + ',不是 ' + target + ',按「↶ 上一步」再試試'); } }
-  }
-  render();
-  return { nums, target, ops, hint() {
-    for (let i = 0; i < tiles.length; i++) for (let j = 0; j < tiles.length; j++) if (i !== j) for (const o of ops) { const v = CALC_OP[o](tiles[i], tiles[j]); if (calcOk(v) && solves(tiles.filter((_, k) => k !== i && k !== j).concat(v), target)) { toast(`試試看:${tiles[i]} ${o} ${tiles[j]}`, 3000); say(`試試看,${tiles[i]}${{ '+': '加', '−': '減', '×': '乘', '÷': '除以' }[o]}${tiles[j]}`); return; } }
-    toast('這一步之後算不出來了,按「↶ 上一步」或「↺ 重來」');
-  } };
-}, Ls);
-
 /* ---------- 4. 跟著唱:記住燈光和聲音的順序;接龍、倒著按、只有聲音、只有燈、六個鍵 ---------- */
 GAMES.simon = (play, done, loc, Ls) => g3(play, done, '看清楚燈光、聽清楚聲音,再照著按一遍!', (box, sp, win, later) => {
   const len = sp.len || 4, P = sp.p || 4, gap = sp.gap || 650;
