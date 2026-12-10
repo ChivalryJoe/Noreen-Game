@@ -279,7 +279,9 @@ GAMES.diff = (play, done, loc, Ls) => {
     ${fid && typeof iconInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${iconInner(fid)}</g>` : ''}</svg>`;
   const STICK = ['🎈', '🐦', '🦋', '⭐', '🌸', '🍎', '🐞', '🎀', '🍄', '🐝'], NEWC = ['#e53935', '#1e88e5', '#ffd54f', '#8e24aa', '#26a69a', '#ff7043'];
   const MIRR = ['🐦', '🐟', '🐌', '🦆', '🐢', '🐇', '🦒', '🐿️', '🐊', '🦜', '🐳', '🐕'];      // 左右不對稱的圖,照鏡子才看得出來
-  const RS = loadResume(); let r = RS ? Math.min(RS.r || 0, Ls.length - 1) : 0, found, diffs, stopped = false;
+  // 回合計畫:出門冒險每個小關一輪(依序換玩法);遊戲廳一關三輪,a 找不同 / b 誰不屬於這裡 / c 相似物種大比對
+  const plan = Ls.length > 1 ? Ls.map((sp, i) => ({ s: sp, m: 'abc'[i % 3] })) : [...(Ls[0].m || 'abc')].map(m => ({ s: Ls[0], m }));
+  const RS = loadResume(); let r = RS ? Math.min(RS.r || 0, plan.length - 1) : 0, found, diffs, stopped = false, cur = null, zoom = 1, stg = null;
   function build(sp) {        // 依這一關的種類,在右邊那張圖做出 n 個不一樣的地方
     const n = sp.n || 5, ks = [...(sp.k || 'chs')], fs = sp.sm ? 28 : 40, L = play.querySelectorAll('svg')[0], R = play.querySelectorAll('svg')[1];
     const lg = [...L.querySelectorAll('.rg')], rg = [...R.querySelectorAll('.rg')];
@@ -289,6 +291,11 @@ GAMES.diff = (play, done, loc, Ls) => {
       let kind = ks[out.length % ks.length];
       const c = 'chbm'.includes(kind) && cand.find(c => !c.used && far(c.x, c.y) && (kind !== 'h' || c.w * c.h < 9000) && (kind !== 'b' || c.w * c.h < 30000));
       if ('chbm'.includes(kind) && !c) kind = 's';      // 找不到合適的東西,就改成貼紙
+      if (kind === 'k') {      // 知識型差異:同一個地方,左邊是前一個樣子,右邊是後一個樣子
+        stg = stg && stg.length ? stg : shuffle(ECO.STG); const g = stg[stg.length - 1], x = rnd(70, 530), y = rnd(60, 330); if (!far(x, y)) continue; stg.pop();
+        [L, R].forEach((v, j) => v.insertAdjacentHTML('beforeend', `<text x="${x}" y="${y + fs * .3}" font-size="${fs + 4}" text-anchor="middle">${g[j]}</text>`));
+        out.push({ x, y, r: sp.sm ? 22 : 28, fact: g[2] }); continue;
+      }
       if (kind === 's' || kind === 'f') {
         const x = rnd(70, 530), y = rnd(60, 330); if (!far(x, y)) continue;
         if (kind === 's') R.insertAdjacentHTML('beforeend', `<text x="${x}" y="${y + fs * .3}" font-size="${fs}" text-anchor="middle">${rand(STICK)}</text>`);
@@ -304,30 +311,56 @@ GAMES.diff = (play, done, loc, Ls) => {
     return out;
   }
   function round() {
-    play.innerHTML = `<div style="position:absolute;left:20px;top:70px">${pic()}</div><div style="position:absolute;left:524px;top:70px">${pic()}</div>
-      <div class="say" id="cnt" style="left:300px;top:470px;font-size:30px;padding:0 24px"></div>`;
+    const { s: sp, m: mode } = plan[r]; cur = null; zoom = 1;
+    const win = () => { if (stopped) return; r++; if (r >= plan.length) done(); else { saveResume({ r }); toast('很棒!下一輪換個玩法'); setTimeout(() => !stopped && round(), 1200); } };
+    const io = { win, say, cnt: (f, t) => { const e = document.getElementById('cnt'); if (e) e.innerHTML = (plan.length > 1 && mode !== 'c' ? zh('第' + (r + 1) + '輪') + '/' + plan.length + '  ' : '') + (mode === 'c' ? '' : zh('找到')) + ` ${f}/${t}`; } };
+    const cntDiv = `<div class="say" id="cnt" style="${mode === 'c' ? 'left:468px;top:110px;width:88px;padding:0;text-align:center;font-size:30px' : 'left:300px;top:470px;font-size:28px;padding:0 24px'}"></div>`;
+    if (mode !== 'a') {
+      play.innerHTML = cntDiv; cur = mode === 'b' ? ECO.roundB(play, sp, io) : ECO.roundC(play, sp, io); return;
+    }
+    const zw = x => `<div class="zw" style="position:absolute;left:${x}px;top:70px;width:480px;height:320px;overflow:hidden;border-radius:10px">${pic()}</div>`;
+    play.innerHTML = zw(20) + zw(524) + cntDiv + `<button id="zbtn" style="position:absolute;left:20px;top:466px;font-size:26px;padding:4px 18px;border-radius:20px;border:4px solid #8a6d3b;background:#fff">🔍 放大</button>`;
     play.querySelectorAll('svg').forEach(splitRegions);
-    diffs = build(Ls[r]); found = new Set();
-    const cnt = () => { document.getElementById('cnt').innerHTML = (Ls.length > 1 ? zh('第' + (r + 1) + '輪') + ' / ' + Ls.length + '  ' : '') + zh('找到') + ` ${found.size}/${diffs.length}`; }; cnt();
-    play.querySelectorAll('svg').forEach(s => s.onpointerdown = e => {
+    diffs = build(sp); found = new Set();
+    const cnt = () => io.cnt(found.size, diffs.length); cnt();
+    const setZ = (z, ox, oy) => { zoom = Math.max(1, Math.min(2.6, z)); if (ox != null) play.querySelectorAll('.zw svg').forEach(v => v.style.transformOrigin = ox + '% ' + oy + '%'); play.querySelectorAll('.zw svg').forEach(v => v.style.transform = 'scale(' + zoom + ')'); document.getElementById('zbtn').innerHTML = zh(zoom > 1.05 ? '↩ 還原' : '🔍 放大'); };
+    document.getElementById('zbtn').onclick = () => setZ(zoom > 1.05 ? 1 : 2, 50, 50);
+    const tap = (s, e) => {
       const [x, y] = svgPoint(s, e, 600, 400);
       let hit = -1, best = 1e9;     // 點在圓圈內,或點在那個物件的範圍內都算;多個符合就選最近的
       diffs.forEach((d, k) => { if (found.has(k)) return; const dist = Math.hypot(d.x - x, d.y - y);
         if ((dist < d.r + 12 || (d.w && Math.abs(d.x - x) < d.w / 2 + 8 && Math.abs(d.y - y) < d.h / 2 + 8)) && dist < best) { best = dist; hit = k; } });
-      if (hit < 0) { perfMiss(); SND.soft(); play.querySelectorAll('svg').forEach(v => { v.insertAdjacentHTML('beforeend', `<text class="xx" x="${x - 10}" y="${y + 10}" font-size="30" fill="#e53935">✖</text>`); setTimeout(() => v.querySelectorAll('.xx').forEach(n => n.remove()), 500); }); return; }
+      if (hit < 0) { perfMiss(); SND.soft(); play.querySelectorAll('svg').forEach(v => { v.insertAdjacentHTML('beforeend', `<text class="xx" x="${x - 10}" y="${y + 10}" font-size="30" fill="#e53935">✖</text>`); setTimeout(() => v.querySelector('.xx') && v.querySelector('.xx').remove(), 500); }); return; }
       found.add(hit); SND.pop(); const d = diffs[hit];
       play.querySelectorAll('svg').forEach(v => v.insertAdjacentHTML('beforeend', `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="none" stroke="#2ecc71" stroke-width="6"/>`));
+      if (d.fact) { toast(d.fact, 3600); say(d.fact); }
       cnt();
-      if (found.size === diffs.length) { SND.ok(); r++; if (r >= Ls.length) done(); else { saveResume({ r }); toast('很棒!下一輪更多喔'); setTimeout(() => !stopped && round(), 1200); } }
+      if (found.size === diffs.length) { SND.ok(); whenVoiceDone(() => setTimeout(win, d.fact ? 500 : 0)); }
+    };
+    // 單指點一下 = 點選;兩指拉開 = 兩張圖一起放大(放開手指才算點,所以雙指操作不會被算成失誤)
+    const ptrs = new Map(); let gest = false, d0 = 1, z0 = 1;
+    play.querySelectorAll('svg').forEach(s => {
+      s.style.touchAction = 'none';
+      s.onpointerdown = e => {
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+        if (ptrs.size === 2) {
+          gest = true; const [a, b] = [...ptrs.values()]; d0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; z0 = zoom;
+          if (zoom < 1.05) { const w = s.parentNode.getBoundingClientRect(); setZ(zoom, ((a.x + b.x) / 2 - w.left) * 100 / w.width, ((a.y + b.y) / 2 - w.top) * 100 / w.height); }
+        }
+      };
+      s.onpointermove = e => { const p = ptrs.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; setZ(z0 * Math.hypot(a.x - b.x, a.y - b.y) / d0); } };
+      s.onpointerup = s.onpointercancel = e => { const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (!p) return; if (!gest && e.type === 'pointerup' && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 14) tap(s, e); if (!ptrs.size) gest = false; };
     });
     say('找出左右兩張圖,' + diffs.length + '個不一樣的地方');
+    window.__diffTap = tap;
   }
   round();
-  window.__diff = { get diffs() { return diffs; }, get found() { return found; } };
+  window.__diff = { get diffs() { return diffs; }, get found() { return found; }, get cur() { return cur; }, get plan() { return plan; }, get r() { return r; } };
   return {
     stop() { stopped = true; },
     hint() {
-      const k = diffs.findIndex((d, i) => !found.has(i)); if (k < 0) return; const d = diffs[k];
+      if (cur && cur.hint) return cur.hint();
+      const k = diffs.findIndex((d, i) => !found.has(i)); if (k < 0) return; const d = diffs[k]; if (zoom > 1.05) { play.querySelectorAll('.zw svg').forEach(v => v.style.transform = 'scale(1)'); zoom = 1; }
       const s = play.querySelectorAll('svg')[1];
       s.insertAdjacentHTML('beforeend', `<circle class="hn" cx="${d.x}" cy="${d.y}" r="${d.r + 18}" fill="none" stroke="#ffb02e" stroke-width="6" stroke-dasharray="8"/>`);
       vTimeout(() => s.querySelectorAll('.hn').forEach(n => n.remove()), 2000); say('看看橘色圈圈的地方');      // 遊戲時間:說明念完後還看得到
