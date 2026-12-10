@@ -72,7 +72,7 @@ function lunarOf(d) {
   if (!m || !dd || /閏|bis/.test(m.value)) return null;
   return [parseInt(m.value, 10), parseInt(dd.value, 10)];
 }
-const lunarOK = (() => { const l = (() => { try { return lunarOf(new Date(2026, 1, 17, 12)); } catch (e) { return null; } })(); return !!l && l[0] === 1 && l[1] === 1; })();
+let lunarOK = (() => { const l = (() => { try { return lunarOf(new Date(2026, 1, 17, 12)); } catch (e) { return null; } })(); return !!l && l[0] === 1 && l[1] === 1; })();
 // 今天有哪些節慶:回傳 [{f, day}]
 function festivalsToday(d = new Date()) {
   const m = d.getMonth() + 1, day = d.getDate(), out = [];
@@ -143,7 +143,7 @@ function collection() {
       if (sks.length) h += sec('貼紙', sks.map(k => `<span style="display:inline-block;text-align:center;margin-right:10px"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="110" height="105">${stkSvg(S.stickers[k])}</svg><br>${zh(FRIENDS[k].n)}</span>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去');
       else if (!q) h += sec('貼紙', zh('認識新朋友、幫他上色,就會變成貼紙收藏在這裡!'));
     } else if (tab === '節慶') {
-      const fes = CTRY === 'jp' ? [] : FESTIVALS.filter(f => has(f.n) || (q && (f.intro + f.how + f.food).includes(q)));
+      const fes = FESTIVALS.filter(f => (CTRY === 'all' || (f.ctry || 'tw') === CTRY) && (has(f.n) || (q && (f.intro + f.how + f.food).includes(q))));
       if (fes.length) h += sec('節慶', fes.map(f => { const r = (S.festivals || {})[f.id]; return `<span class="fes" data-f="${f.id}" style="display:inline-block;width:150px;margin:0 12px 10px 0;text-align:center;cursor:pointer;vertical-align:top;${r ? '' : 'opacity:.4'}"><span style="font-size:52px;display:block">${r ? f.e : '❔'}</span>${zh(f.n)}${r ? '' : '<br><small>' + zh(f.when) + '</small>'}</span>`; }).join(''), '遇到那一天,就會收進來;點一下再看一次');
     } else if (tab === '食材') {
       const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0 && has(k) && inCtry(ingCtrys(k)));
