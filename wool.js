@@ -16,7 +16,7 @@ if (window.OUTFIT_EXTRA) OUTFIT_EXTRA_ADD.forEach(n => OUTFIT_EXTRA.push(n));
 // id、名稱、圖示、類型(wear 穿戴/decor 裝飾)、要幾團羊毛、知識。pat:一開始就有圖樣
 const WOOLS = [
   { id: 'scarf', n: '毛線圍巾', ic: '🧣', t: 'wear', fit: '毛線圍巾', c: 2, pat: 1, k: '圍巾圍在脖子上,可以擋住冷風,脖子暖了,全身都暖。' },
-  { id: 'cap', n: '毛線帽', ic: '🧢', t: 'wear', fit: '毛線帽', c: 2, pat: 1, k: '很多熱量會從頭散出去,所以冬天戴帽子特別暖。' },
+  { id: 'cap', n: '毛線帽', ic: '🧢', t: 'wear', fit: '毛線帽', c: 2, pat: 1, k: '頭沒有遮住的時候也會散熱,所以冬天戴上帽子,頭和耳朵都暖暖的。' },
   { id: 'band', n: '毛線頭帶', ic: '🎀', t: 'wear', fit: '毛線頭帶', c: 1, k: '頭帶可以把頭髮和耳朵包起來,不會被風吹得亂七八糟。' },
   { id: 'vest', n: '毛線背心', ic: '🦺', t: 'wear', fit: '毛線背心', c: 3, k: '背心護住肚子和背,手可以自由活動。' },
   { id: 'sheep', n: '毛線羊娃娃', ic: '🐑', t: 'decor', c: 2, k: '羊毛是綿羊身上長出來的,用羊毛做羊娃娃最合適。' },
