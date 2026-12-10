@@ -330,7 +330,7 @@ GAMES.diff = (play, done, loc, Ls) => {
       const k = diffs.findIndex((d, i) => !found.has(i)); if (k < 0) return; const d = diffs[k];
       const s = play.querySelectorAll('svg')[1];
       s.insertAdjacentHTML('beforeend', `<circle class="hn" cx="${d.x}" cy="${d.y}" r="${d.r + 18}" fill="none" stroke="#ffb02e" stroke-width="6" stroke-dasharray="8"/>`);
-      setTimeout(() => s.querySelectorAll('.hn').forEach(n => n.remove()), 2000); say('看看橘色圈圈的地方');
+      vTimeout(() => s.querySelectorAll('.hn').forEach(n => n.remove()), 2000); say('看看橘色圈圈的地方');      // 遊戲時間:說明念完後還看得到
     }
   };
 };

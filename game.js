@@ -34,17 +34,76 @@ function zh(t) {
 const plain = t => String(t).replace(/\[[^\]]+\]/g, '');
 
 /* ===== 聲音 ===== */
-let AC;
+let AC, TONE_OUT;
+// 音量平衡:音效是很快變小的短音,實際聽起來比配音(響度約 0.12)小約 11 dB;全部音效放大 2 倍,再過壓縮器避免破音
+const TONE_GAIN = 2;
 function tone(f, d, type = 'sine', at = 0, v = .12) {
   if (MUTE) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const m = AC.createGain(), c = AC.createDynamicsCompressor(); m.gain.value = TONE_GAIN; c.threshold.value = -10; c.ratio.value = 8;
+      m.connect(c); c.connect(AC.destination); TONE_OUT = m;
+    }
     const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+    o.connect(g); g.connect(TONE_OUT); o.start(t); o.stop(t + d);
   } catch (e) { }
 }
+
+/* ===== 小遊戲「說明中」:開場說明、按提示時,遊戲時間停住,等說明語音念完再 0.5 秒才開始 =====
+   遊戲裡的計時都用 vnow()(說明中不會走)、vRAF(說明中畫面停在最後一格)、vTimeout(說明中不會到時間)。
+   說明中會蓋一層透明的擋板在 #play 上,點不到遊戲;鍵盤也擋掉。字幕條上有「跳過」。 */
+const FRZ = { on: false, t: 0, off: 0, gen: 0, seen: new WeakSet(), el: null };
+const vnow = () => performance.now() - FRZ.off - (FRZ.on ? performance.now() - FRZ.t : 0);
+const vRafMap = new Map(); let vRafN = 0;
+function vRAF(cb) {      // 說明中:每個畫面迴圈只再畫一格(畫面不會空白),然後停住
+  const id = ++vRafN;
+  const w = () => vRafMap.set(id, requestAnimationFrame(() => {
+    if (FRZ.on && FRZ.seen.has(cb)) return w();
+    if (FRZ.on) FRZ.seen.add(cb);
+    vRafMap.delete(id); cb(vnow());
+  }));
+  w(); return id;
+}
+function vCAF(id) { cancelAnimationFrame(vRafMap.get(id)); vRafMap.delete(id); }
+function vTimeout(fn, ms) {      // 用遊戲時間算的 setTimeout;回傳的東西給 vClear
+  const end = vnow() + ms, h = { id: 0 };
+  const tick = () => { const left = end - vnow(); if (left > 1) h.id = setTimeout(tick, Math.max(30, left)); else fn(); };
+  h.id = setTimeout(tick, Math.max(0, ms)); return h;
+}
+const vClear = h => h && clearTimeout(h.id);
+const EXPLAIN_BUF = 500;
+function explainBegin() {
+  FRZ.gen++; clearTimeout(FRZ.tm); clearTimeout(FRZ.safe);
+  if (FRZ.on) return;
+  FRZ.on = true; FRZ.t = performance.now(); FRZ.seen = new WeakSet();
+  const play = document.getElementById('play'); if (!play) return;
+  const el = FRZ.el = document.createElement('div'); el.className = 'expl';
+  el.innerHTML = `<div class="explcap"><span class="explt"></span><button class="btn explsk">${zh('⏭ 跳過')}</button></div>`;
+  el.querySelector('.explsk').onclick = e => { e.stopPropagation(); explainSkip(); };
+  play.after(el);      // 放在 #play 旁邊、蓋住同一塊:遊戲開始時會重畫 #play 的內容
+}
+function explainCaption(text) { if (FRZ.on && FRZ.el) { FRZ.el.classList.add('has'); FRZ.el.querySelector('.explt').innerHTML = zh(text); FRZ.est = 2500 + cleanSpeech(text).length * 380; } }
+function explainEnd() {
+  if (!FRZ.on) return;
+  FRZ.gen++; clearTimeout(FRZ.tm); clearTimeout(FRZ.safe);
+  FRZ.off += performance.now() - FRZ.t; FRZ.on = false;
+  if (FRZ.el) { FRZ.el.remove(); FRZ.el = null; }
+}
+// 等語音念完(字幕一開始就整句顯示),再等 0.5 秒才解除;語音事件沒來(有些裝置會這樣)就依字數估時間
+function explainWait() {
+  if (!FRZ.on) return;
+  const g = FRZ.gen;
+  if (MUTE) { FRZ.tm = setTimeout(() => { if (g === FRZ.gen) explainEnd(); }, (FRZ.est ? FRZ.est - 1500 : 0) + EXPLAIN_BUF); return; }      // 關聲音:留時間看字幕
+  FRZ.safe = setTimeout(() => { if (g === FRZ.gen) explainEnd(); }, (FRZ.est || 0) + EXPLAIN_BUF + 1000);
+  whenVoiceDone(() => { if (g === FRZ.gen) FRZ.tm = setTimeout(() => { if (g === FRZ.gen) explainEnd(); }, EXPLAIN_BUF); });
+}
+function explainSkip() { stopVoice(); explainEnd(); }
+// 開場、按提示都用這個:先鎖住,fn 裡念說明,念完 + 0.5 秒再開始
+function explainRun(fn) { FRZ.est = 0; explainBegin(); try { return fn(); } finally { explainWait(); } }
+addEventListener('keydown', e => { if (FRZ.on && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 const SND = {
   eel: () => { tone(300, .12, 'sine', 0); tone(450, .12, 'sine', .12); tone(380, .15, 'sine', .24); },
   crab: () => [0, .1, .2].forEach(a => tone(1200, .05, 'square', a, .06)),
@@ -129,7 +188,7 @@ const skLv = (k, e = S.eels[S.active]) => (e.sklv || {})[k] || 0;
 const skPts = e => Math.max(0, gLv() - 1 - ['a', 'b'].reduce((t, x) => t + SKILLS.reduce((a, k) => a + skLv(k, S.eels[x]), 0), 0));   // 等級共用:每升 1 級得到 1 點技能點數,兩隻共用點數、各自學技能
 const hasSkill = (k, e = S.eels[S.active]) => (MAGICS.some(m => m.n === k) && !MAGICS_ON) ? false : e.skills.includes(k);
 const ZAP = { until: 0, uses: 0 };   // 雷魔法:暫停車子與蜜蜂的時間、剩餘次數
-const zapped = () => Date.now() < ZAP.until;
+const zapped = () => vnow() < ZAP.until;      // 遊戲時間(說明中不會用掉)
 const LOCS = [
   {
     id: 'oldst', n: '淡水老街', e: '🏮', lat: 25.1706, lon: 121.4396, blurb: '淡水老街有好多好吃又好玩的小店。', games: ['diff'], friends: ['mochi'],
@@ -256,6 +315,7 @@ function fitTitle(el, min = 20) {
 }
 function screen(cls, html) {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+  explainEnd();      // 說明到一半離開:解除鎖定
   stage.className = 'plush';
   stage.innerHTML = `<div class="scr ${cls}">${sceneSVG(cls)}${html}</div>`;
   return stage.firstChild;
@@ -296,6 +356,7 @@ function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
 const RT_TAG = /^(SPAN|B|SMALL|I|EM|STRONG|BR)$/;
 function rowText(root) {
   root.querySelectorAll('.row').forEach(r => {
+    if (r.matches('.bkh,.bkr,.bkt')) return;      // 銀行的表格列是分欄的,不能合併
     let run = [];
     const flush = () => {
       if (run.some(n => n.nodeType === 1 || n.textContent.trim())) { const w = document.createElement('span'); w.className = 'rt'; r.insertBefore(w, run[0]); run.forEach(n => w.appendChild(n)); }
@@ -720,15 +781,15 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   fitTitle(t);
   const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
-  put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint) { PERF.hint++; H.hint(); } }, 'go'));
+  put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint && !FRZ.on) { PERF.hint++; explainRun(() => H.hint()); } }, 'go'));
   if (g === 'bridge' && hasSkill('雷魔法')) {
     const z = put(sc, btn('⚡ 雷魔法 x3', 560, 12, () => {
       if (ZAP.uses <= 0) { toast('雷魔法用完了'); return; }
-      ZAP.uses--; ZAP.until = Date.now() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = zh('⚡ 雷魔法 x' + ZAP.uses);
+      ZAP.uses--; ZAP.until = vnow() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = zh('⚡ 雷魔法 x' + ZAP.uses);
     }, 'ok'));
   }
   // 關卡設定:小遊戲頁傳入那一關(opt.L);出門冒險依難度設定挑連續幾關當回合(levels.js)
-  const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); };
+  const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) explainRun(() => { H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); }); };   // 開場說明念完才開始
   // 開始前的目標卡:這一關的新東西(小遊戲頁)+ 三顆星的條件(透明 3 顆星);按「開始」才開始,有時間性的遊戲才不會偷跑
   const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
   overlay(ttl, nw + starGoalHtml(g), go, '▶ 開始!'); if (nw) say(L[0].t);

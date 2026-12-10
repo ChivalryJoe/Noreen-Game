@@ -74,7 +74,7 @@ GAMES.bubble = (play, done, loc, Ls) => {
   const touching = (i, j) => Math.abs(balls[i].s - balls[j].s) <= D + .5;
   function step(dt) {
     if (!balls.length) return;
-    const now = performance.now(), slow = now < eff.slow ? .4 : 1;
+    const now = vnow(), slow = now < eff.slow ? .4 : 1;
     if (eff.push > 0) { const d = Math.min(eff.push, 600 * dt); eff.push -= d; balls.forEach(b => { b.s -= d; }); }
     else if (now < eff.back) { balls.forEach(b => { b.s -= 70 * dt; }); }
     else {
@@ -109,8 +109,8 @@ GAMES.bubble = (play, done, loc, Ls) => {
     if (balls.slice(a, b + 1).some(x => x.k === 'bomb')) { from = Math.max(0, a - 2); to = Math.min(balls.length - 1, b + 2); }
     const gone = balls.splice(from, to - from + 1); popped += gone.length;
     gone.forEach(x => { const [px, py] = bubAt(P, x.s); fx.push({ x: px, y: py, c: x.c, t: 0 }); });
-    if (gone.some(x => x.k === 'slow')) { eff.slow = performance.now() + 5000; toast('🌿 海草纏住彩珠,變慢了!'); }
-    if (gone.some(x => x.k === 'back')) { eff.back = performance.now() + 2600; toast('↩️ 彩珠往回退了!'); }
+    if (gone.some(x => x.k === 'slow')) { eff.slow = vnow() + 5000; toast('🌿 海草纏住彩珠,變慢了!'); }
+    if (gone.some(x => x.k === 'back')) { eff.back = vnow() + 2600; toast('↩️ 彩珠往回退了!'); }
     if (gone.some(x => x.k === 'bomb')) { SND.bad(); toast('💣 轟!'); }
     SND.ok(); if (combo) toast('連鎖!', 900);
     if (!balls.length) setTimeout(win, 500);
@@ -199,15 +199,15 @@ GAMES.bubble = (play, done, loc, Ls) => {
     if (stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (!over) { step(dt); moveShot(dt); }
     fx.forEach(f => { f.t += dt; }); fx = fx.filter(f => f.t < .5);
-    draw(now); raf = requestAnimationFrame(loop);
+    draw(now); raf = vRAF(loop);
   }
-  load(); last = performance.now(); raf = requestAnimationFrame(loop);
+  load(); last = vnow(); raf = vRAF(loop);
   say('拖著瞄準,放開就射出泡泡!同色三顆連在一起就會破掉。點小鰻可以換顏色');
   window.__bubble = { get balls() { return balls; }, get P() { return P; }, get gun() { return gun; }, get cur() { return cur; }, set cur(c) { cur = c; }, set aim(a) { aim = a; }, fire, get shots() { return shots; }, clear() { balls.length = 0; setTimeout(win, 50); }, reach, get corals() { return corals; } };
   return {
-    stop() { stop = true; cancelAnimationFrame(raf); },
+    stop() { stop = true; vCAF(raf); },
     hint() {      // 找一個跟手上同色、已經有兩顆連在一起、看得到的位置
-      for (let i = 0; i < balls.length - 1; i++) { const b = balls[i]; if (b.c === cur && balls[i + 1].c === cur && touching(i, i + 1) && b.s > 0 && b.s < P.L && !tunAt(b.s)) { hintBall = b; hintAt = performance.now() + 2200; toast('瞄準發光的那裡'); return; } }
+      for (let i = 0; i < balls.length - 1; i++) { const b = balls[i]; if (b.c === cur && balls[i + 1].c === cur && touching(i, i + 1) && b.s > 0 && b.s < P.L && !tunAt(b.s)) { hintBall = b; hintAt = vnow() + 2200; toast('瞄準發光的那裡'); return; } }
       const k = balls.findIndex(b => b.c === nxt && b.s > 0 && b.s < P.L && !tunAt(b.s));
       toast(k >= 0 ? '點小鰻換成下一顆的顏色試試看' : '找跟手上泡泡同色的地方射過去'); say('找同色的地方射過去');
     }

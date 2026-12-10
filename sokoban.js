@@ -156,7 +156,7 @@ GAMES.sokoban = (play, done, loc, Ls) => {
     if (!d) { const sol = SKB.solve(L, s, 6e4); d = sol && sol[0]; }
     if (!d) { toast('這樣好像推不出來了,按「↶ 退一步」或「↺ 重來」'); say('好像推不出來了,退一步或重來試試'); return; }
     if (!free) hints++;
-    const b = pad[d]; b.style.boxShadow = '0 0 0 6px #ffd54f'; setTimeout(() => { b.style.boxShadow = ''; }, 1600);
+    const b = pad[d]; b.style.boxShadow = '0 0 0 6px #ffd54f'; vTimeout(() => { b.style.boxShadow = ''; }, 1600);      // 遊戲時間:說明念完後還亮著
     toast('試試看往' + { U: '上', D: '下', L: '左', R: '右' }[d] + '走'); if (free) compFire();
   }
   const mv = []; const movesSoFar = () => mv.join('');

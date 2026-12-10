@@ -50,7 +50,7 @@ GAMES.bridge = (play, done, loc, Ls) => {
     if (d < 8 || ink < d) return; ink -= d; cur.push(p); showInk();
   };
   cv.onpointerup = cv.onpointercancel = () => { if (cur && cur.length > 1) { drawn.push(cur); W.bodies.push(bStroke(cur)); } cur = null; };
-  function start() { if (phase !== 'draw') return; if (cur) { if (cur.length > 1) { drawn.push(cur); } cur = null; } phase = 'run'; W = world(); acc = 0; last = performance.now(); SND.bird(); say('蜜蜂來了!'); }
+  function start() { if (phase !== 'draw') return; if (cur) { if (cur.length > 1) { drawn.push(cur); } cur = null; } phase = 'run'; W = world(); acc = 0; last = vnow(); SND.bird(); say('蜜蜂來了!'); }
   function lose(now) {
     phase = 'draw'; sad = now + 1400; SND.soft(); fails++; perfMiss();
     if (fails >= 10) {      // 同一關失敗 10 次:換一個隨機、不會更難的關卡
@@ -104,16 +104,16 @@ GAMES.bridge = (play, done, loc, Ls) => {
       acc += Math.min(50, now - last); last = now; W.dizzy = zapped() ? 1 : 0;
       while (acc >= 1000 / 60 && phase === 'run') { acc -= 1000 / 60; bStep(W); if (W.lost) { lose(now); } else if (W.won) win(); }
     }
-    render(now); if (!stopped) raf = requestAnimationFrame(loop);
+    render(now); if (!stopped) raf = vRAF(loop);
   };
   put(play, btn('🐝 放蜜蜂', 540, 600, start, 'go'));
   put(play, btn('↺ 重畫', 790, 600, () => { if (phase === 'draw') reset(false); }, ''));
-  reset(false); raf = requestAnimationFrame(loop);
+  reset(false); raf = vRAF(loop);
   if (L.n < 40) toast('放出蜜蜂以後,畫的線會受重力掉下來喔!', 4200);
   say('小蜜蜂想找蜂蜜!用手指畫線,保護小鰻。放出蜜蜂以後,線會掉下來,蜜蜂、石頭和荊棘都會互動。撐到時間結束就過關');
   window.__bridge = { lvls, get L() { return L; }, get W() { return W; }, get fails() { return fails; }, get si() { return si; }, get phase() { return phase; }, start, get drawn() { return drawn; }, addLine: pl => { drawn.push(pl); W.bodies.push(bStroke(pl)); } };
   return {
-    stop() { stopped = true; cancelAnimationFrame(raf); },
+    stop() { stopped = true; vCAF(raf); },
     hint() { say('畫一個像小屋的形狀,蓋住小鰻,蜜蜂就叮不到了'); toast('畫一個像小屋的形狀蓋住小鰻'); }
   };
 };
@@ -265,12 +265,12 @@ GAMES.maze = (play, done, loc, Ls) => {
         }
       }
     }
-    render(now); if (!stopped) raf = requestAnimationFrame(loop);
+    render(now); if (!stopped) raf = vRAF(loop);
   };
-  load(); raf = requestAnimationFrame(loop);
+  load(); raf = vRAF(loop);
   say('用手指拖著小鰻走迷宮,不可以穿過牆壁,走到星星那裡就過關');
   window.__maze = { get M() { return M; }, get pos() { return [ex, ey]; }, get walls() { return rects; }, set pos(p) { [ex, ey] = p; }, move, cc, path: target, route, get items() { return items; }, get door() { return door; }, get warp() { return warp; }, get cur() { return cur; }, get sp() { return sp; } };
-  return { stop() { stopped = true; cancelAnimationFrame(raf); }, hint() { hintUntil = performance.now() + 2500; hints++; say('看看橘色的虛線,沿著它走'); } };
+  return { stop() { stopped = true; vCAF(raf); }, hint() { hintUntil = vnow() + 2500; hints++; say('看看橘色的虛線,沿著它走'); } };
 };
 
 /* ===== 接星星:自己選時間,接到愈多星星,過關得到的食材愈多 ===== */
@@ -288,12 +288,12 @@ GAMES.stars = (play, done, loc, Ls) => {
     play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="sc" style="left:20px;top:0;font-size:24px;padding:0 20px;z-index:3"></div>`;
     const cv = document.getElementById('cv'), g = hidpi(cv, W, H);
     const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
-    let ex = 512, ey = 430, tx = 512, ty = 430, down = false, stars = [], fx = [], caught = 0, t0 = performance.now(), last = t0, nextSpawn = t0 + 600, over = false, spawned = 0;   // 計分:接到的 / 掉下來的總值(接到八成就是滿分)
+    let ex = 512, ey = 430, tx = 512, ty = 430, down = false, stars = [], fx = [], caught = 0, t0 = vnow(), last = t0, nextSpawn = t0 + 600, over = false, spawned = 0;   // 計分:接到的 / 掉下來的總值(接到八成就是滿分)
     const clouds = sp.cl ? [{ x: 220, y: 150, w: 280, v: 26 }, { x: 760, y: 250, w: 320, v: -20 }] : [];
     cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch (x) { } down = true;[tx, ty] = pos(e); };
     cv.onpointermove = e => { if (down) [tx, ty] = pos(e); };
     cv.onpointerup = cv.onpointercancel = () => { down = false; };
-    const show = () => { document.getElementById('sc').innerHTML = '⭐ ' + caught + '  ' + zh('剩下') + ' ' + Math.max(0, Math.ceil(T - (performance.now() - t0) / 1000)) + ' ' + zh('秒'); };
+    const show = () => { document.getElementById('sc').innerHTML = '⭐ ' + caught + '  ' + zh('剩下') + ' ' + Math.max(0, Math.ceil(T - (vnow() - t0) / 1000)) + ' ' + zh('秒'); };
     const spike = (x, y, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = '#6a1b9a'; g.beginPath(); for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, rr = i % 2 ? 14 : 27; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-4, -4, 3, 0, 7); g.arc(5, -4, 3, 0, 7); g.fill(); g.restore(); };
     const cloud = c => { g.fillStyle = 'rgba(255,255,255,.97)'; [[0, 0, .5], [-.3, .15, .32], [.3, .12, .36], [.05, .25, .4]].forEach(([dx, dy, k]) => { g.beginPath(); g.ellipse(c.x + dx * c.w, c.y + dy * c.w * .5, c.w * k, c.w * k * .45, 0, 0, 7); g.fill(); }); };
     function loop(now) {
@@ -334,14 +334,14 @@ GAMES.stars = (play, done, loc, Ls) => {
       if (sp.wd) { g.font = '30px serif'; g.fillStyle = '#fff'; g.fillText(Math.abs(wind) < 25 ? '🌬️' : wind > 0 ? '🌬️ ➡️' : '⬅️ 🌬️', W - 90, 30); }
       const eh = 110, ew = eh / 1.8; if (imgReady(eelIm)) g.drawImage(eelIm, ex - ew / 2, ey - eh, ew, eh); else miniEel(g, ex, ey, eh);
       g.font = '28px sans-serif'; g.fillStyle = '#fff'; fx.forEach(f => g.fillText(f.txt, f.x, f.y));
-      if (!stopped) raf = requestAnimationFrame(loop);
+      if (!stopped) raf = vRAF(loop);
     }
-    raf = requestAnimationFrame(loop);
-    window.__stars = { get caught() { return caught; }, T, add(n) { caught += n; }, end() { t0 = performance.now() - T * 1000 - 10; }, get stars() { return stars; } };
+    raf = vRAF(loop);
+    window.__stars = { get caught() { return caught; }, T, add(n) { caught += n; }, end() { t0 = vnow() - T * 1000 - 10; }, get stars() { return stars; } };
     say(spP ? '拖著小鰻接住星星,要閃開紫色的刺球!' : '用手指拖著小鰻左右移動,接住掉下來的星星!金色的星星算三顆');
   }
   if (sp.T) begin(sp.T); else choose();
-  return { stop() { stopped = true; cancelAnimationFrame(raf); }, hint() { say(started ? '拖著小鰻,接住掉下來的星星' : '選一個你想挑戰的時間'); } };
+  return { stop() { stopped = true; vCAF(raf); }, hint() { say(started ? '拖著小鰻,接住掉下來的星星' : '選一個你想挑戰的時間'); } };
 };
 
 /* ===== 每個景點都可能玩到所有出門冒險的小遊戲 =====

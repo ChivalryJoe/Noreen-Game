@@ -101,22 +101,31 @@ let AUDIO_SET = null, curAudio = null;
 function h32(s, seed) { let h = seed; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
 function vkey(who, t) { const s = who + '|' + t; return h32(s, 0x811c9dc5).toString(16).padStart(8, '0') + h32(s, 0x1234567).toString(16).padStart(8, '0'); }
 try { fetch('audio/index.json').then(r => r.json()).then(a => { AUDIO_SET = new Set(a); }).catch(() => { }); } catch (e) { }
-function stopVoice() { try { speechSynthesis.cancel(); } catch (e) { } if (curAudio) { try { curAudio.pause(); } catch (e) { } curAudio = null; } }
+// 音量平衡:配音檔量起來響度約 0.12(RMS),比遊戲音效大很多;語音調低一點,音效在 game.js tone() 調高
+const VOICE_VOL = .75;
+// 語音念完的通知(小遊戲「說明中」要等念完才開始):只算最新的那一句,被新的一句蓋掉時繼續等新的
+let vSeq = 0, vBusy = false, vWait = [];
+function vDone(id) { if (id !== vSeq || !vBusy) return; vBusy = false; const w = vWait; vWait = []; w.forEach(f => f()); }
+function whenVoiceDone(cb) { if (vBusy) vWait.push(cb); else cb(); }
+function haltVoice() { try { speechSynthesis.cancel(); } catch (e) { } if (curAudio) { try { curAudio.pause(); } catch (e) { } curAudio = null; } }
+function stopVoice() { haltVoice(); vDone(vSeq); }      // 從外面停掉也算念完
 function say(text, who) {
+  if (typeof explainCaption === 'function') explainCaption(text);      // 說明中:同時顯示字幕(關聲音也顯示)
   if (MUTE) return;
   const t = cleanSpeech(text); if (!t) return;
-  stopVoice();
+  haltVoice(); const id = ++vSeq; vBusy = true;
   const k = vkey(who || 'guide', t);
   if (AUDIO_SET && AUDIO_SET.has(k)) {
-    const a = new Audio('audio/' + k + '.mp3'); curAudio = a;
-    a.onerror = () => { if (curAudio === a) speakDevice(t, who); };
-    const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (curAudio === a) speakDevice(t, who); });
+    const a = new Audio('audio/' + k + '.mp3'); curAudio = a; a.volume = VOICE_VOL;
+    a.onended = () => vDone(id);
+    a.onerror = () => { if (curAudio === a) speakDevice(t, who, id); };
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (curAudio === a) speakDevice(t, who, id); });
     return;
   }
-  speakDevice(t, who);
+  speakDevice(t, who, id);
 }
 // 裝置內建語音(備用):整句念,不亂切,只依角色調整音調和語速
-function speakDevice(t, who) {
+function speakDevice(t, who, id = vSeq) {
   try {
     const P = VOICE_PROFILES[who] || VOICE_PROFILES.guide, ST = VSTYLE[who] || {}, v = pickVoice(P.g);
     const sentences = t.match(/[^,。!?!?;;:]+[,。!?!?;;:]*/g) || [t];
@@ -126,10 +135,11 @@ function speakDevice(t, who) {
       u.lang = (v && v.lang) || 'zh-TW'; if (v) u.voice = v;
       let pitch = P.pitch, rate = P.rate * (ST.rate || 1);
       if (/[!!]$/.test(sen)) pitch += .08; else if (/[??]$/.test(sen)) pitch += .1;
-      u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = Math.max(.6, Math.min(1.5, rate)); u.volume = 1;
+      u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = Math.max(.6, Math.min(1.5, rate)); u.volume = VOICE_VOL;
+      u.onend = u.onerror = () => { if (!speechSynthesis.speaking && !speechSynthesis.pending) vDone(id); };      // 最後一句念完
       speechSynthesis.speak(u);
     });
-  } catch (e) { }
+  } catch (e) { vDone(id); }
 }
 // 下載全部配音檔到這個裝置,之後沒有網路也有好聽的配音
 async function downloadVoices(onProgress) {

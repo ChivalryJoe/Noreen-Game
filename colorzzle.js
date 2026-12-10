@@ -135,7 +135,7 @@ GAMES.colorzzle = (play, done, loc, Ls) => {
     if (!pair && bad.length) { const i = bad[0], j = bad.find(j => cur[j] === L.tgt[i]); if (j != null) pair = [i, j]; }
     if (!pair) return;
     if (!free) hints++; hl = pair; sel = -1; render(); toast('試試看交換發光的兩塊'); if (free) compFire();
-    setTimeout(() => { if (hl === pair) { hl = []; render(); } }, 2600);
+    vTimeout(() => { if (hl === pair) { hl = []; render(); } }, 2600);      // 遊戲時間:說明念完後還亮著
   }
   load(); say('點兩塊方塊交換位置。同一種顏色全部連在一起就會開花,混色要碰到兩種原色才會長成珊瑚樹!');
   window.__cz = { get L() { return L; }, get cur() { return cur; }, tap, get swaps() { return swaps; }, get par() { return par; } };

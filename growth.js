@@ -135,56 +135,69 @@ function bank() {
   S.bank = S.bank || { bal: 0, frac: 0, fixed: [], loan: null, debt: 0, log: [], last: gDay(), goal: 0 };
   return S.bank;
 }
-function pbook(t, amt, note = '') {
-  const B = bank(); B.log.unshift({ d: gDay(), t, amt, bal: B.bal, note });
+// 日圓帳戶和台幣一樣有活期(bal)、零頭利息(frac)、定期(fixed);台幣帳戶就是 bank() 本身
+const JPY_CAP = 5;      // 日圓每天利息上限 = 台幣上限 × 5(1 元大約 5 円)
+const acctOf = (c = 'twd') => { const B = bank(); return c === 'jpy' ? (B.j = B.j || { bal: 0, frac: 0, fixed: [] }) : B; };
+const intCap = c => c === 'jpy' ? INT_CAP * JPY_CAP : INT_CAP;
+// 存摺一筆(c:哪種錢):記下做完這件事後的 台幣錢包(w)/台幣存款(s)/欠款(o)/日圓錢包(j)/日圓存款(js),jm 是換匯時日圓變多少
+function pbook(t, amt, note = '', jm = 0, c = 'twd') {
+  const B = bank(), W = wallet();
+  B.log.unshift({ d: gDay(), t, amt, bal: B.bal, note, w: W.twd, s: bankSaved(), o: bankOwe(), j: W.jpy, js: bankSaved('jpy'), jm, c });
   if (B.log.length > 80) B.log.length = 80;
 }
 // 依真實天數結算利息、定期到期、借款到期;回傳發生的事(給「好想你」清單)
 function bankAccrue() {
   const B = bank(), today = gDay(), ev = [];
   const from = dayNum(B.last || today), to = dayNum(today);
-  if (to > from) {
-    let sum = 0;
-    for (let d = from; d < to && d < from + 3650; d++) {
-      B.frac += B.bal * BANK_RATE;
-      const pay = Math.min(INT_CAP, Math.floor(B.frac)); B.frac = Math.min(B.frac - pay, 1); B.bal += pay; sum += pay;
+  for (const c of ['twd', 'jpy']) {
+    const A = acctOf(c), cap = intCap(c), jp = c === 'jpy' ? '日圓' : '';
+    if (to > from) {
+      let sum = 0;
+      for (let d = from; d < to && d < from + 3650; d++) {
+        A.frac += A.bal * BANK_RATE;
+        const pay = Math.min(cap, Math.floor(A.frac)); A.frac = Math.min(A.frac - pay, 1); A.bal += pay; sum += pay;
+      }
+      if (sum > 0) { pbook('活期利息', sum, (to - from) + ' 天', 0, c); ev.push('銀行' + jp + '活期存款的利息 +' + money(sum, c)); }
     }
-    if (sum > 0) { pbook('活期利息', sum, (to - from) + ' 天'); ev.push('銀行活期存款的利息 +' + money(sum)); }
-    B.last = today;
+    A.fixed = A.fixed.filter(f => {
+      if (dayNum(today) < dayNum(f.due)) return true;
+      const it = Math.min(cap * FIXED_DAYS, Math.round(f.amt * FIXED_RATE));
+      A.bal += f.amt + it; pbook('定期到期', f.amt + it, '本金 ' + f.amt + ' + 利息 ' + it, 0, c); ev.push(jp + '定期存款到期了,本金加利息 ' + money(f.amt + it, c) + ' 放進活期');
+      return false;
+    });
   }
-  B.fixed = B.fixed.filter(f => {
-    if (dayNum(today) < dayNum(f.due)) return true;
-    const it = Math.min(INT_CAP * FIXED_DAYS, Math.round(f.amt * FIXED_RATE));
-    B.bal += f.amt + it; pbook('定期到期', f.amt + it, '本金 ' + f.amt + ' + 利息 ' + it); ev.push('定期存款到期了,本金加利息 ' + money(f.amt + it) + ' 放進活期');
-    return false;
-  });
+  if (to > from) B.last = today;
   if (B.loan && dayNum(today) >= dayNum(B.loan.due)) {
     let owe = B.loan.owe; const W = wallet();
     const a = Math.min(owe, B.bal); B.bal -= a; owe -= a;
     const b = Math.min(owe, W.twd); W.twd -= b; owe -= b;
-    pbook('借款到期扣款', -(a + b), owe > 0 ? '還差 ' + owe : '還清了');
     ev.push(owe > 0 ? '借款到期:先扣了 ' + money(a + b) + ',還欠 ' + money(owe) + ',之後賺的錢會先拿一半來還' : '借款到期,已經自動還清 ' + money(a + b));
     B.debt += owe; B.loan = null;
+    pbook('借款到期扣款', -(a + b), owe > 0 ? '還差 ' + owe : '還清了');      // 欠款改完再記,存摺的欠款欄才對
   }
   return ev;
 }
-function bankDeposit(n) { n = Math.floor(n); if (!(n > 0) || !spend(n)) return false; bank().bal += n; pbook('存入', n); return true; }
-function bankWithdraw(n) { const B = bank(); n = Math.floor(n); if (!(n > 0) || B.bal < n) return false; B.bal -= n; wallet().twd += n; pbook('領出', -n); return true; }
-function bankFixed(n) {
-  const B = bank(); n = Math.floor(n); if (!(n > 0) || B.bal < n || B.loan || B.debt > 0) return false;
-  B.bal -= n; B.fixed.push({ amt: n, start: gDay(), due: numDay(dayNum(gDay()) + FIXED_DAYS) }); pbook('轉定期', -n, FIXED_DAYS + ' 天後到期'); return true;
+function bankDeposit(n, c = 'twd') { n = Math.floor(n); if (!(n > 0) || !spend(n, c)) return false; acctOf(c).bal += n; pbook('存入', n, '', 0, c); return true; }
+function bankWithdraw(n, c = 'twd') { const A = acctOf(c); n = Math.floor(n); if (!(n > 0) || A.bal < n) return false; A.bal -= n; wallet()[c] += n; pbook('領出', -n, '', 0, c); return true; }
+function bankFixed(n, c = 'twd') {      // 還在借錢時,台幣和日圓都不能存定期
+  const B = bank(), A = acctOf(c); n = Math.floor(n); if (!(n > 0) || A.bal < n || B.loan || B.debt > 0) return false;
+  A.bal -= n; A.fixed.push({ amt: n, start: gDay(), due: numDay(dayNum(gDay()) + FIXED_DAYS) }); pbook('轉定期', -n, FIXED_DAYS + ' 天後到期', 0, c); return true;
 }
 function bankBorrow(n) {
   const B = bank(); n = Math.floor(n); if (!(n > 0) || n > LOAN_MAX || B.loan || B.debt > 0) return false;
-  B.loan = { amt: n, owe: Math.ceil(n * (1 + LOAN_RATE)), due: numDay(dayNum(gDay()) + LOAN_DAYS) };
-  wallet().twd += n; pbook('借錢', n, LOAN_DAYS + ' 天內要還 ' + B.loan.owe); return true;
+  B.loan = { amt: n, owe: loanOwe(n), due: numDay(dayNum(gDay()) + LOAN_DAYS) };
+  B.bal += n; pbook('借錢', n, LOAN_DAYS + '天內要還 ' + B.loan.owe); return true;      // 借到的錢直接存進活期,存摺餘額才對得起來
 }
-function bankRepay() {      // 用錢包的錢還(借款或續欠)
-  const B = bank(), W = wallet(), owe = B.loan ? B.loan.owe : B.debt; if (!owe) return false;
-  const pay = Math.min(owe, W.twd); if (!pay) return false;
-  W.twd -= pay;
+const loanOwe = n => Math.ceil(n * (1 + LOAN_RATE));      // 借 n 元,總共要還多少(含利息)
+const bankOwe = () => { const B = bank(); return B.loan ? B.loan.owe : B.debt || 0; };      // 現在還要還多少
+const bankSaved = (c = 'twd') => { const A = acctOf(c); return A.bal + A.fixed.reduce((a, f) => a + f.amt, 0); };      // 銀行存款(活期+定期)
+const dueLeft = due => dayNum(due) - dayNum(gDay());
+function bankRepay(src = 'wallet') {      // 還借款或續欠:用錢包('wallet')或活期存款('bal')的錢,能還多少就還多少
+  const B = bank(), W = wallet(), owe = bankOwe(); if (!owe) return false;
+  const pay = Math.min(owe, src === 'bal' ? B.bal : W.twd); if (!pay) return false;
+  if (src === 'bal') B.bal -= pay; else W.twd -= pay;
   if (B.loan) { B.loan.owe -= pay; if (!B.loan.owe) B.loan = null; } else B.debt -= pay;
-  pbook('還錢', -pay, (B.loan ? B.loan.owe : B.debt) ? '還差 ' + (B.loan ? B.loan.owe : B.debt) : '還清了'); return true;
+  pbook(src === 'bal' ? '用存款還錢' : '還錢', -pay, bankOwe() ? '還差 ' + bankOwe() : '還清了'); return true;
 }
 // 匯率:每天隨機在 1 台幣 = 4.5–5.5 円(依日期算,同一天各裝置都一樣;有漲有跌的走勢)
 function fxRate(key = gDay()) {
@@ -196,8 +209,8 @@ const fxWeek = () => { const t = dayNum(gDay()); return [6, 5, 4, 3, 2, 1, 0].ma
 // 換日圓以 100 円為單位;換回台幣也以 100 円為單位,小數往下省,零頭円留在錢包
 const fxCostTWD = h => Math.ceil(h * 100 / fxRate());
 const fxGetTWD = h => Math.floor(h * 100 / fxRate());
-function fxBuy(h) { h = Math.floor(h); const c = fxCostTWD(h); if (!(h > 0) || !spend(c)) return false; wallet().jpy += h * 100; pbook('換日圓', -c, h * 100 + ' 円(匯率 ' + fxRate() + ')'); return true; }
-function fxSell(h) { h = Math.floor(h); const W = wallet(); if (!(h > 0) || W.jpy < h * 100) return false; W.jpy -= h * 100; const g = fxGetTWD(h); W.twd += g; pbook('日圓換回', g, h * 100 + ' 円(匯率 ' + fxRate() + ')'); return true; }
+function fxBuy(h) { h = Math.floor(h); const c = fxCostTWD(h); if (!(h > 0) || !spend(c)) return false; wallet().jpy += h * 100; pbook('換日圓', -c, h * 100 + ' 円(匯率 ' + fxRate() + ')', h * 100); return true; }
+function fxSell(h) { h = Math.floor(h); const W = wallet(); if (!(h > 0) || W.jpy < h * 100) return false; W.jpy -= h * 100; const g = fxGetTWD(h); W.twd += g; pbook('日圓換回', g, h * 100 + ' 円(匯率 ' + fxRate() + ')', -h * 100); return true; }
 
 /* ---------- 錢包與銀行畫面(A 階段先放在主畫面的錢包;C 階段搬進小鎮銀行) ---------- */
 function walletMenu() {
@@ -205,63 +218,156 @@ function walletMenu() {
   const o = overlay('我的錢包', `
     <div class="row" style="font-size:26px">🇹🇼 ${zh('新台幣')} <b style="margin-left:auto">${money(W.twd)}</b></div>
     <div class="row" style="font-size:26px">🇯🇵 ${zh('日圓')} <b style="margin-left:auto">${money(W.jpy, 'jpy')}</b></div>
-    <div class="row" style="font-size:22px">🏦 ${zh('銀行存款')} <b style="margin-left:auto">${money(have)}</b></div>
+    <div class="row" style="font-size:22px">🏦 ${zh('銀行存款')} <b style="margin-left:auto">${money(have)}${bankSaved('jpy') ? '・' + money(bankSaved('jpy'), 'jpy') : ''}</b></div>
     ${goal ? `<div class="row" style="font-size:22px;background:#fff7d6">🐷 ${zh('存錢目標 ' + money(goal) + (have >= goal ? ',達成了!' : ',還差 ' + money(goal - have)))}</div>` : ''}
-    ${B.loan ? `<div class="row" style="font-size:20px;background:#ffe0e0">${zh('借款 ' + money(B.loan.owe) + ',' + B.loan.due + ' 到期')}</div>` : ''}
-    ${B.debt ? `<div class="row" style="font-size:20px;background:#ffe0e0">${zh('還欠銀行 ' + money(B.debt) + ',賺到的錢會先拿一半來還')}</div>` : ''}
+    ${B.loan || B.debt ? `<div class="row" id="wloan" style="font-size:20px;background:#ffe0e0;cursor:pointer;line-height:1.7"><div style="flex:1;min-width:0">${B.loan
+      ? zh('還要還 ' + money(B.loan.owe) + '(' + (dueLeft(B.loan.due) > 0 ? '還剩 ' + dueLeft(B.loan.due) + ' 天,' + B.loan.due.slice(5).replace('-', '/') + ' 到期' : '今天到期') + ')') + '<br>' + zh('💡 時間到如果還沒還,會自動從「銀行存款」扣錢喔!')
+      : zh('還欠銀行 ' + money(B.debt)) + '<br>' + zh('💡 之後賺到的錢,會先拿一半來還喔!')}</div><b style="flex:none;color:#c0392b;white-space:nowrap">${zh('去還錢')} ＞</b></div>` : ''}
     <div style="font-size:19px;margin-top:6px">${zh('日圓只能在日本景點的伴手禮店用;回台灣可以留著下次用,或到銀行換回台幣。')}</div>`, () => { if (typeof home === 'function') home(); }, '回主畫面');
   o.querySelector('.pf').prepend(btn('🏦 銀行', 0, 0, () => { o.remove(); bankMenu(); }, 'go'));
+  const wl = o.querySelector('#wloan'); if (wl) wl.onclick = () => { SND.pop(); o.remove(); bankMenu('loan'); };      // 點整條就到銀行的借錢(還款)頁
   say('這是我的錢包', 'guide');
 }
-function bankMenu(tab = 'acct') {
+let FX_FLIP = false;      // 匯率顯示方式:false = 1 台幣 = ? 円;true = 1 円 = ? 台幣(按 ⇄ 切換)
+function bankMenu(tab = 'acct', cur = 'twd') {      // cur:存提款頁與存摺頁看台幣('twd')或日圓('jpy')
   bankAccrue(); save();
-  const B = bank(), W = wallet(), r = fxRate(), wk = fxWeek();
-  const tabs = [['acct', '🏦 存款'], ['fx', '💱 換匯'], ['loan', '🤝 借錢'], ['book', '📒 存摺']];
-  const num = (id, max) => `<input id="${id}" class="ti" type="number" min="1" ${max != null ? 'max="' + max + '"' : ''} style="width:110px;margin:0 6px">`;
-  // 一列:標籤 + 輸入 + 單位 + 按鈕;說明放下一行小字(加注音後才不會擠在一起)
-  const line = (lb, id, unit, a, bt, note = '', dis = false) => `<div class="row" style="flex-wrap:wrap;height:auto;padding:4px 14px"><span style="min-width:96px">${zh(lb)}</span>${num(id)}<span>${zh(unit)}</span><button class="btn" data-a="${a}" style="margin-left:auto${dis ? ';opacity:.4' : ''}" ${dis ? 'disabled' : ''}>${zh(bt)}</button>${note ? `<small id="${id}n" style="flex-basis:100%;font-size:18px">${zh(note)}</small>` : ''}</div>`;
-  let body = `<div style="margin-bottom:8px">${tabs.map(([k, t]) => `<button class="btn bt" data-t="${k}" style="position:static;padding:0 12px;margin-right:6px;font-size:21px;${k === tab ? 'background:#ffd54f' : 'opacity:.8'}">${zh(t)}</button>`).join('')}</div>`;
-  body += `<div class="row" style="font-size:22px">${zh('錢包')} ${money(W.twd)}　${money(W.jpy, 'jpy')}　🏦 ${zh('活期')} ${money(B.bal)}</div>`;
+  const B = bank(), W = wallet(), r = fxRate(), wk = fxWeek(), jp = cur === 'jpy', u = jp ? '円' : '元';
+  const tabs = [['acct', '🏦 存提款'], ['fx', '💱 換匯'], ['loan', '🤝 借錢'], ['book', '📒 金流']];
+  const rateTxt = () => zh(FX_FLIP ? '1 円 = ' + (1 / r).toFixed(2) + ' 台幣' : '1 台幣 = ' + r + ' 円');
+  const rateRow = (lb, fs = 22) => `<div class="row bkrate" style="font-size:${fs}px">${zh(lb)}<span class="rtxt">${rateTxt()}</span><button class="qb rflip">${zh('⇄ 切換')}</button></div>`;
+  // 匯率走勢圖:跟著 ⇄ 切換,畫「1 台幣 = ? 円」或倒數「1 円 = ? 台幣」
+  const fxChart = () => {
+    const val = x => FX_FLIP ? 1 / x.r : x.r, lo = FX_FLIP ? 1 / 5.5 : 4.5, hi = FX_FLIP ? 1 / 4.5 : 5.5, dg = FX_FLIP ? 3 : 2;
+    const vs = wk.map(val), mx = Math.max(...vs), mn = Math.min(...vs), sp = mx - mn || 1;
+    const y = i => (24 + (mx - vs[i]) / sp * 44).toFixed(1);      // 走勢撐滿 24~68,上面留位置標數字
+    const lab = new Set([vs.indexOf(mx), vs.indexOf(mn), 6]);      // 最高、最低、今天標出數字
+    const X = i => 90 + i * 61;      // 左邊留給 Y 軸刻度
+    const ticks = [[mx, 24], [(mx + mn) / 2, 46], [mn, 68]];      // Y 軸:最高、中間、最低
+    return `<svg viewBox="0 0 480 96" width="400" height="80" style="display:block;margin:0 auto;background:#fff;border-radius:12px">
+        ${ticks.map(([v, ty]) => `<line x1="62" x2="472" y1="${ty}" y2="${ty}" stroke="#e3e8ee" stroke-width="1.5"/><text x="56" y="${ty + 5}" font-size="13" text-anchor="end" fill="#78909c">${v.toFixed(dg)}</text>`).join('')}
+        <line x1="62" x2="62" y1="14" y2="76" stroke="#cfd8dc" stroke-width="1.5"/>
+        <polyline points="${wk.map((x, i) => `${X(i)},${y(i)}`).join(' ')}" fill="none" stroke="#1e88e5" stroke-width="4"/>${wk.map((x, i) => `<circle cx="${X(i)}" cy="${y(i)}" r="6" fill="${i === 6 ? '#ff9800' : '#1e88e5'}"/>` +
+        (lab.has(i) ? `<text x="${X(i)}" y="${y(i) - 10}" font-size="15" font-weight="700" fill="${i === 6 ? '#e65100' : '#1565c0'}" text-anchor="middle">${vs[i].toFixed(dg)}</text>` : '') +
+        `<text x="${X(i)}" y="91" font-size="12" text-anchor="middle" fill="#777">${x.d.slice(5)}</text>`).join('')}</svg>
+      <div style="font-size:18px;text-align:center;white-space:nowrap">${zh(FX_FLIP ? '💡 數字越小,買日圓越划算(花越少台幣)' : '💡 數字越大,台幣越值錢(換越多日圓)')}</div>`;
+  };
+  // 換台幣試算:n 円可以換回多少元(銀行不收硬幣,不滿 100 円留在錢包)
+  const sellTip = n => !n ? '100 円可以換回 ' + fxGetTWD(1) + ' 元(零錢留在錢包)' : n % 100 ? '要以 100 円為單位喔(100、200、300…)' : '換 ' + n + ' 円可以拿回 ' + fxGetTWD(n / 100) + ' 元';
+  const curRow = (a, b) => `<div class="row bkcur">${[['twd', a], ['jpy', b]].map(([k, t]) => `<button class="btn${k === cur ? ' on' : ''}" data-cur="${k}">${zh(t)}</button>`).join('')}</div>`;
+  // 金額輸入:iPad 叫出純數字鍵盤;旁邊 +1 +5 +10 清除 快速按鈕
+  const num = id => `<input id="${id}" class="ti" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="width:96px;margin:0 4px">`;
+  const quick = (id, steps = [1, 5, 10]) => `<span class="qk">${steps.map(v => `<button class="qb" data-q="${id}" data-v="${v}">+${v}</button>`).join('')}<button class="qb" data-q="${id}" data-v="0">${zh('清除')}</button></span>`;
+  // 一列:標籤 + 輸入 + 單位 + 快速按鈕 + 動作按鈕;說明放下一行小字(加注音後才不會擠在一起)
+  const line = (lb, id, unit, a, bt, note = '', dis = false, steps) => `<div class="row bkl"><span style="min-width:${lb.length > 3 ? 'auto' : '84px'}">${zh(lb)}</span>${num(id)}<span>${zh(unit)}</span>${quick(id, steps)}<button class="btn" data-a="${a}" style="margin-left:auto${dis ? ';opacity:.4' : ''}" ${dis ? 'disabled' : ''}>${zh(bt)}</button>${note ? `<small id="${id}n" style="flex-basis:100%;font-size:18px${note.startsWith('⚠️') ? ';color:#bf360c;font-weight:700' : ''}">${zh(note)}</small>` : ''}</div>`;
+  const note = (t, bg = '#fff7d6', fs = 20) => `<div class="row" style="font-size:${fs}px;background:${bg}">${zh(t)}</div>`;
+  const owe = bankOwe();
+  let body = `<div style="margin-bottom:4px">${tabs.map(([k, t]) => `<button class="btn bt" data-t="${k}" style="position:static;padding:0 8px;margin-right:4px;font-size:21px;${k === tab ? 'background:#ffd54f' : 'opacity:.8'}">${zh(t)}</button>`).join('')}</div>`;
+  // 上方金額:分兩行,第一行錢包、第二行銀行(欠錢用紅字)
+  // 上方資產:雙幣別對齊小表格(存款含活期+定期);欠錢寫在借錢頁的卡片和存提款頁的提醒裡
+  if (tab !== 'book') body += `<div class="row bkt"><span></span><b>${zh('💵 台幣')}</b><b>${zh('💴 日圓')}</b>` +
+    `<span>${zh('👛 隨身錢包')}</span><span>${money(W.twd)}</span><span>${money(W.jpy, 'jpy')}</span>` +
+    `<span>${zh('🏦 銀行存款')}</span><span>${money(bankSaved())}</span><span>${money(bankSaved('jpy'), 'jpy')}</span></div>`;
   if (tab === 'acct') {
-    body += line('存入', 'dp', '元', 'dp', '存') + line('領出', 'wd', '元', 'wd', '領') +
-      line('轉定期', 'fx7', '元', 'fixed', '轉', '放 7 天,大約多 10% 利息' + (B.loan || B.debt ? '(還在借錢,不能存定期)' : ''), !!(B.loan || B.debt)) +
-      B.fixed.map(f => `<div class="row" style="font-size:20px">📅 ${zh('定期 ' + money(f.amt) + ',' + f.due + ' 到期')}</div>`).join('') +
-      line('🐷 存錢目標', 'goal', '元', 'goal', '設定', B.goal ? '現在的目標:' + money(B.goal) : '') + `
-      <div style="font-size:19px;line-height:1.6">${zh('活期每天大約 1% 利息,隨時可以領;定期要放 7 天,利息比較多。每天的利息最多 20 元。真實銀行的利息比遊戲少很多喔!')}</div>`;
+    const st = jp ? [100, 500, 1000] : [10, 50], A = acctOf(cur);
+    body += curRow('💵 台幣', '💴 日圓') +
+      line('存入', 'dp', u, 'dp', '存', '', false, st) + line('領出', 'wd', u, 'wd', '領', '目前可領活期:' + money(A.bal, cur), false, st) +
+      line('轉定期', 'fx7', u, 'fixed', '轉', owe ? '⚠️ 目前欠款:-' + owe + ' 元,需先還清才能存定期' : '', !!owe, st) +      // 欠款提醒寫在轉定期卡片裡
+      A.fixed.map(f => `<div class="row" style="font-size:20px">📅 ${zh('定期 ' + money(f.amt, cur) + ',' + f.due + ' 到期')}</div>`).join('') + `
+      <div style="font-size:16.5px;line-height:1.6;white-space:nowrap">${zh('💡 活期:隨時可領(日息約 1%)')}<br>${zh('💡 定期:放滿 7 天(到期多 10%,每日利息上限 ' + money(intCap(cur), cur) + ')')}</div>`;
   } else if (tab === 'fx') {
-    const mx = Math.max(...wk.map(x => x.r)), mn = Math.min(...wk.map(x => x.r));
-    const pts = wk.map((x, i) => `${30 + i * 70},${110 - (x.r - 4.5) * 90}`).join(' ');
-    body += `<div class="row" style="font-size:24px;background:#e8f6ff">${zh('今天的匯率:1 元台幣 = ' + r + ' 円')}</div>
-      <svg viewBox="0 0 480 130" width="480" height="130" style="display:block;margin:4px auto;background:#fff;border-radius:12px">
-        <polyline points="${pts}" fill="none" stroke="#1e88e5" stroke-width="4"/>${wk.map((x, i) => `<circle cx="${30 + i * 70}" cy="${110 - (x.r - 4.5) * 90}" r="6" fill="${i === 6 ? '#ff9800' : '#1e88e5'}"/><text x="${30 + i * 70}" y="126" font-size="13" text-anchor="middle">${x.d.slice(5)}</text>`).join('')}</svg>
-      <div style="font-size:19px;text-align:center">${zh('近 7 天:最高 ' + mx + ',最低 ' + mn + '。數字越大,同樣的台幣換到越多日圓。')}</div>
-      ${line('買日圓', 'buy', '個 100 円', 'buy', '換', '換 100 円需要 ' + fxCostTWD(1) + ' 元')}
-      ${line('換回台幣', 'sell', '個 100 円', 'sell', '換', '100 円可以換回 ' + fxGetTWD(1) + ' 元')}
-      <div style="font-size:19px">${zh('銀行通常不收硬幣,所以不滿 100 円的零錢會留在錢包。')}</div>`;
+    body += rateRow('今天的匯率:', 22) + `<div id="fxchart">${fxChart()}</div>
+      ${line('買日圓', 'buy', '円', 'buy', '換', '換 100 円需要 ' + fxCostTWD(1) + ' 元(要以 100 円為單位)', false, [100, 500, 1000])}
+      ${line('換台幣', 'sell', '円', 'sell', '換', sellTip(0), false, [100, 500, 1000])}`;
   } else if (tab === 'loan') {
-    body += B.loan ? `<div class="row" style="font-size:22px">${zh('借款要還 ' + money(B.loan.owe) + ',' + B.loan.due + ' 到期,到期會自動從存款扣。')}</div><div class="row"><button class="btn" data-a="repay">${zh('現在用錢包還')}</button></div>`
-      : B.debt ? `<div class="row" style="font-size:22px">${zh('還欠 ' + money(B.debt) + '。之後賺到的錢,會先拿一半來還。還清以前不能再借錢,也不能存定期。')}</div><div class="row"><button class="btn" data-a="repay">${zh('現在用錢包還')}</button></div>`
-        : line('借多少', 'lo', '元', 'borrow', '借', '最多 200 元');
-    body += `<div style="font-size:19px;line-height:1.6">${zh('借錢 7 天內要還,而且要多付大約 5% 的利息。借錢也有成本,要先想好怎麼還喔!')}</div>`;
+    // 還款按鈕:錢包或活期存款沒有錢的那個反灰
+    const pay = (src, t, have) => `<button class="btn${have ? ' go' : ''}" data-a="${src}" style="margin:0;font-size:23px;padding:0 18px${have ? '' : ';opacity:.4'}" ${have ? '' : 'disabled'}>${zh(t)}</button>`;
+    const payRow = `<div class="row" style="justify-content:center;gap:16px;flex-wrap:wrap">${pay('repay', '👛 用錢包還', W.twd > 0)}${pay('repayb', '🏦 用存款還', B.bal > 0)}</div>`;
+    if (B.loan) {
+      const L = B.loan, all = loanOwe(L.amt), d = dueLeft(L.due);
+      body += `<div class="row" style="font-size:22px;background:#fff;flex-wrap:wrap;gap:0 8px"><b class="owe">${zh(`目前欠款:-${L.owe} 元`)}</b><span style="white-space:nowrap;font-size:21px">${zh(`借 ${L.amt} 元 + 利息 ${all - L.amt} 元 = 總共要還 ${all} 元${L.owe < all ? `(已經還了 ${all - L.owe} 元)` : ''}`)}</span></div>` +
+        note('⏰ ' + (d > 0 ? `還剩 ${d} 天到期(${L.due.slice(5)})` : `今天到期(${L.due.slice(5)})`), '#fff', 22) +
+        note('💡 時間到如果還沒還,會自動從「活期存款」扣錢喔!') + payRow;
+    } else if (B.debt) {
+      body += `<div class="row" style="font-size:22px;background:#fff"><b class="owe">${zh(`目前欠款:-${B.debt} 元`)}</b></div>` + note('💡 之後賺到的錢,會先拿一半來還。還清以前不能再借錢,也不能存定期。') + payRow;
+    } else {
+      body += line('借多少', 'lo', '元', 'borrow', '借', '最多 ' + LOAN_MAX + ' 元') +
+        `<div class="row" id="lcalc" style="font-size:22px;background:#e8f6ff"></div>` +
+        `<div style="font-size:20px;line-height:1.7">${zh('借錢 7 天內要還,而且要多付一點「利息」,先想好怎麼還再借喔!')}</div>`;
+    }
   } else {
-    const goal = B.goal || 0, have = B.bal + B.fixed.reduce((a, f) => a + f.amt, 0);
-    if (goal) body += `<div class="row" style="background:#fff7d6">🐷 ${zh(have >= goal ? '存錢目標達成了!' : '離存錢目標還差 ' + money(goal - have))}</div>`;
-    body += B.log.length ? B.log.slice(0, 40).map(x => `<div class="row" style="font-size:19px"><span style="width:110px">${x.d.slice(5)}</span><span style="flex:1">${zh(x.t)}${x.note ? ' <small>' + zh(x.note) + '</small>' : ''}</span><b style="color:${x.amt < 0 ? '#c0392b' : '#2e7d32'}">${x.amt > 0 ? '+' : ''}${x.amt}</b><span style="width:90px;text-align:right">${x.bal}</span></div>`).join('') : `<div>${zh('存摺還是空的,先存一點錢吧!')}</div>`;
+    const sav = bankSaved(), tot = W.twd + sav - owe, jsav = bankSaved('jpy'), jtot = W.jpy + jsav;
+    body += curRow('💵 台幣金流', '💴 日圓金流');
+    // 資產總覽:台幣看 錢包/存款/欠款/總資產;日圓分三層:錢包與存款 / 匯率(可切換) / 總資產與約當台幣
+    body += jp
+      ? `<div class="row bkov bkj"><div class="bk2"><span>${zh('隨身錢包:' + money(W.jpy, 'jpy'))}</span><span>${zh('銀行存款:' + money(jsav, 'jpy'))}</span></div>` +
+        `<div class="bkrate">${zh('目前匯率:')}<span class="rtxt">${rateTxt()}</span><button class="qb rflip">${zh('⇄ 切換')}</button></div>` +
+        `<div><b>${zh('總資產:' + money(jtot, 'jpy'))}</b> <small>${zh('(約當台幣 ' + Math.round(jtot / r) + ' 元)')}</small></div></div>`
+      : `<div class="row bkov"><div>${zh('隨身錢包:' + money(W.twd) + ' | 銀行存款:' + money(sav))}<br>${zh('銀行欠款:')}<span class="${owe ? 'owe' : ''}">${zh((owe ? '-' : '') + money(owe))}</span>${zh(' | 總資產:' + money(tot))}<br><small>${zh('總資產 = 錢包 + 存款 + 欠款(負數)')}</small></div></div>`;
+    if (!jp) {
+      const goal = B.goal || 0;
+      // 存錢目標和進度放在同一張卡片
+      body += line('🎯 存錢目標:', 'goal', '元', 'goal', '設定', goal ? '目標進度:已存 ' + Math.min(sav, goal) + ' / ' + goal + ' 元' + (sav >= goal ? ' 🎉 達成了!' : '') : '', false, [10, 50]);
+    }
+    // 明細:項目只放 2 字分類 ▾,點一下展開完整說明
+    const CAT = { 存入: '存款', 領出: '提款', 借錢: '借款', 還錢: '還款', 用存款還錢: '還款', 借款到期扣款: '還款', 自動還借款: '還款', 換日圓: '換匯', 日圓換回: '換匯', 活期利息: '利息', 定期到期: '利息', 轉定期: '定期' };
+    const left = n => n === '還清了' ? '已經還清了' : (n || '').replace(/還差 (\d+)/, '還差 $1 元');
+    const yen = x => x.jm || +((x.note || '').match(/(\d+) 円/) || [0, 0])[1] * (x.t === '換日圓' ? 1 : -1);
+    const rate = x => ((x.note || '').match(/匯率 ([\d.]+)/) || [0, '?'])[1];
+    const U = x => x.c === 'jpy' ? '円' : '元';
+    const DETAIL = {
+      借錢: x => { const ow = +((x.note || '').match(/要還 (\d+)/) || [0, x.amt])[1], it = ow - x.amt; return `借 ${x.amt} 元已存入銀行(銀行 +${x.amt}),加上利息 ${it} 元,目前欠款共 -${ow} 元(總資產 -${it},7天內需還清)`; },
+      存入: x => `把錢包的 ${x.amt} ${U(x)}存進銀行`, 領出: x => `從銀行領 ${-x.amt} ${U(x)}放進錢包`,
+      轉定期: x => `把活期的 ${-x.amt} ${U(x)}轉成定期:活期轉定期,總存款不變;7 天後連利息一起回到活期`,
+      活期利息: x => `銀行給的活期利息 ${x.amt} ${U(x)}(${x.note})`, 定期到期: x => `定期存款到期,${x.note.replace(/(\d+)$/, '$1 ' + U(x))},回到活期存款`,
+      還錢: x => `用錢包還銀行 ${-x.amt} 元,${left(x.note)}`, 用存款還錢: x => `用銀行存款還 ${-x.amt} 元,${left(x.note)}`,
+      借款到期扣款: x => `借款到期,銀行自動扣 ${-x.amt} 元,${left(x.note)}`, 自動還借款: x => `賺到的錢先拿 ${-x.amt} 元還欠款${x.note}`,
+      換日圓: x => `用台幣 ${-x.amt} 元買進 ${yen(x)} 円,匯率 ${rate(x)}`, 日圓換回: x => `賣出 ${-yen(x)} 円換回台幣 ${x.amt} 元,匯率 ${rate(x)}`
+    };
+    const sg = n => n == null ? '—' : `<b style="color:${n < 0 ? '#c0392b' : n > 0 ? '#2e7d32' : 'inherit'}">${n > 0 ? '+' : ''}${n}</b>`;
+    const v = n => n == null ? '—' : n;
+    // 台幣 7 欄、日圓 6 欄;錢包和存款分開,存款或轉定期時看得出錢搬到哪裡(總資產不變)
+    const rows = jp ? B.log.filter(x => x.c === 'jpy' || CAT[x.t] === '換匯') : B.log.filter(x => x.c !== 'jpy');
+    const head = jp ? ['日期', '項目', '本次', '錢包', '存款', '總資產'] : ['日期', '項目', '本次', '錢包', '存款', '欠款', '總資產'];
+    const g = jp ? 'g6' : 'g7';
+    body += rows.length ? `<div class="row bkh ${g}">${head.map(h => `<span>${zh(h)}</span>`).join('')}</div>` +
+      rows.slice(0, 40).map((x, i) => {
+        const c = CAT[x.t] || '其他', has = x.w != null, jhas = x.js != null;
+        const now = x.t === '轉定期' ? 0 : x.c === 'jpy' || !jp ? x.amt : yen(x);
+        const cells = jp ? [sg(now), v(x.j), jhas ? x.js : '—', jhas ? x.j + x.js : '—']
+          : [sg(now), has ? x.w : '—', has ? x.s : '—', has ? (x.o ? `<span style="color:#c62828">-${x.o}</span>` : 0) : '—', has ? x.w + x.s - x.o : '—'];
+        return `<div class="row bkr ${g}" data-i="${i}"><span>${x.d.slice(5)}</span><span><span class="cat c-${c}">${zh(c)} ▾</span></span>${cells.map(t => `<span>${t}</span>`).join('')}</div>` +
+          `<div class="bkd" id="bkd${i}">${zh(DETAIL[x.t] && x.note != null ? DETAIL[x.t](x) : x.t + ' ' + (x.note || ''))}</div>`;
+      }).join('') + (rows.some(x => jp ? x.js == null : x.w == null) ? `<div style="font-size:16px;color:#998">${zh('「—」是舊紀錄,當時還沒有記下這些數字')}</div>` : '')
+      : `<div>${zh(jp ? '日圓金流還沒有紀錄,先去換一點日圓吧!' : '金流還沒有紀錄,先存一點錢吧!')}</div>`;
   }
-  const o = overlay('小鎮銀行', body, () => walletMenu(), '回錢包');
+  const o = overlay('小鎮銀行', body, () => walletMenu(), '回錢包'); o.classList.add('bankp');
   o.querySelectorAll('.bt').forEach(b => b.onclick = () => { o.remove(); bankMenu(b.dataset.t); });
+  o.querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { SND.pop(); o.remove(); bankMenu(tab, b.dataset.cur); });
+  o.querySelectorAll('.rflip').forEach(b => b.onclick = () => { SND.pop(); FX_FLIP = !FX_FLIP; o.querySelectorAll('.rtxt').forEach(s => s.innerHTML = rateTxt()); const ch = o.querySelector('#fxchart'); if (ch) ch.innerHTML = fxChart(); });
+  o.querySelectorAll('.bkr').forEach(r => r.onclick = () => { SND.pop(); const d = o.querySelector('#bkd' + r.dataset.i); r.classList.toggle('open', d.classList.toggle('on')); });      // 點一列展開/收起細節
   const val = id => +(o.querySelector('#' + id) || {}).value || 0;
-  const done = (ok, msg, bad) => { if (ok) { SND.ok(); toast(msg); save(); o.remove(); bankMenu(tab); } else { SND.bad(); toast(bad); } };
-  const buyIn = o.querySelector('#buy'); if (buyIn) buyIn.oninput = () => { const h = Math.max(1, Math.floor(val('buy'))); o.querySelector('#buyn').innerHTML = zh('換 ' + h * 100 + ' 円需要 ' + fxCostTWD(h) + ' 元'); };
+  o.querySelectorAll('input[inputmode=numeric]').forEach(i => i.addEventListener('input', () => { const v = i.value.replace(/\D/g, '').slice(0, 6); if (v !== i.value) i.value = v; }));      // 只留數字
+  o.querySelectorAll('.qb[data-q]').forEach(b => b.onclick = () => {      // +1 +5 +10 清除
+    const i = o.querySelector('#' + b.dataset.q), v = +b.dataset.v; SND.pop();
+    i.value = v ? String(Math.min(999999, (+i.value || 0) + v)) : ''; i.dispatchEvent(new Event('input'));
+  });
+  const lc = o.querySelector('#lcalc'), loIn = o.querySelector('#lo');      // 借錢試算:借 n 元 ➔ 7 天內要還多少
+  if (lc) { const calc = () => { const n = Math.floor(val('lo')); lc.innerHTML = zh(!n ? '輸入要借多少,這裡會幫你算要還多少' : n > LOAN_MAX ? '最多只能借 ' + LOAN_MAX + ' 元喔' : `借 ${n} 元 ➔ ${LOAN_DAYS} 天內要還 ${loanOwe(n)} 元(含利息 ${loanOwe(n) - n} 元)`); }; loIn.addEventListener('input', calc); calc(); }
+  const done = (ok, msg, bad) => { if (ok) { SND.ok(); toast(msg); save(); o.remove(); bankMenu(tab, cur); } else { SND.bad(); toast(bad); } };
+  // 換匯輸入的是円,要以 100 円為單位
+  const hund = id => { const n = Math.floor(val(id)); return n > 0 && n % 100 === 0 ? n / 100 : 0; };
+  const buyIn = o.querySelector('#buy'); if (buyIn) buyIn.addEventListener('input', () => { const n = Math.floor(val('buy')), h = hund('buy'); o.querySelector('#buyn').innerHTML = zh(!n ? '換 100 円需要 ' + fxCostTWD(1) + ' 元(要以 100 円為單位)' : h ? '換 ' + n + ' 円需要 ' + fxCostTWD(h) + ' 元' : '要以 100 円為單位喔(100、200、300…)'); });
+  const sellIn = o.querySelector('#sell'); if (sellIn) sellIn.addEventListener('input', () => { o.querySelector('#selln').innerHTML = zh(sellTip(Math.floor(val('sell')))); });
   const A = {
-    dp: () => done(bankDeposit(val('dp')), '存好了!', '錢包的錢不夠'),
-    wd: () => done(bankWithdraw(val('wd')), '領好了!', '存款不夠'),
-    fixed: () => done(bankFixed(val('fx7')), '轉成定期了,7 天後到期', B.loan || B.debt ? '還在借錢,不能存定期' : '活期存款不夠'),
+    dp: () => done(bankDeposit(val('dp'), cur), '存好了!', '錢包的錢不夠'),
+    wd: () => done(bankWithdraw(val('wd'), cur), '領好了!', '存款不夠'),
+    fixed: () => done(bankFixed(val('fx7'), cur), '轉成定期了,7 天後到期', B.loan || B.debt ? '還在借錢,不能存定期' : '活期存款不夠'),
     goal: () => { B.goal = Math.max(0, Math.floor(val('goal'))); done(true, '存錢目標設好了'); },
-    buy: () => { const h = Math.floor(val('buy')); say('需要還是想要?想好了再換喔', 'guide'); done(fxBuy(h), '換好了!得到 ' + h * 100 + ' 円', '台幣不夠'); },
-    sell: () => done(fxSell(val('sell')), '換回台幣了', '日圓不夠'),
-    borrow: () => done(bankBorrow(val('lo')), '借好了,記得 7 天內要還', '最多只能借 200 元'),
-    repay: () => done(bankRepay(), '還錢了!', '錢包沒有錢')
+    buy: () => { const h = hund('buy'); if (!h) { SND.bad(); return toast('要以 100 円為單位喔'); } say('需要還是想要?想好了再換喔', 'guide'); done(fxBuy(h), '換好了!得到 ' + h * 100 + ' 円', '台幣不夠'); },
+    sell: () => { const h = hund('sell'); if (!h) { SND.bad(); return toast('要以 100 円為單位喔'); } done(fxSell(h), '換回台幣了', '日圓不夠'); },
+    borrow: () => done(bankBorrow(val('lo')), '借好了,錢已經存進銀行,記得 7 天內要還', '最多只能借 200 元'),
+    repay: () => done(bankRepay('wallet'), bankOwe() ? '還了一部分,還要還 ' + money(bankOwe()) : '還錢了!', '錢包沒有錢'),
+    repayb: () => done(bankRepay('bal'), bankOwe() ? '還了一部分,還要還 ' + money(bankOwe()) : '還錢了!', '活期存款沒有錢')
   };
   o.querySelectorAll('[data-a]').forEach(b => b.onclick = () => A[b.dataset.a]());
 }

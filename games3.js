@@ -6,12 +6,12 @@
 function g3(play, done, intro, build, Ls) {
   play.innerHTML = '<div class="say" id="g3t" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div><div id="g3b" style="position:absolute;left:0;top:70px;width:1024px;height:520px"></div>';
   const bar = play.querySelector('#g3t'), box = play.querySelector('#g3b'), N = Ls.length; let r = 0, cur = null, dead = false; const tm = [];
-  const later = (f, ms) => { tm.push(setTimeout(() => { if (!dead) f(); }, ms)); };
+  const later = (f, ms) => { tm.push(vTimeout(() => { if (!dead) f(); }, ms)); };      // 遊戲時間:說明中(跟著唱的示範燈光和音符)會等說明念完
   const start = () => { if (cur && cur.stop) cur.stop(); box.innerHTML = ''; bar.innerHTML = (N > 1 ? zh('第' + (r + 1) + '輪') + ' / ' + N + ' ' : '') + zh(Ls[r].t ? '🆕 ' + Ls[r].t : ''); bar.style.display = bar.textContent ? '' : 'none'; cur = build(box, Ls[r], win, later); };
   const win = () => { SND.ok(); if (r + 1 >= N) { toast('過關了,好厲害!'); later(done, 600); } else { toast('過關!下一輪更難'); r++; later(start, 1200); } };
   start(); say(intro);
   window.__g3 = { get cur() { return cur; }, get r() { return r; }, win };      // 測試用
-  return { stop() { dead = true; tm.forEach(clearTimeout); if (cur && cur.stop) cur.stop(); }, hint() { if (cur && cur.hint) cur.hint(); } };
+  return { stop() { dead = true; tm.forEach(vClear); if (cur && cur.stop) cur.stop(); }, hint() { if (cur && cur.hint) cur.hint(); } };
 }
 const g3css = (w, h, bg, fs = 40) => `display:flex;align-items:center;justify-content:center;width:${w}px;height:${h}px;box-sizing:border-box;border-radius:18px;border:4px solid #6b5a3a;background:${bg};font-size:${fs}px;font-weight:700;color:#4a3826;cursor:pointer;user-select:none;touch-action:manipulation`;
 
@@ -117,7 +117,7 @@ GAMES.simon = (play, done, loc, Ls) => g3(play, done, '看清楚燈光、聽清�
   const cw = P > 4 ? 240 : 260, chh = P > 4 ? 150 : 170;
   box.innerHTML = `<div id="st" style="text-align:center;font-size:30px;margin:6px 0 14px;height:40px"></div><div style="display:grid;grid-template-columns:repeat(${P > 4 ? 3 : 2},${cw}px);gap:20px;justify-content:center"></div>`;
   const st = box.querySelector('#st'), pads = C.map((c, i) => { const el = document.createElement('div'); el.style.cssText = g3css(cw, chh, c, 40) + ';opacity:.55;transition:opacity .1s'; el.onpointerdown = () => press(i); box.lastChild.appendChild(el); return el; });
-  const flash = (i, lit = true, snd = true) => { if (lit) { pads[i].style.opacity = 1; later(() => { pads[i].style.opacity = .55; }, 280); } if (snd) tone(F[i], .3, 'triangle', 0, .18); };
+  const flash = (i, lit = true, snd = true) => { if (lit) { pads[i].style.opacity = 1; later(() => { pads[i].style.opacity = .55; }, 280); } if (snd) tone(F[i], .42, 'triangle', 0, .25); };      // 題目音符:和說明語音差不多大聲
   const want = () => { const s = seq.slice(0, cnt); return sp.rev ? s.reverse() : s; };
   const turn = () => zh(sp.rev ? '換你了!倒著按' : '換你了!') + ' (' + at + '/' + cnt + ')';
   function play1(show) {      // show:提示時一定亮燈也有聲音
