@@ -2,7 +2,7 @@
 /* ===== 存檔保護層(階段 1,見 09-前端重構共識.md) =====
    主存檔:localStorage 'eel_<名字>'(ver 4 起只放輕量資料);明信片與貼紙的圖:IndexedDB 'art'(每人一筆);
    遷移前備份:IndexedDB 'backups'(每人最近 3 份)。原則:備份成功才遷移;讀不到的圖不覆蓋、不刪除。 */
-const SAVE_VER = 6, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VER:從這一版起,明信片與貼紙的圖放在 IndexedDB。shortcut: iPad Safari localStorage 約 5 MB(UTF-16 ≈ 250 萬字),用字數估用量;換平台時改用實測值
+const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VER:從這一版起,明信片與貼紙的圖放在 IndexedDB。shortcut: iPad Safari localStorage 約 5 MB(UTF-16 ≈ 250 萬字),用字數估用量;換平台時改用實測值
 
 // 全部欄位與預設值(只補 undefined,不動 null:農場/牧場/工廠是 null 代表「第一次進去要送禮」)
 // mg:小遊戲頁 { tab 上次的頁籤, next{遊戲:下一關}, best{遊戲:{關:{g 評級, sc 分數}}} };lastExport:家長上次手動匯出的時間
@@ -26,6 +26,11 @@ const SAVE_MIGRATIONS = {
     fix(d.best); if (d.mg) fix(d.mg.best);
     d.wallet = d.wallet || { twd: (d.shards || 0) * 10, jpy: 0 }; d.shards = 0;
     if (d.settings) delete d.settings.level;
+  },
+  7: d => {      // E 階段:舊「畫線保護」(最多 500 關,每過一關 +5)換成「虎頭蜂來了」6 章 × 8 關。每過約 5 次算過一章(最多先送 3 章,後面的新元素要自己玩),舊的星星紀錄不能對應,清掉重算
+    const mg = d.mg = d.mg || { tab: 'diff', next: {}, best: {} }; mg.next = mg.next || {}; mg.best = mg.best || {};
+    const cleared = Math.max((mg.next.bridge || 1) - 1, d.bee ? Math.floor((d.bee - 1) / 5) + 1 : 0), ch = Math.min(3, Math.floor(cleared / 5));
+    if (cleared > 0) mg.next.bridge = 1 + ch * 8; delete mg.best.bridge;
   }
 };
 function migrateSave(d) {      // 純函式:補欄位 + 依序升版(不碰圖片)

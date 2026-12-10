@@ -38,7 +38,7 @@ HN.world = (L, lines) => {
   const R = HN.rnd((L.seed || 1) * 7919 + 17), W = {
     L, R, t: 0, tick: 0, walls: [], wasps: [], rocks: (L.rocks || []).map(r => ({ x: r.x, y: r.y, r: r.r, vx: r.vx || 0, vy: 0, a: 0, go: !r.tr, tr: r.tr || 0, rest: 0, still: 0, dead: 0 })),
     objs: (L.objs || []).map(o => Object.assign({ f: 0, need: o.need || (o.k === 'basket' ? 1 : o.k === 'box' ? 3 : 5), moved: 0 }, o)),
-    hives: (L.hives || []).map(h => Object.assign({ cool: 0, hit: 0, q: Array.from({ length: h.n }, (_, k) => ((h.t0 || 0) + k * (h.gap || .6)) * 1000) }, h)), kills: 0, alarms: 0, holes: 0, lost: null, won: false, puffs: [], dirty: true, strokes: lines.length, ink: 0
+    baits: (L.baits || []).map(b => Object.assign({ n: 0, cap: 6 }, b)), smokers: (L.smokers || []).map(m => Object.assign({ next: 0 }, m)), smoke: [], trapped: 0, bumps: 0, hives: (L.hives || []).map(h => Object.assign({ cool: 0, hit: 0, q: Array.from({ length: h.n }, (_, k) => ((h.t0 || 0) + k * (h.gap || .6)) * 1000) }, h)), kills: 0, alarms: 0, holes: 0, lost: null, won: false, puffs: [], dirty: true, strokes: lines.length, ink: 0
   };
   lines.forEach((pl, s) => { pl.forEach((p, i) => W.walls.push({ x: p[0], y: p[1], hp: L.hp || 6, s, i, alive: true, g: 0 })); if (pl.length > 1) W.ink += hnLen(pl); });
   W.strokeIdx = lines.map((pl, s) => W.walls.filter(w => w.s === s));
@@ -59,13 +59,13 @@ HN.field = W => {
     for (let r = c0[1]; r <= c1[1]; r++) for (let c = c0[0]; c <= c1[0]; c++) if (HN.segPt(c * C + C / 2, r * C + C / 2, a.x, a.y, b.x, b.y)[0] < HN.WALL_R) wal[r * HN.cols + c] = 1; });
   const ec = hnCell(L.ex, L.ey - 30);
   for (let r = ec[1] - 2; r <= ec[1] + 2; r++) for (let c = ec[0] - 2; c <= ec[0] + 2; c++) if (r >= 0 && c >= 0 && r < HN.rows && c < HN.cols) { sol[r * HN.cols + c] = 0; obj[r * HN.cols + c] = 0; wal[r * HN.cols + c] = 0; }
-  const bfs = blk => {
-    const d = new Int16Array(n).fill(9999), q = [ec[1] * HN.cols + ec[0]]; d[q[0]] = 0;
+  const bfsFrom = (e0, blk) => {
+    const d = new Int16Array(n).fill(9999), q = [e0[1] * HN.cols + e0[0]]; d[q[0]] = 0;
     for (let i = 0; i < q.length; i++) { const k = q[i], r = Math.floor(k / HN.cols), c = k % HN.cols;
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dc, dr]) => { const cc = c + dc, rr = r + dr; if (cc < 0 || rr < 0 || cc >= HN.cols || rr >= HN.rows) return; const j = rr * HN.cols + cc; if (d[j] !== 9999 || blk(j)) return; d[j] = d[k] + 1; q.push(j); }); }
     return d;
-  };
-  W.F = { sol, obj, wal, d1: bfs(j => sol[j] || obj[j] || wal[j]), d2: bfs(j => sol[j]) }; W.dirty = false;
+  }, bfs = blk => bfsFrom(ec, blk);
+  W.F = { sol, obj, wal, d1: bfs(j => sol[j] || obj[j] || wal[j]), d2: bfs(j => sol[j]) }; W.F.db = W.baits.map(b => bfsFrom(hnCell(b.x, b.y), j => sol[j] || obj[j] || wal[j])); W.dirty = false;
 };
 const hnBlockedAt = (W, x, y) => { const [c, r] = hnCell(x, y), j = r * HN.cols + c; return W.F.sol[j] || W.F.obj[j] || W.F.wal[j]; };
 HN.los = (W, x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8); for (let i = 1; i < n; i++) if (hnBlockedAt(W, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; };
@@ -77,6 +77,7 @@ const hnNext = (d, x, y) => { // 往距離場最低的鄰格走(8 方向,不切�
 };
 
 /* ---------- 一步 ---------- */
+HN.alarm = (W, h) => { if (h.cool > 0) return false; h.cool = 3; h.hit++; for (let k = 0; k < 3; k++) h.q.push(W.t + 100 + k * 300); W.alarms++; return true; };
 HN.eelRect = L => [L.ex - 18, L.ey - 64, 36, 64];
 HN.step = W => {
   const L = W.L, dt = HN.DT; if (W.lost || W.won) return;
@@ -88,11 +89,36 @@ HN.step = W => {
     while (h.q.length && h.q[0] <= W.t) { h.q.shift(); W.wasps.push({ x: h.x + (W.R() - .5) * 20, y: h.y + (W.R() - .5) * 18, ph: W.R() * 6.28, hi, alive: true, age: 0 }); }
     if (h.cool > 0) h.cool -= dt;
   });
+  // 煙霧機放出一團一團的煙,順風飄,碰到地形或牆就停住;煙飄進蜂窩會惹蜂窩生氣
+  W.smokers.forEach(m => { if (W.t >= m.next) { m.next = W.t + (m.gap || 380); const a = Math.atan2(m.dy, m.dx) + (W.R() - .5) * .5, sp = (m.sp || 95) * (.8 + W.R() * .4); W.smoke.push({ x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: m.life || 4, r: 22 }); } });
+  W.smoke.forEach(c => {
+    c.age += dt; c.r = Math.min(46, 22 + c.age * 9); c.vy -= 10 * dt;
+    (L.winds || []).forEach(z => { if (c.x > z.x && c.x < z.x + z.w && c.y > z.y && c.y < z.y + z.h) { c.vx += z.vx * dt * .8; c.vy += z.vy * dt * .8; } });
+    // 煙碰到牆會順著牆滑(畫斜線就能把煙導到想要的地方);碰到地形就慢下來
+    const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt, bad = (x, y) => x < 5 || x > HN.W - 5 || y < 5 || y > HN.H - 5 || L.solids.some(s => HN.circleRect(x, y, s)[0] < 8);
+    let px = nx, py = ny;
+    for (const [a, b] of HN.segs(W)) { const q = HN.segPt(px, py, a.x, a.y, b.x, b.y); if (q[0] < 14) { const d = q[0] || 1, ux = (px - q[1]) / d, uy = (py - q[2]) / d, vn = c.vx * ux + c.vy * uy; if (vn < 0) { c.vx -= vn * ux; c.vy -= vn * uy; } px = q[1] + ux * 14; py = q[2] + uy * 14; } }
+    if (bad(px, py)) { if (!bad(px, c.y)) py = c.y; else if (!bad(c.x, py)) px = c.x; else { px = c.x; py = c.y; } c.vx *= .3; c.vy *= .3; }
+    c.x = px; c.y = py;
+    W.hives.forEach(h => { if (Math.hypot(h.x - c.x, h.y - c.y) < 42) HN.alarm(W, h); });
+  });
+  W.smoke = W.smoke.filter(c => c.age < c.life);
   const E = HN.eelRect(L), ecx = L.ex, ecy = L.ey - 30, F = W.F;
   // 虎頭蜂
   W.wasps.forEach(w => {
     if (!w.alive) return; w.age += dt; if (W.stun) return;      // 雷魔法:蜂暈暈的停下來
     let dx, dy, sp = HN.SP, mode = 'free';
+    const sm = W.smoke.find(c => Math.hypot(w.x - c.x, w.y - c.y) < c.r + 6);      // 蜂怕煙:碰到煙就被趕回去
+    if (sm) { const d = Math.hypot(w.x - sm.x, w.y - sm.y) || 1, fx = w.x + (w.x - sm.x) / d * HN.SP * 1.4 * dt, fy = w.y + (w.y - sm.y) / d * HN.SP * 1.4 * dt; if (!L.solids.some(s => fx > s[0] - 5 && fx < s[0] + s[2] + 5 && fy > s[1] - 5 && fy < s[1] + s[3] + 5) && !hnBlockedAt(W, fx, fy)) { w.x = fx; w.y = fy; } return; }
+    // 糖水誘捕瓶:比小鰻更近(走得到)的瓶子,蜂就飛過去,掉進瓶子裡
+    let bt = null; if (W.baits.length) { const [c0, r0] = hnCell(w.x, w.y), j0 = r0 * HN.cols + c0, dE = F.d1[j0];
+      W.baits.forEach((b, k) => { if (b.n >= b.cap) return; const d = F.db[k][j0]; if (d < 9999 && d <= dE && (!bt || d < bt.d)) bt = { k, d, b }; }); }
+    if (bt) {
+      if (Math.hypot(w.x - bt.b.x, w.y - bt.b.y) < 24) { w.alive = false; bt.b.n++; W.trapped++; W.puffs.push([w.x, w.y, W.t]); return; }
+      let tx, ty; if (HN.los(W, w.x, w.y, bt.b.x, bt.b.y)) { tx = bt.b.x; ty = bt.b.y; } else { const nx2 = hnNext(F.db[bt.k], w.x, w.y); tx = nx2[0]; ty = nx2[1]; }
+      const dx2 = tx - w.x, dy2 = ty - w.y, m2 = Math.hypot(dx2, dy2) || 1, px = w.x + dx2 / m2 * HN.SP * dt, py = w.y + dy2 / m2 * HN.SP * dt;
+      if (!L.solids.some(s => px > s[0] - 5 && px < s[0] + s[2] + 5 && py > s[1] - 5 && py < s[1] + s[3] + 5)) { w.x = px; w.y = py; } return;
+    }
     const own = hnBlockedAt(W, w.x, w.y);
     if (w.lc > 0) w.lc--; else { w.lc = 3; w.los = !own && HN.los(W, w.x, w.y, ecx, ecy); }      // 視線每 4 步看一次就夠了
     if (w.los && !own) { dx = ecx - w.x; dy = ecy - w.y; }
@@ -109,7 +135,7 @@ HN.step = W => {
     for (const p of W.walls) { if (!p.alive) continue; const dd = Math.hypot(p.x - nx, p.y - ny); if (dd < bd) { bd = dd; hit = p; } }
     // 也要看兩點之間的牆段
     if (!hit) { for (const [a, b] of HN.segs(W)) { if (a === b) continue; const q = HN.segPt(nx, ny, a.x, a.y, b.x, b.y); if (q[0] < rc) { hit = Math.hypot(a.x - q[1], a.y - q[2]) < Math.hypot(b.x - q[1], b.y - q[2]) ? a : b; break; } } }
-    if (hit) { if (mode === 'frus') { if (hit.g < 3) { hit.g++; hit.hp -= dt; if (hit.hp <= 0) { W.strokeIdx[hit.s].forEach(q => { if (q.alive && Math.hypot(q.x - hit.x, q.y - hit.y) <= HN.HOLE_R) q.alive = false; }); W.holes++; W.dirty = true; W._s = null; SNDHN && SNDHN('hole'); } } w.gn = 1; return; } return; }
+    if (hit) { if (mode === 'frus') { if (hit.g < 3) { hit.g++; hit.hp -= dt; if (L.phero) { W.bumps += dt; if (W.bumps > (L.pa || 8)) { W.bumps = 0; const h0 = W.hives.find(h => h.cool <= 0); if (h0) HN.alarm(W, h0); } } if (hit.hp <= 0) { W.strokeIdx[hit.s].forEach(q => { if (q.alive && Math.hypot(q.x - hit.x, q.y - hit.y) <= HN.HOLE_R) q.alive = false; }); W.holes++; W.dirty = true; W._s = null; SNDHN && SNDHN('hole'); } } w.gn = 1; return; } return; }
     let ob = null; for (const o of W.objs) if (nx > o.x - 7 && nx < o.x + o.w + 7 && ny > o.y - 7 && ny < o.y + o.h + 7) { ob = o; break; }
     if (ob) { if (mode === 'frus') ob.f += Math.sign(ob.x + ob.w / 2 - w.x) || 1; return; }
     if (L.solids.some(s => nx > s[0] - 5 && nx < s[0] + s[2] + 5 && ny > s[1] - 5 && ny < s[1] + s[3] + 5)) return;
@@ -145,7 +171,7 @@ HN.step = W => {
     if (r.still > 40) { r.rest = 1; W.dirty = true; r.vx = r.vy = 0; }
     // 壓到蜂 / 撞到蜂窩 / 砸到小鰻
     if (sp > 70) W.wasps.forEach(w => { if (w.alive && Math.hypot(w.x - r.x, w.y - r.y) < r.r + 22) { w.alive = false; W.kills++; W.puffs.push([w.x, w.y, W.t]); } });
-    W.hives.forEach(h => { if (h.cool <= 0 && sp > 60 && Math.hypot(h.x - r.x, h.y - r.y) < r.r + 32) { h.cool = 3; h.hit++; for (let k = 0; k < 3; k++) h.q.push(W.t + 100 + k * 300); W.alarms++; } });
+    W.hives.forEach(h => { if (sp > 60 && Math.hypot(h.x - r.x, h.y - r.y) < r.r + 32) HN.alarm(W, h); });
     if (HN.circleRect(r.x, r.y, E)[0] < r.r - 2 && sp > 30) W.lost = 'rock';
   });
   if (!W.lost && W.t >= L.T * 1000) W.won = true;
@@ -157,5 +183,5 @@ HN.sim = (L, lines, opt = {}) => {
   const cl = opt.raw ? { lines, ink: lines.reduce((a, p) => a + hnLen(p), 0) } : HN.clean(L, lines), W = HN.world(L, cl.lines), max = (opt.max || L.T + 4) * 60;
   for (let i = 0; i < max && !W.won && !W.lost; i++) HN.step(W);
   const alive = W.wasps.filter(w => w.alive).length;
-  return { win: !!W.won, why: W.lost, t: W.t, kills: W.kills, alarms: W.alarms, holes: W.holes, ink: cl.ink, strokes: cl.lines.length, alive, W, lines: cl.lines };
+  return { win: !!W.won, why: W.lost, t: W.t, kills: W.kills, trapped: W.trapped, total: W.wasps.length, alarms: W.alarms, holes: W.holes, ink: cl.ink, strokes: cl.lines.length, alive, W, lines: cl.lines };
 };
