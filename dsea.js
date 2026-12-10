@@ -1,6 +1,6 @@
 'use strict';
 /* ===== D-5:海洋生物 40 位 =====
-   深海 6、珊瑚礁 15、大洋 6、潮間帶 6,還有極地與外海 7(先登記,放進動物園和水族館景點在 D-6)。
+   深海 6、珊瑚礁 15、大洋 6、潮間帶 6,還有極地與外海 5(先登記,放進動物園和水族館景點在 D-6)。
    寫法同 dfriends.js:名字|圖示|叫聲|類型(aq)|自我介紹;圖在 SEAART。 */
 const FACE = (x, y, s = 1) => EYE(x - 12 * s, y, 4.5 * s) + EYE(x + 12 * s, y, 4.5 * s) + SMILE(x, y + 12 * s, 7 * s) + BLUSH(x - 22 * s, y + 8 * s) + BLUSH(x + 22 * s, y + 8 * s);
 const withRegs = (a, regs, extra = '') => ({ regs: a.regs.concat(regs), extra: a.extra + extra });
@@ -38,9 +38,7 @@ barnacle|藤壺|🐚|squeak|aq|我是藤壺,看起來像一座座小火山,其�
 seaHare|海兔|🐌|squeak|aq|我是海兔,頭上有兩對觸角,其中一對像兔子的耳朵,所以叫海兔。我是沒有殼的海螺親戚,愛吃海藻喔!
 chiton|石鱉|🐚|squeak|aq|我是石鱉,背上有八片連在一起的殼板,像一件鎧甲,遇到危險可以捲成一小團。我用腳牢牢吸在岩石上,慢慢啃岩石上的藻類喔!
 dogWhelk|荔枝螺|🐚|squeak|aq|我是荔枝螺,殼上有一粒一粒的突起,像荔枝。我是岩岸的小獵人,會在別人的殼上鑽洞,吃裡面的肉喔!
-emperorPenguin|皇帝企鵝|🐧|squeak|aq|我是皇帝企鵝,是最大的企鵝。南極的冬天很冷,企鵝媽媽生下蛋,企鵝爸爸就把蛋放在腳背上,用肚子的皮蓋住,站著孵兩個多月喔!
 seaLion|海獅|🦭|squeak|aq|我是海獅,我有小小的外耳朵,前鰭很有力,可以撐著身體在陸地上走路。我很聰明,在水族館還會表演頂球喔!
-walrus|海象|🦭|squeak|aq|我是海象,我有一對長長的象牙,其實是很長的牙齒,可以幫我爬上冰塊。我的嘴邊有一圈硬硬的鬍鬚,用來在海底找貝類喔!
 polarBear|北極熊|🐻|squeak|aq|我是北極熊。我的毛看起來是白色的,其實毛是透明的,皮膚是黑色的,可以吸收太陽的熱。我愛吃海豹,也很會游泳喔!
 harborSeal|海豹|🦭|squeak|aq|我是海豹。我沒有外耳朵,後鰭向後,在陸地上只能像毛毛蟲一樣用肚子滑動,可是在水裡游得又快又靈活喔!
 krill|磷蝦|🦐|squeak|aq|我是磷蝦,是長得像小蝦的小動物,只有幾公分長。我的數量非常多,是鯨魚、企鵝和很多魚最愛吃的食物,是海洋食物鏈很重要的一環喔!
@@ -101,11 +99,9 @@ SEAART.seaHare = { regs: [['身體', '<ellipse cx="100" cy="152" rx="76" ry="34"
 SEAART.chiton = { regs: [['身體', '<ellipse cx="100" cy="122" rx="78" ry="50"/>', '#7a8a8a'], ['八片殼板', [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${42 + i * 14}" y="${82 + Math.abs(3.5 - i) * 4}" width="11" height="${76 - Math.abs(3.5 - i) * 8}" rx="5"/>`).join(''), '#4a5a5a']], extra: EYE(84, 122, 4.5) + EYE(116, 122, 4.5) + SMILE(100, 136, 7) + BLUSH(72, 132) + BLUSH(128, 132) };
 SEAART.dogWhelk = { regs: [['腳', '<path d="M18 184 Q100 206 194 184 Q194 170 168 168 L38 168Z"/>', '#c9b9a0'], ['殼', '<path d="M28 162 Q28 72 100 48 Q172 72 172 150 Q150 182 90 182 Q40 184 28 162Z"/>', '#e8e0c8'], ['螺紋', '<path d="M58 152 Q100 122 150 152 M64 124 Q100 98 140 124 M80 96 Q100 80 124 96" fill="none" stroke="#9a8a6a" stroke-width="5"/>', 'none'], ['突起', '<circle cx="60" cy="170" r="4"/><circle cx="90" cy="176" r="4"/><circle cx="126" cy="176" r="4"/><circle cx="154" cy="168" r="4"/>', '#b8a888']], extra: FACE(100, 150, .7) };
 /* 極地與外海 */
-SEAART.emperorPenguin = birdArt({ body: '#2a2a36', belly: '#ffffff', wing: '#22222c', head: '#2a2a36', bc: '#f2802a', beak: '<path d="M176 80 L202 90 L176 98Z"/>', more: [['黃耳斑', '<ellipse cx="132" cy="96" rx="12" ry="9"/>', '#ffd24a']], legs: '<path d="M88 168 V186 M112 168 V186" stroke="#f2802a" stroke-width="5"/><path d="M76 190 H98 M104 190 H126" stroke="#f2802a" stroke-width="6"/>' });
 SEAART.arcticTern = birdArt({ body: '#e8eef2', belly: '#ffffff', wing: '#c0ccd6', head: '#f4f8fa', bc: '#e8302a', beak: '<path d="M176 80 L206 84 L176 90Z"/>', tail: '<path d="M56 124 L2 152 L26 120 L6 98Z"/>', tc: '#c0ccd6', more: [['黑頂', '<path d="M112 66 Q140 34 176 66 Q144 60 112 66Z"/>', '#2a2a30']], legs: '<path d="M92 168 V184 M112 168 V184" stroke="#e8302a" stroke-width="4"/>' });
 SEAART.harborSeal = sealArt({ body: '#c8c0b4', spot: '#6a6258', fin: '#a8a094' });
 SEAART.seaLion = withRegs(sealArt({ body: '#7a5a3e', spot: '#7a5a3e', fin: '#5e432c' }), [['外耳', '<ellipse cx="146" cy="84" rx="7" ry="11"/>', '#5e432c']]);
-SEAART.walrus = withRegs(sealArt({ body: '#a8826a', spot: '#a8826a', fin: '#8a6850' }), [['長牙', '<path d="M176 118 L170 156 L182 154Z"/><path d="M190 118 L194 156 L202 150Z"/>', '#fff4d0']], '<path d="M178 112 L164 110 M180 116 L166 120" stroke-width="2"/>');
 SEAART.polarBear = quadArt({ body: '#f6f6f2', belly: '#ffffff', head: '#f6f6f2', ear: '#f6f6f2', snout: '#e8e4da', tailShort: true, legs: '#f0f0ec' });
 
 registerFriends(FRIENDS_SEA, SEAART);
@@ -120,5 +116,5 @@ placeFriends({
   whaleShark: ['churaumi', 'hualienport', 'kenting'], manta: ['churaumi', 'hualienport', 'ludao'], sunfish: ['hualienport', 'suao', 'sanxiantai'], blueWhale: ['hualienport'],
   hammerhead: ['ludao', 'lanyu'], greatWhite: ['nmmba'],
   seaCucumber: ['heping', 'yehliu', 'fulong'], brittleStar: ['heping', 'chaojing'], barnacle: ['heping', 'yehliu', 'xitai'], seaHare: ['chaojing', 'yehliu'], chiton: ['heping', 'penghu_qimei'], dogWhelk: ['yehliu', 'fulong', 'xiaoliuqiu']
-  // 皇帝企鵝、海獅、海象、北極熊、海豹、磷蝦、北極燕鷗:D-6 放進動物園與水族館
+  // 海獅、北極熊、海豹、磷蝦、北極燕鷗:D-6 放進動物園、水族館和北海道的景點
 });
