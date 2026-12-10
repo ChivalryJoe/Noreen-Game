@@ -77,7 +77,24 @@ const sbadge = b => { const s = typeof b === 'number' ? b : b && b.s; return s ?
 // 開始前的目標卡內容
 function starGoalHtml(g) {
   return starRules(g).map((t, i) => `<div class="row" style="font-size:24px">${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
-    `<div class="row" style="font-size:19px;background:#fff7d6">${zh('用了提示,這一關最多 2 顆星喔。')}</div>`;
+    `<div class="row" style="font-size:19px;background:#fff7d6">${zh('用了提示,這一關最多 2 顆星喔。')}</div>` +
+    `<div class="row" style="font-size:19px;background:#e8f6ff">↺ ${zh(RESTART_TIP)}</div>`;
+}
+// 「重來」是整局重新挑戰:不扣星、不影響 3 顆星(只有同一局裡用提示、步數或失誤超過才會)
+const RESTART_TIP = '重來不會扣星,一樣可以拿 3 顆星喔!';
+function restartAsk(fn) {
+  const o = overlay('要重來嗎?', `<div class="row" style="font-size:24px">${zh('這一關會從頭開始。')}</div><div class="row" style="font-size:24px;background:#e8f6ff">⭐ ${zh(RESTART_TIP)}</div>`, null, '先不要');
+  o.querySelector('.pf').prepend(btn('↺ 重來', 0, 0, () => { o.remove(); fn(); }, 'go'));
+  say(RESTART_TIP, 'guide');
+}
+// 沒拿滿 3 顆星:用一句短短的話說差在哪(結算卡用)
+function starMissTxt(g, J) {
+  if (J.s >= 3) return '';
+  if (J.hint && J.ok[2]) return '用了提示,最多 2 顆星';
+  const i = J.ok[1] ? 2 : 1;
+  if (STAR_RULES[g]) return '差一點:' + starRules(g)[i];
+  if (STEP_GAMES.has(g)) return i === 1 ? '步數超過目標的 1.5 倍了' : '再少幾步,就有 3 顆星!';
+  return '失誤 ' + J.miss + ' 次,' + (i === 1 ? '不超過 2 次有 2 顆星' : '零失誤有 3 顆星');
 }
 // 結算逐項打勾
 function starCheckHtml(g, J) {
@@ -265,6 +282,7 @@ function awayShow(days, ev, cb) {
 
 /* ---------- 自動備份檔(67):電腦 Chrome/Edge 存到家長選的資料夾;iPad 用匯出 ---------- */
 const BK = { h: null, ok: false, last: 0, asked: false, iv: null, busy: false };
+const BK_DIR_TIP = '請在 D 槽或雲端硬碟新建專屬資料夾,不要直接選桌面或下載資料夾(會被瀏覽器擋下)';
 const bkSupported = () => typeof window.showDirectoryPicker === 'function';
 const bkFile = () => 'noreen-autosave-' + S.name + '.json';
 const metaGet = k => idbDo('meta', 'readonly', s => s.get(k));
@@ -334,6 +352,7 @@ function bkHtml() {
   if (!bkSupported()) return `<div class="row" style="flex-wrap:wrap;background:#e8f6ff;margin-top:10px"><b>💾 ${zh('自動備份')}</b><small style="flex-basis:100%;line-height:1.6">${zh('iPad:請用下面的「匯出存檔」存到「檔案」App 或 iCloud 雲碟。超過 3 天沒匯出,設定按鈕會出現提醒點。')}</small></div>`;
   return `<div class="row" style="flex-wrap:wrap;background:#e8f6ff;margin-top:10px"><b>💾 ${zh('自動備份檔')}</b>
     <small style="flex-basis:100%;line-height:1.6">${zh(BK.h ? '目前的備份資料夾:「' + BK.h.name + '」' + (BK.ok ? ',每 5 分鐘和關閉時自動存。' : '(還沒允許,點一下畫面就會問)') : '還沒選備份資料夾。選好後,每 5 分鐘和關閉時自動存一份備份檔。')}</small>
+    ${BK.h ? '' : `<small style="flex-basis:100%;line-height:1.6">${zh(BK_DIR_TIP)}</small>`}
     <small style="flex-basis:100%;line-height:1.6">${zh('換資料夾時,如果裡面已經有存檔:比較新的會先問你要用哪一份;覆蓋前舊檔都會改名保留 3 份。')}</small>
     <button class="btn" id="bkp" style="position:static;margin:4px 6px;padding:0 14px;font-size:20px">${zh(BK.h ? '📁 更換資料夾' : '📁 選擇備份資料夾')}</button></div>`;
 }
@@ -342,7 +361,7 @@ function bkWire(o) { const b = o.querySelector('#bkp'); if (b) b.onclick = async
 function bkFirstAsk() {
   if (!bkSupported() || BK.h || S.bkAsked) return;
   S.bkAsked = 1; save();
-  const ov = overlay('自動備份', `<div class="row">${zh('家長您好:要不要選一個資料夾,讓遊戲每 5 分鐘自動存一份備份檔?清除瀏覽資料時,進度才不會不見。')}</div>`, null, '以後再說');
+  const ov = overlay('自動備份', `<div class="row" style="color:#4a3826">${zh('家長您好:要不要選一個資料夾,讓遊戲每 5 分鐘自動存一份備份檔?清除瀏覽資料時,進度才不會不見。')}</div><div class="row" style="color:#4a3826;background:#fff7d6;font-size:22px">📁 ${zh(BK_DIR_TIP)}</div>`, null, '以後再說');
   ov.querySelector('.pf').prepend(btn('📁 選擇資料夾', 0, 0, () => { ov.remove(); bkPick(); }, 'go'));
 }
 addEventListener('pagehide', () => { if (BK.ok && S) bkWrite(); });

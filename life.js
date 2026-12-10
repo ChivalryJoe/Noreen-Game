@@ -194,25 +194,33 @@ function mgPlay(g, n) {
     // 第一次拿到的每一顆星:經驗 + 零用錢(小遊戲頁的關卡用台幣)
     const k = R.newStars.length, x = k ? gainXP(k * XP_VAL.star, 'star') : { got: 0, ups: [] }, cash = k ? earn(k * 5, 'twd', '小遊戲星星') : 0;
     add(e, 'mood', 5); save();
-    celebrate(() => mgCard(g, n, J, R, its, x, cash), J);
+    mgCard(g, n, J, R, its, x, cash);      // 獎勵上面已經入帳,直接出唯一一張結算卡
+    SND.ok(); setTimeout(() => SND.ok(), 400);
   }, { key: 'mg' + g + n, title: `${T[2]}·第${n}關`, back: () => home(), extra: ['📋 關卡', () => mgList(g)], L: [mgSpec(g, n)] });
 }
-// 過關卡片:這次的評級、最高紀錄、得到的東西;下一關 / 再玩一次 / 回關卡表
+// 過關結算卡(唯一一張,一頁看完不捲動):上 本次星等 + 最高紀錄 / 中 本關獲得獎勵(沒滿 3 顆星多一行差在哪)/ 下 再玩一次・回到關卡列表・下一關
 function mgCard(g, n, J, R, its, x, cash) {
-  const last = n >= mgN(g), best = Math.max(J.s, R.old ? R.old.s || 0 : 0), gr = J.s;
-  const row = (h, st = '') => `<div class="row" style="${st}"><div style="flex:1;min-width:0">${h}</div></div>`;   // 包一層,字多時才會換行
-  const o = overlay('第 ' + n + ' 關過關!', `<div style="text-align:center;margin:6px 0 10px"><span style="display:inline-block;transform:scale(2.2);margin:22px 0">${gbadge(gr)}</span></div>` +
-    row(`${zh('這次')} ${gbadge(gr)}　${zh('最高紀錄')} ${gbadge(best)}${R.best && R.old ? ' ' + zh('🎉 新紀錄!') : ''}`) +
-    starCheckHtml(g, J) +
-    row(`${zh('得到')} ${its.map(it => ico(it) + zh(it)).join(' ')}${x.got ? '　✨' + zh('經驗 +' + x.got) : ''}${cash ? '　💰' + zh(money(cash)) : ''}　😊 ${zh('心情變好了')}`) +
-    (x.ups.length ? row(zh('升到' + x.ups[x.ups.length - 1] + '級了!得到:' + lvUnlockText(x.ups[x.ups.length - 1]).join('、')), 'background:#fff0b3') : '') +
-    (R.newStars.length && !x.got && xpLeft() === 0 ? row(zh(XP_TIRED), 'font-size:20px;background:#fff7d6') : '') +
-    (last ? row(zh('這個小遊戲的關卡全部通過了!太厲害了!'), 'background:#fff0b3') : ''),
-    () => mgList(g), '📋 關卡');
+  const last = n >= mgN(g), best = Math.max(J.s, R.old ? R.old.s || 0 : 0), miss = starMissTxt(g, J), up = x.ups[x.ups.length - 1];
+  const big = [1, 2, 3].map(i => `<span class="${i <= J.s ? 'son' : 'soff'}" style="animation-delay:${.15 + i * .2}s">⭐</span>`).join('');
+  const got = its.map(it => `<span>${ico(it)} ${zh(it)}</span>`).join('') + (cash ? `<span>💰 ${zh(money(cash))}</span>` : '') + (x.got ? `<span>✨ ${zh('經驗 +' + x.got)}</span>` : '');
+  const note = (t, bg) => `<div class="row" style="font-size:20px;background:${bg};justify-content:center">${zh(t)}</div>`;
+  const o = overlay('第 ' + n + ' 關過關!🎉', `
+    <div class="mgtop"><div class="mgbig">${big}</div><div class="mgbest">${zh('最高紀錄')}<br><span style="font-size:26px">${starTxt(best)}</span>${R.best && R.old ? '<br>' + zh('🎉 新紀錄!') : ''}</div></div>
+    ${miss ? note('💡 ' + miss, '#fff7d6') : ''}
+    <div class="row mgrw"><b>${zh('本關獲得獎勵')}</b><div class="mgis">${got}</div></div>
+    ${up ? note('🎊 升到 ' + up + ' 級了!' + (lvUnlockText(up)[2] || '得到 1 點技能點數'), '#fff0b3') : R.newStars.length && !x.got && xpLeft() === 0 ? note('🌙 今天的經驗滿了,明天再來長大吧', '#fff7d6') : ''}
+    ${last ? note('🏆 全部關卡都通過了!', '#fff0b3') : ''}`,
+    () => mgList(g), '📋 回到關卡列表');
+  o.classList.add('mgc');
+  const cf = document.createElement('div'); cf.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none'; o.prepend(cf); confetti(cf, 40);
   const pf = o.querySelector('.pf'), go = (f) => () => { o.remove(); f(); };
-  pf.prepend(btn('🔁 再玩一次', 0, 0, go(() => mgPlay(g, n)), ''));
+  pf.prepend(btn('🔄 再玩一次', 0, 0, go(() => mgPlay(g, n)), ''));
   if (!last) pf.append(btn('▶ 下一關', 0, 0, go(() => mgPlay(g, n + 1)), 'go'));
-  say(last ? '全部通過了!' : '第' + n + '關過關,拿到' + gr + '顆星');
+  // 三個按鈕排同一排:加了注音放不下就把字縮小,不折行、不切字
+  requestAnimationFrame(() => {
+    const pb = o.querySelector('.pb'); if (pb.scrollHeight > pb.clientHeight + 2) o.classList.add('tight');      // 內容太多:縮小一號,絕不捲動
+    for (let f = 23; f > 15 && pf.scrollWidth > pf.clientWidth; f--) pf.querySelectorAll('.btn').forEach(b => { b.style.fontSize = f - 1 + 'px'; b.style.padding = '4px 10px'; }); });
+  say(last ? '全部通過了!' : '第' + n + '關過關,拿到' + J.s + '顆星');
 }
 function mgList(g) {
   const st = mgState(); st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N), T = MG_TABS.find(t => t[0] === g);

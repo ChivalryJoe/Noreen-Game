@@ -102,13 +102,13 @@ MGL.sokoban = [
 
 GAMES.sokoban = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [];
-  let L, s, hist, rs = 0, hints = 0, dead = false, cs, ox, oy, els, tipAt = -1;
+  let L, s, hist, hints = 0, dead = false, cs, ox, oy, els, tipAt = -1;
   play.innerHTML = `<div class="say" id="skt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div><div id="skb" style="position:absolute;left:0;top:60px;width:740px;height:560px;touch-action:none"></div>`;
   const bar = play.querySelector('#skt'), board = play.querySelector('#skb');
   const xy = i => [ox + (i % L.w) * cs, oy + Math.floor(i / L.w) * cs];
   const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + zh('步數') + ' ' + hist.length + '　' + zh('目標') + ' ≤ ' + Math.round(Ls[si].par * buff('par', 1)); };
   function load() {
-    const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; rs = 0; hints = 0; tipAt = -1;
+    const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; hints = 0; tipAt = -1;
     cs = Math.min(70, Math.floor(700 / L.w), Math.floor(540 / L.h)); ox = (740 - L.w * cs) / 2; oy = (560 - L.h * cs) / 2;
     const deadSet = buff('dead', 0) ? new Set(SKB.dead(L)) : new Set(), col = ['', '#7e57c2', '#00897b', '#ef6c00'];
     let h = '';
@@ -145,7 +145,7 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   }
   function win() {
     dead = true; SND.ok();
-    const par = Ls[si].par * buff('par', 1), sc = Math.max(0, Math.min(1, par / Math.max(1, hist.length)) - hints * .1 - (buff('free', 0) ? 0 : rs * .05));
+    const par = Ls[si].par * buff('par', 1), sc = Math.max(0, Math.min(1, par / Math.max(1, hist.length)) - hints * .1);   // 重來不扣分(重來 = 整局重新挑戰)
     scs.push(sc); si++;
     toast('貝殼全部推到發光的地方了!', 1600);
     setTimeout(() => { if (si >= Ls.length) done({ sc: scs.reduce((a, b) => a + b, 0) / scs.length }); else { saveResume({ si, scs }); dead = false; load(); } }, 1300);
@@ -162,7 +162,7 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   const mv = []; const movesSoFar = () => mv.join('');
   const go2 = d => { const n = hist.length; go(d); if (hist.length > n) mv.push(d); };
   const undo = () => { if (dead || !hist.length) return; s = hist.pop(); mv.pop(); SND.pop(); syncEls(); info(); };
-  const restart = () => { if (dead) return; if (hist.length) rs++; s = L.start; hist = []; mv.length = 0; syncEls(); info(); };
+  const restart = () => { if (dead) return; s = L.start; hist = []; mv.length = 0; syncEls(); info(); };
   function syncEls() { draw(0); }
   // 方向鍵、滑動、畫面上的十字鍵
   const kd = e => { const d = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R' }[e.key]; if (d) { e.preventDefault(); go2(d); } };
@@ -172,7 +172,7 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   board.onpointerup = e => { if (!sw) return; const dx = (e.clientX - sw[0]) / (window.SC || 1), dy = (e.clientY - sw[1]) / (window.SC || 1); sw = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; go2(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); };
   const pad = {}, P = { U: ['⬆️', 845, 250], L: ['⬅️', 770, 325], R: ['➡️', 920, 325], D: ['⬇️', 845, 400] };
   Object.keys(P).forEach(d => { const b = put(play, btn(P[d][0], P[d][1], P[d][2], () => go2(d), '', 76)); b.style.height = '72px'; b.style.padding = '0'; b.style.fontSize = '34px'; b.onclick = () => go2(d); pad[d] = b; });
-  [['↶ 退一步', 500, undo], ['↺ 重來', 575, restart]].forEach(([l, y, f]) => { const b = put(play, btn(l, 760, y, f, '', 244)); b.style.fontSize = '26px'; b.style.padding = '0 10px'; });
+  [['↶ 退一步', 500, undo], ['↺ 重來', 575, () => { if (!dead && hist.length) restartAsk(restart); }]].forEach(([l, y, f]) => { const b = put(play, btn(l, 760, y, f, '', 244)); b.style.fontSize = '26px'; b.style.padding = '0 10px'; });
   load(); say('把貝殼推到發光的地方!只能推、不能拉。可以用十字鍵、方向鍵,或在海底滑一下');
   window.__soko = { get L() { return L; }, get s() { return s; }, go: go2, undo, restart, get moves() { return hist.length; } };
   return { stop() { dead = true; window.removeEventListener('keydown', kd); }, hint: () => hint(false) };

@@ -286,9 +286,24 @@ function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const c = btn(closeLabel, 0, 0, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); onClose && onClose(); }, 'go');
   o.querySelector('.pf').appendChild(c);
   const pn = o.querySelector('.panel'), pb = o.querySelector('.pb'), h2 = pn.querySelector('h2');
+  rowText(pb); new MutationObserver(() => rowText(pb)).observe(pb, { childList: true, subtree: true });   // 之後才放進來的白底長條也要處理
   moreHint(pn, pb);
   requestAnimationFrame(() => { for (let f = 36; f > 20 && h2.scrollWidth > pb.clientWidth; f -= 2) h2.style.fontSize = f - 2 + 'px'; });   // 標題太長就縮字,最小 20px
   return o;
+}
+// 白底長條 .row 是 flex:直接放在裡面的注音字,每個字各自變成一格,不會換行,字多就被右邊切掉。
+// 把連續的字(文字、注音字、沒有自己樣式的 span/b/small)包成一段 .rt,裡面才能正常換行;有自己樣式的元素(按鈕、輸入框、靠右的數字)不動
+const RT_TAG = /^(SPAN|B|SMALL|I|EM|STRONG|BR)$/;
+function rowText(root) {
+  root.querySelectorAll('.row').forEach(r => {
+    let run = [];
+    const flush = () => {
+      if (run.some(n => n.nodeType === 1 || n.textContent.trim())) { const w = document.createElement('span'); w.className = 'rt'; r.insertBefore(w, run[0]); run.forEach(n => w.appendChild(n)); }
+      run = [];
+    };
+    [...r.childNodes].forEach(n => (n.nodeType === 3 || (n.nodeType === 1 && RT_TAG.test(n.tagName) && (n.classList.contains('zy') || (!n.className && !n.getAttribute('style'))))) ? run.push(n) : flush());
+    flush();
+  });
 }
 // 捲動框下面還有內容時,wrap 加上 .more,顯示「往下還有 ▼」(wrap 裡 pb 的後面要放 .mhw>.mh)
 function moreHint(wrap, pb) {
@@ -453,7 +468,7 @@ function home(fresh) {
   const sc = screen('bg-home', `
     <div class="say" style="left:376px;top:14px;max-width:465px;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
     <div class="say" id="xpb" style="left:376px;top:58px;width:465px;box-sizing:border-box;font-size:18px;padding:0 14px;line-height:1.6;white-space:nowrap">${zh('再 ' + (xpNeed(gLv()) - (S.xp || 0)) + ' 點升到 ' + (gLv() + 1) + ' 級')} ${xpLeft() ? '☀️' : '🌙'}</div>
-    <div class="say" id="wal" style="left:14px;top:60px;font-size:19px;padding:0 12px;line-height:1.7;z-index:2;cursor:pointer">💰 ${money(wallet().twd)}${wallet().jpy ? ' ・ ' + money(wallet().jpy, 'jpy') : ''}</div>
+    <div class="say" id="wal" style="left:14px;top:60px;font-size:19px;padding:0 12px;line-height:1.7;z-index:2;cursor:pointer">💰 ${money(wallet().twd)} ・ ${money(wallet().jpy, 'jpy')}</div>
     <div class="say" id="clk" style="left:14px;top:14px;font-size:21px;padding:0 14px;line-height:1.7;z-index:2"></div>
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
@@ -473,7 +488,7 @@ function home(fresh) {
     ['🍙 餵食', feedMenu, ''],
     ['😴 睡覺', sleepRoom, ''], ['🛁 洗澡', bathTime, ''],
     ['🎈 玩耍', playMenu, ''],
-    ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['⭐ 技能', magicMenu, ''], ['🏡 小鎮', () => town(), ''], ['📖 收藏', collection, ''], ['🎮 小遊戲', miniGames, ''],
+    ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['⭐ 技能', magicMenu, ''], ['🏡 小鎮', () => town(), ''], ['🏦 銀行', () => bankMenu(), ''], ['📖 收藏', collection, ''], ['🎮 小遊戲', miniGames, ''],
     ['🧭 出門冒險', map, 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
@@ -574,6 +589,15 @@ function settings() {
   o.querySelector('#tf').onclick = () => say('哈囉,我是你的小夥伴,今天一起去冒險吧!', 'guide');
   o.querySelector('#tm').onclick = () => say('哈囉,我是壞壞,嘿嘿嘿!', 'bad');
 }
+// 彩帶:conf 是蓋滿畫面、不擋點擊的容器
+function confetti(conf, n = 60) {
+  const EM = ['🎉', '✨', '⭐', '🎊', '💖', '🌸'];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span'); s.className = 'cf'; s.textContent = rand(EM);
+    s.style.cssText = `left:${Math.random() * 100}%;font-size:${24 + Math.random() * 30}px;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 2.5}s`;
+    conf.appendChild(s);
+  }
+}
 // 過關慶祝:彩帶、獎盃、三顆星,還有誇獎的話
 function celebrate(cb, J) {      // J:judgeStars 的結果(星數與逐項打勾);沒有就顯示三顆星
   const e = S.eels[S.active], eelKey = S.active === 'a' ? 'eelA' : 'eelB';
@@ -585,12 +609,7 @@ function celebrate(cb, J) {      // J:judgeStars 的結果(星數與逐項打勾
     <div class="eelw jump" style="left:405px;top:320px;width:230px;height:260px;overflow:hidden">${eelSVG(S.active, e.outfit, 230)}</div>
     <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:112px;top:600px;width:800px;box-sizing:border-box;text-align:center;font-size:36px">${zh(S.name + ',' + praise)}</div>`);
-  const conf = sc.querySelector('#conf'), EM = ['🎉', '✨', '⭐', '🎊', '💖', '🌸'];
-  for (let i = 0; i < 60; i++) {
-    const s = document.createElement('span'); s.className = 'cf'; s.textContent = rand(EM);
-    s.style.cssText = `left:${Math.random() * 100}%;font-size:${24 + Math.random() * 30}px;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 2.5}s`;
-    conf.appendChild(s);
-  }
+  confetti(sc.querySelector('#conf'));
   SND.ok(); setTimeout(() => SND.ok(), 500);
   setTimeout(() => say(praise, eelKey), 700);
   put(sc, btn('🎁 領取獎勵', 380, 676, cb, 'go'));
