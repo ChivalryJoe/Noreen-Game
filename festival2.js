@@ -33,6 +33,7 @@ function festCheckDone(f, y, inPeriod) {
   const r = festRec(f.id, y); if (r.badge || !(r.story && r.dish && r.wear)) return;
   r.badge = 1; if (inPeriod && !fx().deco.includes(f.id)) { fx().deco.push(f.id); r.deco = 1; }
   festDecoSync(); save(); SND.ok();
+  if (['newyear', 'cny'].includes(f.id) && typeof grantPattern === 'function') { const gp = grantPattern(); if (gp) setTimeout(() => toast('🧶 冬天節慶的獎勵:編織圖樣「' + gp.n + '」', 3600), 3000); }   // 冬季節慶:給一張毛線編織圖樣
   setTimeout(() => { toast('🏅 ' + f.n + '徽章!' + (r.deco ? '還有限定裝飾' : ''), 3400); say(f.n + '的三件事都做完了,得到徽章!' + (r.deco ? '還有限定的佈置,到我的家找找看' : ''), 'guide'); }, 600);
 }
 function festDecoSync() { fx().deco.forEach(id => { const f = FESTIVALS.find(x => x.id === id); if (f && !DECOR.some(d => d.id === 'fd_' + id)) DECOR.push({ id: 'fd_' + id, ic: f.e, n: f.n + '限定', w: 'in', k: '這是' + f.n + '才拿得到的限定佈置!' }); }); }

@@ -677,7 +677,7 @@ function settings() {
     downloadVoices((n, t) => { p.textContent = n + ' / ' + t; }).then(() => { p.textContent = '好了!'; }).catch(() => { p.textContent = '需要連上網路'; });
   };
   o.querySelector('#tf').onclick = () => say('哈囉,我是你的小夥伴,今天一起去冒險吧!', 'guide');
-  o.querySelector('#tm').onclick = () => say('哈囉,我是壞壞,嘿嘿嘿!', 'bad');
+  o.querySelector('#tm').onclick = () => say('哈囉,這是男生的聲音,你喜歡嗎?', 'bad');
 }
 // 彩帶:conf 是蓋滿畫面、不擋點擊的容器
 function confetti(conf, n = 60) {

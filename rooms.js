@@ -307,7 +307,7 @@ function feedDrag() {
 
 /* ---------- 收藏室書櫃 ---------- */
 function bookshelf() {
-  const BK = [['旅遊書', '#e8604c', 'book_travel', travelBook], ['動植物圖鑑', '#5fc36b', 'book_animals', collection], ['要小心的生物', '#d9a21c', 'book_danger', collection], ['料理書', '#f08a4b', 'book_cooking', collection], ['節慶書', '#c46ad8', 'book_festival', festBook], ['我的作品集', '#4b8fe8', 'book_works', collection]];
+  const BK = [['旅遊書', '#e8604c', 'book_travel', travelBook], ['動植物圖鑑', '#5fc36b', 'book_animals', collection], ['要小心的生物', '#d9a21c', 'book_danger', pestBook], ['料理書', '#f08a4b', 'book_cooking', collection], ['節慶書', '#c46ad8', 'book_festival', festBook], ['我的作品集', '#4b8fe8', 'book_works', collection]];
   const sc = roomScreen('coll', true);
   BK.forEach(([n, col, img, fn], i) => {
     const b = document.createElement('div'); b.className = 'card'; b.style.cssText = `left:${60 + (i % 3) * 300}px;top:${150 + Math.floor(i / 3) * 250}px;width:240px;height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;background:${col}33`;
