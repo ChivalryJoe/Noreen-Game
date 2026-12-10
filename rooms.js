@@ -99,11 +99,27 @@ function upgradeHome(sc) {
   upgRings(sc);
   sc.querySelectorAll('.homebtns .btn').forEach(b => { const em = Object.keys(MAIN_IMG).find(k => b.textContent.includes(k)); if (em) upg('ui/' + MAIN_IMG[em] + '.png', () => { b.innerHTML = b.innerHTML.replace(em, imgT('ui/' + MAIN_IMG[em] + '.png', 'height:40px;vertical-align:middle')); }); });
   const xb = sc.querySelector('#xpb'); if (xb) { const f = xpLeft() / XP_CAP, n = f > .5 ? 'sun_full' : f > 0 ? 'sun_half' : 'sun_set'; upg('ui/' + n + '.png', () => { xb.innerHTML = xb.innerHTML.replace(/☀️|🌙/, imgT('ui/' + n + '.png', 'height:28px;vertical-align:middle')); }); }
-  sc.querySelectorAll('.mound').forEach(m => upg('home/sand_burrow.png', () => { const w = m.querySelector('svg').getAttribute('width'); m.innerHTML = imgT('home/sand_burrow.png', `width:${w}px`); }));
+  burrowFit(sc); homeBg(sc);
   homeData().decor.sea && placeDecor(sc, 'sea', false);
   setTimeout(() => { if (!sc.isConnected || !sc.querySelector('#xpb')) return; dirtTick(); if (!dirtGate()) spawnTrash(sc); }, 0);   // 等主畫面建完才檢查,才不會中途被打掃畫面換掉
 }
 
+/* ---------- 主畫面背景:依時間(早晨/白天/黃昏/夜晚)換海底背景;圖載入失敗就維持原本程式畫的草地 ---------- */
+function homeBg(sc) { upg('backgrounds/home_' + todPhase() + '.jpg', im => { if (!sc.isConnected) return; im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px;pointer-events:none'; sc.insertBefore(im, sc.children[1]); }); }
+/* ---------- 沙洞:立體沙洞圖(1024 見方)分兩層,鰻夾在中間。後層在鰻後面,前層在鰻前面並把洞口挖空,鰻就像從洞裡冒出來。
+   洞心對齊鰻外框的底邊中央(外框底邊 = 洞心橫線);副角用同一張圖等比例縮小。圖載入失敗就維持原本程式畫的小沙丘。 ---------- */
+const BURROW = { hx: 503, hy: 420, rx: 78, ry: 36 };   // 洞口在圖上的中心與半徑(圖 1024×1024)
+function burrowFit(sc) {
+  upg('home/sand_burrow.png', () => [['#me', '#mdm', .6], ['#ot', '#mdo', .28]].forEach(([we, me, s]) => {
+    const w = sc.querySelector(we), m = sc.querySelector(me); if (!w || !m || !sc.isConnected) return;
+    const B = BURROW, cx = w.offsetLeft + w.offsetWidth / 2, cy = w.offsetTop + w.offsetHeight, W = 1024 * s;
+    const box = 'position:absolute;pointer-events:none;left:' + (cx - B.hx * s) + 'px;top:' + (cy - B.hy * s) + 'px;width:' + W + 'px;height:' + W + 'px';
+    w.style.height = (w.offsetHeight + B.ry * s) + 'px';   // 外框多伸到洞口前緣,鰻才能沉進洞裡
+    const back = document.createElement('div'); back.style.cssText = box; back.innerHTML = imgT('home/sand_burrow.png', 'width:100%'); w.before(back);
+    const ex = B.hx * s, ey = B.hy * s, rx = B.rx * s, ry = B.ry * s;
+    m.style.cssText = box + ';clip-path:path(evenodd,"M0 ' + ey + ' H' + W + ' V' + W + ' H0 Z M' + (ex - rx) + ' ' + ey + ' A' + rx + ' ' + ry + ' 0 1 0 ' + (ex + rx) + ' ' + ey + ' A' + rx + ' ' + ry + ' 0 1 0 ' + (ex - rx) + ' ' + ey + ' Z")'; m.innerHTML = imgT('home/sand_burrow.png', 'width:100%');
+  }));
+}
 /* ---------- 打掃:遊玩時間讓房間變髒;很髒要先打掃;最髒時只擋一次主畫面 ---------- */
 function dirtTick() {
   const H = homeData(), now = gNow(), dt = Math.min(30, Math.max(0, (now - (H.dirtT || now)) / 6e4)); H.dirtT = now;
@@ -217,7 +233,7 @@ function roomScreen(id, noButtons) {
   const sc = screen('bg-home', ringsHTML(e) + `<div class="say" style="left:380px;top:14px;font-size:26px;padding:0 20px">${R.ic} ${zh(R.n)}</div>
     <div class="eelw wiggle" id="me" style="${big};width:250px;height:${kit ? 300 : 350}px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
     ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:260px;width:160px;height:240px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`);
-  if (R.bg) upg(R.bg, im => { im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px'; sc.insertBefore(im, sc.children[1]); });
+  if (R.bg) upg(R.bg, im => { im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px'; sc.insertBefore(im, sc.children[1]); }); else homeBg(sc);   // 海底佈置畫面用主畫面背景
   upgRings(sc);
   if (id !== 'sea') placeDecor(sc, id, false);
   if (noButtons) return sc;
