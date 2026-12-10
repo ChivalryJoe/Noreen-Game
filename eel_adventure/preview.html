@@ -62,6 +62,11 @@ h2{margin:8px 0 6px;font-size:22px}
 .help{text-align:left;font-size:19px;line-height:1.55}
 .help td{padding:2px 10px;vertical-align:top}
 kbd{border:2px solid #c9b48a;border-radius:6px;padding:0 6px;background:#fff;font-family:inherit}
+#bento{position:absolute;left:340px;bottom:14px;width:384px;display:flex;gap:6px;z-index:5}
+#bento button{width:72px;height:72px;border-radius:18px;border:4px solid #fff;background:rgba(255,253,246,.93);font-size:34px;line-height:1;padding:0;cursor:pointer;font-family:inherit;position:relative;touch-action:manipulation}
+#bento button small{position:absolute;left:0;right:0;bottom:2px;font-size:13px;color:#5a3d1e}
+#bento button i{position:absolute;left:4px;top:2px;font-size:12px;font-style:normal;color:#8a6a4a}
+#bento button.used{opacity:.28;filter:grayscale(1);cursor:default}
 #toast{position:absolute;left:50%;top:136px;transform:translateX(-50%);background:rgba(40,30,60,.88);color:#fff;font-size:22px;padding:8px 22px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;z-index:5}
 </style>
 </head>
@@ -77,12 +82,14 @@ kbd{border:2px solid #c9b48a;border-radius:6px;padding:0 6px;background:#fff;fon
     <div class="k" data-k="switch" style="right:296px;bottom:152px;width:76px;height:76px;font-size:24px">🔄<small>換魔法</small></div>
     <div class="k" id="bUlt" data-k="ult" style="right:40px;bottom:184px;width:104px;height:104px">✨<small>絕招</small></div>
   </div>
+  <div id="bento" hidden></div>
   <button id="bPause" class="btn" hidden aria-label="暫停">⏸</button>
   <div id="menu" hidden></div>
   <div id="ov" hidden></div>
   <div id="toast"></div>
 </div>
 <script src="core.js"></script>
+<script src="bento.js"></script>
 <script src="game.js"></script>
 <script src="save.js"></script>
 <script src="embed_adapter.js"></script>
@@ -131,7 +138,8 @@ const hooks = {
   magic: m => { Save.data.magic = m; Save.commit(); $('#mIcon').textContent = EA.MAGIC[m].icon; },
   clear: r => { const info = Save.stageClear(r, D.man.stages.length); setTimeout(() => showResult(r, info), 900); },
   pause: () => openPause(),
-  frame: g => { const f = g.hero.ult >= 100; if (f !== uFull) { uFull = f; $('#bUlt').classList.toggle('full', f); } }
+  eat: it => { try { if (parent !== window) parent.postMessage({ t: 'eel_adventure:eat', n: it.n }, '*'); } catch (e) { } },      // 主遊戲收到才從冰箱扣掉
+  frame: g => { const f = g.hero.ult >= 100; if (f !== uFull) { uFull = f; $('#bUlt').classList.toggle('full', f); } bentoSync(g); }
 };
 
 async function boot() {
@@ -153,7 +161,7 @@ async function boot() {
 const tg = (k, on, label) => `<button class="btn ${on ? '' : 'off'}" data-t="${k}">${label}${on ? '' : '(關)'}</button>`;
 const toggles = () => { const st = Save.data.settings; return tg('sfx', st.sfx, '🔊 音效') + tg('bgm', st.bgm, '🎵 音樂') + tg('labels', st.labels, '🏷️ 動作標籤'); };
 function showMenu() {
-  if (G) G.halt(); closeOv(); $('#pad').hidden = true; $('#bPause').hidden = true;
+  if (G) G.halt(); closeOv(); $('#pad').hidden = true; $('#bPause').hidden = true; $('#bento').hidden = true;
   const d = Save.data, man = D.man, cp = d.checkpoint, m = $('#menu'), book = [...man.minibosses, ...man.bosses];
   const acc = [{ id: '', unlock: '' }, ...man.accessories];
   m.innerHTML = `
@@ -168,6 +176,7 @@ function showMenu() {
       <p style="font-size:16px;margin:6px 0 0;line-height:1.4">${esc((man.magics.find(g => g.id === d.magic) || {}).desc || '')}</p>
     </div>
   </div>
+  ${bentoMenu()}
   <h2>④ 選關卡(每關 3 場小魔王 + 1 隻大魔王)</h2>
   <div class="row">${man.stages.map(s => { const st = d.stages[s.id] || {}, lock = s.id > d.unlocked || !stageOk(s.id), seg = stageOk(s.id) && (D.stages[s.id].segments || []).find(x => x.t === 'boss'), bs = seg && D.specs[seg.id];
     return `<div class="card stg ${lock ? 'lock' : ''}" data-st="${s.id}"><div class="em">${lock ? '🔒' : THEME_ICON[s.theme] || '⭐'}</div><small>第 ${s.id} 關</small><b>${esc(s.name)}</b>
@@ -191,11 +200,12 @@ function menuLoop(now) {      // 主角卡片上的待機動畫(戴著選好的�
   menuRaf = requestAnimationFrame(menuLoop);
 }
 $('#menu').addEventListener('click', e => {
-  const t = e.target.closest('[data-h],[data-acc],[data-mg],[data-st],[data-a],[data-t]'); if (!t) return;
+  const t = e.target.closest('[data-h],[data-acc],[data-mg],[data-st],[data-a],[data-t],[data-bn]'); if (!t) return;
   const d = Save.data, x = t.dataset;
   if (x.h != null) { if (!heroOk(x.h)) return toast('這一格留給你畫的新主角:畫好 6 格圖、寫好 spec.json 就會開放'); d.hero = x.h; }
   else if (x.acc != null) { if (x.acc && !d.accessories.includes(x.acc)) return toast('還沒拿到:' + t.textContent.replace('🔒 ', '')); d.accessory = x.acc; }
   else if (x.mg != null) d.magic = x.mg;
+  else if (x.bn != null) { const P = BENTO.picked, i = P.indexOf(x.bn); if (i >= 0) P.splice(i, 1); else if (P.length >= EA.Bento.MAX) return toast('便當盒最多放 ' + EA.Bento.MAX + ' 道喔'); else P.push(x.bn); }
   else if (x.st != null) { const id = +x.st; if (t.classList.contains('lock')) return toast(stageOk(id) ? '先過前一關才會開放' : '關卡檔讀不到'); return play(id); }
   else if (x.t) { d.settings[x.t] = !d.settings[x.t]; applySettings(); }
   else return menuAct(x.a);
@@ -214,9 +224,38 @@ function menuAct(a) {
 function play(sid, resume) {
   cancelAnimationFrame(menuRaf); $('#menu').hidden = true; closeOv(); $('#pad').hidden = false; $('#bPause').hidden = false;
   const d = Save.data; uFull = false; $('#bUlt').classList.remove('full');
-  G.start(sid, { hero: d.hero, acc: d.accessory, magic: d.magic, magics: d.magics, labels: d.settings.labels, resume });
+  const bs = bentoSource(), pick = BENTO.picked.map(n => bs.items.find(x => x.n === n)).filter(Boolean);
+  G.start(sid, { hero: d.hero, acc: d.accessory, magic: d.magic, magics: d.magics, labels: d.settings.labels, resume, bento: pick, tier: EA.Bento.tierOf(bs.lv) });
+  bentoBar();
   $('#mIcon').textContent = EA.MAGIC[G.magic].icon;
 }
+
+/* ---------- 便當(D-9):料理從主遊戲的冰箱來(parent.bentoCtx),單獨開的時候冰箱是空的;網址加 ?bento=sample 可用範例料理試玩 ---------- */
+const BENTO = { picked: [] };
+const BENTO_SAMPLE = { lv: 10, items: [['稻米飯糰', '🍙', '全穀'], ['烤雞腿', '🍗', '蛋白質'], ['麻婆豆腐', '🍲', '蛋白質', 1], ['炒青菜', '🥬', '蔬菜'], ['冰涼白桃', '🍑', '水果'], ['布丁', '🍮', '甜點'], ['七味烏龍麵', '🍜', '全穀', 1]].map(([n, ic, cat, spicy]) => ({ n, ic, cat, spicy: !!spicy, cnt: 2 })) };
+function bentoSource() {
+  try { if (parent !== window && typeof parent.bentoCtx === 'function') return parent.bentoCtx(); } catch (e) { }
+  return /[?&]bento=sample/.test(location.search) ? BENTO_SAMPLE : { lv: 1, items: [] };
+}
+function bentoMenu() {
+  const bs = bentoSource(), B = EA.Bento; BENTO.picked = BENTO.picked.filter(n => bs.items.some(x => x.n === n));
+  const pick = BENTO.picked.map(n => bs.items.find(x => x.n === n)), M = B.make(pick, { tier: B.tierOf(bs.lv) });
+  const note = !pick.length ? '不帶也能過關;帶了,關卡裡點便當盒的格子才會吃(每道只能吃一次)。' : `已選 ${pick.length} 道、${M.groups} 類${M.hearts ? ',多 ' + M.hearts + ' 顆愛心' : ''}${M.long ? ',效果時間 +50%' : ''}。強度 ×${B.MUL[M.tier]}。${M.hearts ? '' : '(帶到 3 類以上的食物有愛心加成,甜點不算加成)'}`;
+  return `<h2>⑤ 便當(最多 ${B.MAX} 道)</h2>` + (bs.items.length ? `<div class="chips">${bs.items.map(x => `<button class="chip ${BENTO.picked.includes(x.n) ? 'sel' : ''}" data-bn="${esc(x.n)}">${x.ic} ${esc(x.n)}${x.spicy ? '🌶️' : ''} <small>${B.CAT_ICON[x.cat]}${B.CAT_TIP[x.cat]} ×${x.cnt}</small></button>`).join('')}</div>` : '<div style="font-size:17px">冰箱裡還沒有料理。先到主遊戲做幾道料理,出發前就能帶便當!</div>') + `<p style="font-size:16px;margin:6px 0 0">${note}</p>`;
+}
+let bentoSig = '';
+function bentoBar() {
+  const el = $('#bento'), B = G && G.bento; bentoSig = '';
+  if (!B || !B.items.length) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false; bentoSync(G);
+}
+function bentoSync(g) {
+  const B = g.bento, el = $('#bento'); if (!B || !B.items.length) return;
+  const sig = B.items.map(x => x.used ? 1 : 0).join(''); if (sig === bentoSig) return; bentoSig = sig;
+  el.innerHTML = B.items.map((x, i) => `<button class="${x.used ? 'used' : ''}" data-i="${i}" aria-label="${esc(x.n)}"><i>${i + 1}</i>${x.ic}<small>${EA.Bento.CAT_ICON[x.cat]}${x.spicy ? '🌶️' : ''}</small></button>`).join('');
+}
+$('#bento').addEventListener('pointerdown', e => { const b = e.target.closest('button[data-i]'); if (!b) return; e.preventDefault(); if (G && G.eatBento(+b.dataset.i)) bentoSync(G); });
+addEventListener('keydown', e => { if (/^[1-5]$/.test(e.key) && G && G.running && G.state === 'play' && $('#ov').hidden) { if (G.eatBento(+e.key - 1)) bentoSync(G); } });
 
 /* ---------- 觸控按鈕:每根手指分開追蹤;左右鍵可以按著滑過去換方向 ---------- */
 const held = new Map();
@@ -313,6 +352,7 @@ function openHelp() {
     <tr><td><b>近戰</b></td><td>👊 打前面的敵人、打破石塊、打掉魔法彈・<kbd>X</kbd> <kbd>J</kbd></td></tr>
     <tr><td><b>魔法</b></td><td>⚡ 雷魔法:射出星雷彈,碰到東西炸開一圈電擊;💚 醫療魔法:回復體力・<kbd>C</kbd> <kbd>K</kbd></td></tr>
     <tr><td><b>換魔法</b></td><td>🔄・<kbd>Q</kbd> <kbd>V</kbd></td></tr>
+    <tr><td><b>便當</b></td><td>出發前在選單挑最多 5 道料理;畫面下方的便當格點一下就吃(每道一次)・<kbd>1</kbd>~<kbd>5</kbd>。全穀回體力、蛋白質變強、蔬菜減傷、水果跑快跳高、甜點充絕招</td></tr>
     <tr><td><b>絕招</b></td><td>✨ 打敵人會集滿能量,按鈕發光就能用,畫面上的敵人全部受傷・<kbd>E</kbd> <kbd>L</kbd></td></tr>
     <tr><td><b>暫停</b></td><td>右上 ⏸・<kbd>Esc</kbd> <kbd>P</kbd></td></tr></table>
     <p>🛡️ 小魔王、大魔王出現時畫面會鎖住,打倒才能繼續。看到 ⚠ 記號趕快離開,那是大絕招要落下的地方!</p>
