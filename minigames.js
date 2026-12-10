@@ -214,7 +214,7 @@ function editCard(key) {
   if (ART.missing.has('c:' + key)) { toast('這張明信片的圖要先從備份還原'); return; }
   const st = Object.assign({}, c.st || stateFromSvg(c.svg), { legacy: !c.v }), back = () => { home(); collection(); };
   if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
-  else if (key.startsWith('scene_')) { const l = LOCS.find(x => x.id === key.slice(6)); if (l) scenePostcard(l, back, st, back); }
+  else if (key.startsWith('scene_')) { const l = LOCS.find(x => x.id === key.slice(6)) || (typeof CARD_LOCS !== 'undefined' && CARD_LOCS[key.slice(6)]); if (l) scenePostcard(l, back, st, back); }
 }
 
 /* ===== 景點明信片:每個景點一張精緻的插圖(scenes.js),完成後收藏 ===== */

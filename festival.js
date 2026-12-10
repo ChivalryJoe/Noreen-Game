@@ -135,7 +135,7 @@ function collection() {
       const fr = friendGrid(q);
       if (fr) h += sec('朋友', `<div id="fg">${fr}</div>`, '點一下聽自我介紹');
     } else if (tab === '明信片') {
-      const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !k.startsWith('scene_') || ((LOCS.find(l => l.id === k.slice(6)) || {}).country || 'tw') === CTRY));
+      const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !k.startsWith('scene_') || ((LOCS.find(l => l.id === k.slice(6)) || (typeof CARD_LOCS !== 'undefined' && CARD_LOCS[k.slice(6)]) || {}).country || 'tw') === CTRY));
       if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh(S.cards[k].t)}</div></div>`).join(''), '點一下放大');
       else if (!q) h += sec('明信片', zh('完成明信片上色,就會收藏在這裡!'));
     } else if (tab === '貼紙') {

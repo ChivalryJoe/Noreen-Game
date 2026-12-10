@@ -3,7 +3,7 @@
    還沒做:每景點一句「歷史小故事」旁白、動植物圖鑑等其他 5 本書的共通功能(翻面小檔案、棲地篩選、翻書動畫…)。 */
 const LAMPS = ['去過', '朋友全認識', '明信片全上色', '做過在地料理'];
 const madeDish = r => { const R = RECIPES[r]; return !!(R && ((S.made || {})[R.n] || (S.xpOnce || {})['dish:' + r] || (S.dishes[R.n] || 0) > 0)); };
-const lamps = l => [S.stamps.includes(l.id), (l.friends || []).length > 0 && l.friends.every(f => S.friends.includes(f)), !!(S.cards || {})['scene_' + l.id], (l.recipes || []).some(madeDish)];
+const lamps = l => [S.stamps.includes(l.id), (l.friends || []).length > 0 && l.friends.every(f => S.friends.includes(f)), cardsDone(l), (l.recipes || []).some(madeDish)];
 const lampsLit = l => lamps(l).filter(Boolean).length;
 
 /* ---------- 時光隧道:依時代排的景點。集到該時代的景點(去過)就亮起,第一次亮起得時代徽章 ---------- */

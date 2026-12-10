@@ -874,7 +874,7 @@ function meet(loc) {
   const nf = loc.friends.filter(f => !S.friends.includes(f));
   if (!nf.length) {
     // 沒有新朋友時,第一次來這個景點會送一張景點明信片讓小朋友上色
-    if (loc.scene && !(S.cards || {})['scene_' + loc.id]) dialog([['🧭', '小嚮導', '我們來幫' + loc.n + '畫一張明信片吧!', null]], () => scenePostcard(loc, () => home()));
+    const pc = nextCardLoc(loc); if (pc) dialog([['🧭', '小嚮導', '我們來幫' + pc.n + '畫一張明信片吧!', null]], () => scenePostcard(pc, () => home()));
     else home();
     return;
   }
