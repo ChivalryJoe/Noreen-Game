@@ -539,6 +539,7 @@ function home(fresh) {
     <div class="say" style="left:690px;top:470px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
     <div class="say" style="left:700px;top:526px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
+  upgradeHome(sc);
   document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
   document.getElementById('wal').onclick = () => { SND.pop(); walletMenu(); };
   document.getElementById('xpb').onclick = () => { SND.pop(); eelInfo(); };

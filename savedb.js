@@ -10,7 +10,7 @@ const SAVE_SCHEMA = () => ({
   style: 'plush', active: 'a', inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, stickers: {},
   played: {}, settings: { mute: false }, prog: {}, shards: 0, resume: null, farm: null, ranch: null, factory: null, daily: null,
   recipeSrc: {}, festivals: {}, best: {}, comp: null, rare: {}, mastery: {}, mg: { tab: 'diff', next: {}, best: {} }, bee: 0, lastExport: 0,
-  lv: 1, xp: 0, xpDay: null, xpOnce: {}, wallet: { twd: 0, jpy: 0 }, bank: null, clock: { max: 0 }, bkAsked: 0   // ver 6:共用等級與經驗、錢包、銀行、時間保護(growth.js)
+  lv: 1, xp: 0, xpDay: null, xpOnce: {}, wallet: { twd: 0, jpy: 0 }, bank: null, clock: { max: 0 }, bkAsked: 0, home: {}   // ver 6:共用等級與經驗、錢包、銀行、時間保護(growth.js)
 });
 const SAVE_MIGRATIONS = {
   2: d => { d.resume = d.resume || null; d.shards = d.shards || 0; },
