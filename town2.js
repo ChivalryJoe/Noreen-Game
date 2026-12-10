@@ -149,8 +149,8 @@ const shopOwn = () => ((S.shop = S.shop || {}).own = S.shop.own || {});
 const hasShop = id => (shopOwn()[id] || 0) > 0;
 function shopSync() { SHOP.forEach(it => { if (it.w && hasShop(it.id) && !DECOR.some(d => d.id === it.id)) DECOR.push({ id: it.id, ic: it.ic, n: it.n, w: it.w, k: it.k }); }); }
 const _pd = placeDecor; placeDecor = function (sc, room, edit) { shopSync(); return _pd(sc, room, edit); };
-const SELL_P = { plant: 2, animal: 3, sea: 3, made: 5 };
-const sellPrice = k => SELL_P[KIND[k]] || 0;
+const SELL_P = { plant: 2, animal: 3, sea: 3, made: 5 }, SELL_NAME = {};   // SELL_NAME:個別食材的價錢(牧場的蛋、奶、肉會補進來)
+const sellPrice = k => SELL_NAME[k] || SELL_P[KIND[k]] || 0;
 const NEED_WANT = '想一想:這是「需要」還是「想要」?口袋的錢要慢慢存,買了就不能退喔。';
 
 function shopScreen() {

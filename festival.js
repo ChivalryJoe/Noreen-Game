@@ -115,11 +115,12 @@ function showFestivalChain(list, done) {
 }
 
 /* ---------- 收藏:有搜尋框,可以一次搜尋紀念章、朋友、明信片、節慶、食材 ---------- */
+const COLL_EXTRA = {};   // 其他檔案可以加收藏頁:COLL_EXTRA['頁名'] = (搜尋字, 是否符合) => html
 function collection() {
   const ov = overlay('收藏', `<div class="row" style="padding:2px 10px"><span style="font-size:30px">🔍</span><input id="cq" placeholder="${'搜尋朋友、明信片、節慶、食材…'}" style="font-size:24px;flex:1;min-width:0;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit"></div><div id="ctabs" style="margin:6px 0 0"></div><div id="ccb" style="margin:6px 0"></div><div id="cbody"></div>`);
   const body = ov.querySelector('#cbody'), inp = ov.querySelector('#cq');
   const sec = (title, inner, tip) => `<div style="margin-top:12px"><b>${zh(title)}</b>${tip ? '(' + zh(tip) + ')' : ''}<br>${inner}</div>`;
-  const TABS = ['紀念章', '朋友', '明信片', '貼紙', '節慶', '食材', '技能'];
+  const TABS = ['紀念章', '朋友', '明信片', '貼紙', '節慶', '食材', ...Object.keys(COLL_EXTRA), '技能'];
   let tab = TABS[0];
   function draw() {
     const q = inp.value.trim(), has = (s) => !q || String(s).includes(q);
@@ -148,6 +149,8 @@ function collection() {
       const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0 && has(k) && inCtry(ingCtrys(k)));
       if (inv.length) h += sec('食材', inv.map(k => `<span style="display:inline-block;margin-right:10px">${ico(k)}${zh(k)}x${S.inv[k]}</span>`).join(''));
       else if (!q) h += sec('食材', zh('空空的'));
+    } else if (COLL_EXTRA[tab]) {
+      const x = COLL_EXTRA[tab](q, has); if (x) h += sec(tab, x);
     } else {
       h += sec('技能', Object.keys(S.eels).map(k => { const E = S.eels[k], l = SKILLS.filter(x => skLv(x, E)).map(x => zh(x) + zh('第') + skLv(x, E) + zh('級')).join('、'); return zh(E.name) + ':' + (l || zh('尚未學會')) + (skPts(E) ? ' ⭐' + skPts(E) : ''); }).join('<br>'));
       h += sec('錢包', '💰' + money(wallet().twd) + (wallet().jpy ? ' ・ ' + money(wallet().jpy, 'jpy') : ''));
