@@ -116,8 +116,10 @@ function burrowFit(sc) {
     const box = 'position:absolute;pointer-events:none;left:' + (cx - B.hx * s) + 'px;top:' + (cy - B.hy * s) + 'px;width:' + W + 'px;height:' + W + 'px';
     w.style.height = (w.offsetHeight + B.ry * s) + 'px';   // 外框多伸到洞口前緣,鰻才能沉進洞裡
     const back = document.createElement('div'); back.style.cssText = box; back.innerHTML = imgT('home/sand_burrow.png', 'width:100%'); w.before(back);
-    const ex = B.hx * s, ey = B.hy * s, rx = B.rx * s, ry = B.ry * s;
-    m.style.cssText = box + ';clip-path:path(evenodd,"M0 ' + ey + ' H' + W + ' V' + W + ' H0 Z M' + (ex - rx) + ' ' + ey + ' A' + rx + ' ' + ry + ' 0 1 0 ' + (ex + rx) + ' ' + ey + ' A' + rx + ' ' + ry + ' 0 1 0 ' + (ex - rx) + ' ' + ey + ' Z")'; m.innerHTML = imgT('home/sand_burrow.png', 'width:100%');
+    const ex = B.hx * s, ey = B.hy * s, rx = B.rx * s, ry = B.ry * s;   // 前層:只留洞心橫線以下,再用橢圓遮罩把洞口挖空(不用 clip-path:path(),舊版 Safari 不支援)
+    const mk = `radial-gradient(ellipse ${rx}px ${ry}px at ${ex}px 0,transparent 96%,#000 100%)`;
+    m.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden;left:' + (cx - B.hx * s) + 'px;top:' + cy + 'px;width:' + W + 'px;height:' + (W - ey) + 'px;-webkit-mask-image:' + mk + ';mask-image:' + mk;
+    m.innerHTML = imgT('home/sand_burrow.png', 'position:absolute;left:0;top:-' + ey + 'px;width:' + W + 'px');
   }));
 }
 /* ---------- 打掃:遊玩時間讓房間變髒;很髒要先打掃;最髒時只擋一次主畫面 ---------- */
