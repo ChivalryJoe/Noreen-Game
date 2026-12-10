@@ -115,6 +115,8 @@ function burrowFit(sc) {
     const B = BURROW, cx = w.offsetLeft + w.offsetWidth / 2, cy = w.offsetTop + w.offsetHeight, W = 1024 * s;
     const box = 'position:absolute;pointer-events:none;left:' + (cx - B.hx * s) + 'px;top:' + (cy - B.hy * s) + 'px;width:' + W + 'px;height:' + W + 'px';
     w.style.height = (w.offsetHeight + B.ry * s) + 'px';   // 外框多伸到洞口前緣,鰻才能沉進洞裡
+    const sk = w.firstElementChild; if (sk) { sk.style.position = 'relative'; sk.style.top = (B.ry * s + 10) + 'px'; }
+    const fade = 'linear-gradient(#000,#000 calc(100% - ' + B.ry * s * 2 + 'px),transparent 100%)'; w.style.webkitMaskImage = fade; w.style.maskImage = fade;   // 鰻底部漸淡進洞裡的暗處   // 鰻整隻再下沉,圓圓的尾端藏到洞口前緣以下,不會露出一圈圓邊
     const back = document.createElement('div'); back.style.cssText = box; back.innerHTML = imgT('home/sand_burrow.png', 'width:100%'); w.before(back);
     const ex = B.hx * s, ey = B.hy * s, rx = B.rx * s, ry = B.ry * s;   // 前層:只留洞心橫線以下,再用橢圓遮罩把洞口挖空(不用 clip-path:path(),舊版 Safari 不支援)
     const mk = `radial-gradient(ellipse ${rx}px ${ry}px at ${ex}px 0,transparent 96%,#000 100%)`;
