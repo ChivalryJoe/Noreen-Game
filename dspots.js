@@ -7,12 +7,12 @@
      d1:[料理名, {材料}, 圖示, 五大類, '做法'] d2:同上   story:'歷史或地形小故事'   cards:[[地標名, 風景樣板, 圖示]…](1–3 個地標,每個一張明信片;第一個就是景點本身那張,theme 跟著它走)
      qs:[[題目, 正確, 錯1, 錯2, 錯3] ×3] */
 const CARD_LOCS = {};      // 額外明信片:'景點編號~1' → 長得像景點的小物件(明信片收藏、編輯、燈號都靠它)
-const DISH_CAT = {};       // 料理五大類(foodCat 對新料理用名字猜不準,這裡明確指定)
+const DISH_CAT = {}, DUP_DISH = [];      // DUP_DISH:料理名重複(會蓋掉別人的做法),測試會檢查是空的       // 料理五大類(foodCat 對新料理用名字猜不準,這裡明確指定)
 const _foodCat0 = foodCat;
 foodCat = function (n) { return DISH_CAT[n] || _foodCat0(n); };
 
 // 新食材:植物/動物/海產,各自接上分類、圖示與賣價
-function addIngredients(kind, list) {
+function addIngredients(kind, list) {      // kind: plant / animal / sea
   Object.keys(list).forEach(k => {
     if (!KIND[k]) { KIND[k] = kind; if (kind === 'plant') PLANTS.push(k); else if (kind === 'animal') { ANIMALS.push(k); ANIMAL_NAME[k] = k; } }
     ICON[k] = ICON[k] || list[k];
@@ -35,6 +35,7 @@ function addSpots(rows, country) {
     const [d1, d2] = [s.d1, s.d2], rid = s.id + '_r';
     [d1, d2].forEach((d, i) => {
       const id = i ? s.id + '_r2' : rid;
+      if (COOK_STEPS[d[0]] || Object.values(RECIPES).some(r => r.n === d[0])) DUP_DISH.push(d[0]);
       RECIPES[id] = { n: d[0], need: d[1] }; ICON[d[0]] = d[2]; DISH_CAT[d[0]] = d[3]; COOK_STEPS[d[0]] = _cookParse(d[4]);
     });
     const keys = [...Object.keys(d1[1]), ...Object.keys(d2[1])];
