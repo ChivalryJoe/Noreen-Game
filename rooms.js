@@ -269,13 +269,8 @@ function bookshelf() {
     upg('home/' + img + '.png', () => { b.firstChild.innerHTML = imgT('home/' + img + '.png', 'width:110px'); }); sc.appendChild(b);
   });
   put(sc, btn('⬅ 收藏室', 20, 14, () => roomScreen('coll'), ''));
+  put(sc, btn('📄 今日一頁', 780, 14, () => todayPage(), 'ok'));
 }
-function travelBook() {   // 每景點 2 盞星燈:去過、朋友全認識(明信片全上色、在地料理要等新系統)
-  const rows = LOCS.map(l => { const was = S.stamps.includes(l.id), fr = (l.friends || []).length && l.friends.every(f => S.friends.includes(f));
-    return `<div class="row" style="font-size:22px;opacity:${was ? 1 : .45}">${was ? '' : '❔ '}${zh(l.n)}<span style="margin-left:auto">${was ? '💡' : '▫️'}${fr ? '💡' : '▫️'}</span></div>`; }).join('');
-  overlay('旅遊書', `<div style="font-size:20px">${zh('💡 左燈:去過 ・ 右燈:朋友全認識')}</div>${rows}`);
-}
-
 /* ---------- 鰻資訊面板:補上兩隻鰻狀態和技能入口 ---------- */
 const _eelInfo = eelInfo;
 eelInfo = function () {
