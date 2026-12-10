@@ -247,3 +247,5 @@ input,select{font-family:inherit;color:var(--ink)}
 /* 備份提醒點:設定按鈕右上角,慢慢呼吸,不閃爍 */
 .rdot{position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#ff8a5c;border:3px solid #fff;box-shadow:0 2px 0 rgba(120,60,20,.25);pointer-events:none;animation:rdot 2.4s ease-in-out infinite}
 @keyframes rdot{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+
+.ring{position:absolute;left:20px;width:64px;height:64px;filter:drop-shadow(0 3px 0 var(--edge2))}.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px}.ring.low{animation:wig .6s infinite}

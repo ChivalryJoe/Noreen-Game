@@ -525,7 +525,7 @@ function home(fresh) {
     bkInit();
   }
   const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
-  const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 56}px">${ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
+  const bars = ringsHTML(e);
   const sc = screen('bg-home', `
     <div class="say" style="left:376px;top:14px;max-width:465px;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
     <div class="say" id="xpb" style="left:376px;top:58px;width:465px;box-sizing:border-box;font-size:18px;padding:0 14px;line-height:1.6;white-space:nowrap">${zh('再 ' + (xpNeed(gLv()) - (S.xp || 0)) + ' 點升到 ' + (gLv() + 1) + ' 級')} ${xpLeft() ? '☀️' : '🌙'}</div>
@@ -546,10 +546,7 @@ function home(fresh) {
   const sb = put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
-    ['🍙 餵食', feedMenu, ''],
-    ['😴 睡覺', sleepRoom, ''], ['🛁 洗澡', bathTime, ''],
-    ['🎈 玩耍', playMenu, ''],
-    ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['⭐ 技能', magicMenu, ''], ['🏡 小鎮', () => town(), ''], ['🏦 銀行', () => bankMenu(), ''], ['📖 收藏', collection, ''], ['🎮 小遊戲', miniGames, ''],
+    ['🏡 我的家', () => myHome(), ''], ['🏘️ 小鎮', () => town(), ''], ['🎮 遊戲廳', miniGames, ''],
     ['🧭 出門冒險', map, 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
@@ -560,7 +557,7 @@ function home(fresh) {
   const t = setTimeout(() => {
     const m = low ? NEEDS[low] : greeting(e);
     const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:650px;top:84px;width:360px;box-sizing:border-box;font-size:24px;line-height:1.7;z-index:3'; b.innerHTML = zh(m);
-    sc.appendChild(b); SND.eel(); say(m, eelKey);
+    b.style.cursor = 'pointer'; b.onclick = () => low && myHome(NEED_ROOM[low]); sc.appendChild(b); SND.eel(); say(m, eelKey);
   }, 600);
   const tick = () => { const c = document.getElementById('clk'); if (c) c.innerHTML = clockHTML(); };
   tick(); const iv = setInterval(tick, 20000);
