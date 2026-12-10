@@ -115,29 +115,3 @@ GAMES.slide = (play, done, loc, Ls) => g3(play, done, '滑動方塊,排回原來
   return { t, solved, hint() { say('先把最上面一排排好,再排下一排,最後兩排一起處理'); toast(m === 'col' ? '先把最上面一排換成同一種顏色' : '先排好最上面一排'); } };
 }, Ls);
 
-/* ---------- 4. 跟著唱:記住燈光和聲音的順序;接龍、倒著按、只有聲音、只有燈、六個鍵 ---------- */
-GAMES.simon = (play, done, loc, Ls) => g3(play, done, '看清楚燈光、聽清楚聲音,再照著按一遍!', (box, sp, win, later) => {
-  const len = sp.len || 4, P = sp.p || 4, gap = sp.gap || 650;
-  const F = P > 4 ? [262, 294, 330, 392, 440, 523] : [262, 330, 392, 523], C = P > 4 ? ['#ef5350', '#ff9800', '#ffd54f', '#66bb6a', '#42a5f5', '#ab47bc'] : ['#ef5350', '#ffd54f', '#66bb6a', '#42a5f5'];
-  const seq = Array.from({ length: len }, () => rnd(0, P - 1)); let at = 0, busy = true, cnt = sp.ch ? 1 : len;   // 接龍:從 1 個開始,每次多 1 個
-  const cw = P > 4 ? 240 : 260, chh = P > 4 ? 150 : 170;
-  box.innerHTML = `<div id="st" style="text-align:center;font-size:30px;margin:6px 0 14px;height:40px"></div><div style="display:grid;grid-template-columns:repeat(${P > 4 ? 3 : 2},${cw}px);gap:20px;justify-content:center"></div>`;
-  const st = box.querySelector('#st'), pads = C.map((c, i) => { const el = document.createElement('div'); el.style.cssText = g3css(cw, chh, c, 40) + ';opacity:.55;transition:opacity .1s'; el.onpointerdown = () => press(i); box.lastChild.appendChild(el); return el; });
-  const flash = (i, lit = true, snd = true) => { if (lit) { pads[i].style.opacity = 1; later(() => { pads[i].style.opacity = .55; }, 280); } if (snd) tone(F[i], .42, 'triangle', 0, .25); };      // 題目音符:和說明語音差不多大聲
-  const want = () => { const s = seq.slice(0, cnt); return sp.rev ? s.reverse() : s; };
-  const turn = () => zh(sp.rev ? '換你了!倒著按' : '換你了!') + ' (' + at + '/' + cnt + ')';
-  function play1(show) {      // show:提示時一定亮燈也有聲音
-    busy = true; at = 0; st.innerHTML = zh(sp.m === 'snd' && !show ? '仔細聽…' : '看仔細…');
-    seq.slice(0, cnt).forEach((p, k) => later(() => flash(p, show || sp.m !== 'snd', show || sp.m !== 'lit'), 700 + k * gap));
-    later(() => { busy = false; st.innerHTML = turn(); }, 700 + cnt * gap);
-  }
-  function press(i) {
-    if (busy) return; flash(i);
-    if (i !== want()[at]) { busy = true; SND.soft(); st.innerHTML = zh('不對喔,再看一次'); later(() => play1(), 1200); return; }
-    at++; st.innerHTML = turn();
-    if (at === cnt) { busy = true; if (cnt < len) { cnt++; st.innerHTML = zh('答對了!再多一個'); later(() => play1(), 900); } else later(win, 500); }
-  }
-  play1();
-  return { pads, want, get busy() { return busy; }, get cnt() { return cnt; }, hint() { if (!busy) { toast(sp.m === 'snd' ? '這次亮燈給你看' : '再播一次給你看'); play1(true); } } };
-}, Ls);
-
