@@ -771,7 +771,7 @@ function magicMenuOld() {
 // 選關地圖在 map.js(像 Google 地圖,依真實位置)
 const GAME_LINE = {
   diff: '這一關是生態觀察家:找不同、找出不屬於這裡的東西、比一比長得很像的動物!', quiz: '這一關是知識問答:我出五個問題考考你!',
-  bridge: '這一關是畫線保護:用手指畫線,保護小鰻不被蜜蜂叮到!', ferry: '這一關是載客:每艘船都要剛好坐滿才出發!',
+  bridge: '這一關是虎頭蜂來了:用手指畫線保護小鰻,不要被虎頭蜂叮到!', ferry: '這一關是載客:每艘船都要剛好坐滿才出發!',
   maze: '這一關是迷宮:拖著小鰻,走到星星那裡!', stars: '這一關是接星星:接到愈多星星,得到的食材愈多!'
 };
 function runLevel(loc) {
@@ -821,7 +821,7 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) explainRun(() => { H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); }); };   // 開場說明念完才開始
   // 開始前的目標卡:這一關的新東西(小遊戲頁)+ 三顆星的條件(透明 3 顆星);按「開始」才開始,有時間性的遊戲才不會偷跑
   const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
-  overlay(ttl, nw + starGoalHtml(g), go, '▶ 開始!'); if (nw) say(L[0].t);
+  overlay(ttl, nw + starGoalHtml(g, L[0]), go, '▶ 開始!'); if (nw) say(L[0].t);
   cleanup = () => H && H.stop && H.stop();
 }
 // 過關掉落:優先給「還缺的食材」,讓料理不會卡關

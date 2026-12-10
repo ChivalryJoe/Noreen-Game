@@ -55,8 +55,8 @@ function careXP(kind) { return xpOnce('care:' + kind + ':' + gDay(), XP_VAL[kind
 // 步數謎題類:第 2、3 顆看步數;其他遊戲看失誤次數。用了提示最多 2 顆星。各遊戲的專屬條件在 E 階段加進 STAR_RULES。
 const STEP_GAMES = new Set(['foodchain', 'sokoban', 'slide', 'lights', 'ferry', 'maze', 'colorzzle']);
 const STAR_RULES = {};
-function starRules(g) {
-  if (STAR_RULES[g]) return STAR_RULES[g];
+function starRules(g, sp) {
+  if (STAR_RULES[g]) return typeof STAR_RULES[g] === 'function' ? STAR_RULES[g](sp) : STAR_RULES[g];      // 函式 = 條件依關卡不同(虎頭蜂的創意星)
   return STEP_GAMES.has(g) ? ['過關', '步數不超過目標的 1.5 倍', '用目標步數過關'] : ['過關', '失誤不超過 2 次', '零失誤'];
 }
 // 小遊戲結果 → { s 星數, miss 失誤, hint 用了提示, ok [三個條件有沒有達成] }
@@ -70,13 +70,13 @@ function judgeStars(g, res) {
   const hint = PERF.hint > 0;
   let s = 1 + (ok2 ? 1 : 0) + (ok2 && ok3 ? 1 : 0);
   if (hint && s > 2) s = 2;
-  return { s, sc, miss, hint, ok: [true, !!ok2, !!(ok2 && ok3)] };
+  return { s, sc, miss, hint, ok: [true, !!ok2, !!(ok2 && ok3)], rules: res && res.rules };
 }
 const starTxt = s => '⭐'.repeat(s) + '☆'.repeat(3 - s);
 const sbadge = b => { const s = typeof b === 'number' ? b : b && b.s; return s ? `<span style="font-size:22px;letter-spacing:1px;white-space:nowrap">${starTxt(s)}</span>` : ''; };
 // 開始前的目標卡內容
-function starGoalHtml(g) {
-  return starRules(g).map((t, i) => `<div class="row" style="font-size:24px">${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
+function starGoalHtml(g, sp) {
+  return starRules(g, sp).map((t, i) => `<div class="row" style="font-size:24px">${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
     `<div class="row" style="font-size:19px;background:#fff7d6">${zh('用了提示,這一關最多 2 顆星喔。')}</div>` +
     `<div class="row" style="font-size:19px;background:#e8f6ff">↺ ${zh(RESTART_TIP)}</div>`;
 }
@@ -92,13 +92,13 @@ function starMissTxt(g, J) {
   if (J.s >= 3) return '';
   if (J.hint && J.ok[2]) return '用了提示,最多 2 顆星';
   const i = J.ok[1] ? 2 : 1;
-  if (STAR_RULES[g]) return '差一點:' + starRules(g)[i];
+  if (STAR_RULES[g]) return '差一點:' + (J.rules || starRules(g))[i];
   if (STEP_GAMES.has(g)) return i === 1 ? '步數超過目標的 1.5 倍了' : '再少幾步,就有 3 顆星!';
   return '失誤 ' + J.miss + ' 次,' + (i === 1 ? '不超過 2 次有 2 顆星' : '零失誤有 3 顆星');
 }
 // 結算逐項打勾
 function starCheckHtml(g, J) {
-  const R = starRules(g);
+  const R = J.rules || starRules(g);
   return R.map((t, i) => `<div class="row" style="font-size:22px">${J.ok[i] && (i < 2 || !J.hint) ? '✅' : '⬜'} ${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
     (J.hint ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次用了提示,所以最多 2 顆星。')}</div>` : '') +
     (!STEP_GAMES.has(g) && !(J.ok[2]) ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次失誤 ' + J.miss + ' 次。')}</div>` : '');

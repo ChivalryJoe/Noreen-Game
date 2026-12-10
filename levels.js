@@ -9,7 +9,11 @@ const ADV_R = { quiz: 1, photo: 1, foodchain: 1, cooking: 1, run: 1, stars: 1, b
 // 難度設定已刪除(改版 A,40):依個人進度出關卡——從遊戲廳這個遊戲「下一關」開始連續幾關,已過的關較少出現、優先出下一關
 const ADV_PICK = {};      // 這一場出門冒險挑到的最後一關(過關後同步進遊戲廳進度)
 function advSpecs(g) {
-  if (g === 'bridge') return [{}];      // 畫線保護:出門冒險沿用 S.bee 的無限關卡(E 階段改成章節)
+  if (g === 'bridge') {      // 虎頭蜂來了:出門冒險依進度出下一關;全部過了就挑還沒拿滿星的關
+    const A = MGL.bridge || [], nx = typeof mgNext === 'function' && S ? mgNext(g) : 1; let k = nx - 1;
+    if (nx > A.length) { const low = A.map((_, j) => j).filter(j => !(mgBest(g, j + 1) && mgBest(g, j + 1).s >= 3)); k = low.length ? rand(low) : Math.floor(Math.random() * A.length); }
+    ADV_PICK[g] = k + 1; return [A[k] || {}];
+  }
   const A = MGL[g] || [{}], n = Math.min(A.length, ADV_R[g] || 3);
   const nx = typeof mgNext === 'function' && S ? mgNext(g) : 1;
   const i = nx > A.length ? Math.floor(Math.random() * (A.length - n + 1)) : Math.max(0, Math.min(nx - 1, A.length - n));   // 全部過了:隨機複習
