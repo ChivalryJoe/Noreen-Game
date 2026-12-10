@@ -43,7 +43,7 @@ const sleepBuff = () => (S.buff && S.buff.sleep && S.buff.day === gDay() ? 1 : 0
 /* ---------- 睡衣 ---------- */
 function wearPj() {
   const Z = slp(); Z.saved = Z.saved || { a: outfitList(S.eels.a.outfit).slice(), b: outfitList(S.eels.b.outfit).slice() };
-  ['a', 'b'].forEach(k => { S.eels[k].outfit = PJ[k].slice(); });
+  ['a', 'b'].forEach(k => { const own = Z.saved[k].find(n => /睡衣$/.test(n) && n !== PJ[k][0]); S.eels[k].outfit = own ? [own, PJ[k][1]] : PJ[k].slice(); });   // 穿著自己挑的睡衣(星空、雲朵)就穿牠
 }
 function restorePj() { const Z = slp(); if (!Z.saved) return; ['a', 'b'].forEach(k => { S.eels[k].outfit = Z.saved[k]; }); Z.saved = null; }
 
