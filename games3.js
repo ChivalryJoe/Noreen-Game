@@ -16,16 +16,49 @@ function g3(play, done, intro, build, Ls) {
 const g3css = (w, h, bg, fs = 40) => `display:flex;align-items:center;justify-content:center;width:${w}px;height:${h}px;box-sizing:border-box;border-radius:18px;border:4px solid #6b5a3a;background:${bg};font-size:${fs}px;font-weight:700;color:#4a3826;cursor:pointer;user-select:none;touch-action:manipulation`;
 
 /* ---------- 1. 記憶翻牌:圖配圖、圖配名字;偷看、幸運星卡、洗牌魔法 ---------- */
+/* E-2 動物配對翻牌:新增 am 模式——動物配上牠的叫聲(snd)、愛吃的食物(food)、腳印(foot),mix 三種混在一起。配對成功說一句知識。 */
+const MEM_ANI = [      // n 名字、e 圖示、snd 叫聲、food [圖示, 名字]、foot 腳印種類
+  { n: '貓', e: '🐱', snd: '喵喵', food: ['🐟', '魚和肉'], foot: 'paw' }, { n: '狗', e: '🐶', snd: '汪汪' }, { n: '牛', e: '🐮', snd: '哞哞', food: ['🌿', '青草'], foot: 'hoof2' },
+  { n: '羊', e: '🐑', snd: '咩咩' }, { n: '雞', e: '🐔', snd: '喔喔喔', food: ['🌾', '穀子'], foot: 'bird3' }, { n: '鴨', e: '🦆', snd: '呱呱', food: ['🐌', '田螺'], foot: 'web' },
+  { n: '豬', e: '🐷', snd: '哼哼' }, { n: '麻雀', e: '🐦', snd: '啾啾' }, { n: '馬', e: '🐴', snd: '嘶嘶', foot: 'hoof1' }, { n: '老虎', e: '🐯', snd: '吼~' },
+  { n: '鴿子', e: '🕊️', snd: '咕咕' }, { n: '海豚', e: '🐬', snd: '吱吱' }, { n: '大象', e: '🐘', foot: 'round' },
+  { n: '猴子', e: '🐵', food: ['🍌', '香蕉'] }, { n: '貓熊', e: '🐼', food: ['🎋', '竹子'] }, { n: '無尾熊', e: '🐨', food: ['🌿', '尤加利葉'] },
+  { n: '長頸鹿', e: '🦒', food: ['🍃', '樹葉'] }, { n: '松鼠', e: '🐿️', food: ['🌰', '堅果'] }, { n: '蜜蜂', e: '🐝', food: ['🌼', '花蜜'] }
+];
+const MEM_FOOT = { paw: '圓圓的肉墊加四個小趾頭,像一朵小梅花', hoof2: '兩瓣的蹄印', hoof1: '一個像 U 字的蹄印', bird3: '三根趾頭往前張開', web: '三根趾頭中間有蹼,像一把小扇子', round: '又大又圓的腳印' };
+const memFoot = k => {      // 腳印小圖(SVG)
+  const c = '#6b4a2e', d = {
+    paw: '<ellipse cx="32" cy="42" rx="13" ry="10"/><ellipse cx="16" cy="26" rx="5" ry="7"/><ellipse cx="27" cy="16" rx="5" ry="7"/><ellipse cx="38" cy="16" rx="5" ry="7"/><ellipse cx="49" cy="26" rx="5" ry="7"/>',
+    hoof2: '<path d="M14 14 Q22 8 27 16 L27 52 Q16 56 12 48Z"/><path d="M50 14 Q42 8 37 16 L37 52 Q48 56 52 48Z"/>',
+    hoof1: '<path d="M14 54 Q8 18 32 10 Q56 18 50 54 L40 54 Q42 26 32 22 Q22 26 24 54Z"/>',
+    bird3: '<path d="M32 54 L32 12 M32 40 L12 18 M32 40 L52 18" stroke="#6b4a2e" stroke-width="6" stroke-linecap="round" fill="none"/>',
+    web: '<path d="M32 54 L10 22 Q32 6 54 22Z"/>',
+    round: '<ellipse cx="32" cy="38" rx="20" ry="18"/><circle cx="14" cy="16" r="5"/><circle cx="26" cy="10" r="5"/><circle cx="38" cy="10" r="5"/><circle cx="50" cy="16" r="5"/>'
+  }[k];
+  return `<svg viewBox="0 0 64 64" width="64" height="64" fill="${c}">${d}</svg>`;
+};
 GAMES.memory = (play, done, loc, Ls) => g3(play, done, '翻開兩張牌,配成一對!', (box, sp, win, later) => {
   const np = sp.np || 6, pick = [], used = new Set();
+  let cards;
+  if (sp.am) {      // 動物配屬性:每隻動物一張動物牌、一張屬性牌(叫聲 / 食物 / 腳印)
+    const modes = sp.am === 'mix' ? ['snd', 'food', 'foot'] : [sp.am], seenA = new Set();
+    const as = shuffle(MEM_ANI.filter(a => modes.some(m => a[m]))).slice(0, np).map(a => { const m = rand(modes.filter(m => a[m])); return { a, m }; });
+    cards = shuffle(as.flatMap(({ a, m }) => [{ f: a.n, t: 'e', A: a }, { f: a.n, t: 'a', A: a, m }]).concat(sp.star ? [{ f: '', t: 's' }] : []));
+  } else {
   for (const f of shuffle(Object.keys(FRIENDS))) { const F = FRIENDS[f]; if (F.e && !used.has(F.e)) { used.add(F.e); pick.push(f); if (pick.length === np) break; } }
-  const cards = shuffle(pick.flatMap(f => [{ f, t: 'e' }, { f, t: sp.m === 'same' ? 'e' : 'n' }]).concat(sp.star ? [{ f: '', t: 's' }] : []));
+  cards = shuffle(pick.flatMap(f => [{ f, t: 'e' }, { f, t: sp.m === 'same' ? 'e' : 'n' }]).concat(sp.star ? [{ f: '', t: 's' }] : []));
+  }
   const cols = Math.ceil(Math.sqrt(cards.length * 1.7)), rows = Math.ceil(cards.length / cols);
   const w = Math.min(150, Math.floor(960 / cols) - 12), h = Math.min(140, Math.floor(470 / rows) - 12);
   box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(${cols},${w}px);gap:12px;justify-content:center;margin-top:10px"></div>`;
   const grid = box.firstChild; let open = [], lock = false, got = 0; const els = [];
   const face = (c, up) => {      // 名字包一層 div,字多時才會在卡片裡換行(不會擠出卡片外)
-    const el = els[cards.indexOf(c)], nm = c.f && FRIENDS[c.f].n;
+    const el = els[cards.indexOf(c)];
+    if (c.A) {      // 動物配屬性的牌面
+      const A = c.A; el.innerHTML = !up ? '❓' : c.t === 'e' ? `<div style="font-size:50px;line-height:1.1">${A.e}</div><div style="font-size:22px">${zh(A.n)}</div>` : c.m === 'snd' ? `<div style="font-size:34px;font-weight:700">${zh(A.snd)}</div>` : c.m === 'food' ? `<div style="font-size:46px;line-height:1.1">${A.food[0]}</div><div style="font-size:20px">${zh(A.food[1])}</div>` : memFoot(A.foot);
+      el.style.background = c.ok ? '#d8f3dc' : up ? (c.t === 'a' ? '#fff0d0' : '#fffdf6') : '#9ad0ff'; el.style.fontSize = up ? '22px' : '44px'; el.style.flexDirection = 'column'; return;
+    }
+    const nm = c.f && FRIENDS[c.f].n;
     el.innerHTML = up ? (c.t === 's' ? '🌟' : c.t === 'e' ? FRIENDS[c.f].e : `<div style="text-align:center;line-height:1.45;padding:0 4px">${zh(nm)}</div>`) : '❓';
     el.style.background = c.ok ? (c.t === 's' ? '#fff3b0' : '#d8f3dc') : up ? '#fffdf6' : '#9ad0ff';
     el.style.fontSize = up ? (c.t === 'n' ? (w < 130 ? (nm.length > 3 ? '18px' : '20px') : nm.length > 4 ? '22px' : '26px') : '56px') : '44px';
@@ -42,7 +75,9 @@ GAMES.memory = (play, done, loc, Ls) => g3(play, done, '翻開兩張牌,配成�
     c.up = true; face(c, true); SND.pop(); open.push(c);
     if (open.length < 2) return;
     const [a, b] = open; open = [];
-    if (a.f === b.f) { a.ok = b.ok = true; got++; SND.ok(); face(a, true); face(b, true); if (got === np) later(win, 500); else if (sp.mix) later(magic, 500); }
+    if (a.f === b.f) { a.ok = b.ok = true; got++; SND.ok(); face(a, true); face(b, true);
+      if (a.A) { const A = a.A, m = (a.m || b.m), tx = m === 'snd' ? A.n + '的叫聲是「' + A.snd + '」。' : m === 'food' ? A.n + '愛吃' + A.food[1] + '。' : A.n + '的腳印:' + MEM_FOOT[A.foot] + '。'; toast('🐾 ' + tx, 3600); say(tx, 'guide'); }
+      if (got === np) later(win, 500); else if (sp.mix) later(magic, 500); }
     else { lock = true; later(() => { a.up = b.up = false; face(a, false); face(b, false); lock = false; }, 900); }
   }
   cards.forEach((c, k) => { const el = document.createElement('div'); el.style.cssText = g3css(w, h, '#9ad0ff', 44); els.push(el); grid.appendChild(el); face(c, false); el.onclick = () => tap(k); });
@@ -56,7 +91,7 @@ function sceneURL(loc) {      // 景點的彩色風景圖(和找不同同一張)
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" preserveAspectRatio="none" style="background:#fffdf6">${art.regs.map((r, i) => `<g fill="${regColor(r[0], i)}" stroke="#5a4a3a" stroke-opacity=".75" stroke-width="1.4" stroke-linejoin="round">${r[1]}</g>`).join('')}<g fill="none" stroke="#5a4a3a" stroke-opacity=".8" stroke-width="1.6">${art.extra || ''}</g></svg>`);
 }
 const SLIDE_COL = ['#ef5350', '#ffd54f', '#66bb6a', '#42a5f5', '#ab47bc'];
-GAMES.slide = (play, done, loc, Ls) => g3(play, done, '滑動方塊,排回原來的樣子,空格要留在右下角!', (box, sp, win, later) => {
+GAMES.slide = (play, done, loc, Ls) => g3(play, done, '滑動方塊,排回原來的樣子,空格要留在右下角!拼完風景圖,會介紹這個景點喔', (box, sp, win, later) => {
   const c = sp.c || 3, rw = sp.r || 3, N2 = c * rw, m = sp.m || 'num', t = [...Array(N2).keys()].map(i => (i + 1) % N2); let z = N2 - 1, mv = 0, last = -1;
   const nb = i => [i % c ? i - 1 : -1, i % c < c - 1 ? i + 1 : -1, i >= c ? i - c : -1, i < N2 - c ? i + c : -1].filter(x => x >= 0);
   const row = v => Math.floor((v - 1) / c);
@@ -70,7 +105,12 @@ GAMES.slide = (play, done, loc, Ls) => g3(play, done, '滑動方塊,排回原來
       el.innerHTML = !v || m === 'col' ? '' : m === 'pic' ? (sp.num ? `<span style="position:absolute;left:4px;top:0;font-size:18px;background:rgba(255,255,255,.8);border-radius:8px;padding:0 4px">${v}</span>` : '') : v;
       if (v) el.onclick = () => move(i); box.querySelector('#sg').appendChild(el); });
   }
-  function move(i) { if (!nb(z).includes(i)) return; t[z] = t[i]; t[i] = 0; z = i; mv++; SND.pop(); render(); if (solved()) later(win, 400); }
+  function move(i) {
+    if (!nb(z).includes(i)) return; t[z] = t[i]; t[i] = 0; z = i; mv++; SND.pop(); render();
+    if (!solved()) return;
+    if (m === 'pic' && loc) { const tx = loc.n + ':' + shortBlurb(loc); toast('🗺️ ' + tx, 5200); say('拼好了!這是' + tx, 'guide'); later(win, 4200); }      // E-2:明信片拼完,旁白介紹這個景點
+    else later(win, 400);
+  }
   render();
   return { t, solved, hint() { say('先把最上面一排排好,再排下一排,最後兩排一起處理'); toast(m === 'col' ? '先把最上面一排換成同一種顏色' : '先排好最上面一排'); } };
 }, Ls);

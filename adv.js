@@ -342,9 +342,9 @@ GAMES.cooking = (play, done, loc, Ls) => {
   let r = 0, good = 0, tries = 0, combo = 0, maxc = 0, raf, dead = false;
   function round() {
     const id = picks[r], R = RECIPES[id], need = Object.keys(R.need); window.__cook = { r, need };      // 測試用
-    const pool = shuffle([...new Set([...need, ...(loc ? loc.loot : []), ...allLoot().slice(0, 40)])]), tray = shuffle(need.concat(pool.filter(x => !need.includes(x)).slice(0, DEC)));
+    const pool = shuffle([...new Set([...need, ...(loc ? loc.loot : []), ...shuffle(allLoot()).slice(0, 40)])]), tray = shuffle(need.concat(pool.filter(x => !need.includes(x)).slice(0, DEC)));
     let at = 0;
-    play.innerHTML = `<div class="say" style="left:62px;top:14px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('第' + (r + 1) + '道:' + R.n)} (${r + 1}/${ND})</div>
+    play.innerHTML = `<div class="say" style="left:62px;top:14px;width:900px;text-align:center;font-size:30px;box-sizing:border-box">${zh('第' + (r + 1) + '道:' + R.n)} (${r + 1}/${ND}) <span style="font-size:22px;background:#e8f6ff;border-radius:12px;padding:0 10px">${ico(R.n)} ${zh('屬於「' + (DISH_CAT[R.n] || foodCat(R.n)) + '」類')}</span></div>
       <div class="say" style="left:62px;top:96px;width:900px;font-size:22px;padding:0 20px;box-sizing:border-box;white-space:normal">${zh('照順序放進鍋子:')} ${need.map((n, i) => `<b>${i + 1}.</b> ${ico(n)}${zh(n)}`).join('  ')}</div>
       <div id="tr" style="position:absolute;left:40px;top:190px;width:944px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center"></div>
       <div id="pot" style="position:absolute;left:380px;top:370px;width:264px;text-align:center;font-size:64px">🍲</div>
@@ -352,7 +352,7 @@ GAMES.cooking = (play, done, loc, Ls) => {
       <div class="say" id="cm" style="left:40px;top:560px;font-size:24px;padding:0 24px">Combo ${combo}</div>`;
     const box = play.querySelector('#tr');
     tray.forEach(n => { const el = document.createElement('div'); el.style.cssText = g3css(150, 120, '#fff0d0', 24); el.style.flexDirection = 'column'; el.innerHTML = `<div style="font-size:42px">${ico(n)}</div><div style="text-align:center">${zh(n)}</div>`;
-      el.onclick = () => { if (el.dataset.u) return; tries++; say(n);
+      el.onclick = () => { if (el.dataset.u) return; tries++;
         if (n === need[at]) { good++; combo++; maxc = Math.max(maxc, combo); SND.pop(); el.dataset.u = 1; el.style.opacity = .3; at++; play.querySelector('#cm').textContent = 'Combo ' + combo; if (at === need.length) heat(); }
         else { SND.soft(); if (perfMiss()) { combo = 0; } el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); toast('順序不對喔,看看上面的食譜'); play.querySelector('#cm').textContent = 'Combo ' + combo; } };
       box.appendChild(el); });
@@ -386,6 +386,10 @@ GAMES.cooking = (play, done, loc, Ls) => {
 GAMES.run = (play, done, loc, Ls) => {
   const sp = Ls[0] || {}, W = 960, H = 540, tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /山|林|森|溪|谷|瀑|嶺|杉/.test(loc ? loc.n : '') ? 'rock' : 'trash', DR = { sea: '🌊', rock: '🪵', trash: '🗑️' }[tag];
   const goal = sp.g || 10, maxHp = 3 + buff('hp', 0), spd = 3.6 * buff('speed', 1);
+  // E-2:障礙換成這個景點會遇到的害蟲、外來種和要小心的生物(漂流物=本地那一種、落下=另一種、追人=要小心的生物);撞到第一次,說明牠是誰、怎麼辦
+  const jpLoc = loc && typeof isJapanLoc === 'function' && isJapanLoc(loc), habs = loc ? locHabs(loc) : [], okP = PESTS.filter(p => (!p.jp || jpLoc) && p.hab.some(h => habs.includes(h)));
+  const PA = loc ? pestFor(loc) : null, PB = okP.find(p => p !== PA && p.kind !== '要小心') || PESTS.find(p => p !== PA && p.kind !== '要小心'), PC = PESTS.find(p => p.kind === '要小心' && p !== PA && p !== PB) || PESTS.find(p => p.kind === '要小心');
+  const PZ = { dr: PA, fa: PB, cr: PC }, metP = {};
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:32px;top:50px;touch-action:none;border-radius:24px;border:6px solid #5a4a3a"></canvas><div class="say" id="rst" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = play.querySelector('#cv'), g = hidpi(cv, W, H), st = play.querySelector('#rst'), eelIm = eelImage(70), pl = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70 }, keys = {};
   const foods = (loc && loc.loot.length ? loc.loot : ['蔥']).map(n => ICON[n] || '🍽️'), items = [], hz = [], pu = [];
@@ -401,7 +405,7 @@ GAMES.run = (play, done, loc, Ls) => {
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
   cv.onpointerdown = cv.onpointermove = e => { if (e.buttons || e.type === 'pointerdown') { const [x, y] = pos(e); pl.tx = x; pl.ty = y; } };
   const kd = e => { keys[e.key] = 1; }, ku = e => { keys[e.key] = 0; }; window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
-  const info = now => { st.innerHTML = zh('收集') + ` ${got}/${goal}   ` + '❤️'.repeat(hp) + '🤍'.repeat(maxHp - hp) + (magT > now ? ' 🧲' : '') + (bubble ? ' 🫧' : ''); };
+  const info = now => { st.innerHTML = zh('收集') + ` ${got}/${goal}   ` + '❤️'.repeat(hp) + '🤍'.repeat(maxHp - hp) + (hz.some(h => h.k === 'dr') && PZ.dr ? '  ⚠️' + PZ.dr.em : '') + (hz.some(h => h.k === 'fa') && PZ.fa ? PZ.fa.em : '') + (hz.some(h => h.k === 'cr') && PZ.cr ? PZ.cr.em : '') + (magT > now ? ' 🧲' : '') + (bubble ? ' 🫧' : ''); };
   const gain = v => { got += v; SND.pop(); if (got >= goal && !fin) { fin = true; finish(); } };
   function loop(now) {
     if (dead) return;
@@ -415,7 +419,8 @@ GAMES.run = (play, done, loc, Ls) => {
       else { const ex = pl.x - h.x, ey = pl.y - 30 - h.y, dd = Math.hypot(ex, ey) || 1; h.x += ex / dd * 1.4; h.y += ey / dd * 1.4; }
     });
     if (inv > 0) inv--; else for (const h of hz) if (Math.hypot(h.x - pl.x, h.y - (pl.y - 30)) < 36) {
-      inv = 80; if (h.k === 'cr') { h.x = pl.x < W / 2 ? W - 40 : 40; h.y = 60; h.sleep = 150; }
+      inv = 80; const pz = PZ[h.k]; if (pz && !metP[pz.id]) { metP[pz.id] = 1; const one = pz.b.split('。')[0] + '。'; toast(pz.em + ' ' + pz.n + '!' + one, 4200); say(pz.n + '(' + pz.kind + ')。' + pz.b, 'guide'); }
+      if (h.k === 'cr') { h.x = pl.x < W / 2 ? W - 40 : 40; h.y = 60; h.sleep = 150; }
       if (bubble) { bubble = false; SND.pop(); toast('🫧 泡泡盾擋住了!'); }
       else if (perfMiss()) { hits++; hp--; SND.soft(); if (hp <= 0) { hp = maxHp; toast('體力用完了,休息一下再出發(評級會降低)'); } }
       break;
@@ -436,13 +441,13 @@ GAMES.run = (play, done, loc, Ls) => {
     if (mag) { g.strokeStyle = 'rgba(229,57,53,.35)'; g.lineWidth = 3; g.setLineDash([10, 10]); g.beginPath(); g.arc(pl.x, pl.y - 30, 260, 0, 7); g.stroke(); g.setLineDash([]); }
     items.forEach(it => g.fillText(it.e, it.x, it.y + Math.sin(now / 300 + it.x) * 4));
     pu.forEach(p => { g.save(); g.shadowColor = '#fff'; g.shadowBlur = 16; g.font = '40px serif'; g.fillText(p.e, p.x, p.y + Math.sin(now / 250) * 5); g.restore(); });
-    hz.forEach(h => { g.fillText(h.k === 'fa' ? '🪨' : h.k === 'cr' ? '🦀' : DR, h.x, h.y); if (h.k === 'cr' && h.sleep > 0) { g.font = '22px serif'; g.fillText('💤', h.x + 22, h.y - 24); g.font = '34px serif'; } });
+    hz.forEach(h => { g.fillText(PZ[h.k] ? PZ[h.k].em : h.k === 'fa' ? '🪨' : h.k === 'cr' ? '🦀' : DR, h.x, h.y); if (h.k === 'cr' && h.sleep > 0) { g.font = '22px serif'; g.fillText('💤', h.x + 22, h.y - 24); g.font = '34px serif'; } });
     if (!(inv > 0 && Math.floor(inv / 6) % 2)) { if (imgReady(eelIm)) g.drawImage(eelIm, pl.x - 20, pl.y - 70, 40, 72); else miniEel(g, pl.x, pl.y, 70); }
     if (bubble) { g.strokeStyle = 'rgba(79,195,247,.85)'; g.lineWidth = 4; g.beginPath(); g.arc(pl.x, pl.y - 36, 46, 0, 7); g.stroke(); }
   }
   function finish() { toast('收集完成!'); ADV.extra = extraSea ? [rand(sea)] : []; setTimeout(() => !dead && done({ sc: Math.max(.2, 1 - hits * .1), how: 'run' }), 700); }
   info(0); raf = vRAF(loop);
-  say(sp.cr ? '拖著小鰻收集食材,小心追過來的螃蟹!' : '用手指拖曳小鰻,收集食材' + (sp.box ? '和寶箱' : '') + (sp.dr || sp.fa ? ',閃開障礙物!' : '!'));
+  say('用手指拖曳小鰻,收集食材' + (sp.box ? '和寶箱' : '') + (sp.dr || sp.fa || sp.cr ? ',閃開害蟲和外來種!' : '!') + (sp.cr && PC ? '小心追過來的' + PC.n + '。' : ''));
   window.__run = { get got() { return got; }, add: gain, get hz() { return hz; }, get pu() { return pu; }, get hp() { return hp; } };
   return { stop() { dead = true; vCAF(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); }, hint() { toast(sp.box ? '寶箱 🎁 算 3 份,障礙物會讓你損失體力' : '拖著小鰻去碰食材就能收集'); say(sp.box ? '寶箱算三份,要閃開障礙物' : '拖著小鰻去碰食材'); } };
 };
