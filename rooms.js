@@ -71,10 +71,19 @@ function hearts(el, n = 3) {
 }
 // 從 down 事件開始拖一個影子,放開時回傳放開位置下面的元素
 function dragGhost(e, html, drop) {
-  const g = document.createElement('div'); g.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;font-size:56px;transform:translate(-50%,-50%);opacity:.92'; g.innerHTML = html; document.body.appendChild(g);
-  const mv = ev => { g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px'; }; mv(e);
-  const up = ev => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); g.remove(); drop(document.elementFromPoint(ev.clientX, ev.clientY), ev); };
-  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  if (e.button && e.button !== 0) return;
+  e.preventDefault();
+  const pid = e.pointerId, g = document.createElement('div');
+  g.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;font-size:56px;transform:translate(-50%,-50%);opacity:.92';
+  g.innerHTML = html; document.body.appendChild(g);
+  const mv = ev => { if (ev.pointerId !== pid) return; ev.preventDefault(); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px'; };
+  mv(e);
+  const up = ev => {
+    if (ev.pointerId !== pid) return;
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    g.remove(); drop(document.elementFromPoint(ev.clientX, ev.clientY), ev);
+  };
+  addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 function homeData() { const H = S.home = S.home || {}; H.dirt = H.dirt || {}; H.decor = H.decor || {}; H.trash = H.trash || { day: null, n: 0 }; H.ate = H.ate || []; return H; }
 
@@ -134,7 +143,7 @@ function spawnTrash(sc) {
   el.onclick = () => trashGame(it); sc.appendChild(el);
 }
 function trashGame(it) {
-  const o = overlay('撿垃圾', `<div style="text-align:center;font-size:24px">${zh('把「' + it.n + '」拖到正確的回收桶')}</div><div id="tg" style="font-size:110px;text-align:center;touch-action:none;cursor:grab">${it.ic}</div>
+  const o = overlay('撿垃圾', `<div style="text-align:center;font-size:24px">${zh('把「' + it.n + '」拖到正確的回收桶')}</div><div id="tg" class="drag" style="font-size:110px;text-align:center;touch-action:none;cursor:grab">${it.ic}</div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${Object.keys(BINS).map(k => `<div data-bin="${k}" style="width:190px;padding:18px 6px;border:4px dashed #b99;border-radius:18px;text-align:center;font-size:24px;background:#fff7d6">🗑️<br>${zh(BINS[k])}</div>`).join('')}</div>`);
   o.querySelector('#tg').onpointerdown = e => dragGhost(e, it.ic, t => {
     const b = t && t.closest && t.closest('[data-bin]'); if (!b) return;
@@ -148,14 +157,31 @@ function placeDecor(sc, room, edit) {
   const list = homeData().decor[room] || [];
   list.forEach((d, i) => {
     const D = DECOR.find(x => x.id === d.id); if (!D) return;
-    const el = document.createElement('div'); el.textContent = D.ic; el.className = 'dc';
+    const el = document.createElement('div'); el.textContent = D.ic; el.className = edit ? 'dc drag' : 'dc';
     el.style.cssText = `position:absolute;left:${d.x}px;top:${d.y}px;font-size:${60 * d.s}px;z-index:3;touch-action:none;cursor:${edit ? 'move' : 'pointer'};user-select:none`;
     upg('home/decor_' + D.id + '.png', () => { el.innerHTML = imgT('home/decor_' + D.id + '.png', `width:${70 * d.s}px`); });
     if (edit) {
-      el.onpointerdown = e => { const sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y; let moved = 0;
-        const mv = ev => { moved = 1; const k = stage.getBoundingClientRect().width / 1024; d.x = ox + (ev.clientX - sx) / k; d.y = oy + (ev.clientY - sy) / k; el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; };
-        const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (d.y > 700) list.splice(i, 1); else if (!moved) d.s = d.s >= 2 ? 0.6 : d.s + 0.4; save(); decorMode(room); };
-        addEventListener('pointermove', mv); addEventListener('pointerup', up); };
+      el.onpointerdown = e => {
+        if (e.button && e.button !== 0) return;
+        e.preventDefault();
+        const pid = e.pointerId, sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y; let moved = 0;
+        const mv = ev => {
+          if (ev.pointerId !== pid) return;
+          ev.preventDefault();
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) moved = 1;
+          if (!moved) return;
+          const k = stage.getBoundingClientRect().width / 1024;
+          d.x = ox + (ev.clientX - sx) / k; d.y = oy + (ev.clientY - sy) / k;
+          el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
+        };
+        const up = ev => {
+          if (ev.pointerId !== pid) return;
+          removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+          if (d.y > 700) list.splice(i, 1); else if (!moved) d.s = d.s >= 2 ? 0.6 : d.s + 0.4;
+          save(); decorMode(room);
+        };
+        addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      };
     } else el.onclick = () => { SND.pop(); say(D.k, 'guide'); };
     sc.appendChild(el);
   });
@@ -248,8 +274,8 @@ function feedDrag() {
     careXP('feed'); SND.ok(); save(); hearts(sc.querySelector('#me'), 1); draw();
   };
   const draw = () => {
-    dr.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">${CAT.map(([c, ic]) => `<button class="btn" data-c="${c}" style="position:static;font-size:20px;padding:0 10px;${c === tab ? 'background:#ffd75e' : ''}">${ic} ${zh(c)}</button>`).join('')}<button class="btn" id="fq" style="position:static;font-size:22px;padding:2px 12px;margin-left:auto;background:#d8f0ff">🚰 ${zh(cup ? '杯子裝滿了(拖給鰻)' : '裝水')}</button></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${items(tab).map((it, i) => `<div data-i="${i}" style="width:130px;text-align:center;background:#fff;border-radius:14px;padding:4px;touch-action:none;cursor:grab;font-size:20px"><div style="height:62px;font-size:50px">${it.dish || it.inv ? '' : ''}${ico(it.n)}</div>${zh(it.n)}${it.left ? ' ×' + it.left : ''}</div>`).join('') || `<div style="font-size:22px;padding:20px">${zh('這一格還沒有東西。去農場、牧場、出門冒險找找看!')}</div>`}</div>`;
+    dr.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">${CAT.map(([c, ic]) => `<button class="btn" data-c="${c}" style="position:static;font-size:20px;padding:0 10px;${c === tab ? 'background:#ffd75e' : ''}">${ic} ${zh(c)}</button>`).join('')}<button class="btn drag" id="fq" style="position:static;font-size:22px;padding:2px 12px;margin-left:auto;background:#d8f0ff;touch-action:none">🚰 ${zh(cup ? '杯子裝滿了(拖給鰻)' : '裝水')}</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${items(tab).map((it, i) => `<div class="drag" data-i="${i}" style="width:130px;text-align:center;background:#fff;border-radius:14px;padding:4px;touch-action:none;cursor:grab;font-size:20px"><div style="height:62px;font-size:50px">${it.dish || it.inv ? '' : ''}${ico(it.n)}</div>${zh(it.n)}${it.left ? ' ×' + it.left : ''}</div>`).join('') || `<div style="font-size:22px;padding:20px">${zh('這一格還沒有東西。去農場、牧場、出門冒險找找看!')}</div>`}</div>`;
     dr.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { tab = b.dataset.c; draw(); });
     dr.querySelector('#fq').onpointerdown = ev => { if (!cup) { cup = true; SND.pop(); draw(); } else dragGhost(ev, '🥛', t => { if (!t || !t.closest || !t.closest('#me')) return; if (e.thirst >= 98) { toast('我不渴了!', 1300); return; } add(e, 'thirst', 45); add(e, 'mood', 5); cup = false; eelSay('drink', key); save(); draw(); }); };
     const list = items(tab);

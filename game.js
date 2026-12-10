@@ -436,6 +436,24 @@ function shy(w, after) {
   setTimeout(() => { const r = w.getBoundingClientRect(), s = stage.getBoundingClientRect(); burst((r.left + r.width / 2 - s.left) / SC, (r.top - s.top) / SC + 40, ['💗', '💖', '💕', '💗', '✨']); }, 950);
   an.onfinish = () => { w._shy = 0; after && after(); };
 }
+// 沙洞縮回 / 冒出動畫(切換主畫面雙鰻時使用)
+function burrowIn(w, ms = 320) {
+  if (!w) return Promise.resolve();
+  w._shy = 1;
+  const sv = w.querySelector('svg.eel') || w.firstElementChild;
+  if (!sv || !sv.animate) return Promise.resolve();
+  const an = sv.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(105%)' }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
+  const fin = an.finished ? an.finished.catch(() => {}) : new Promise(r => { an.onfinish = r; });
+  return Promise.race([fin, new Promise(r => setTimeout(r, ms + 80))]);
+}
+function burrowOut(w, delay = 0, ms = 460) {
+  if (!w) return;
+  const sv = w.querySelector('svg.eel') || w.firstElementChild;
+  if (!sv || !sv.animate) return;
+  sv.style.transform = 'translateY(105%)';
+  const an = sv.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(-10px)', offset: .72, easing: 'ease-out' }, { transform: 'translateY(0)' }], { duration: ms, delay, fill: 'forwards' });
+  an.onfinish = () => { sv.style.transform = ''; };
+}
 function toast(msg, ms = 1800) {
   const t = document.createElement('div'); t.className = 'say';
   t.style.cssText = 'left:200px;top:30px;width:620px;z-index:30;text-align:center';
@@ -512,7 +530,7 @@ function pick(name) {
 
 /* ===== 家 ===== */
 let calledAt = 0;
-function home(fresh) {
+function home(fresh, swap) {
   setMute(S.settings && S.settings.mute); ZY_ON = !(S.settings && S.settings.zy === false);
   let away = null;
   if (fresh) {      // 離開多久(現實時間):壞的最多算 3 天、狀態最低 30;銀行照真實天數結算(growth.js)
@@ -540,10 +558,23 @@ function home(fresh) {
     <div class="say" style="left:700px;top:526px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   upgradeHome(sc);
+  if (fresh || swap) {
+    burrowOut(document.getElementById('me'), 0, 480);
+    burrowOut(document.getElementById('ot'), 90, 420);
+  }
+  if (swap && (!S.home || !S.home.burrowTip)) {
+    S.home = S.home || {}; S.home.burrowTip = 1; save();
+    say('花園鰻遇到動靜會縮進沙洞裡，等安全了再探出頭來喔！', 'guide');
+  }
   document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
   document.getElementById('wal').onclick = () => { SND.pop(); walletMenu(); };
   document.getElementById('xpb').onclick = () => { SND.pop(); eelInfo(); };
-  document.getElementById('ot').onclick = () => { const w = document.getElementById('ot'); if (w._shy) return; shy(w, () => { S.active = ok; save(); home(); }); };
+  document.getElementById('ot').onclick = () => {
+    const me = document.getElementById('me'), ot = document.getElementById('ot');
+    if (!ot || ot._shy || (me && me._shy)) return;
+    SND.shy();
+    Promise.all([burrowIn(me, 320), burrowIn(ot, 320)]).then(() => { S.active = ok; save(); home(false, true); });
+  };
   const sb = put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
