@@ -257,6 +257,10 @@ const SPECIES = {
 Object.keys(SPECIES).forEach(k => { FRIEND_ART[k] = SPECIES[k]; });
 
 // 角色圖的內容(不含外層 svg):預設顏色 + 線條
+// 放進 SVG 裡的朋友(找不同的風景、明信片郵票):有 B 風格新圖就用新圖,座標和 iconInner 一樣(約 -14 -12 238 224)
+function friendInner(id) {
+  return (typeof FRIEND_IMG !== 'undefined' && FRIEND_IMG.has(id)) ? `<image href="img/friends/${id}.svg" x="-14" y="-12" width="238" height="224" preserveAspectRatio="xMidYMid meet"/>` : iconInner(id);
+}
 function iconInner(id) {
   const A = FRIEND_ART[id]; if (!A) return '';
   const fills = ART_FILL[id] || [];

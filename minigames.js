@@ -57,8 +57,8 @@ function colorGame(play, done, regs, extra, init, opts) {
       <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .55 0"/></filter>
       <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity=".28"/></radialGradient>
     </defs>
-    ${regs.map((r, i) => `<g class="rg" data-i="${i}" filter="url(#paint)" fill="#fffdf6" stroke="#3a3a3a" stroke-opacity=".8" stroke-width="1.8" stroke-linejoin="round">${r[1]}</g>`).join('')}
-    <g style="pointer-events:none" fill="none" stroke="#3a3a3a" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${extra || ''}</g>
+    ${regs.map((r, i) => `<g class="rg" data-i="${i}" filter="url(#paint)" fill="#fffdf6" stroke="#4a3826" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${r[1]}</g>`).join('')}
+    <g style="pointer-events:none" fill="none" stroke="#4a3826" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${extra || ''}</g>
     <g id="stk" style="pointer-events:none"></g>
     <g id="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></g>
     <rect width="600" height="400" filter="url(#grain)" opacity=".2" style="pointer-events:none"/><rect width="600" height="400" fill="url(#vig)" style="pointer-events:none"/></svg>
@@ -253,7 +253,7 @@ function postcard(f, done, init, onLeave) {
   const T = 'translate(160 62) scale(1.4)';
   const regs = legacy ? bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`])) : bg.regs;   // 新版:正中央不放朋友,朋友變成右上角的郵票貼紙
   const sb = stk && stkBB(stk), ss = sb && Math.min(64 / sb[2], 80 / sb[3]);   // 還沒有這個朋友的貼紙(舊明信片)就不量
-  const stamp = !legacy && stk ? `<g transform="translate(37 45) scale(${ss.toFixed(3)}) translate(${-(sb[0] + sb[2] / 2)} ${-(sb[1] + sb[3] / 2)})">${stkSvg(stk)}</g>` : `<g transform="translate(5 21) scale(.3)">${iconInner(f)}</g>`;
+  const stamp = !legacy && stk ? `<g transform="translate(37 45) scale(${ss.toFixed(3)}) translate(${-(sb[0] + sb[2] / 2)} ${-(sb[1] + sb[3] / 2)})">${stkSvg(stk)}</g>` : `<g transform="translate(5 21) scale(.3)">${friendInner(f)}</g>`;
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
     <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/>${stamp}</g>
@@ -274,9 +274,9 @@ GAMES.diff = (play, done, loc, Ls) => {
   const make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make();
   const fid = loc && loc.friends && loc.friends[0];
   const pic = () => `<svg class="frame" viewBox="0 0 600 400" width="480" height="320" style="background:#fffdf6">
-    ${art.regs.map((r, i) => `<g class="rg" fill="${regColor(r[0], i)}" stroke="#5a4a3a" stroke-opacity=".75" stroke-width="1.4" stroke-linejoin="round">${r[1]}</g>`).join('')}
-    <g fill="none" stroke="#5a4a3a" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${art.extra || ''}</g>
-    ${fid && typeof iconInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${iconInner(fid)}</g>` : ''}</svg>`;
+    ${art.regs.map((r, i) => `<g class="rg" fill="${regColor(r[0], i)}" stroke="#4a3826" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${r[1]}</g>`).join('')}
+    <g fill="none" stroke="#4a3826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${art.extra || ''}</g>
+    ${fid && typeof friendInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${friendInner(fid)}</g>` : ''}</svg>`;
   const STICK = ['🎈', '🐦', '🦋', '⭐', '🌸', '🍎', '🐞', '🎀', '🍄', '🐝'], NEWC = ['#e53935', '#1e88e5', '#ffd54f', '#8e24aa', '#26a69a', '#ff7043'];
   const MIRR = ['🐦', '🐟', '🐌', '🦆', '🐢', '🐇', '🦒', '🐿️', '🐊', '🦜', '🐳', '🐕'];      // 左右不對稱的圖,照鏡子才看得出來
   const RS = loadResume(); let r = RS ? Math.min(RS.r || 0, Ls.length - 1) : 0, found, diffs, stopped = false;

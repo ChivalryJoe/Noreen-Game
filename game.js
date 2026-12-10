@@ -20,7 +20,7 @@ function zyHTML(c, z) {
   const col = sy.map((ch, i) => `<span class="b${sy.length === 1 ? ' one' : ''}"><span class="sy">${ch}</span>${i === sy.length - 1 && tone ? `<span class="tn">${tone}</span>` : ''}</span>`).join('');
   return `<span class="zy"><span class="c">${c}</span><span class="p${tone ? ' hasT' : ''}">${neutral ? '<span class="nd">˙</span>' : ''}${col}</span></span>`;
 }
-let ZY_ON = true;   // 設定裡可以關掉注音
+let ZY_ON = false;   // 預設不顯示注音;設定裡的「注音」可以打開(存在 S.settings.zy)
 // 標點:緊鄰中文的半形標點換成全形(資料裡都是半形,顯示時才換)
 const FWP = { '!': '！', ',': '，', '?': '？', ';': '；', ':': '：', '(': '（', ')': '）' };
 const fwPunct = t => String(t).replace(/([\u3400-\u9fff\]」）])([!,?;:)])|([!,?;:(])(?=[\u3400-\u9fff「])/g, (m, a, p, q) => a ? a + FWP[p] : FWP[q]);
@@ -226,26 +226,33 @@ function todPhase(d = new Date()) {
 function sceneSVG(cls) {
   const T = todPhase();
   const k = cls.includes('home') ? 'home' : cls.includes('start') ? 'start' : cls.includes('map') ? 'meadow' : 'sky';
-  const cloud = (x, y, s, i) => `<g class="cloud c${i}"><g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".95"><ellipse cx="0" cy="22" rx="74" ry="26"/><circle cx="-34" cy="6" r="26"/><circle cx="12" cy="-8" r="36"/><circle cx="52" cy="12" r="24"/></g></g>`;
-  const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="0" width="18" height="60" rx="8" fill="#c79a66"/><circle cx="0" cy="-10" r="52" fill="#74cc6e"/><circle cx="-24" cy="6" r="34" fill="#74cc6e"/><circle cx="26" cy="8" r="36" fill="#74cc6e"/><circle cx="-14" cy="-26" r="22" fill="#9be08a" opacity=".7"/></g>`;
+  // B 扁平貼紙風:平塗 + 一致的深褐色外框(#4a3826);雲、樹、花用「先畫粗框、再蓋上顏色」只描外輪廓
+  const O = '#4a3826', W = 3.5;
+  const sil = (shapes, fill, sc = 1, w = W) => `<g fill="${O}" stroke="${O}" stroke-width="${(2 * w / sc).toFixed(2)}" stroke-linejoin="round">${shapes}</g><g fill="${fill}">${shapes}</g>`;
+  const line = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/>`;
+  const cloud = (x, y, sc, i) => `<g class="cloud c${i}"><g transform="translate(${x} ${y}) scale(${sc})">${sil('<ellipse cx="0" cy="22" rx="74" ry="26"/><circle cx="-34" cy="6" r="26"/><circle cx="12" cy="-8" r="36"/><circle cx="52" cy="12" r="24"/>', '#fff', sc)}<ellipse cx="-6" cy="-22" rx="14" ry="7" fill="#eaf6ff"/></g></g>`;
+  const tree = (x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})"><rect x="-10" y="0" width="20" height="62" rx="8" fill="#c79a66" stroke="${O}" stroke-width="${(W / sc).toFixed(2)}"/>${sil('<circle cx="0" cy="-10" r="52"/><circle cx="-24" cy="6" r="34"/><circle cx="26" cy="8" r="36"/>', '#74cc6e', sc)}<circle cx="-16" cy="-28" r="20" fill="#9be08a"/><circle cx="18" cy="-36" r="9" fill="#9be08a"/></g>`;
   const flowers = [[70, 660, '#fff'], [190, 712, '#ffb3c7'], [330, 645, '#ffe27a'], [470, 724, '#fff'], [620, 660, '#ffb3c7'], [760, 708, '#ffe27a'], [880, 652, '#fff'], [960, 716, '#ffb3c7'], [540, 694, '#ffe27a'], [120, 604, '#ffe27a'], [900, 612, '#fff']]
-    .map(([x, y, c]) => `<g transform="translate(${x} ${y})"><circle cx="0" cy="-6" r="6" fill="${c}"/><circle cx="6" cy="0" r="6" fill="${c}"/><circle cx="0" cy="6" r="6" fill="${c}"/><circle cx="-6" cy="0" r="6" fill="${c}"/><circle r="4" fill="#ffb02e"/></g>`).join('');
+    .map(([x, y, c]) => `<g transform="translate(${x} ${y})">${sil('<circle cx="0" cy="-6" r="6"/><circle cx="6" cy="0" r="6"/><circle cx="0" cy="6" r="6"/><circle cx="-6" cy="0" r="6"/>', c, 1, 2)}<circle r="4" fill="#ffb02e" stroke="${O}" stroke-width="1.5"/></g>`).join('');
   const SK = { morning: ['#ffc9a8', '#fff1d6'], day: ['#8fd8ff', '#e9f9ff'], dusk: ['#ff9e7a', '#ffe3b8'], night: ['#1f2a5c', '#4b5c9c'] }[T];
+  const twinkle = (x, y, r) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" fill="#fff6c2"/>`;
   const orb = T === 'night'
-    ? '<circle cx="940" cy="160" r="40" fill="#fff8d6" opacity=".95"/><circle cx="956" cy="148" r="34" fill="' + SK[0] + '"/>' + [[120, 70], [300, 130], [520, 50], [700, 110], [820, 40], [60, 190], [420, 200], [620, 190]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff" opacity=".9"/>`).join('')
-    : T === 'day' ? '<circle cx="960" cy="200" r="64" fill="#fff6c2" opacity=".7"/><circle cx="960" cy="200" r="40" fill="#ffe27a"/>'
-    : `<circle cx="900" cy="330" r="70" fill="#fff0c0" opacity=".6"/><circle cx="900" cy="330" r="44" fill="${T === 'dusk' ? '#ff8a5c' : '#ffd27a'}"/>`;
-  const sky = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SK[0]}"/><stop offset="1" stop-color="${SK[1]}"/></linearGradient><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe0ee"/><stop offset="1" stop-color="#5cc3df"/></linearGradient></defs><rect width="1024" height="768" fill="url(#sk)"/>${orb}`;
+    ? `<circle cx="944" cy="156" r="58" fill="#fff8d6" opacity=".18"/><path d="M936.5 120.2 A40 40 0 1 0 977.3 174.5 A34 34 0 1 1 936.5 120.2Z" fill="#fff3b8" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/>` + [[120, 70, 8], [300, 130, 5], [520, 50, 7], [700, 110, 5], [820, 40, 6], [60, 190, 5], [420, 200, 6], [620, 190, 4]].map(([x, y, r]) => twinkle(x, y, r)).join('')
+    : T === 'day' ? `<circle cx="960" cy="200" r="64" fill="#fff6c2" opacity=".7"/><circle cx="960" cy="200" r="40" fill="#ffe27a" stroke="${O}" stroke-width="${W}"/><ellipse cx="946" cy="186" rx="10" ry="7" fill="#fff6c2"/>`
+    : `<circle cx="900" cy="330" r="70" fill="#fff0c0" opacity=".6"/><circle cx="900" cy="330" r="44" fill="${T === 'dusk' ? '#ff8a5c' : '#ffd27a'}" stroke="${O}" stroke-width="${W}"/>`;
+  const sky = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SK[0]}"/><stop offset="1" stop-color="${SK[1]}"/></linearGradient></defs><rect width="1024" height="768" fill="url(#sk)"/>${orb}`;
   const clouds = cloud(140, 100, 1, 0) + cloud(600, 70, .8, 1) + cloud(820, 200, .6, 2);
-  const hills = '<path d="M0 400 Q160 320 330 385 T660 370 T1024 385 V768 H0Z" fill="#cdeeb0"/><path d="M0 450 Q220 380 440 440 T820 425 T1024 450 V768 H0Z" fill="#b4e394"/>';
+  const hills = line('M-10 400 Q160 320 330 385 T660 370 T1034 385 V780 H-10Z', '#cdeeb0') + line('M-10 450 Q220 380 440 440 T820 425 T1034 450 V780 H-10Z', '#b4e394');
   let body;
   if (k === 'home' || k === 'start') {
-    const waves = [[120, 500], [380, 540], [640, 505], [860, 545]].map(([x, y]) => `<path class="wave" d="M${x} ${y} q20 -12 40 0 t40 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`).join('');
-    body = hills + `<path d="M0 470 Q256 450 512 468 T1024 462 V620 H0Z" fill="url(#wt)"/>${waves}<g class="bub">${[[170, 560, 0], [330, 590, 1.4], [520, 548, 2.6], [700, 575, .8], [880, 555, 3.4]].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="${6 + d % 3 * 2}" style="animation-delay:${d}s"/>`).join('')}</g><path d="M0 590 Q256 555 512 582 T1024 572 V768 H0Z" fill="#9dd97c"/><path d="M0 640 Q300 612 600 636 T1024 628 V768 H0Z" fill="#8fd070"/>` + flowers + tree(90, 400, .9) + tree(950, 395, .8);
+    const waves = [[120, 500], [380, 540], [640, 505], [860, 545]].map(([x, y]) => `<path class="wave" d="M${x} ${y} q20 -12 40 0 t40 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`).join('');
+    const bubs = [[170, 560, 0], [330, 590, 1.4], [520, 548, 2.6], [700, 575, .8], [880, 555, 3.4]].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="${6 + d % 3 * 2}" style="animation-delay:${d}s"/>`).join('');
+    body = hills + line('M-10 470 Q256 450 512 468 T1034 462 V620 H-10Z', '#7fd3e6') + waves + `<g class="bub">${bubs}</g>`
+      + line('M-10 590 Q256 555 512 582 T1034 572 V780 H-10Z', '#9dd97c') + line('M-10 640 Q300 612 600 636 T1034 628 V780 H-10Z', '#8fd070') + flowers + tree(90, 400, .9) + tree(950, 395, .8);
   } else if (k === 'meadow') {
-    body = hills + '<path d="M0 330 Q300 290 620 322 T1024 310 V768 H0Z" fill="#a6dd84"/><path d="M0 560 Q300 520 620 552 T1024 540 V768 H0Z" fill="#98d578"/>' + flowers + tree(70, 300, .8) + tree(960, 290, .7);
+    body = hills + line('M-10 330 Q300 290 620 322 T1034 310 V780 H-10Z', '#a6dd84') + line('M-10 560 Q300 520 620 552 T1034 540 V780 H-10Z', '#98d578') + flowers + tree(70, 300, .8) + tree(960, 290, .7);
   } else {
-    body = '<path d="M0 560 Q200 500 420 548 T820 530 T1024 556 V768 H0Z" fill="#cdeeb0"/><path d="M0 640 Q300 590 640 630 T1024 620 V768 H0Z" fill="#b4e394"/>';
+    body = line('M-10 560 Q200 500 420 548 T820 530 T1034 556 V780 H-10Z', '#cdeeb0') + line('M-10 640 Q300 590 640 630 T1034 620 V780 H-10Z', '#b4e394');
   }
   const tint = T === 'night' ? '<rect width="1024" height="768" fill="#1a2250" opacity=".30"/>' : T === 'dusk' ? '<rect width="1024" height="768" fill="#ff8a5c" opacity=".10"/>' : '';
   return `<svg class="scene" viewBox="0 0 1024 768">${sky}${T === 'night' ? '' : clouds}${body}${tint}</svg>`;
@@ -362,9 +369,12 @@ function face(id, px) {
 /* 點擊回饋:果凍擠壓回彈 + 浮動小粒子(composite:add 會疊在原本的位置變形上,不會把東西移位) */
 const FX_SEL = '.card,.toy,.chip,.portrait,.pin:not(.cluster),[data-fx]';
 let fxT = 0;
+// 特效用的小貼紙(B 風格,img/ui/*.svg);沒有對應圖的(例如 +1)照舊顯示文字
+const FX_ICON = { '💗': 'pinkheart', '💖': 'pinkheart', '💕': 'pinkheart', '⭐': 'star', '🫧': 'bubble', '✨': 'sparkle', '🌸': 'blossom', '🎉': 'popper', '🎊': 'popper', '🏆': 'trophy' };
+const fxHTML = ch => FX_ICON[ch] ? uiImg(FX_ICON[ch], 'fxi') : ch;
 function burst(x, y, set = ['💗', '⭐', '🫧', '✨', '+1']) {
   for (let i = 0; i < 4; i++) {
-    const f = document.createElement('div'); f.className = 'fx'; f.textContent = set[Math.floor(Math.random() * set.length)];
+    const f = document.createElement('div'); f.className = 'fx'; f.innerHTML = fxHTML(set[Math.floor(Math.random() * set.length)]);
     f.style.left = x - 14 + 'px'; f.style.top = y - 14 + 'px'; stage.appendChild(f);
     const dx = (i - 1.5) * 26 + (Math.random() * 14 - 7), dy = -(60 + Math.random() * 40);
     const an = f.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(1.2)`, opacity: 0 }], { duration: 800 + Math.random() * 300, easing: 'ease-out' });
@@ -419,9 +429,9 @@ function start() {
   const sc = screen('bg-start', `
     <div class="title" style="top:50px;font-size:62px">${zh('花園鰻大冒險')}</div>
     <div style="position:absolute;left:90px;top:190px;width:150px;height:215px;overflow:hidden" class="wiggle">${eelSVG('a', null, 150)}</div>
-    <div class="mound" style="left:75px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
+    <div class="mound" style="left:75px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
     <div style="position:absolute;left:780px;top:190px;width:150px;height:215px;overflow:hidden" class="wiggle">${eelSVG('b', null, 150)}</div>
-    <div class="mound" style="left:765px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
+    <div class="mound" style="left:765px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:290px;top:210px;width:450px;text-align:center">${zh('請輸入你的名字')}<br>
       <input id="nm" style="font-size:36px;width:380px;text-align:center;border:3px solid #7fd0f0;border-radius:16px;padding:6px" maxlength="8" autocomplete="off"></div>`);
   sc.querySelectorAll('.wiggle').forEach(w => { w.onclick = () => shy(w); });
@@ -457,7 +467,7 @@ function pick(name) {
 /* ===== 家 ===== */
 let calledAt = 0;
 function home(fresh) {
-  setMute(S.settings && S.settings.mute); ZY_ON = !(S.settings && S.settings.zy === false);
+  setMute(S.settings && S.settings.mute); ZY_ON = !!(S.settings && S.settings.zy === true);   // 沒設定過就是關
   if (fresh) {
     const hrs = Math.min(5, (Date.now() - (S.t || Date.now())) / 36e5);   // 離開多久(現實時間),最多算 5 小時
     ['a', 'b'].forEach(k => ['hunger', 'thirst', 'sleep', 'energy'].forEach(s => add(S.eels[k], s, -Math.round(hrs * 6))));
@@ -469,9 +479,9 @@ function home(fresh) {
     <div class="say" id="clk" style="left:14px;top:14px;font-size:21px;padding:0 14px;line-height:1.7;z-index:2"></div>
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
-    <div class="mound" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
+    <div class="mound" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
     <div class="eelw small wiggle" id="ot" style="animation-delay:-1.3s;left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
-    <div class="mound" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
+    <div class="mound" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:690px;top:470px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
     <div class="say" style="left:700px;top:526px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
@@ -576,14 +586,14 @@ function celebrate(cb) {
   const praise = rand(['你好棒喔!', '太厲害了!', '你是最棒的小冒險家!', '哇,好聰明!', '做得太好了!', '我們成功了,好開心!', '好厲害,你真是小天才!']);
   const sc = screen('bg-map', `<div id="conf" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5"></div>
     <div class="title" style="top:40px;font-size:80px">${zh('過關了!')}</div>
-    <div class="pop" style="position:absolute;left:0;right:0;top:150px;text-align:center;font-size:70px">🏆</div>
-    <div class="pop2" style="position:absolute;left:0;right:0;top:240px;text-align:center;font-size:56px;letter-spacing:12px">⭐⭐⭐</div>
+    <div class="pop" style="position:absolute;left:0;right:0;top:140px;text-align:center;font-size:96px">${fxHTML('🏆')}</div>
+    <div class="pop2" style="position:absolute;left:0;right:0;top:248px;text-align:center;font-size:56px">${fxHTML('⭐').repeat(3)}</div>
     <div class="eelw jump" style="left:405px;top:320px;width:230px;height:260px;overflow:hidden">${eelSVG(S.active, e.outfit, 230)}</div>
-    <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
+    <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:112px;top:600px;width:800px;box-sizing:border-box;text-align:center;font-size:36px">${zh(S.name + ',' + praise)}</div>`);
-  const conf = sc.querySelector('#conf'), EM = ['🎉', '✨', '⭐', '🎊', '💖', '🌸'];
+  const conf = sc.querySelector('#conf'), EM = ['✨', '⭐', '💖', '🌸', '✨', '🌸'];
   for (let i = 0; i < 60; i++) {
-    const s = document.createElement('span'); s.className = 'cf'; s.textContent = rand(EM);
+    const s = document.createElement('span'); s.className = 'cf'; s.innerHTML = fxHTML(rand(EM));
     s.style.cssText = `left:${Math.random() * 100}%;font-size:${24 + Math.random() * 30}px;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 2.5}s`;
     conf.appendChild(s);
   }

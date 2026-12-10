@@ -63,7 +63,7 @@ function playTime() {
   const GROUND = 640, TOYS = [{ e: '🏀', b: .8 }, { e: '⚽', b: .85 }, { e: '🧸', b: .25 }];
   const sc = screen('bg-home', `<div class="say" style="left:230px;top:14px;width:560px;text-align:center;font-size:28px">${zh('摸摸我,或把玩具丟給我!')}</div>
     <div id="pe" style="position:absolute;left:380px;top:110px;width:250px;height:420px">
-      <div class="mound" style="left:-50px;top:270px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
+      <div class="mound" style="left:-50px;top:270px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
       <div class="eelw wiggle" id="pel" style="left:0;top:0;width:250px;height:350px;overflow:hidden;touch-action:none">${eelSVG(S.active, e.outfit, 250)}</div>
     </div>
     <div class="toy" id="toy" style="left:800px;top:${GROUND - 56}px">${TOYS[0].e}</div>`);
@@ -76,7 +76,7 @@ function playTime() {
   // 摸摸鰻:手指在鰻身上滑動,會冒出愛心,鰻會撒嬌
   const cheers = ['好舒服喔~', '嘻嘻,好癢!', '再摸摸我!', '我最喜歡你了!', '咕嚕咕嚕~', '好開心喔!'];
   function heart(x, y) {
-    const h = document.createElement('div'); h.className = 'heart'; h.textContent = rand(['💗', '💖', '💕', '✨']);
+    const h = document.createElement('div'); h.className = 'heart'; h.innerHTML = fxHTML(rand(['💗', '💖', '💕', '✨']));
     h.style.left = (x - 17) + 'px'; h.style.top = (y - 30) + 'px'; sc.appendChild(h); setTimeout(() => h.remove(), 1200);
   }
   pel.onpointerdown = ev => { try { pel.setPointerCapture(ev.pointerId); } catch (x) { } petting = true; lastP = toStage(ev); SND.pop(); };
