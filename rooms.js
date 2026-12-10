@@ -237,12 +237,12 @@ function feedDrag() {
   const eat = it => {
     if (e.hunger >= 98) { SND.soft(); toast('我吃飽了!', 1400); return say('我吃飽了,謝謝你!', key === 'a' ? 'eelA' : 'eelB'); }
     const c = it.dish ? '料理' : foodCat(it.n);
-    if (it.dish) { S.dishes[it.n]--; add(e, 'hunger', 40); add(e, 'mood', 20); e.love += 2; } else if (it.inv) { S.inv[it.n]--; add(e, 'hunger', 12); add(e, 'mood', 2); } else add(e, 'hunger', it.hun);
+    if (it.dish) { dishEat(it.n); S.dishes[it.n]--; add(e, 'hunger', 40); add(e, 'mood', DISH_MOOD[lastDishGrade]); e.love += 2; } else if (it.inv) { S.inv[it.n]--; add(e, 'hunger', 12); add(e, 'mood', 2); } else add(e, 'hunger', it.hun);
     const H = homeData(); H.ate.push(c); H.ate = H.ate.slice(-6); add(e, 'clean', -2); H.dirt.kitchen = Math.min(100, (H.dirt.kitchen || 0) + 3);
     const last3 = H.ate.slice(-3);
     if (last3.length === 3 && last3.every(x => x === '甜點')) eelSay('veg', key); else {
       const mix = new Set(H.ate).size >= 4; add(e, 'mood', mix ? 8 : 3);
-      const t = it.dish && key === 'a' && /肉|魚|蛋|豆腐/.test(it.n) ? rand(PRAISE.favA) : it.dish && key === 'b' && /蛋糕|布丁|冰|甜|餅/.test(it.n) ? rand(PRAISE.favB) : rand(LINES.fed[key]);
+      const t = it.dish ? dishPraise(it.n, key) : rand(LINES.fed[key]);
       toast(t, 1500); say(t, key === 'a' ? 'eelA' : 'eelB');
     }
     careXP('feed'); SND.ok(); save(); hearts(sc.querySelector('#me'), 1); draw();
