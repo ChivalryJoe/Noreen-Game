@@ -843,6 +843,7 @@ function reward(loc, first, ex = {}) {
   if (ex.outfit) { const o2 = OUTFIT_NAMES.filter(x => !S.outfits.includes(x)); if (o2.length) { const x = rand(o2); S.outfits.push(x); got.push('👕限定配件:' + x); } }
   const un = loc.recipes.filter(r => !S.recipes.includes(r));
   if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); (S.recipeSrc = S.recipeSrc || {})[un[0]] = loc.n; got.push('📜食譜:' + RECIPES[un[0]].n); }
+  if (first && typeof COLD !== 'undefined' && COLD.has(loc.id)) { const wp = grantPattern(); if (wp) got.push('🧶編織圖樣:' + wp.n); }   // 寒冷地區第一次過關:給一張毛線編織圖樣
   const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
   if (ou.length && Math.random() < .65) { const x = rand(ou); S.outfits.push(x); got.push('👕' + x); }
   // 錢:台灣景點給台幣、日本景點給日圓;第一次拿到的星星另外加

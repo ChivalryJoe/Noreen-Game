@@ -160,7 +160,7 @@ function factory() {
       const k = b.dataset.k, F = FACTORY[k]; if (data.slots[i] || !Object.keys(F.need).every(r => (S.inv[r] || 0) >= F.need[r])) return;
       Object.keys(F.need).forEach(r => S.inv[r] -= F.need[r]);
       data.slots[i] = { k, t: now() }; save(); SND.pop(); o.remove(); render();
-      toast('機器開始做' + k + '了!'); say('機器開始做' + k + '了', key);
+      toast('機器開始做' + k + '了!'); say('機器開始做' + k + '了', key); typeof machineAnim === 'function' && machineAnim(k);
     });
   }
   box.onclick = ev => {

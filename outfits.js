@@ -79,6 +79,7 @@ function outfitSVG(o) {
   return OUTFIT_ORDER.map(s => l.filter(n => OUTFIT[n][0] === s).map(n => OUTFIT[n][1]).join('')).join('');
 }
 const OUTFIT_NAMES = Object.keys(OUTFIT);
+const OUTFIT_EXTRA = [];   // 不會在冒險掉落、要用別的方式取得的衣服(毛線工坊做的)
 
 // 換裝畫面:上面是穿上的樣子,下面分部位挑衣服(沒得到的衣服是灰色的問號)
 function outfitMenu() {
@@ -95,7 +96,7 @@ function outfitMenu() {
   function render() {
     const keep = pb.scrollTop;
     const have = S.outfits.filter(n => OUTFIT[n]).length;
-    const names = OUTFIT_NAMES.filter(n => (q ? n.includes(q) : OUTFIT[n][0] === tab));
+    const names = [...OUTFIT_NAMES, ...OUTFIT_EXTRA].filter(n => (q ? n.includes(q) : OUTFIT[n][0] === tab));
     pb.innerHTML = `<div style="display:flex;align-items:center;gap:20px"><div style="flex:none;width:170px;height:200px;overflow:hidden;background:#dff2ff;border-radius:24px;text-align:center">${eelSVG(S.active, e.outfit, 120)}</div>
       <div style="flex:1;min-width:0"><div class="row" style="background:#fff7d6;margin:4px 0;flex-wrap:wrap">${zh(e.name + ' 穿著:')}${e.outfit.length ? e.outfit.map(zh).join('、') : zh('什麼都沒穿')}</div>
       <div class="row" style="margin:4px 0;gap:8px;flex-wrap:wrap;padding:6px 10px"><span style="white-space:nowrap">${zh('收集了')} ${have}/${OUTFIT_NAMES.length} ${zh('件')}</span><button class="btn" data-clear="1" style="white-space:nowrap;padding:0 12px;font-size:20px;flex:none">${zh('全部脫掉')}</button></div>
@@ -117,5 +118,5 @@ function outfitMenu() {
   render();
 }
 
-Object.assign(window, { OUTFIT, OUTFIT_NAMES, OUTFIT_SLOTS, outfitList, outfitSVG, outfitMenu });
+Object.assign(window, { OUTFIT, OUTFIT_NAMES, OUTFIT_EXTRA, OUTFIT_SLOTS, outfitList, outfitSVG, outfitMenu });
 })();

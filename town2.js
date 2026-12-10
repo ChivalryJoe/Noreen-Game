@@ -12,7 +12,7 @@ const TOWN_FN = { farm: () => farm2(), ranch: () => ranch(), factory: () => fact
 town = function (tab = 'farm') {
   TOWN_FN[tab]();
   const sc = stage.firstChild, w = Math.min(150, Math.floor(830 / TOWN_TABS.length) - 4);
-  TOWN_TABS.forEach(([k, l], i) => { const b = put(sc, btn(l, 12 + i * (w + 4), 14, () => town(k), k === tab ? 'go' : '', w)); b.style.fontSize = '17px'; b.style.padding = '2px 2px'; b.style.whiteSpace = 'nowrap'; });
+  TOWN_TABS.forEach(([k, l], i) => { const b = put(sc, btn(l, 12 + i * (w + 4), 14, () => town(k), k === (tab === 'wool' ? 'factory' : tab) ? 'go' : '', w)); b.style.fontSize = '17px'; b.style.padding = '2px 2px'; b.style.whiteSpace = 'nowrap'; });
   const t = sc.querySelector('.title'); if (t) t.remove();   // 頁籤已經標出在哪裡,標題拿掉才不會擠
 };
 
