@@ -346,7 +346,7 @@ GAMES.stars = (play, done, loc, Ls) => {
 
 /* ===== 每個景點都可能玩到所有出門冒險的小遊戲 =====
    每次都隨機:優先抽還沒玩過的,都玩過了就從全部裡隨機。 */
-const ALLG = ['diff', 'quiz', 'lock', 'bridge', 'ferry'];      // 出門冒險的小遊戲(迷宮、接星星放在主畫面的「玩耍」)
+const ALLG = ['diff', 'quiz', 'bridge', 'ferry'];      // 出門冒險的小遊戲(迷宮、接星星放在主畫面的「玩耍」)
 LOCS.forEach(l => { const f = (l.games || []).find(x => ALLG.includes(x)) || 'diff'; l.games = [f, ...ALLG.filter(x => x !== f)]; });
 
 // 口頭禪裡比較少見的字,補上注音

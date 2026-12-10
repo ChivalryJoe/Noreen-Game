@@ -770,13 +770,13 @@ function magicMenuOld() {
 /* ===== 地圖與關卡 ===== */
 // 選關地圖在 map.js(像 Google 地圖,依真實位置)
 const GAME_LINE = {
-  diff: '這一關是找不同:左右兩張圖,找出不一樣的地方!', quiz: '這一關是知識問答:我出五個問題考考你!', lock: '這一關是密碼鎖:找線索,算出密碼,打開鎖!',
+  diff: '這一關是找不同:左右兩張圖,找出不一樣的地方!', quiz: '這一關是知識問答:我出五個問題考考你!',
   bridge: '這一關是畫線保護:用手指畫線,保護小鰻不被蜜蜂叮到!', ferry: '這一關是載客:每艘船都要剛好坐滿才出發!',
   maze: '這一關是迷宮:拖著小鰻,走到星星那裡!', stars: '這一關是接星星:接到愈多星星,得到的食材愈多!'
 };
 function runLevel(loc) {
   S.played = S.played || {};
-  const rs = S.resume && S.resume.loc === loc.id ? S.resume : null;   // 上次玩到一半的關卡
+  const rs = S.resume && S.resume.loc === loc.id && GAMES[S.resume.g] ? S.resume : null;   // 已經刪掉的遊戲(密碼鎖)留下的進度直接忽略   // 上次玩到一半的關卡
   if (rs) { toast('接著上次玩到的地方繼續!'); runGame(loc, rs.g); }
   else dialog(locPre(loc), () => advMenu(loc));      // 先聽導覽,再從選單自由挑選小遊戲(adv.js)
 }
@@ -798,7 +798,7 @@ function saveResume(d) { if (!RES.loc) return; S.resume = { loc: RES.loc, g: RES
 function loadResume() { return S.resume && S.resume.loc === RES.loc && S.resume.g === RES.g ? S.resume.d : null; }
 function clearResume() { if (S.resume) { S.resume = null; save(); } }
 function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, title 標題, back 左上角🏠要去哪, extra 額外按鈕}
-  const T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險', sokoban: '貝殼推推樂', bubble: '泡泡珊瑚射擊', colorzzle: '彩虹花園拼圖' };
+  const T = GAME_NAMES;      // 名稱統一放在 emini.js
   ADV.g = g; perfStart();   // ADV.g:buff() 依「現在玩的遊戲」查技能效果表
   RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;

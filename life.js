@@ -141,7 +141,7 @@ function playTime() {
 function playMenu() {
   const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('玩耍')}</div>`);
   const e = S.eels[S.active];
-  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🌀', '迷宮', '拖著小鰻走到星星', () => playMini('maze')], ['⭐', '接星星', '接越多,得到的食材越多', () => playMini('stars')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
+  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🐾', GAME_NAMES.maze, '帶動物走回自己的家', () => playMini('maze')], ['🐢', GAME_NAMES.stars, '接越多,得到的食材越多', () => playMini('stars')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
     .forEach(([em, n, d, fn], i) => {
       const c = document.createElement('div'); c.className = 'card';
       c.style.cssText = `left:${20 + i * 250}px;top:170px;width:234px;height:340px`;
@@ -153,7 +153,7 @@ function playMenu() {
 }
 // 玩耍裡的小遊戲:玩完會讓鰻心情變好,還會得到一點食材
 function playMini(g, loc) {
-  const T = { maze: '迷宮', stars: '接星星', quiz: '知識問答' };
+  const T = { maze: GAME_NAMES.maze, stars: GAME_NAMES.stars, quiz: '知識問答' };
   RES.loc = null; RES.g = null; ZAP.until = 0; BONUS.n = 0; ADV.mg = true; ADV.g = g; perfStart();   // 玩耍也不帶夥伴
   const sc = screen('bg-game', `<div class="title" style="top:16px;left:100px;right:auto;width:620px;white-space:nowrap;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
   fitTitle(sc.querySelector('.title'));   // 夾在 🏠 和 💡 中間
@@ -173,11 +173,9 @@ function miniReward(g) {
 
 
 /* ---------- 小遊戲頁:16 種小遊戲各自一個頁籤,每種 30 關;第一次從第 1 關開始,過關自動跳下一關,離開後回來接著玩,可以點數字回頭重玩 ---------- */
-const MG_TABS = [['diff', '🔍', '找不同'], ['quiz', '🔎', '秘境線索尋寶'], ['lock', '🔐', '密碼鎖'], ['bridge', '🐝', '畫線保護'], ['ferry', '⛴️', '載客'], ['photo', '📸', '生態抓拍大師'], ['foodchain', '🌿', '生態食物鏈拼圖'], ['cooking', '🍳', '料理節奏賽'],
-  ['run', '🧭', '秘境收集與避險'], ['maze', '🌀', '迷宮'], ['stars', '⭐', '接星星'], ['memory', '🃏', '記憶翻牌'], ['slide', '🧩', '滑塊拼圖'], ['calc', '🔢', '算出目標數'], ['simon', '🎵', '跟著唱'], ['lights', '💡', '關燈'],
-  ['sokoban', '🐚', '貝殼推推樂'], ['bubble', '🫧', '泡泡珊瑚射擊'], ['colorzzle', '🌸', '彩虹花園拼圖']];
+const MG_TABS = [];      // 20 個小遊戲的頁籤,內容由 emini.js 依 GAME_NAMES 填入(新遊戲在各自的檔案加進來)
 const MG_N = 30, mgLoc = (g, n) => LOCS[(n - 1 + MG_TABS.findIndex(t => t[0] === g) * 9) % LOCS.length];
-const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'diff', next: {} }; S.mg.best = S.mg.best || {}; return S.mg; };
+const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'diff', next: {} }; S.mg.best = S.mg.best || {}; if (!MG_TABS.some(t => t[0] === S.mg.tab)) S.mg.tab = 'diff'; return S.mg; };      // 上次停在已刪除的遊戲(密碼鎖)就回到第一個
 const mgN = g => MGL[g] ? MGL[g].length : MG_N;      // 每個小遊戲的關卡數(levels.js)
 const mgSpec = (g, n) => (MGL[g] || [])[n - 1] || {};
 const mgNext = g => Math.min(mgN(g) + 1, mgState().next[g] || 1);   // 舊存檔的進度超過關卡數 = 全部破關(存檔裡的數字不改)
