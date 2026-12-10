@@ -1,18 +1,25 @@
+/* jf open 粉圓 2.1(SIL OFL 1.1,見 fonts/OFL.txt)。只留遊戲用到的字;新增文字後跑 tools/.venv/bin/python tools/font_subset.py */
+@font-face{font-family:"Huninn";src:url("fonts/huninn.woff2") format("woff2");font-display:block}
 :root{--ink:#6b5a3a;--cream:#fffbe8;--edge:#f1e1b0;--edge2:#e2cf9a;--leaf:#7fcf8c;--leaf2:#5fb872;--sun:#ffd966;--sun2:#f4b942;--sky:#bfeaff}
 *{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
 #mapv,#mapv *,canvas{touch-action:none}   /* 地圖要自己處理拖曳與雙指縮放,不能讓瀏覽器搶走手勢 */
 #sa{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;background:#8fd0a0;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Yuanti TC","Hiragino Maru Gothic ProN","Arial Rounded MT Bold","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:var(--ink)}
+html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;background:#8fd0a0;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:var(--ink)}
 #stage{position:absolute;left:0;top:0;width:1024px;height:768px;transform-origin:0 0;overflow:hidden;touch-action:none;overscroll-behavior:none;background:var(--sky)}
 /* 注音:直排在字的右邊(國語課本排法) */
-.zy{display:inline-flex;align-items:center;vertical-align:middle;margin-right:.14em;line-height:1.25}
-.zy .p{display:inline-flex;align-items:center;font-size:.52em;margin-left:.1em;font-weight:400;text-shadow:none}
-.title .zy .p{text-shadow:1px 1px 0 #3f8f55,-1px -1px 0 #3f8f55,1px -1px 0 #3f8f55,-1px 1px 0 #3f8f55}
-.zy .col{display:flex;flex-direction:column;align-items:center}
-.zy .s{writing-mode:vertical-rl;text-orientation:upright;line-height:1;letter-spacing:0}
-.zy .n{line-height:.6;margin-bottom:.1em}
-.zy .t{margin-left:.04em;line-height:1;align-self:center}
+.zy{display:inline-flex;align-items:center;vertical-align:middle;margin-right:.06em;line-height:1.25}
+/* 注音至少 15px,iPad 上小字的注音也看得清楚 */
+.zy .p{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-size:max(.56em,15px);margin-left:.1em;font-weight:500;text-shadow:none;line-height:1}
+.zy .nd{display:block;line-height:.5;height:.5em;text-align:center}
+/* 每個符號一格;符號本身直排(ㄧ 會是橫的,和課本一樣),聲調放在橫排的格子裡,避開 Chrome 直排套橫排時畫不出來的問題 */
+.zy .b{display:block;position:relative;line-height:1;height:1em;text-align:center}
+.zy .sy{display:inline-block;writing-mode:vertical-rl;text-orientation:upright;line-height:1;height:1em}
+.zy .tn{position:absolute;left:100%;top:-.08em;line-height:1;margin-left:.02em;z-index:1}
+.zy .b.one .tn{top:-.02em}
+.zy .p.hasT{padding-right:.5em}   /* 有聲調的字,右邊留給聲調 */
+.pnow{white-space:nowrap}
+.bi{height:1.4em;width:auto;vertical-align:middle;margin:-.25em .25em -.15em -.12em;pointer-events:none}   /* 按鈕、狀態列開頭的圖示 */
 .scr{position:absolute;inset:0;animation:scrin .26s ease-out both}
 .scr::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 62%,rgba(30,70,110,.16))}
 @keyframes scrin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
@@ -24,17 +31,18 @@ html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;b
 .wave{animation:wv 3.2s ease-in-out infinite alternate}
 @keyframes wv{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 /* 按鈕:圓潤奶油色 */
-.btn{position:absolute;border:4px solid var(--edge);border-radius:999px;background:var(--cream);color:var(--ink);font-size:26px;padding:6px 22px;background-image:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 55%);box-shadow:0 6px 0 var(--edge2),0 10px 14px rgba(120,90,40,.2),inset 0 2px 0 rgba(255,255,255,.85);cursor:pointer;font-family:inherit;line-height:1.6;letter-spacing:.04em;white-space:nowrap;transition:transform .08s,box-shadow .08s}
+.btn{position:absolute;border:4px solid var(--edge);border-radius:999px;background:var(--cream);color:var(--ink);font-size:26px;padding:6px 22px;background-image:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 55%);box-shadow:0 6px 0 var(--edge2),0 10px 14px rgba(120,90,40,.2),inset 0 2px 0 rgba(255,255,255,.85);cursor:pointer;font-family:inherit;line-height:1.78;letter-spacing:.04em;white-space:nowrap;transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--edge2),0 2px 3px rgba(120,90,40,.2),inset 0 2px 0 rgba(255,255,255,.5)}
 .btn.big{font-size:34px;padding:10px 40px}
 .btn.go{background-color:var(--sun);border-color:#ffe9a0;box-shadow:0 6px 0 var(--sun2),0 10px 14px rgba(180,120,20,.25),inset 0 2px 0 rgba(255,255,255,.7)}
 .btn.go:active{box-shadow:0 1px 0 var(--sun2),inset 0 2px 0 rgba(255,255,255,.4)}
 .btn.ok{background-color:#c4ecb0;border-color:#ddf5cf;box-shadow:0 6px 0 #8fcf74,0 10px 14px rgba(60,130,50,.22),inset 0 2px 0 rgba(255,255,255,.7)}
 .btn.ok:active{box-shadow:0 1px 0 #8fcf74,inset 0 2px 0 rgba(255,255,255,.4)}
-.homebtns{position:absolute;left:12px;right:12px;top:586px;display:flex;flex-wrap:wrap;gap:12px 10px;justify-content:center}
-.homebtns .btn{font-size:24px;padding:2px 16px}
+.homebtns{position:absolute;left:12px;right:12px;top:586px;display:flex;flex-wrap:wrap;gap:12px 6px;justify-content:center}
+.homebtns .btn{font-size:23px;padding:2px 10px}
 /* 標題:白字加葉綠描邊 */
-.title{position:absolute;left:0;right:0;text-align:center;font-size:44px;font-weight:700;color:#fff;text-shadow:3px 3px 0 var(--leaf2),-3px -3px 0 var(--leaf2),3px -3px 0 var(--leaf2),-3px 3px 0 var(--leaf2),0 5px 0 var(--leaf2)}
+/* 標題:綠色緞帶,不再用描邊(描邊會把小小的注音糊掉)。left/right 照舊,寬度貼合文字並置中 */
+.title{position:absolute;left:0;right:0;width:fit-content;max-width:calc(100% - 24px);margin:0 auto;box-sizing:border-box;text-align:center;font-size:44px;font-weight:700;color:#fff;background:var(--leaf2);border:4px solid #fff;border-radius:999px;padding:0 .7em .08em;box-shadow:0 5px 0 #3f8f55,0 10px 18px rgba(40,80,40,.25);line-height:1.5}
 /* 對話泡泡 */
 .say{position:absolute;background:rgba(255,251,232,.9);-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);letter-spacing:.04em;border:4px solid var(--edge);border-radius:32px;padding:10px 26px;font-size:28px;box-shadow:0 6px 0 var(--edge2),0 12px 22px rgba(80,60,20,.16);line-height:1.9;color:var(--ink)}
 .dlg{position:absolute;left:250px;bottom:128px;width:720px;min-height:170px;background:rgba(255,251,232,.92);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);letter-spacing:.05em;border:5px solid var(--edge);border-radius:40px;padding:34px 36px 20px;box-sizing:border-box;box-shadow:0 8px 0 var(--edge2),0 16px 28px rgba(80,60,20,.2);font-size:30px;line-height:2;animation:dlgin .25s ease-out}
@@ -57,7 +65,9 @@ html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;b
 /* 鰻的質感 */
 .plush .eel{filter:drop-shadow(0 6px 4px rgba(90,70,30,.22))}
 .hand .eel{filter:url(#sketch)}
-.eel .ol{fill:#5a4630;stroke:#5a4630;stroke-width:8;stroke-linejoin:round;opacity:.82}   /* 柔和的深色外框:畫在身體後面,只露出外圍一圈 */
+.eel .ol{fill:#4a3826;stroke:#4a3826;stroke-width:9;stroke-linejoin:round}   /* 深色外框:畫在身體後面,只露出外圍一圈 */
+.eel .stk{fill:#fff;stroke:#fff;stroke-width:22;stroke-linejoin:round}   /* 白色貼紙邊 */
+.hand .eel .stk{display:none}
 .eyeg{transform-box:fill-box;transform-origin:50% 55%;animation:blink 4.8s infinite}
 @keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
 .hand .eel .ol{stroke:#5a4630;stroke-width:4}
@@ -146,7 +156,7 @@ input,select{font-family:inherit;color:var(--ink)}
 .panel .pb{flex:1;min-height:0;overflow-x:hidden;padding:0 0 10px;scrollbar-width:none}
 .panel .pb::-webkit-scrollbar{display:none}   /* 用「往下還有 ▼」代替捲軸,iPad 本來也看不到捲軸 */
 .mhw{position:relative;height:0;flex:none}
-.mh{position:absolute;left:0;right:0;bottom:0;height:60px;padding-top:26px;box-sizing:border-box;text-align:center;font-size:20px;color:#b08a3a;background:linear-gradient(rgba(255,251,232,0),rgba(255,251,232,.97) 60%);pointer-events:none;display:none}
+.mh{position:absolute;left:0;right:0;bottom:0;height:60px;padding-top:26px;box-sizing:border-box;text-align:center;font-size:20px;color:#7a5618;background:linear-gradient(rgba(255,251,232,0),rgba(255,251,232,.97) 60%);pointer-events:none;display:none}
 .more>.mhw>.mh{display:block}
 .qpan .mh{color:#ffe9a8;background:linear-gradient(rgba(40,30,60,0),rgba(40,30,60,.85) 60%)}
 .panel .pf{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px 16px;padding-top:12px}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花園鰻大冒險・角色畫風選擇</title>
+<style>
+:root{--ink:#3d3426;--sub:#6e6250;--line:#e6dcc6;--bg:#fbf8f1;--leaf:#4f9d63}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:40px 28px 80px}
+h1{font-size:30px;line-height:1.35;margin:0 0 6px}
+.meta{color:var(--sub);font-size:15px}
+.lead{background:#fff;border:1px solid var(--line);border-left:6px solid var(--leaf);border-radius:12px;padding:14px 22px;margin:20px 0}
+.style{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 22px 20px;margin:26px 0}
+.style h2{font-size:24px;margin:0 0 4px}
+.style h2 .k{display:inline-block;width:40px;height:40px;line-height:40px;text-align:center;border-radius:12px;background:var(--leaf);color:#fff;margin-right:10px;font-size:22px;vertical-align:2px}
+.style img.board{width:100%;border-radius:12px;display:block;margin:10px 0}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:start}
+ul{margin:4px 0;padding-left:1.2em}li{margin:2px 0}
+.pro b{color:#2f6b3a}.con b{color:#8a3a26}
+.sizes{display:flex;align-items:flex-end;gap:14px;background:#f4eedf;border-radius:12px;padding:12px 14px}
+.sizes figure{margin:0;text-align:center;font-size:13px;color:var(--sub)}
+.sizes img{display:block;margin:0 auto 4px;object-fit:contain;background:#fff;border-radius:10px}
+.cmp{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);font-size:15.5px;line-height:1.6;margin-top:10px}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:center}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp th{background:#f4eedf}
+.rec{border:2px solid var(--leaf)}
+.badge{display:inline-block;background:var(--leaf);color:#fff;border-radius:999px;font-size:14px;padding:0 12px;margin-left:8px;vertical-align:4px}
+.note{font-size:14.5px;color:var(--sub);background:#f4eedf;border-radius:10px;padding:8px 14px;margin:10px 0}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<h1>角色畫風選擇：5 種可愛卡通風格</h1>
+<div class="meta">2026-12-10・codex 生成・每張都畫同樣 8 個角色：橘橘、白白、麻糬（麻雀）、餅乾（粉紅六角恐龍）、點點（三點蟹）、招潮蟹、水筆仔、彈塗魚</div>
+
+<div class="lead">請選一種當作整個遊戲的畫風，花園鰻、270 位朋友、景點、圖示和闖關篇都會跟著它統一。也可以混搭，例如「A 的質感＋B 的白邊」，跟我說就好。每一種下面都有<b>縮小測試</b>：遊戲裡角色常常只有 48 到 96px（收藏格、地圖、答題小圖），縮小後還認得出來很重要。</div>
+
+<div class="style">
+<h2><span class="k">A</span>果凍光澤風</h2>
+<img class="board" src="styles/style_A.jpg">
+<div class="cols">
+<div>
+<ul class="pro"><li><b>優點</b>：最有「精緻手遊」的質感，和上一輪的新花園鰻設計最接近，有光澤，很立體。</li></ul>
+<ul class="con"><li><b>注意</b>：有漸層和反光，只能用點陣圖（不能轉成向量），檔案最大；270 位朋友要維持一樣的光澤和打光，難度比較高。</li></ul>
+</div>
+<div class="sizes"><figure><img src="styles/sp_A.png" width="96" height="96">96px</figure><figure><img src="styles/sp_A.png" width="64" height="64">64px</figure><figure><img src="styles/sp_A.png" width="48" height="48">48px</figure><figure><img src="styles/fc_A.png" width="64" height="64">64px</figure></div>
+</div>
+</div>
+
+<div class="style rec">
+<h2><span class="k">B</span>扁平貼紙風<span class="badge">我的建議</span></h2>
+<img class="board" src="styles/style_B.jpg">
+<div class="cols">
+<div>
+<ul class="pro"><li><b>優點</b>：輪廓清楚，縮小後最好認。顏色都是平塗，可以自動轉成向量圖（SVG），放大不會糊，檔案也小。轉好的色塊還能直接當著色遊戲的上色區塊，等於一次解決「顯示圖」和「著色線稿」兩件事。270 位朋友最容易畫得一致。</li></ul>
+<ul class="con"><li><b>注意</b>：比 A 和 C 平一點，沒有光影；白邊在淺色背景上要再加一點陰影才會跳出來。</li></ul>
+</div>
+<div class="sizes"><figure><img src="styles/sp_B.png" width="96" height="96">96px</figure><figure><img src="styles/sp_B.png" width="64" height="64">64px</figure><figure><img src="styles/sp_B.png" width="48" height="48">48px</figure><figure><img src="styles/fc_B.png" width="64" height="64">64px</figure></div>
+</div>
+</div>
+
+<div class="style">
+<h2><span class="k">C</span>蠟筆繪本風</h2>
+<img class="board" src="styles/style_C.jpg">
+<div class="cols">
+<div>
+<ul class="pro"><li><b>優點</b>：最溫暖，像一本台灣童書，和「伴讀繪本」的方向最搭。</li></ul>
+<ul class="con"><li><b>注意</b>：紙紋和筆觸縮小後會變成雜訊，48px 時比較不好認；只能用點陣圖；紋理要在 270 張裡保持一致比較難。</li></ul>
+</div>
+<div class="sizes"><figure><img src="styles/sp_C.png" width="96" height="96">96px</figure><figure><img src="styles/sp_C.png" width="64" height="64">64px</figure><figure><img src="styles/sp_C.png" width="48" height="48">48px</figure><figure><img src="styles/fc_C.png" width="64" height="64">64px</figure></div>
+</div>
+</div>
+
+<div class="style">
+<h2><span class="k">D</span>粉彩迷你風</h2>
+<img class="board" src="styles/style_D.jpg">
+<div class="cols">
+<div>
+<ul class="pro"><li><b>優點</b>：最軟萌、最安靜，配色柔和。</li></ul>
+<ul class="con"><li><b>注意</b>：線條很淡、對比低，在 iPad 亮背景上縮小後容易糊成一團；對 3、4 年級（8 到 10 歲）來說可能有點太幼小。</li></ul>
+</div>
+<div class="sizes"><figure><img src="styles/sp_D.png" width="96" height="96">96px</figure><figure><img src="styles/sp_D.png" width="64" height="64">64px</figure><figure><img src="styles/sp_D.png" width="48" height="48">48px</figure><figure><img src="styles/fc_D.png" width="64" height="64">64px</figure></div>
+</div>
+</div>
+
+<div class="style">
+<h2><span class="k">E</span>粗線卡通風</h2>
+<img class="board" src="styles/style_E.jpg">
+<div class="cols">
+<div>
+<ul class="pro"><li><b>優點</b>：最有活力，表情最誇張，粗黑線讓角色在任何背景上都很突出，縮小也好認。很對 8 到 10 歲孩子的胃口。</li></ul>
+<ul class="con"><li><b>注意</b>：畫面比較「吵」，整個遊戲都用這種風格時，背景和介面要收斂一點；有一點陰影，轉向量圖的效果不如 B。</li></ul>
+</div>
+<div class="sizes"><figure><img src="styles/sp_E.png" width="96" height="96">96px</figure><figure><img src="styles/sp_E.png" width="64" height="64">64px</figure><figure><img src="styles/sp_E.png" width="48" height="48">48px</figure><figure><img src="styles/fc_E.png" width="64" height="64">64px</figure></div>
+</div>
+</div>
+
+<h2 style="font-size:22px;margin-top:40px">比較</h2>
+<table class="cmp">
+<tr><th></th><th>A 果凍光澤</th><th>B 扁平貼紙</th><th>C 蠟筆繪本</th><th>D 粉彩迷你</th><th>E 粗線卡通</th></tr>
+<tr><td>縮小後好認</td><td>○</td><td>◎</td><td>△</td><td>△</td><td>◎</td></tr>
+<tr><td>270 張保持一致</td><td>△</td><td>◎</td><td>△</td><td>○</td><td>○</td></tr>
+<tr><td>能轉向量圖（不糊、檔案小）</td><td>✕</td><td>◎</td><td>✕</td><td>○</td><td>△</td></tr>
+<tr><td>可兼當著色區塊</td><td>✕</td><td>◎</td><td>✕</td><td>△</td><td>△</td></tr>
+<tr><td>適合 3、4 年級</td><td>◎</td><td>◎</td><td>○</td><td>△</td><td>◎</td></tr>
+<tr><td>質感</td><td>◎</td><td>○</td><td>◎</td><td>○</td><td>○</td></tr>
+</table>
+<div class="note">◎ 很好　○ 可以　△ 普通　✕ 做不到。這是我的判斷，最後還是看你和孩子喜歡哪一種。也可以讓孩子自己挑。</div>
+
+<h2 style="font-size:22px;margin-top:34px">選好之後</h2>
+<ol>
+<li>用選定的風格寫一份固定的「畫風說明」和參考圖，之後每一張都照它生成，畫風才會一致。</li>
+<li>先做花園鰻（各種表情、換裝分層）和 UI 圖示，放進遊戲裡用 iPad 實際看。</li>
+<li>確認沒問題，再分批生成 270 位朋友和 138 個景點，每批都抽查物種特徵畫得對不對。</li>
+</ol>
+</main></body>
+</html>

@@ -217,8 +217,8 @@ function mgList(g) {
   fitTitle(sc.querySelector('.title'));
   MG_TABS.forEach(([k, em, nm]) => {      // 頁籤只放圖示(10 欄 × 2 排),選中的那一個發亮;下方標題寫名字
     const t = document.createElement('div'), done = Math.min(mgN(k), (st.next[k] || 1) - 1);
-    t.style.cssText = `height:38px;border-radius:12px;text-align:center;font-size:24px;line-height:38px;cursor:pointer;border:3px solid ${k === g ? '#ff9800' : '#bbb'};background:${k === g ? '#ffe27a' : '#f4f0e4'}`;
-    t.innerHTML = em + (done ? `<span style="font-size:13px;color:#2e7d32"> ${done}</span>` : ''); t.title = nm;
+    t.style.cssText = `height:40px;border-radius:12px;text-align:center;font-size:24px;line-height:40px;white-space:nowrap;cursor:pointer;border:3px solid ${k === g ? '#ff9800' : '#bbb'};background:${k === g ? '#ffe27a' : '#f4f0e4'}`;
+    t.innerHTML = `<img src="img/games/${k}.svg" alt="" draggable="false" style="height:34px;vertical-align:middle">` + (done ? `<span style="font-size:13px;color:#2e7d32"> ${done}</span>` : ''); t.title = nm;
     t.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); }; sc.querySelector('#mgt').appendChild(t);
   });
   const box = sc.querySelector('#mgl');
@@ -226,7 +226,7 @@ function mgList(g) {
     const c = document.createElement('div'), ok = n < nx, now = n === cur && nx <= N, lock = n > nx;
     c.style.cssText = `height:84px;border-radius:16px;text-align:center;font-weight:700;padding-top:8px;box-sizing:border-box;border:3px solid ${now ? '#ff9800' : ok ? '#43a047' : '#999'};background:${now ? '#ffe27a' : ok ? '#d8f3dc' : '#e4e4e4'};opacity:${lock ? .55 : 1};cursor:${lock ? 'default' : 'pointer'}`;
     const b = ok && mgBest(g, n);      // 過關的格子顯示最高評級(舊存檔沒有評級就打勾)
-    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:22px">${b ? gbadge(b.g) : ok ? '✓' : lock ? '🔒' : T[1]}</div>`;
+    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:22px">${b ? gbadge(b.g) : ok ? '✓' : lock ? '🔒' : `<img src="img/games/${g}.svg" alt="" draggable="false" style="height:30px;vertical-align:middle">`}</div>`;
     if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };
     box.appendChild(c);
   }

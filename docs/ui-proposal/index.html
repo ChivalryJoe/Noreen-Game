@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花園鰻大冒險・介面與閱讀改版提案</title>
+<style>
+:root{--ink:#3d3426;--sub:#6e6250;--line:#e6dcc6;--bg:#fbf8f1;--card:#fff;--leaf:#4f9d63;--sun:#f4b942;--red:#c8553d;--blue:#3b6ea8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:40px 28px 80px}
+h1{font-size:32px;line-height:1.35;margin:0 0 6px}
+h2{font-size:25px;margin:56px 0 14px;padding-top:18px;border-top:2px solid var(--line)}
+h3{font-size:20px;margin:28px 0 8px}
+p{margin:8px 0}
+.meta{color:var(--sub);font-size:15px}
+.lead{background:#fff;border:1px solid var(--line);border-left:6px solid var(--leaf);border-radius:12px;padding:16px 22px;margin:22px 0}
+.lead b{color:var(--leaf)}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15.5px;line-height:1.6}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#f4eedf;font-weight:600}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:13px;line-height:1.6;border-radius:999px;padding:0 9px;margin-right:6px;color:#fff;vertical-align:1px}
+.t-hi{background:var(--red)}.t-mid{background:var(--sun);color:#3d3426}.t-lo{background:#9a917e}
+.issues{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+.issue{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:15.5px;line-height:1.7}
+.issue b{display:block;font-size:16.5px;margin-bottom:2px}
+figure{margin:14px 0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+figure img{width:100%;display:block;border-radius:8px}
+figcaption{font-size:14.5px;color:var(--sub);line-height:1.6;padding:8px 4px 2px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair figure{margin:0}
+.label{display:inline-block;font-weight:700;font-size:13px;border-radius:6px;padding:0 8px;margin-right:6px}
+.before{background:#f6e0da;color:#8a3a26}.after{background:#dcefdc;color:#2f6b3a}.ai{background:#e3e8f6;color:#33508a}
+.route{background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 24px 18px;margin:20px 0}
+.route h3{font-size:22px;margin-top:18px}
+.route .who{color:var(--sub);font-size:15px;margin-top:-4px}
+ul{padding-left:1.3em;margin:6px 0}
+li{margin:3px 0}
+.note{font-size:14.5px;color:var(--sub);background:#f4eedf;border-radius:10px;padding:8px 14px;margin:10px 0}
+.rec{border:2px solid var(--leaf)}
+.badge{display:inline-block;background:var(--leaf);color:#fff;border-radius:999px;font-size:14px;padding:0 12px;margin-left:8px;vertical-align:3px}
+ol.q li{margin:10px 0}
+@media (max-width:760px){.issues,.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+
+<h1>花園鰻大冒險：介面、圖片與閱讀改版提案</h1>
+<div class="meta">2026-12-10・只是提案，還沒有改任何遊戲程式・截圖用 iPad 解析度（1024×768 的 2 倍）拍攝</div>
+
+<div class="lead">
+<b>一句話：</b>最急的是「字」。在 iPad 上，漢字現在會用日文字型顯示，注音偏小，聲調位置不對，標點也全是半形，這些都直接影響孩子學認字。圖片方面，景點、選單、小遊戲都還在用 emoji，和手繪的角色不是同一套畫風。<br>
+下面有三條路線：<b>一、精修</b>（不改外觀，把字修好）、<b>二、伴讀繪本</b>（以閱讀為主重做，花園鰻和圖示也一起重畫）、<b>三、全面改版</b>（版面、動線、美術全部重來）。<b>我建議走路線二，分三個階段做，第一階段就是路線一。</b>
+</div>
+
+<h2>1. 現況盤點</h2>
+<p>我實際打開遊戲，走過主畫面、設定、餵食、對白、收藏、小遊戲、地圖、尋寶答題、過關、料理、小鎮和闖關篇，再對照程式碼。整份專案共用到 2,587 個不同的漢字，有 138 個景點、270 位朋友、19 款小遊戲和 4,140 道題目。</p>
+
+<h3>文字與注音</h3>
+<div class="issues">
+<div class="issue"><span class="tag t-hi">嚴重</span><b>iPad 上漢字變成日本字形</b>CSS 第一順位是「圓體」，但 iPad 沒有這個字型，所以會往下改用日文的「Hiragino 丸ゴシック」。結果「骨、直、角、真、起」等字變成日本寫法，注音卻又改用蘋方顯示，兩套字型混在一起。用 Mac 看是正常的，所以之前不容易發現。</div>
+<div class="issue"><span class="tag t-hi">嚴重</span><b>注音太小</b>注音大小是字的 52%。長對白會自動縮成 24px，這時注音只剩約 12px；說明小字和地圖區名的注音更只有 9 到 10px。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>聲調位置不合課本排法</b>現在聲調放在整欄注音的垂直正中間。遇到三個符號的音（例如「漂 ㄆㄧㄠˋ」），聲調會跑到中間那個符號旁邊。課本是把聲調標在最後一個符號的右上方。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>標點全是半形，而且會落到行首</b>全專案沒有任何全形標點。半形的「, ! ;」夾在帶注音的字中間又小又擠。每個字都是一個獨立的小方塊，瀏覽器的「標點不放行首」規則因此失效，逗號會被擠到下一行開頭。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>標題的描邊把注音糊掉</b>綠色描邊的大標題連小注音也一起描邊，「找不同」「秘境線索尋寶」這類標題的注音幾乎看不清。</div>
+<div class="issue"><span class="tag t-hi">嚴重</span><b>題目和對白太長、太難</b>4,140 道題目中，有 2,089 道的題目超過 30 字，或有選項超過 12 字。選項常是 50 字以上的導覽句，例如「岩壁和水域環境需要妥善維護；參觀時不可離開指定路線…」，加上注音後變成三大段密密麻麻的字。</div>
+<div class="issue"><span class="tag t-lo">小</span><b>有些地方沒有注音</b>搜尋框的提示字、幫鰻取名的對話框、生日欄，以及整個「闖關篇」都沒有注音。</div>
+<div class="issue"><span class="tag t-lo">小</span><b>還有漏掉的輕聲和破音字</b>例如小鎮的「種東西」，「西」應該念輕聲。這類問題需要一個校對工具一次掃過全部文字。</div>
+</div>
+
+<div class="pair" style="margin-top:14px">
+<figure><img src="img/font_ipad.jpg"><figcaption><span class="label before">iPad 上的樣子</span>漢字是日文丸ゴシック字型（「骨、直、角、真」是日本寫法），注音是蘋方。逗號掉到行首（第二行開頭的「，傍晚」）。</figcaption></figure>
+<figure><img src="img/font_mac.jpg"><figcaption><span class="label">Mac 上的樣子</span>Mac 有「圓體」，所以看起來正常。開發時用 Mac 看，iPad 的問題就不容易發現。</figcaption></figure>
+</div>
+
+<h3>介面</h3>
+<div class="issues">
+<div class="issue"><span class="tag t-mid">中</span><b>主畫面沒有重點</b>10 顆按鈕一樣大小、一樣樣式，只有「出門冒險」是黃色。「點我，換我來玩」的提示泡泡和按鈕擠在一起。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>彈窗上方太擠</b>收藏頁的「標題、搜尋、7 個分頁、3 個國家、說明」佔掉一半高度，真正的內容只剩一列。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>「往下還有 ▼」會蓋住按鈕</b>設定頁的「困難」按鈕被漸層蓋住。這行說明字的顏色對比只有約 3：1，太淡。</div>
+<div class="issue"><span class="tag t-hi">嚴重</span><b>小遊戲分頁只有 emoji</b>19 個分頁沒有名字，孩子要一個一個點才知道是什麼遊戲。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>答題畫面的背景透出來</b>底下的線索卡（腳印、食譜、石碑…）從選項的縫隙中露出來。長段落選項塞在圓圓的膠囊按鈕裡，很難讀。</div>
+<div class="issue"><span class="tag t-lo">小</span><b>取名用瀏覽器內建的對話框</b>`prompt()` 沒有注音，字很小，樣式也和遊戲不搭；選鰻卡片的名字還會斷成「橘白條紋／鰻」。</div>
+<div class="issue"><span class="tag t-lo">小</span><b>設定頁混著家長功能</b>語音下載、聲音選擇、備份都和小孩的設定放在一起。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>闖關篇是另一套樣子</b>它用紫色標題和表單式版面，沒有注音，主角名字也不一致（闖關篇叫「小橘」，主遊戲叫「橘橘」）。</div>
+</div>
+
+<h3>圖片</h3>
+<div class="issues">
+<div class="issue"><span class="tag t-hi">嚴重</span><b>景點用 emoji 代替，有些還畫錯</b>淡水老街是 🏮，紅毛城是 🏰（歐式城堡），漁人碼頭是 🌉（看起來像金門大橋）。emoji 的樣子也會隨 iOS 版本改變。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>同一畫面混了兩種畫風</b>選單、狀態、小遊戲分頁都用 emoji，動植物和食材則是手繪 SVG。</div>
+<div class="issue"><span class="tag t-mid">中</span><b>角色圖還能更好</b>花園鰻和 270 位朋友都是簡單的幾何 SVG，可愛但細節少、表情少。注意：朋友和明信片場景的 SVG 同時是著色遊戲和找不同的「可上色區塊」，重畫時一定要保留一份線稿版。</div>
+<div class="issue"><span class="tag t-lo">小</span><b>有沒在用的檔案</b>img/ 裡 6 張照片已經沒有被使用（376 KB）。</div>
+</div>
+
+<div class="pair" style="margin-top:14px">
+<figure><img src="img/now_08_minigames.jpg"><figcaption><span class="label before">現況</span>小遊戲：19 個分頁只有 emoji，標題的注音被描邊糊掉。</figcaption></figure>
+<figure><img src="img/now_11_quiz_q.jpg"><figcaption><span class="label before">現況</span>尋寶答題：選項是長段導覽句，底下的線索卡從縫隙透出來（「腳印、食譜」）。</figcaption></figure>
+<figure><img src="img/now_07_collection.jpg"><figcaption><span class="label before">現況</span>收藏：上方控制列佔掉一半高度；景點是 emoji（🏰 = 紅毛城、🌉 = 漁人碼頭）。</figcaption></figure>
+<figure><img src="img/now_03_settings.jpg"><figcaption><span class="label before">現況</span>設定：「往下還有」蓋住了「困難」按鈕；生日欄的提示字沒有注音。</figcaption></figure>
+</div>
+<figure><img src="img/now_adventure.jpg" style="max-width:640px;margin:0 auto"><figcaption><span class="label before">現況</span>闖關篇：另一套視覺，沒有注音。</figcaption></figure>
+
+<h2>2. 三條路線</h2>
+
+<div class="route">
+<h3>路線一：精修</h3>
+<div class="who">保留現在的外觀和版面，把「字」和看得到的問題修好。改動最少，風險最低。</div>
+<ul>
+<li><b>字型改成台灣標準字形，漢字和注音用同一套字型</b>。有兩個選擇：（A）iPad 內建的蘋方，不用額外下載，但字形不是圓的；（B）在遊戲裡附上開源圓體（「源泉圓體」或「jf 粉圓」），只放遊戲用到的 2,587 個字，檔案約 1 到 2 MB（需要實測），每台裝置都一樣，也保留圓圓的感覺。</li>
+<li><b>注音</b>：設定最小字級（正文最小 26px，注音最小 15px），長對白改成分頁，不再縮小字；聲調標在最後一個符號右上方，輕聲點放在最上面。</li>
+<li><b>標點</b>：顯示時自動把半形轉成全形，標點和前一個字綁在一起，不會落到行首。</li>
+<li><b>標題</b>：改成綠色緞帶底配白字，不再描邊，注音就清楚了。</li>
+<li><b>修小問題</b>：「往下還有」不再蓋住按鈕並加深顏色、答題背景不透出、▼ 不蓋字、選鰻卡片不斷字、取名改成遊戲內的輸入框、輸入框提示字改成有注音的標籤、小遊戲改成「先看到 19 張有名字的遊戲卡，再選關卡」。</li>
+<li><b>圖片</b>：只把 emoji 換成一套統一的手繪圖示（選單、狀態、小遊戲共約 40 個）。角色不動。</li>
+</ul>
+<div class="pair">
+<figure><img src="img/r1_dialog_before.jpg"><figcaption><span class="label before">現在（iPad）</span>日文字形、半形標點，聲調在中間。</figcaption></figure>
+<figure><img src="img/r1_dialog_after.jpg"><figcaption><span class="label after">路線一</span>台灣字形、全形標點，聲調貼在最後一個符號，注音和漢字同一套字型。</figcaption></figure>
+<figure><img src="img/r1_mgtitle_before.jpg"><figcaption><span class="label before">現在</span>描邊標題的注音糊掉。</figcaption></figure>
+<figure><img src="img/r1_mgtitle_after.jpg"><figcaption><span class="label after">路線一</span>緞帶底白字，注音清楚。</figcaption></figure>
+</div>
+<figure><img src="img/r1_quiz_after.jpg" style="max-width:640px;margin:0 auto"><figcaption><span class="label after">路線一</span>答題背景改成不透明，選項改成大圓角卡片。（題目是隨機抽的，所以和現況截圖不是同一題。）</figcaption></figure>
+<div class="note">以上示意都是用真正的遊戲程式，在瀏覽器裡臨時套上修改後截圖的，專案檔案沒有改。字型用的是蘋方（選項 A）；選項 B 的圓體要先下載字型檔才能試排。</div>
+<p><b>改動範圍</b>：style.css、game.js 的注音函式 zh() 和 zyHTML()，加上 6 到 8 個畫面的版面。<b>風險</b>：低，每個畫面都要在 iPad 上看一次。</p>
+</div>
+
+<div class="route rec">
+<h3>路線二：伴讀繪本 <span class="badge">建議</span></h3>
+<div class="who">包含路線一的全部內容，再把遊戲當成一本會念給孩子聽的繪本來設計，花園鰻、朋友和圖示也全部重畫。版面大致不動。</div>
+<ul>
+<li><b>注音字型方案（需要先做原型確認）</b>：改用把注音做在字型裡的開源字型，例如注音版的源泉圓體或粉圓。課本排法由字型處理；破音字用字型的「異體選擇符」選讀音，沿用現在的 字[注音] 寫法和詞組規則自動轉換。每個字不再需要 4 層 HTML，所以斷行、標點和效能問題一次解決；開關注音只要換字型。要先在 iPad Safari 上確認破音字切換正常。</li>
+<li><b>伴讀</b>：念到哪個字，哪個字就亮起來（預先錄好的語音依字數估算時間，系統語音則用它回報的念到位置）。點任何一個字，會跳出放大的字卡，可以聽這個字和這個詞。對白下方有「再聽一次」。</li>
+<li><b>短句規則</b>：每頁對白最多 2 到 3 行（約 30 字），最後一行至少 2 個字，不留一個字孤零零在下一行。</li>
+<li><b>題目分級</b>：每題有「短題目＋短選項＋插圖」，原本的長導覽文字放進答對後的「小知識」卡。2,089 道長題可以先用 AI 起草短版，家長再抽查；難度設定為「困難」時仍可顯示原文。</li>
+<li><b>圖片重新生成</b>：花園鰻重新設計（更多表情，換裝照樣能用）；270 位朋友用統一畫風重畫，另外保留著色用的線稿；138 個景點換成插畫徽章；一整套 UI 圖示取代所有 emoji。</li>
+</ul>
+<div class="pair">
+<figure><img src="img/r2dialog_after.jpg"><figcaption><span class="label after">路線二</span>伴讀對白：念過的字底下有淡黃色，正在念的是深黃色。點了「紅」字，跳出放大字卡和「紅樹林」，可以單獨聽。（真實程式渲染，注音正確。）</figcaption></figure>
+<figure><img src="img/r2quiz_after.jpg"><figcaption><span class="label after">路線二</span>短題目答題：一句題目、三張附插圖的短選項，長說明留到答對後的「小知識」。（插圖只是示意線稿。）</figcaption></figure>
+</div>
+<p><b>改動範圍</b>：路線一的全部，加上字型檔、voice.js（念字同步）、對白和答題元件、題目資料（加短版欄位）、美術資源。<b>風險</b>：中。最大的不確定是注音字型在 iPad Safari 上的破音字支援；如果不行，就退回路線一的 CSS 注音（已經在上面示範過，可以用）。</p>
+</div>
+
+<div class="route">
+<h3>路線三：全面改版</h3>
+<div class="who">包含路線二的全部內容，再重新設計資訊架構、動線和整套美術，闖關篇也併入同一套設計。改變最大，工作量也最大。</div>
+<ul>
+<li><b>主畫面重新分區</b>：一顆最大的「出門冒險」；左下三顆照顧按鈕（餵食、睡覺、玩耍）；其他功能（料理、換裝、技能、小鎮、收藏、小遊戲）收進右側抽屜；狀態改成圖示加圓環。</li>
+<li><b>統一元件</b>：彈窗改成整頁加大分頁；收藏改成圖卡牆；設定分成「小孩」和「家長區」（長按進入）。</li>
+<li><b>全部美術重生</b>：景點徽章、19 張小遊戲封面、背景場景、明信片插畫、地圖釘子、過關特效，全部用同一畫風。</li>
+<li><b>闖關篇</b>：加上注音，統一畫風和名字，放進主選單。</li>
+</ul>
+<div class="pair">
+<figure><img src="img/r3_home.jpg"><figcaption><span class="label ai">codex 生成示意</span>主畫面重新分區：一顆大的出門冒險、照顧按鈕、右側抽屜、狀態圓環。</figcaption></figure>
+<figure><img src="img/r3_art.jpg"><figcaption><span class="label ai">codex 生成示意</span>景點插畫徽章（取代 emoji）和小遊戲封面卡。正式版要拿掉紅毛城上的旗子，細節也要對照實景。</figcaption></figure>
+</div>
+<p><b>改動範圍</b>：幾乎每個畫面都要改，再加上大量美術。<b>風險</b>：高。全部畫面都要在 iPad 上實測好幾輪，孩子也要重新熟悉操作。</p>
+</div>
+
+<h2>3. 圖片重新生成</h2>
+<p>你提到所有圖片都可以重新生成。我建議不要只用一種做法，而是<b>依用途分開處理</b>：</p>
+<table>
+<tr><th>圖片</th><th>現在</th><th>建議做法</th><th>原因</th></tr>
+<tr><td>花園鰻（2 隻）</td><td>SVG</td><td>AI 生設計稿，再重描成分層 SVG（身體、眼睛、換裝各一層）</td><td>要眨眼、害羞縮進沙裡、換裝，而且從 26px 到 250px 都要用，SVG 放大不會糊</td></tr>
+<tr><td>UI 圖示（約 40 個）</td><td>emoji</td><td>AI 生成整套，再轉成 SVG</td><td>到處都會用到，要和文字一起縮放，檔案也小</td></tr>
+<tr><td>朋友（270 位）</td><td>SVG（也是著色區塊）</td><td>AI 生成 WebP 插畫，原本的 SVG 留下來給著色遊戲當線稿</td><td>插畫細節多，用點陣圖最漂亮；著色遊戲需要分好區塊的線稿</td></tr>
+<tr><td>景點（138 個）</td><td>emoji</td><td>AI 生成圓形徽章 WebP</td><td>現在完全沒有圖；有些 emoji 還是錯的</td></tr>
+<tr><td>小遊戲封面（19 張）</td><td>emoji</td><td>AI 生成 WebP</td><td>讓孩子一眼看出是什麼遊戲</td></tr>
+<tr><td>背景、明信片場景</td><td>SVG（明信片也是著色區塊）</td><td>背景可以換成插畫；明信片維持 SVG 線稿</td><td>明信片要能著色和找不同</td></tr>
+</table>
+<div class="note">檔案大小估計：270 位朋友加 138 個景點，用 WebP 每張約 30 到 40 KB，總共約 12 到 16 MB。這會讓離線快取（sw.js）變大，需要改成用到時才下載並保存。另一個重點是畫風要一致：要固定一組提示詞和參考圖，分批生成，每批都要抽查。</div>
+
+<div class="pair">
+<figure><img src="img/r3_eels.jpg"><figcaption><span class="label ai">codex 生成示意</span>花園鰻重新設計：兩隻的基本造型、4 種表情、4 種換裝。</figcaption></figure>
+<figure><img src="img/r3_icons.jpg"><figcaption><span class="label ai">codex 生成示意</span>取代 emoji 的整套 UI 圖示：照顧、選單、狀態、動作。正式版要把「心情」從小男孩的臉改成花園鰻的臉。</figcaption></figure>
+</div>
+<figure><img src="img/r3_friends.jpg" style="max-width:760px;margin:0 auto"><figcaption><span class="label ai">codex 生成示意</span>朋友角色的新畫風樣本：小白鷺、麻雀、粉紅蠑螈、招潮蟹、彈塗魚、水筆仔、台灣獼猴、綠蠵龜。這批比花園鰻寫實很多，要選一個統一的可愛程度；台灣獼猴也畫得太像紅臉的日本獼猴，正式版要對照真實特徵修正。</figcaption></figure>
+<div class="note">AI 生成的圖只用來示意方向；圖裡的中文字不可靠，所以所有和文字、注音有關的示意圖，都是用真正的程式渲染的。</div>
+
+<h2>4. 三條路線比較</h2>
+<table>
+<tr><th></th><th>路線一・精修</th><th>路線二・伴讀繪本（建議）</th><th>路線三・全面改版</th></tr>
+<tr><td>文字與注音</td><td>修好：台灣字形、注音大小、聲調位置、全形標點</td><td>注音字型、念字同步、點字聽音、短句規則</td><td>同路線二</td></tr>
+<tr><td>內容</td><td>不動</td><td>題目加短版，長文字放進「小知識」</td><td>同路線二</td></tr>
+<tr><td>圖片</td><td>emoji 換成統一圖示</td><td>花園鰻、朋友、景點、圖示全部重畫</td><td>再加上背景、封面、特效全部重生</td></tr>
+<tr><td>版面與動線</td><td>只修問題</td><td>對白和答題重做，其他不動</td><td>主畫面、彈窗、收藏、設定全部重新設計</td></tr>
+<tr><td>闖關篇</td><td>不動</td><td>加注音、統一名字</td><td>完全併入同一套設計</td></tr>
+<tr><td>工作量</td><td>小</td><td>中到大（美術和題目改寫最花時間）</td><td>大</td></tr>
+<tr><td>風險</td><td>低</td><td>中（注音字型要先做原型）</td><td>高</td></tr>
+</table>
+
+<h2>5. 建議的做法</h2>
+<ol>
+<li><b>第一階段（＝路線一）</b>：先把字修好，最快看到效果。改完在 iPad 上對照每個畫面。</li>
+<li><b>第二階段</b>：做注音字型原型。如果 iPad 上可行就換過去；同時做伴讀功能，並開始用 AI 起草題目短版。</li>
+<li><b>第三階段</b>：美術重生。順序是花園鰻和 UI 圖示，接著 270 位朋友（分批，每批抽查），最後是景點徽章和小遊戲封面。</li>
+<li>路線三的主畫面重排可以晚一點再決定。前兩階段做完後，再看孩子實際怎麼玩。</li>
+</ol>
+
+<h2>6. 需要你決定的事</h2>
+<ol class="q">
+<li><b>玩家幾歲、念幾年級？</b>這會決定正文字級、每頁對白幾個字、題目要多短，以及是否預設開注音。</li>
+<li><b>字型</b>：用 iPad 內建的蘋方（0 KB、不是圓的），還是附上開源圓體（約 1 到 2 MB，圓圓的，每台裝置都一樣）？要先試排圓體的話，我需要下載字型檔（約 10 到 20 MB 的原始檔，放在專案外的暫存資料夾）。</li>
+<li><b>朋友角色要多可愛？</b>要像新的花園鰻那樣圓潤卡通，還是像上面朋友樣本那樣偏寫實的繪本風？</li>
+<li><b>圖片的做法</b>：照上面表格「依用途分開處理」，還是全部用 SVG，或全部用 AI 點陣圖？要用 codex 還是你現在的 Gemini 流程來生成？</li>
+<li><b>題目可以改寫成短版嗎？</b>還是保留原文，只改顯示方式？</li>
+<li><b>闖關篇要不要一起納入這次改版？</b></li>
+<li><b>主要用哪一台 iPad？</b>螢幕大小會影響舞台縮放和最小字級。</li>
+</ol>
+
+</main></body>
+</html>

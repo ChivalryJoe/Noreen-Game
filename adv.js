@@ -152,7 +152,7 @@ GAMES.quiz = (play, done, loc, Ls) => {
   }
   function ask(i) {
     play.querySelectorAll(':scope > .say').forEach(e => { e.style.display = 'none'; });      // 題目面板蓋住時,底下的說明先藏起來(答對後 board() 會重畫)
-    const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(40,30,60,.55);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
+    const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(32,26,56,.93);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
     // 題目、選項、導遊提示放在同一個捲動框,字再多也只是往下捲,不會擠出框外或疊在一起;選項是長句子就排成一欄
     const one = q.o.some(t => t.length > 12);
     pn.innerHTML = `<div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:16px 62px 40px;box-sizing:border-box">${q.f ? `<div style="text-align:center;margin-bottom:10px">${face(q.f, 150)}</div>` : ''}<div class="say" style="position:static;text-align:center;font-size:28px;white-space:normal">${zh(q.q)}</div>` +

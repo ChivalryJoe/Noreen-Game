@@ -1,3 +1,5 @@
 serve.ps1
 .env
 node_modules/
+tools/.venv/
+tools/fonts/

@@ -10,28 +10,37 @@ const Zmap = {};
   }
 })();
 // 字[注音] 可手動指定破音字;其餘依字典自動加注音
-// 國語課本排法:注音直排在字的右邊,聲調符號在注音右側,輕聲點在注音上方
+// 國語課本排法:注音直排在字的右邊,聲調標在最後一個符號的右上方,輕聲點在注音最上面
 function zyHTML(c, z) {
   const neutral = z.startsWith('˙');
   let s = z.replace('˙', ''), tone = '';
   const m = s.match(/[ˊˇˋ]$/);
   if (m) { tone = m[0]; s = s.slice(0, -1); }
-  return `<span class="zy"><span class="c">${c}</span><span class="p"><span class="col">${neutral ? '<span class="n">˙</span>' : ''}<span class="s">${s}</span></span>${tone ? `<span class="t">${tone}</span>` : ''}</span></span>`;
+  const sy = [...s];
+  const col = sy.map((ch, i) => `<span class="b${sy.length === 1 ? ' one' : ''}"><span class="sy">${ch}</span>${i === sy.length - 1 && tone ? `<span class="tn">${tone}</span>` : ''}</span>`).join('');
+  return `<span class="zy"><span class="c">${c}</span><span class="p${tone ? ' hasT' : ''}">${neutral ? '<span class="nd">˙</span>' : ''}${col}</span></span>`;
 }
 let ZY_ON = true;   // 設定裡可以關掉注音
+// 標點:緊鄰中文的半形標點換成全形(資料裡都是半形,顯示時才換)
+const FWP = { '!': '！', ',': '，', '?': '？', ';': '；', ':': '：', '(': '（', ')': '）' };
+const fwPunct = t => String(t).replace(/([\u3400-\u9fff\]」）])([!,?;:)])|([!,?;:(])(?=[\u3400-\u9fff「])/g, (m, a, p, q) => a ? a + FWP[p] : FWP[q]);
+const ZCLOSE = '，。！？；：、」）』…';
 function zh(t) {
-  t = String(t);
+  t = fwPunct(t);
   if (!ZY_ON) return plain(t);
   const ov = typeof zctx === 'function' ? zctx(t) : {}; // 上下文讀音(zhuyin3.js)
-  let i = 0;
-  return t.replace(/(.)\[([^\]]+)\]|(.)/gsu, (m, a, b, c) => {
+  let i = 0; const out = [];
+  t.replace(/(.)\[([^\]]+)\]|(.)/gsu, (m, a, b, c) => {
     const k = i++;
-    if (a) return zyHTML(a, b);
+    if (a) { out.push(zyHTML(a, b)); return ''; }
+    // 句尾標點和前一個字綁在一起,才不會掉到下一行開頭
+    if (ZCLOSE.includes(c) && out.length) { out[out.length - 1] = `<span class="pnow">${out[out.length - 1]}${c}</span>`; return ''; }
     const z = ov[k] || Zmap[c];
-    return z ? zyHTML(c, z) : c;
+    out.push(z ? zyHTML(c, z) : c); return '';
   });
+  return out.join('');
 }
-const plain = t => String(t).replace(/\[[^\]]+\]/g, '');
+const plain = t => fwPunct(t).replace(/\[[^\]]+\]/g, '');
 
 /* ===== 聲音 ===== */
 let AC;
@@ -261,9 +270,16 @@ function screen(cls, html) {
   stage.innerHTML = `<div class="scr ${cls}">${sceneSVG(cls)}${html}</div>`;
   return stage.firstChild;
 }
+// 按鈕開頭的表情符號換成 B 風格圖示(img/ui/*.svg);沒有對應圖示的照舊顯示表情符號
+const UI_ICON = { '🍙': 'rice', '😴': 'moon', '🎈': 'ball', '🍳': 'pan', '👕': 'shirt', '⭐': 'star', '🏡': 'town', '📖': 'book', '🎮': 'games', '🧭': 'compass', '⚙': 'gear', '✨': 'magic', '🏠': 'home', '💡': 'hint', '🔒': 'lock', '🗺': 'map', '❤': 'heart', '🔊': 'sound', '🎁': 'chest', '💪': 'energy', '😊': 'heart' };
+const uiImg = (k, cls = 'bi') => `<img class="${cls}" src="img/ui/${k}.svg" alt="" draggable="false">`;
+function iconLabel(label) {
+  const m = /^(\S+)\s+([^]+)$/u.exec(String(label)), k = m && UI_ICON[m[1].replace(/\uFE0F/g, '')];
+  return k ? uiImg(k) + zh(m[2]) : zh(label);
+}
 function btn(label, x, y, fn, cls = '', w) {
   const b = document.createElement('button');
-  b.className = 'btn ' + cls; b.innerHTML = zh(label);
+  b.className = 'btn ' + cls; b.innerHTML = iconLabel(label);
   b.style.left = x + 'px'; b.style.top = y + 'px'; if (w) b.style.width = w + 'px';
   // 只念文字:表情符號、箭頭不念(由 say 內部清掉)
   b.onpointerdown = () => SND.pop();   // 一按下去就有聲音,手感比較紮實
@@ -298,7 +314,7 @@ function moreHint(wrap, pb) {
   requestAnimationFrame(more);
 }
 // 很長的對白(例如擴寫後的自我介紹、導覽詞)自動切成好幾頁,每頁不超過 78 字,點一下翻下一頁
-const DLG_MAX = 78;
+const DLG_MAX = 52;   // 一頁最多幾個字:3、4 年級讀起來不吃力,字也不用縮小
 function splitDlg(l) {
   const t = l[2]; if (!t || t.length <= DLG_MAX) return [l];
   const group = parts => { const out = []; let cur = ''; parts.forEach(p => { if (cur && (cur + p).length > DLG_MAX) { out.push(cur); cur = p; } else cur += p; }); if (cur) out.push(cur); return out; };
@@ -315,7 +331,7 @@ function dialog(lines0, cb) {
     // 自己的鰻說話時畫縮小的鰻(🟠/⚪ 表情符號在 iPad 上只是一個圓圈)
     const ek = em === '🟠' ? 'a' : em === '⚪' ? 'b' : !fid && S && S.eels ? Object.keys(S.eels).find(k => S.eels[k].name === cleanSpeech(who)) : null;
     o.innerHTML = `<div class="portrait${ek && S && S.eels[ek] ? ' eelp' : ''}">${ek && S && S.eels[ek] ? `<div style="margin-top:12px">${eelSVG(ek, S.eels[ek].outfit, 100)}</div>` : fid ? face(fid, 130) : em}</div>
-      <div class="dlg" ${text.length > 48 ? 'style="font-size:24px"' : ''}><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
+      <div class="dlg" ${text.length > 40 ? 'style="font-size:27px"' : ''}><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
     if (snd && SND[snd]) SND[snd]();
     say(text, voiceKeyFor(who));   // 只念這個角色說的話,用這個角色自己的口氣
   };
@@ -368,29 +384,23 @@ function toast(msg, ms = 1800) {
 }
 
 /* ===== 鰻的圖 ===== */
+// B 扁平貼紙風(docs/ui-proposal/art-style-B.md):平塗、統一的深咖啡外框、外圍一圈白色貼紙邊。
+// 座標維持 200×360(頭的中心約 100,112、眼睛 122,106),outfits.js 的 51 件換裝照舊能穿。
 function eelSVG(kind, outfit, w = 200) {
   const id = 'k' + Math.random().toString(36).slice(2, 8);
   const orange = kind === 'a';
-  const defs = `<clipPath id="${id}"><rect x="60" y="90" width="80" height="262" rx="40"/><ellipse cx="100" cy="112" rx="54" ry="48"/></clipPath>
-    <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#7a5a2a" stop-opacity=".3"/></linearGradient>
-    <pattern id="${id}p" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".9" fill="#a88a5a"/></pattern>`;
   const OR = '#ffa23a', BODY = '#fffdf6', INK = '#4a3826';
-  const bands = [[178, 22], [222, 30], [276, 34]].map(([y, h]) => `<rect x="40" y="${y}" width="130" height="${h}" fill="${OR}"/>`).join('');
-  const spots = `<ellipse cx="80" cy="112" rx="15" ry="19" fill="${INK}"/><circle cx="88" cy="200" r="8" fill="${INK}"/><ellipse cx="82" cy="270" rx="17" ry="13" fill="${INK}"/><circle cx="112" cy="235" r="5" fill="${INK}"/><circle cx="76" cy="160" r="5" fill="${INK}"/><circle cx="116" cy="170" r="6" fill="${INK}"/>`;
-  const art = `<g clip-path="url(#${id})"><rect width="200" height="360" fill="${BODY}"/>${orange ? `<rect x="40" y="40" width="130" height="118" fill="${OR}"/>${bands}` : spots}
-    <rect class="shade" width="200" height="360" fill="url(#${id}g)"/><rect class="tex" width="200" height="360" fill="url(#${id}p)" opacity=".05"/>
-    <ellipse class="shade" cx="78" cy="215" rx="9" ry="84" fill="#fff" opacity=".4"/><ellipse class="shade" cx="84" cy="92" rx="22" ry="11" fill="#fff" opacity=".5"/></g>`;
-  const eye = orange ? '<circle cx="122" cy="106" r="17" fill="#fff" stroke="#d8cfc0" stroke-width="2"/>' : '<circle cx="122" cy="106" r="18" fill="#ffd400"/>';
-  const face = `<g class="eyeg" style="animation-delay:-${(Math.random() * 4.5).toFixed(1)}s">${eye}<circle cx="122" cy="106" r="11" fill="${INK}"/><circle cx="127" cy="101" r="4.5" fill="#fff"/><circle cx="117" cy="112" r="2.2" fill="#fff"/></g>
-    <ellipse cx="138" cy="130" rx="10" ry="6.5" fill="#ff9db1" opacity=".65"/><path d="M110 138 Q126 150 146 138" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
-  const OF = {
-    帽子: '<path d="M58 84 Q100 6 146 84 Z" fill="#e53935"/><circle cx="102" cy="26" r="9" fill="#fff"/>',
-    蝴蝶結: '<path d="M100 160 L66 142 L66 178 Z M100 160 L134 142 L134 178 Z" fill="#ff7eb6"/><circle cx="100" cy="160" r="8" fill="#e91e8c"/>',
-    圍巾: '<rect x="54" y="150" width="92" height="22" rx="11" fill="#43a047"/><rect x="108" y="160" width="18" height="46" rx="8" fill="#2e7d32"/>',
-    墨鏡: '<rect x="100" y="94" width="48" height="24" rx="10" fill="#111" opacity=".92"/>'
-  };
-  const ol = '<g class="ol"><rect x="60" y="90" width="80" height="262" rx="40"/><ellipse cx="100" cy="112" rx="54" ry="48"/></g>';
-  return `<svg class="eel" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs>${ol}${art}${face}${typeof outfitSVG === 'function' ? outfitSVG(outfit) : ''}</svg>`;
+  const shape = '<rect x="60" y="90" width="80" height="262" rx="40"/><ellipse cx="100" cy="112" rx="54" ry="48"/>';
+  const defs = `<clipPath id="${id}">${shape}</clipPath>`;
+  const bands = [[176, 22], [226, 24], [280, 26]].map(([y, h]) => `<rect x="40" y="${y}" width="130" height="${h}" fill="${BODY}"/>`).join('');
+  const spots = `<ellipse cx="76" cy="112" rx="20" ry="23" fill="${INK}"/><circle cx="88" cy="200" r="8" fill="${INK}"/><ellipse cx="82" cy="268" rx="12" ry="10" fill="${INK}"/><circle cx="114" cy="236" r="6" fill="${INK}"/><circle cx="76" cy="160" r="6" fill="${INK}"/><circle cx="118" cy="172" r="6" fill="${INK}"/><circle cx="104" cy="300" r="6" fill="${INK}"/>`;
+  const art = `<g clip-path="url(#${id})"><rect width="200" height="360" fill="${orange ? OR : BODY}"/>${orange ? bands : spots}</g>`;
+  const eye = orange ? `<circle cx="122" cy="106" r="18" fill="#fff" stroke="${INK}" stroke-width="3.5"/>` : `<circle cx="122" cy="106" r="19" fill="#ffd400" stroke="${INK}" stroke-width="3.5"/>`;
+  const face = `<g class="eyeg" style="animation-delay:-${(Math.random() * 4.5).toFixed(1)}s">${eye}<circle cx="124" cy="107" r="10.5" fill="${INK}"/><circle cx="128" cy="102" r="4" fill="#fff"/><circle cx="120" cy="112" r="2" fill="#fff"/></g>
+    <ellipse cx="140" cy="131" rx="10" ry="6.5" fill="#ff9db1"/><path d="M110 138 Q126 150 146 138" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  // 由外到內:白色貼紙邊 → 深色外框 → 身體
+  const stk = `<g class="stk">${shape}</g>`, ol = `<g class="ol">${shape}</g>`;
+  return `<svg class="eel" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs>${stk}${ol}${art}${face}${typeof outfitSVG === 'function' ? outfitSVG(outfit) : ''}</svg>`;
 }
 
 /* ===== 開始畫面 ===== */
@@ -444,7 +454,7 @@ function home(fresh) {
     ['a', 'b'].forEach(k => ['hunger', 'thirst', 'sleep', 'energy'].forEach(s => add(S.eels[k], s, -Math.round(hrs * 6))));
   }
   const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
-  const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 62}px">${ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
+  const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 62}px">${UI_ICON[ic] ? uiImg(UI_ICON[ic]) : ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
   const sc = screen('bg-home', `
     <div class="say" style="left:376px;top:14px;max-width:465px;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
     <div class="say" id="clk" style="left:14px;top:14px;font-size:21px;padding:0 14px;line-height:1.7;z-index:2"></div>
@@ -458,7 +468,7 @@ function home(fresh) {
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
   document.getElementById('ot').onclick = () => { const w = document.getElementById('ot'); if (w._shy) return; shy(w, () => { S.active = ok; save(); home(); }); };
-  const sb = put(sc, btn('⚙️ 設定', 850, 12, settings, ''));
+  const sb = put(sc, btn('⚙️ 設定', 0, 12, settings, '')); sb.style.left = 'auto'; sb.style.right = '14px';   // 貼齊右邊,圖示變寬也不會超出畫面
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
     ['🍙 餵食', feedMenu, ''],

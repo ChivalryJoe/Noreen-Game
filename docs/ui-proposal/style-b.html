@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花園鰻大冒險・B 扁平貼紙風第一批素材</title>
+<style>
+:root{--ink:#3d3426;--sub:#6e6250;--line:#e6dcc6;--bg:#fbf8f1;--leaf:#4f9d63}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:40px 28px 80px}
+h1{font-size:30px;line-height:1.35;margin:0 0 6px}
+h2{font-size:23px;margin:0 0 4px}
+.meta{color:var(--sub);font-size:15px}
+.lead{background:#fff;border:1px solid var(--line);border-left:6px solid var(--leaf);border-radius:12px;padding:14px 22px;margin:20px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 22px 20px;margin:26px 0}
+.card img.sheet{width:100%;border-radius:12px;display:block;margin:10px 0}
+ul{margin:4px 0;padding-left:1.2em}li{margin:2px 0}
+.ok b{color:#2f6b3a}.fix b{color:#8a3a26}
+.sizes{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;background:#f4eedf;border-radius:12px;padding:12px 14px;margin-top:10px}
+.sizes figure{margin:0;text-align:center;font-size:13px;color:var(--sub)}
+.sizes img{display:block;margin:0 auto 4px;object-fit:contain}
+.btnmock{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid #4a3826;border-radius:18px;padding:6px 16px 6px 8px;font-size:20px;font-weight:700;box-shadow:0 4px 0 #d9c9a8}
+.btnmock img{width:44px;height:44px;object-fit:contain;margin:0}
+ol li{margin:4px 0}
+</style>
+</head>
+<body><main>
+<h1>B 扁平貼紙風：第一批素材</h1>
+<div class="meta">2026-12-10・codex 生成・照 <code>art-style-B.md</code> 的畫風說明，每張都附上 B 風格參考圖</div>
+
+<div class="lead">這是正式要用的 4 類素材的第一版：花園鰻表情、介面圖示、景點徽章、小遊戲圖示。畫風已經統一。下面每一類都寫了我檢查到的問題，和放進遊戲的方式。</div>
+
+<div class="card">
+<h2>花園鰻表情：橘橘和白白，各 6 種</h2>
+<img class="sheet" src="styles/b_eels.jpg">
+<div>順序是平常、大笑、吃東西、想睡、害羞躲沙裡、難過肚子餓。</div>
+<ul class="ok"><li><b>畫得好的地方</b>：12 隻的身形和比例完全一致，可以當同一個角色做動畫。白白的大黑斑和黃眼圈都對。</li></ul>
+<ul class="fix"><li><b>放進遊戲的方式</b>：這張只當設計稿。我會照它手寫成 SVG，保留現在的眨眼、害羞縮回沙裡的動畫，還有 51 件換裝的位置（頭的中心、眼睛位置都不變），所以舊的衣服不用重畫就能穿。</li></ul>
+</div>
+
+<div class="card">
+<h2>介面圖示：20 個</h2>
+<img class="sheet" src="styles/b_icons.jpg">
+<div>依序是：餵食、料理、玩耍、睡覺、出門冒險／醫療魔法、設定、換裝、圖鑑、地圖／朋友、聲音、回家、提示、上鎖／星星、寶箱、心情、體力、飽足。</div>
+<ul class="ok"><li><b>畫得好的地方</b>：輪廓清楚，縮小到 32px 還認得出來。</li></ul>
+<ul class="fix"><li><b>要修的地方</b>：codex 幫每個圖示都加了臉。食物、星星、愛心這類有臉很可愛，但設定、聲音、上鎖、回家、提示這類「功能按鈕」有臉會太花，孩子也比較難一眼看出是按鈕。我打算把功能按鈕的臉拿掉，其他保留。</li></ul>
+<div class="sizes">
+<figure><img src="styles/i_rice.png" width="64" height="64">64px</figure>
+<figure><img src="styles/i_rice.png" width="48" height="48">48px</figure>
+<figure><img src="styles/i_rice.png" width="32" height="32">32px</figure>
+<figure><img src="styles/i_gear.png" width="48" height="48">48px</figure>
+<figure><img src="styles/i_house.png" width="48" height="48">48px</figure>
+<figure><span class="btnmock"><img src="styles/i_rice.png">餵食</span><br>按鈕示意</figure>
+</div>
+</div>
+
+<div class="card">
+<h2>景點徽章：10 個</h2>
+<img class="sheet" src="styles/b_places.jpg">
+<div>上排是淡水紅毛城、漁人碼頭情人橋、台北 101、日月潭、阿里山小火車；下排是野柳女王頭、富士山、奈良、淺草雷門、嚴島神社。</div>
+<ul class="ok"><li><b>畫得好的地方</b>：
+<ul>
+<li>建築特徵大致正確。紅毛城是紅磚、有城垛和拱廊，而且沒有旗子。</li>
+<li>101 是一節一節往外開的竹節造型。</li>
+<li>雷門的大燈籠上面沒有亂寫的字。</li>
+</ul></li></ul>
+<ul class="fix"><li><b>要修的地方</b>：
+<ul>
+<li>徽章裡的細節比較多，縮小到 48px 時會有點擠。地圖上的徽章要用 64px 以上，或在小尺寸時改成只畫主體、不畫背景的簡化版。</li>
+<li>138 個景點要分批生成，每批都對照真實照片檢查。</li>
+</ul></li></ul>
+<div class="sizes">
+<figure><img src="styles/i_place.png" width="96" height="96">96px</figure>
+<figure><img src="styles/i_place.png" width="64" height="64">64px</figure>
+<figure><img src="styles/i_place.png" width="48" height="48">48px</figure>
+</div>
+</div>
+
+<div class="card">
+<h2>小遊戲圖示：19 個，加 1 個「全部遊戲」</h2>
+<img class="sheet" src="styles/b_games.jpg">
+<div>依序是：找不同、秘境線索尋寶、密碼鎖、畫線保護、載客／生態抓拍大師、食物鏈拼圖、料理節奏賽、秘境收集與避險、迷宮／接星星、記憶翻牌、滑塊拼圖、算出目標數、跟著唱／關燈、貝殼推推樂、泡泡珊瑚射擊、彩虹花園拼圖、獎盃（全部遊戲）。</div>
+<ul class="ok"><li><b>畫得好的地方</b>：看圖就能猜到在玩什麼。載客的船上載的是麻糬、餅乾和彈塗魚，用的是遊戲自己的角色。粉彩底色剛好可以當分頁顏色，比現在只有 emoji 的分頁好認很多。</li></ul>
+<ul class="fix"><li><b>要修的地方</b>：「滑塊拼圖」少了一個空格，看不出是滑塊；「接星星」的籃子像鍋子。這 2 個要重生。</li></ul>
+</div>
+
+<div class="card">
+<h2>還沒做的事</h2>
+<ul>
+<li><b>還沒測試轉成 SVG</b>：這台電腦沒有轉向量圖的工具，要先安裝 vtracer 才能測。</li>
+<li><b>還沒放進遊戲</b>：素材還沒有放進遊戲，也還沒在 iPad 上看過實際效果。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>下一步：第一階段要做的事</h2>
+<ol>
+<li><b>附上字型</b>：用 jf open 粉圓 2.1（justfont，OFL 開源授權），只留遊戲用到的約 2,600 個字和注音符號，壓成 WOFF2，所有平台看到的字都一樣。</li>
+<li><b>注音排版</b>：注音放大，聲調移到最後一個符號的右上方。半形標點換成全形，逗號不會再出現在行首。</li>
+<li><b>花園鰻</b>：照上面的表情稿，手寫成 B 風格的 SVG，舊的換裝都能繼續穿。</li>
+<li><b>圖示換掉 emoji</b>：主畫面按鈕和小遊戲分頁都換成新圖示，按鈕分主次。</li>
+<li><b>iPad 檢查</b>：用 iPad Air 和 iPad Pro 11 吋、13 吋的解析度截圖，確認字和按鈕的大小。</li>
+</ol>
+<div>第二階段做長文分頁、念到哪就亮哪個字、點字聽發音，並把闖關篇的介面統一。第三階段分批生成 270 位朋友和 138 個景點。</div>
+</div>
+</main></body>
+</html>
