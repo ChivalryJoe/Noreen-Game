@@ -12,6 +12,12 @@ const PJ = { a: ['橘白條紋睡衣', '睡帽'], b: ['黑點睡衣', '眼罩'] 
   OUTFIT['黑點睡衣'] = ['身體', rr(56, 178, 88, 118, 16, '#fffdf6') + [[76, 198], [110, 206], [90, 232], [124, 240], [72, 266], [108, 276], [128, 202]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#2a2420"/>`).join('') + rr(86, 172, 28, 14, 7, '#2a2420')];
   OUTFIT['眼罩'] = ['臉', `<ellipse cx="123" cy="106" rx="27" ry="18" fill="#3a3f6b" ${K}/><path d="M110 108 Q123 118 136 108" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M98 102 L58 96" fill="none" stroke="#3a3f6b" stroke-width="5" stroke-linecap="round"/>`];
 }
+// 會念出來的固定句子(旁白);tools/gen_b_voice.js 會把它們輸出成語音清單
+const SLP_TXT = {
+  wrong: { warm: '天氣冷冷的,不用開冷氣和電扇喔,蓋好棉被就暖暖的。', cool: '天氣好熱,不用開暖氣喔,開電風扇就涼快了。', none: '現在不冷也不熱,不用開喔,省電又健康。' },
+  hint: { cool: '現在天氣很熱,開電風扇或冷氣吧', warm: '現在天氣很冷,開暖氣、蓋好棉被吧', none: '現在不冷也不熱,什麼都不用開' },
+  morn: ['早安!睡飽飽,今天特別有精神!', '早安!新的一天開始了!'], nap: '先蓋上棉被再午睡喔'
+};
 const MORN = {
   couch: ['哎唷,我在沙發上睡著了,脖子好痠喔……', '睡覺前要回到床上睡,才不會脖子痠喔。'],
   block: ['揉揉眼睛,繼續睡……', '鰻睡著了,你也要早點睡覺喔!']
@@ -89,7 +95,7 @@ function sleepHomeFx() {
   }
   if (Z.morn) {
     const m = Z.morn; Z.morn = null; save();
-    const t = m.couch ? MORN.couch : m.perfect ? ['早安!睡飽飽,今天特別有精神!', BED_GUIDE[9]] : ['早安!新的一天開始了!', BED_GUIDE[8]];
+    const t = m.couch ? MORN.couch : m.perfect ? [SLP_TXT.morn[0], BED_GUIDE[9]] : [SLP_TXT.morn[1], BED_GUIDE[8]];
     setTimeout(() => { toast('☀️ ' + t[0], 2600); say(t[0], 'guide'); setTimeout(() => say(t[1], 'guide'), 2800); }, 1200);
   }
 }

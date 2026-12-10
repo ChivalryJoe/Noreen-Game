@@ -52,7 +52,8 @@ function travelBook() {
     const cb = pb.querySelector('#cb'); cb.innerHTML = ctryBar(); bindCtryBar(cb, draw);
     pb.querySelectorAll('[data-l]').forEach(r => r.onclick = () => {
       const l = LOCS.find(x => x.id === r.dataset.l), La = lamps(l), miss = LAMPS.filter((_, i) => !La[i]);
-      SND.pop(); const t = miss.length ? '還差:' + miss.join('、') : l.n + '的四盞燈全亮了,紀念品在佈置裡找找看!'; toast(t, 2600); say(t, 'guide');
+      SND.pop(); const tip = miss.length ? '還差:' + miss.join('、') : l.n + '的四盞燈全亮了,紀念品在佈置裡找找看!', st = La[0] && HISTORY[l.id];   // 去過才聽得到小故事
+      toast((st ? (NATURE.has(l.id) ? '地形小故事:' : '歷史小故事:') + st + ' ' : '') + tip, 4200); say(st || tip, 'guide');
     });
   };
   draw(); o.querySelector('.pf').prepend(btn('⏳ 時光隧道', 0, 0, () => timeTunnel(), 'ok'));
