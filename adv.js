@@ -123,14 +123,26 @@ function advMenu(loc) {
 }
 
 /* ---------- 4. 秘境線索尋寶(取代計時問答) ---------- */
+/* 景點知識問答(E-1):開場一句固定旁白;題目與選項不再逐題念,改成每題一句「融入答案的知識句」——
+   按提示會念這句並讓正確選項閃爍;答對後再念一次。 */
+const QUIZ_OPEN = '翻開線索卡,答對題目,就能解開祕密喔!';
+function quizKnow(q) {      // 這一題的知識句(融入答案):答案本身就是一整句知識就直接念;答案很短就補上解說(去掉「遊戲設定相連」這類後台說法)
+  const ans = q.ans || q.o[q.a], qq = q.base || q.q;
+  if (qq === '這是誰?') return '這是' + ans + '。' + (q.exp || '');
+  if (ans.length >= 14) return ans;
+  const m = /「([^」]+)」/.exec(qq);
+  if (/可學料理/.test(qq) && m) return '在「' + m[1] + '」可以學到:' + ans + '。';
+  const e = (q.exp || '').replace(/^完整導覽解說:各位旅客,/, '').replace(/^[^。]*景點設定相連。/, '').replace(/^景點介紹指出:/, '');
+  return e.includes(ans) ? e : ans + '。' + e;
+}
 GAMES.quiz = (play, done, loc, Ls) => {
   const sp = Ls[0] || {}, NC = sp.n || 5, RS = loadResume(), src = (loc && loc.quiz && loc.quiz.length >= 5) ? loc.quiz : null;
-  const mk = q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right), exp: q.exp || '' }; };
-  const tf = q => { const ok = Math.random() < .5, opt = ok ? q.o[q.a] : rand(q.o.filter((_, k) => k !== q.a)); return { q: q.q + '答案是「' + opt + '」,對嗎?', o: ['⭕ 對', '❌ 不對'], a: ok ? 0 : 1, exp: q.exp || '' }; };      // 是非題
+  const mk = q => { const right = q.o[q.a], o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(right), exp: q.exp || '', ans: right }; };
+  const tf = q => { const ok = Math.random() < .5, opt = ok ? q.o[q.a] : rand(q.o.filter((_, k) => k !== q.a)); return { q: q.q + '答案是「' + opt + '」,對嗎?', o: ['⭕ 對', '❌ 不對'], a: ok ? 0 : 1, exp: q.exp || '', ans: q.o[q.a], base: q.q }; };      // 是非題
   const pic = () => {      // 看圖認朋友:這個景點的朋友優先
     const fs = ((loc && loc.friends) || []).filter(f => FRIENDS[f] && FRIENDS[f].e), f = fs.length ? rand(fs) : rand(Object.keys(FRIENDS).filter(x => FRIENDS[x].e)), n = FRIENDS[f].n;
     const o = shuffle([n, ...shuffle([...new Set(Object.values(FRIENDS).map(x => x.n))].filter(x => x && x !== n)).slice(0, 3)]);
-    return { q: '這是誰?', f, o, a: o.indexOf(n), exp: INTRO[f] || '' };
+    return { q: '這是誰?', f, o, a: o.indexOf(n), exp: INTRO[f] || '', ans: n, base: '這是誰?' };
   };
   const Q = RS ? RS.Q : (() => {
     const pool = shuffle(src || [{ q: '淡水河最後會流到哪裡?', o: ['大海', '沙漠', '高山', '森林'], a: 0 }]), nP = sp.pic || 0, nT = sp.tf || 0;
@@ -148,28 +160,40 @@ GAMES.quiz = (play, done, loc, Ls) => {
   }
   function ask(i) {
     play.querySelectorAll(':scope > .say').forEach(e => { e.style.display = 'none'; });      // 題目面板蓋住時,底下的說明先藏起來(答對後 board() 會重畫)
-    const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(40,30,60,.55);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
+    const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; cur = { q, pn }; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(40,30,60,.55);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
     // 題目、選項、導遊提示放在同一個捲動框,字再多也只是往下捲,不會擠出框外或疊在一起;選項是長句子就排成一欄
     const one = q.o.some(t => t.length > 12);
-    pn.innerHTML = `<div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:16px 62px 40px;box-sizing:border-box">${q.f ? `<div style="text-align:center;margin-bottom:10px">${face(q.f, 150)}</div>` : ''}<div class="say" style="position:static;text-align:center;font-size:28px;white-space:normal">${zh(q.q)}</div>` +
+    pn.innerHTML = `<style>@keyframes qflash{0%,100%{box-shadow:0 0 0 0 #ffd54f}50%{box-shadow:0 0 0 12px #ffd54f;background:#fff3b0}}</style><div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:16px 62px 40px;box-sizing:border-box">${q.f ? `<div style="text-align:center;margin-bottom:10px">${face(q.f, 150)}</div>` : ''}<div class="say" style="position:static;text-align:center;font-size:28px;white-space:normal">${zh(q.q)}</div>` +
       `<div style="display:grid;grid-template-columns:${one ? '1fr' : '1fr 1fr'};gap:22px 40px;margin:26px 28px 0">` + q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="position:static;width:auto;height:auto;min-height:${one ? 70 : 110}px;font-size:26px;white-space:normal">${zh(t)}</button>`).join('') + '</div>' +
       `<div id="gh" class="say" style="position:static;margin-top:26px;font-size:26px;white-space:normal;display:none"></div></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div>`;
-    const box = pn.firstChild; moreHint(pn, box);
+    const box = pn.querySelector('.scroll'); moreHint(pn, box);
     const grey = () => { const bad = [...pn.querySelectorAll('.opt')].find(b => +b.dataset.k !== q.a && !b.disabled); if (bad) { bad.disabled = true; bad.style.opacity = .35; } };
     if (sk && q.o.length > 2) { grey(); compFire(); }
     pn.querySelectorAll('.opt').forEach(b => b.onclick = () => {
-      say(q.o[b.dataset.k]);
-      if (+b.dataset.k === q.a) { SND.ok(); b.style.background = '#c4ecb0'; ST[i].done = 1; saveResume({ Q, ST }); setTimeout(() => { pn.remove(); board(); if (ST.every(s => s.done)) finish(); }, 900); }
+      if (+b.dataset.k === q.a) {
+        SND.ok(); b.style.background = '#c4ecb0'; ST[i].done = 1; saveResume({ Q, ST }); pn.querySelectorAll('.opt').forEach(x => { x.disabled = true; });
+        const kt = quizKnow(q), gh = pn.querySelector('#gh'); gh.style.display = 'block'; gh.style.background = '#e7f7dc'; gh.innerHTML = '✅ ' + zh(kt); vRAF(() => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })); say(kt, 'guide');      // 答對:重播知識句
+        let gone = false; const next = () => { if (gone) return; gone = true; cur = null; pn.remove(); board(); if (ST.every(s => s.done)) finish(); };
+        setTimeout(() => whenVoiceDone(() => setTimeout(next, 600)), 1300); setTimeout(next, 9000);
+      }
       else { SND.soft(); ST[i].miss++; perfMiss(); b.classList.add('shake'); b.style.opacity = .35; b.disabled = true; setTimeout(() => b.classList.remove('shake'), 400); const gh = pn.querySelector('#gh'); gh.style.display = 'block'; gh.innerHTML = '🧭 ' + zh('導遊提示:' + (q.exp || '再想想看喔')); vRAF(() => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })); }
     });
-    say(q.q);
   }
   function finish() {
     const w = i => Q[i].gold ? 2 : 1, all = Q.reduce((s, q, i) => s + w(i), 0), right = ST.reduce((s, x, i) => s + (x.miss ? 0 : w(i)), 0);
     toast(right === all ? '全部一次就答對!太厲害了!⭐⭐⭐' : '線索全部解開了!'); ADV.treasure = true; done({ sc: right / all, how: 'treasure' });
   }
+  let cur = null;
+  if (!RS) say(QUIZ_OPEN, 'guide');
   board(); window.__quiz = { Q, ST };      // 測試用
-  return { hint() { toast('翻開一張線索卡試試看,選項裡有導遊提示'); say('翻開一張線索卡試試看'); } };
+  return {
+    hint() {
+      if (!cur || !cur.pn.isConnected) { toast('翻開一張線索卡試試看'); return; }
+      const q = cur.q, gh = cur.pn.querySelector('#gh'), kt = quizKnow(q), box = cur.pn.querySelector('.scroll');
+      gh.style.display = 'block'; gh.innerHTML = '💡 ' + zh(kt); vRAF(() => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })); say(kt, 'guide');      // 念出融入答案的知識句,並讓正確選項閃爍
+      const ok = cur.pn.querySelector('.opt[data-k="' + q.a + '"]'); if (ok && !ok.disabled) ok.style.animation = 'qflash .5s 6';
+    }
+  };
 };
 
 /* ---------- 5. 生態抓拍大師 ---------- */
@@ -180,7 +204,9 @@ GAMES.photo = (play, done, loc, Ls) => {
     <div class="say" id="pst" style="left:62px;top:6px;font-size:22px;padding:0 20px;z-index:4"></div>`;
   const layer = play.querySelector('#pl'), st = play.querySelector('#pst'), res = []; let dead = false, streak = 0, wv = 0, oops = 0;
   const val = { S: 1, A: .8, B: .55, C: .25 };
-  const info = () => { st.innerHTML = zh('第' + Math.max(1, wv) + '次') + ' / ' + N + '   📸 ' + res.join(' '); };
+  let cap = '';      // E-1:這一隻動物的特徵動作(探頭、展翅、揮螯),動作最明顯的瞬間發光
+  const ACT = { peek: '探出頭來看', fly: '展開翅膀飛', wave: '揮動大螯' };
+  const info = () => { st.innerHTML = zh('第' + Math.max(1, wv) + '次') + ' / ' + N + '   📸 ' + res.join(' ') + (cap ? '   ' + zh(cap) : ''); };
   function wave() {      // 一次出現 C 隻動物(可能還有垃圾袋);每一隻都拍完才換下一次
     if (dead) return; if (wv >= N) return end(); wv++; info();
     let left = C; const one = () => { if (--left === 0) vTimeout(wave, 300); };
@@ -189,6 +215,7 @@ GAMES.photo = (play, done, loc, Ls) => {
   }
   function actor(f, delay, slot, onEnd) {      // f = null 是垃圾袋:不要拍
     const trash = !f, kind = trash ? 'peek' : sp.k === 'mix' ? rand(['peek', 'fly', 'wave']) : sp.k || (FRIENDS[f].snd === 'bird' ? 'fly' : FRIENDS[f].snd === 'crab' ? 'wave' : 'peek');
+    if (!trash) { cap = FRIENDS[f].n + ACT[kind] + '的瞬間'; info(); }
     const sw = Math.floor(640 / SL), x = 100 + slot * sw + rnd(0, Math.max(10, sw - 110)), y = rnd(170, 430);
     const el = document.createElement('div'); el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:110px;height:110px;opacity:0;touch-action:none`; el.innerHTML = trash ? '<div style="font-size:84px;line-height:110px;text-align:center">🛍️</div>' : face(f, 100); layer.appendChild(el);
     const peak = dur * .5; let t0 = 0, taken = false;
@@ -226,6 +253,10 @@ const CHAINS = [      // [棲地, 生產者, 初級消費者, 天敵/掠食者, 
   ['sea', ['海草', '🌿'], ['綠蠵龜', '🐢'], ['虎鯊', '🦈'], '綠蠵龜成龜主要吃海草,虎鯊是牠的天敵之一。'],
   ['sea', ['海藻', '🌱'], ['九孔', '🐚'], ['章魚', '🐙'], '九孔刮食岩石上的海藻,章魚會捕食貝類。'],
   ['sea', ['海藻', '🌱'], ['海膽', '🦔'], ['海獺', '🦦'], '海膽啃食海藻,海獺吃海膽,所以海獺能守護海藻森林。'],
+  ['sea', ['浮游植物', '🦠'], ['磷蝦', '🦐'], ['藍鯨', '🐋'], '藍鯨幾乎只吃磷蝦,一口水吞進去,再把水濾掉,留下一大堆磷蝦。'],
+  ['sea', ['礁岩上的藻類', '🌱'], ['刺尾鯛', '🐠'], ['石斑魚', '🐟'], '刺尾鯛啃食珊瑚礁岩上的藻類,石斑魚是珊瑚礁裡的掠食魚,會捕食小魚。'],
+  ['sea', ['浮游植物', '🦠'], ['牡蠣', '🦪'], ['海星', '⭐'], '牡蠣過濾海水,吃裡面的浮游植物;海星會用腕足撐開貝殼,吃裡面的肉。'],
+  ['deep', ['化學合成細菌', '🦠'], ['熱泉蝦', '🦐'], ['熱泉蟹', '🦀'], '深海熱泉附近沒有陽光,細菌靠熱泉冒出的化學物質獲得能量;熱泉蝦吃細菌,熱泉蟹會捕食小動物。'],
   ['sea', ['浮游植物', '🦠'], ['沙丁魚', '🐟'], ['鮪魚', '🐟'], '沙丁魚濾食浮游植物,鮪魚會成群追捕沙丁魚。'],
   ['forest', ['藻類', '🟢'], ['蜉蝣幼蟲', '🐛'], ['櫻花鉤吻鮭', '🐟'], '蜉蝣幼蟲在溪裡啃食藻類,溪裡的魚會吃水生昆蟲。'],
   ['forest', ['青草', '🌾'], ['台灣野兔', '🐇'], ['鳳頭蒼鷹', '🦅'], '野兔吃青草,鳳頭蒼鷹是會捕食小型動物的猛禽。'],
@@ -244,11 +275,12 @@ const CHAINS4 = [      // 四層的食物鏈:[棲地, 生產者, 初級消費者
   ['farm', ['稻穀', '🌾'], ['田鼠', '🐭'], ['蛇', '🐍'], ['大冠鷲', '🦅'], '田鼠吃稻穀,蛇吃田鼠,大冠鷲最愛吃蛇,所以又叫「蛇鷹」。'],
   ['forest', ['樹葉', '🍃'], ['毛毛蟲', '🐛'], ['白頭翁', '🐦'], ['鳳頭蒼鷹', '🦅'], '毛毛蟲啃樹葉,白頭翁吃毛毛蟲,鳳頭蒼鷹會捕食小鳥。'],
   ['forest', ['藻類', '🟢'], ['蜉蝣幼蟲', '🐛'], ['溪哥', '🐟'], ['翠鳥', '🐦'], '蜉蝣幼蟲吃溪裡的藻類,溪哥(小魚)吃水生昆蟲,翠鳥會潛進水裡抓小魚。'],
-  ['sea', ['海藻', '🌱'], ['海膽', '🦔'], ['海獺', '🦦'], ['虎鯨', '🐋'], '海膽啃海藻,海獺吃海膽,虎鯨有時會捕食海獺。']
+  ['sea', ['海藻', '🌱'], ['海膽', '🦔'], ['海獺', '🦦'], ['虎鯨', '🐋'], '海膽啃海藻,海獺吃海膽,虎鯨有時會捕食海獺。'],
+  ['deep', ['浮游植物', '🦠'], ['橈足類', '🦐'], ['燈籠魚', '🐟'], ['鯊魚', '🦈'], '白天燈籠魚躲在深海,晚上游到上層吃浮游動物,牠們也是鯊魚等大魚的食物。']
 ];
 GAMES.foodchain = (play, done, loc, Ls) => {
   const sp = Ls[0] || {}, NG = sp.n || 3, LEN = sp.len || 3, DEC = sp.dec != null ? sp.dec : 3, SRC = LEN === 4 ? CHAINS4 : CHAINS;
-  const tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /濕地|紅樹|河口|沼|溪口/.test(loc ? loc.n : '') ? 'wet' : /池|湖|潭/.test(loc ? loc.n : '') ? 'pond' : /田|農|牧|茶|莊/.test(loc ? loc.n : '') ? 'farm' : /山|林|森|溪|谷|瀑|嶺|公園|杉/.test(loc ? loc.n : '') ? 'forest' : 'land';
+  const tag = /深海|海溝|熱泉|海洋生物博物館|海科館|潮境/.test(loc ? loc.n : '') ? 'deep' : /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /濕地|紅樹|河口|沼|溪口/.test(loc ? loc.n : '') ? 'wet' : /池|湖|潭/.test(loc ? loc.n : '') ? 'pond' : /田|農|牧|茶|莊/.test(loc ? loc.n : '') ? 'farm' : /山|林|森|溪|谷|瀑|嶺|公園|杉/.test(loc ? loc.n : '') ? 'forest' : 'land';
   const names = loc ? loc.friends.map(f => FRIENDS[f] && FRIENDS[f].n) : [];
   const mine = SRC.filter(c => c[0] === tag), rest = SRC.filter(c => c[0] !== tag), pick = [];
   const rel = shuffle(SRC.filter(c => c.slice(1, LEN + 1).some(x => names.includes(x[0]))));      // 先挑有出現這個景點朋友的

@@ -19,8 +19,8 @@ const GAME_ORDER = ['quiz', 'photo', 'foodchain', 'colorzzle', 'sokoban', 'bubbl
 // 出門冒險選單的說明(只放目前可以在冒險玩的遊戲);改版的遊戲在自己那一批更新說明
 const GAME_DESC = {
   diff: '左右兩張圖,找出細微的差異', quiz: '翻開線索卡,答對知識問題', bridge: '畫線擋住蜜蜂保護小鰻', ferry: '調度渡船,載重要剛剛好',
-  photo: '抓準動物特徵動作的瞬間拍照', foodchain: '依序連起「誰吃誰」的食物鏈', cooking: '照順序放食材、抓準火候', run: '收集食材、閃避障礙',
-  sokoban: '把貝殼推到發光的地方', bubble: '同色三顆泡泡連在一起就破掉', colorzzle: '交換顏色,讓整座花園開花'
+  photo: '抓準動物特徵動作的瞬間拍照', foodchain: '連起陸地、海洋和深海的食物鏈', cooking: '照順序放食材、抓準火候', run: '收集食材、閃避障礙',
+  sokoban: '把寄居蟹推進大小剛好的殼', bubble: '同色三顆泡泡連在一起就破掉', colorzzle: '交換顏色,調出 12 種顏色的植物'
 };
 // 遊戲廳頁籤:有程式的遊戲才出現,照 GAME_ORDER 排;新遊戲檔案載入後再呼叫一次就會補進來
 function mgSync() {
