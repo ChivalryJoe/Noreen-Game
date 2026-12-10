@@ -20,6 +20,7 @@ html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;b
 .zy .p.hasT{padding-right:.5em}   /* 有聲調的字,右邊留給聲調 */
 .pnow{white-space:nowrap}
 .bi{height:1.4em;width:auto;vertical-align:middle;margin:-.25em .25em -.15em -.12em;pointer-events:none}   /* 按鈕、狀態列開頭的圖示 */
+.bi.solo{height:1.5em;margin:-.25em 0 -.15em}   /* 只有圖示的按鈕:置中、不留字的間距 */
 /* 伴讀(read.js):念過的字底下淡黃、正在念的字深黃;按住一個字時變淡藍,再久一點跳出大字卡 */
 .ra .zy>.c,.ra .rc,.zy.hold>.c,.rc.hold{border-radius:.16em;transition:background-color .15s,box-shadow .15s}
 .zy.rd>.c,.rc.rd{background:linear-gradient(transparent 66%,#ffe6a0 66%)}

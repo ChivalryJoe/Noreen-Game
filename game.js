@@ -273,9 +273,12 @@ function screen(cls, html) {
 // 按鈕開頭的表情符號換成 B 風格圖示(img/ui/*.svg);沒有對應圖示的照舊顯示表情符號
 const UI_ICON = { '🍙': 'rice', '😴': 'moon', '🎈': 'ball', '🍳': 'pan', '👕': 'shirt', '⭐': 'star', '🏡': 'town', '📖': 'book', '🎮': 'games', '🧭': 'compass', '⚙': 'gear', '✨': 'magic', '🏠': 'home', '💡': 'hint', '🔒': 'lock', '🗺': 'map', '❤': 'heart', '🔊': 'sound', '🎁': 'chest', '💪': 'energy', '😊': 'heart',
   '💧': 'water', '▶': 'play', '🔁': 'retry', '🔄': 'retry', '↺': 'retry', '✏': 'edit', '✅': 'done', '⏩': 'skip', '❓': 'help', '🔓': 'unlock', '🗑': 'trash',
-  '⬇': 'save', '⬆': 'load', '📋': 'list', '🌏': 'globe', '🏝': 'taiwan', '🗾': 'japan', '🏷': 'tag', '↩': 'back' };
+  '⬇': 'save', '⬆': 'load', '📋': 'list', '🌏': 'globe', '🏝': 'taiwan', '🗾': 'japan', '🏷': 'tag', '↩': 'back',
+  '🧑‍🤝‍🧑': 'friends', '⚡': 'bolt', '🐝': 'bee', '♻': 'restore', '🌱': 'farm', '🐄': 'ranch', '🏭': 'factory' };
 const uiImg = (k, cls = 'bi') => `<img class="${cls}" src="img/ui/${k}.svg" alt="" draggable="false">`;
 function iconLabel(label) {
+  const solo = UI_ICON[String(label).replace(/\uFE0F/g, '').trim()];
+  if (solo) return uiImg(solo, 'bi solo');   // 只有圖示、沒有字的按鈕(像小遊戲左上角的 🏠)
   const m = /^(\S+)\s+([^]+)$/u.exec(String(label)), k = m && UI_ICON[m[1].replace(/\uFE0F/g, '')];
   return k ? uiImg(k) + zh(m[2]) : zh(label);
 }
@@ -695,7 +698,7 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   if (g === 'bridge' && hasSkill('雷魔法')) {
     const z = put(sc, btn('⚡ 雷魔法 x3', 560, 12, () => {
       if (ZAP.uses <= 0) { toast('雷魔法用完了'); return; }
-      ZAP.uses--; ZAP.until = Date.now() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = zh('⚡ 雷魔法 x' + ZAP.uses);
+      ZAP.uses--; ZAP.until = Date.now() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = iconLabel('⚡ 雷魔法 x' + ZAP.uses);
     }, 'ok'));
   }
   // 關卡設定:小遊戲頁傳入那一關(opt.L);出門冒險依難度設定挑連續幾關當回合(levels.js)

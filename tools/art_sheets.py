@@ -10,7 +10,7 @@
       -i docs/ui-proposal/styles/style_B.jpg -i <同類參考圖> "<提示詞>"
 切圖:朋友用 tools/sheet_slice.mjs + trace_icons.py + svg_clean.mjs --keep(→ img/friends/*.svg;
       --keep 一定要加,不然白色的毛會被當成背景拿掉);兩隻黏在一起被切成一張時,要從最窄處手動切開。
-      景點用 tools/badge_crop.py(→ img/places/*.webp)。畫風規則見 docs/ui-proposal/art-style-B.md。
+      景點和節慶用 tools/badge_crop.py(→ img/places/*.webp、img/fest/*.webp)。畫風規則見 docs/ui-proposal/art-style-B.md。
 放進遊戲:新增或刪除圖片之後跑 tools/art_index.py,重新產生 artindex.js。
 要重畫單一角色:像下面的 fr1、pr1 一樣,寫成一張只有 1、2 格的圖表。
 """
@@ -484,15 +484,35 @@ F['fr1'] = [
     ('bfSwallowtail', 'spangle-free black swallowtail butterfly (Papilio protenor) of Taiwan: ALL-BLACK velvety wings with NO yellow bands or yellow spots at all, long swallow tails on the hindwings, and only a few small red crescent spots along the hindwing edge'),
     ('marten', 'yellow-throated marten: long slender body, dark brown-black head, legs and long tail; bright golden-yellow ONLY on the throat and upper chest (a yellow bib under the chin), the back and belly stay brown'),
 ]
+F['fr2'] = [
+    ('maple', 'Formosan sweetgum tree (Liquidambar formosana): every leaf has exactly THREE pointed lobes like a trident (NOT five lobes, NOT a maple leaf), leaves in red, orange and yellow autumn colours, a few spiky round brown seed balls hanging on stalks; the cute face is on the trunk'),
+    ('jpPheasant', 'Japanese green pheasant (Phasianus versicolor) male: deep glossy dark-GREEN neck, chest and belly, blue-purple sheen on the head, bright red face wattle, small ear tufts, grey-green back and wings, long pointed barred tail; absolutely NO white neck ring'),
+    ('jpSeaEagle', "Steller's sea eagle: DARK BROWN head and body (the head is dark, NOT white: this is not a bald eagle), bright WHITE patches on the shoulders at the front edge of the wings, white thighs, a white wedge-shaped tail, and a HUGE arched bright yellow-orange beak"),
+    ('jpPufferfish', 'tiger pufferfish puffed up into a round ball with tiny spines, dark grey-blue back and white belly; its two big friendly eyes are at the front of the face; one round black spot with a thin white ring sits low on the side BEHIND the small side fin near the tail half, so it cannot be mistaken for an eye'),
+]
 P['pr1'] = [
     ('shilin', 'Shilin Night Market at night: glowing food stalls with plain awnings, a big round golden flatbread wrapped around a smaller crispy pastry roll in front, and a small cute bat flying in the starry night sky'),
 ]
 
-GRID = {12: (4, 3), 8: (4, 2), 6: (3, 2), 2: (2, 1), 1: (1, 1)}
+# ---------- 節慶徽章(9 個,3 欄 × 3 列;id 和 festival.js 的 FESTIVALS 一樣,切好放 img/fest) ----------
+E = {}
+E['e01'] = [
+    ('newyear', "New Year's Day: a tall slim skyscraper made of stacked segments (like Taipei 101) at night with colourful fireworks bursting from its sides and in the dark-blue sky"),
+    ('cny', 'Lunar New Year: a red envelope with a plain gold flower pattern (no characters), two plain round red lanterns with gold tassels, a pair of mandarin oranges with leaves and a string of small red firecrackers'),
+    ('peace', 'Peace Memorial Day: a white dove carrying a green olive branch flying in a soft blue sky over a few white lily flowers; calm and gentle'),
+    ('children', "Children's Day: a bunch of colourful balloons on strings, a wrapped gift box with a big ribbon bow and a small cupcake with a cherry"),
+    ('qingming', 'Tomb Sweeping Day in spring: a Taiwanese spring roll (thin white wrapper rolled up, showing green vegetables and yellow egg inside) and a round green rice cake on a leaf, with fresh green willow branches and spring grass with small flowers'),
+    ('labor', 'Labour Day, a day to rest: a yellow hard hat, a wrench and a hammer laid down on green grass next to a cup of tea, under a sunny sky'),
+    ('dragon', 'Dragon Boat Festival: a colourful dragon boat with a friendly dragon head and a round drum on a blue river, two pyramid-shaped zongzi rice dumplings wrapped in green bamboo leaves tied with string, and a small bundle of mugwort leaves'),
+    ('moon', 'Mid-Autumn Festival: a big glowing yellow full moon in the night sky with a small white rabbit, a round golden mooncake with a plain flower pattern (no characters), a green pomelo, and barbecue skewers on a little grill'),
+    ('national', 'National Day: golden and red fireworks at night over a grand red-brick government building with white stone bands and a tall central tower (like the Presidential Office Building in Taipei), no flags'),
+]
+
+GRID = {12: (4, 3), 9: (3, 3), 8: (4, 2), 6: (3, 2), 4: (2, 2), 2: (2, 1), 1: (1, 1)}
 
 
 def sheet(name):
-    items = F.get(name) or P.get(name)
+    items = F.get(name) or P.get(name) or E.get(name)
     if items is None:
         sys.exit('沒有這張圖表:' + name)
     return items
@@ -506,14 +526,20 @@ def prompt(name):
         cells = items[r * cols:(r + 1) * cols]
         lines.append(f'Row {r + 1}: ' + ' '.join(f'{r * cols + i + 1}) {d}.' for i, (_, d) in enumerate(cells)))
     body = '\n'.join(lines)
+    shape = 'square 1:1' if cols == rows else 'landscape 4:3'
     if name in F:
-        head = (f'Use your image generation tool to create ONE character sheet, landscape 4:3, {cols} columns x {rows} rows = {len(items)} cute friend characters, '
+        head = (f'Use your image generation tool to create ONE character sheet, {shape}, {cols} columns x {rows} rows = {len(items)} cute friend characters, '
                 'evenly spaced on a plain warm-cream background (#fbf3e4) with generous gaps; every character fully separate from its neighbours, nothing touching or overlapping. '
                 'NO circles, frames or tiles behind them: each character stands alone with its thick white sticker border and a small flat oval ground shadow.\n'
                 + STYLE + ' Big round friendly eyes with one or two white highlights, pink oval cheeks, small smile. Chunky rounded proportions, facing slightly right. '
                 'Keep each real species\' key identifying features exactly as described, so a child can recognise it. Plants and fruits get their cute face where described.')
+    elif name in E:
+        head = (f'Use your image generation tool to create ONE sheet of {len(items)} festival badges for a children\'s game set in Taiwan, {shape}, {cols} columns x {rows} rows, '
+                'evenly spaced on a plain warm-cream background (#fbf3e4) with generous gaps; badges must not touch. '
+                'Each badge is a round sticker (a circle with a thick dark-brown outline and a thick white sticker border outside it) containing a simple, cheerful, recognisable scene of how the festival is celebrated.\n'
+                + STYLE + ' Animals may have cute big-eyed faces; no people needed.')
     else:
-        head = (f'Use your image generation tool to create ONE sheet of {len(items)} travel landmark badges, landscape 4:3, {cols} columns x {rows} rows, '
+        head = (f'Use your image generation tool to create ONE sheet of {len(items)} travel landmark badges, {shape}, {cols} columns x {rows} rows, '
                 'evenly spaced on a plain warm-cream background (#fbf3e4) with generous gaps; badges must not touch. '
                 'Each badge is a round sticker (a circle with a thick dark-brown outline and a thick white sticker border outside it) containing a simple, recognisable, cute illustration of the place under a small sky.\n'
                 + STYLE + ' Accurate architecture and scenery matter: draw what each place really looks like, simplified. Animals may have cute big-eyed faces; no people needed.')
@@ -525,7 +551,7 @@ def prompt(name):
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'list'
     if cmd == 'list':
-        for k, v in list(F.items()) + list(P.items()):
+        for k, v in list(F.items()) + list(P.items()) + list(E.items()):
             print(k, len(v), ','.join(i for i, _ in v))
     elif cmd == 'prompt':
         print(prompt(sys.argv[2]))

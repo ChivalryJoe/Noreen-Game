@@ -94,11 +94,15 @@ function festRecord(f, day) {
   const k = dateKey(); if (!r.dates.includes(k)) r.dates.push(k);
   if (day && !r.days.includes(day)) r.days.push(day);
 }
+// 節慶徽章:有新圖(img/fest/<id>.webp,寫在 artindex.js 的 FEST_IMG)就用圖,沒有才用表情符號
+const fesIcon = (f, px) => (typeof FEST_IMG !== 'undefined' && FEST_IMG.has(f.id))
+  ? `<img class="locb" src="img/fest/${f.id}.webp" alt="" draggable="false" style="width:${px}px;height:${px}px" onerror="this.outerHTML='${f.e}'">`
+  : `<span style="font-size:${Math.round(px * .72)}px;line-height:${px}px">${f.e}</span>`;
 // 節慶卡片:鰻的問候、節慶介紹、怎麼過(今天第一次進遊戲,和從收藏點開都用這個)
 function showFestival(f, day, onClose, fromCollection) {
   const T = festText(f, day), key = S.active === 'a' ? 'eelA' : 'eelB';
   const title = f.n + (day ? '·' + day : '');
-  const body = `<div class="row" style="background:#ffe0ec"><span style="font-size:64px">${f.e}</span><div><div style="font-size:34px">${zh(title)}</div><small>${zh(f.when)}</small></div></div>
+  const body = `<div class="row" style="background:#ffe0ec">${fesIcon(f, 110)}<div><div style="font-size:34px">${zh(title)}</div><small>${zh(f.when)}</small></div></div>
     ${fromCollection ? '' : `<div class="row" style="background:#fff7d6;display:block;line-height:1.8">🎉 ${zh(S.eels[S.active].name + ':' + T.greet)}</div>`}
     <div class="row" style="display:block;line-height:1.9"><b>${zh('這是什麼節日?')}</b><br>${zh(T.intro)}</div>
     <div class="row" style="display:block;line-height:1.9"><b>${zh('怎麼過?')}</b><br>${zh(T.how)}</div>
@@ -148,7 +152,7 @@ function collection() {
       else if (!q) h += sec('貼紙', zh('認識新朋友、幫他上色,就會變成貼紙收藏在這裡!'));
     } else if (tab === '節慶') {
       const fes = CTRY === 'jp' ? [] : FESTIVALS.filter(f => has(f.n) || (q && (f.intro + f.how + f.food).includes(q)));
-      if (fes.length) h += sec('節慶', fes.map(f => { const r = (S.festivals || {})[f.id]; return `<span class="fes" data-f="${f.id}" style="display:inline-block;width:150px;margin:0 12px 10px 0;text-align:center;cursor:pointer;vertical-align:top;${r ? '' : 'opacity:.4'}"><span style="font-size:52px;display:block">${r ? f.e : '❔'}</span>${zh(f.n)}${r ? '' : '<br><small>' + zh(f.when) + '</small>'}</span>`; }).join(''), '遇到那一天,就會收進來;點一下再看一次');
+      if (fes.length) h += sec('節慶', fes.map(f => { const r = (S.festivals || {})[f.id]; return `<span class="fes" data-f="${f.id}" style="display:inline-block;width:150px;margin:0 12px 10px 0;text-align:center;cursor:pointer;vertical-align:top;${r ? '' : 'opacity:.4'}"><span style="display:block;height:96px">${r ? fesIcon(f, 96) : '<span style="font-size:52px;line-height:96px">❔</span>'}</span>${zh(f.n)}${r ? '' : '<br><small>' + zh(f.when) + '</small>'}</span>`; }).join(''), '遇到那一天,就會收進來;點一下再看一次');
     } else if (tab === '食材') {
       const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0 && has(k) && inCtry(ingCtrys(k)));
       if (inv.length) h += sec('食材', inv.map(k => `<span style="display:inline-block;margin-right:10px">${ico(k)}${zh(k)}x${S.inv[k]}</span>`).join(''));

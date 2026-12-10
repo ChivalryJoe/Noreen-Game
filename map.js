@@ -163,7 +163,7 @@ const JP_LABELS = [
 function map() {
   buildMapSVG();
   const sc = screen('', `<div id="mapv" style="position:absolute;inset:0;background:#aadaff;overflow:hidden;touch-action:none">${MAP_SVG}<div id="pins"></div></div>
-    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">🗺️ ${zh(MAPC === 'jp' ? '日本地圖' : '台灣地圖')}</div>
+    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">${iconLabel('🗺️ ' + (MAPC === 'jp' ? '日本地圖' : '台灣地圖'))}</div>
     <div style="position:absolute;left:12px;bottom:6px;font-size:13px;color:#777;z-index:6;background:rgba(255,255,255,.7);padding:0 6px;border-radius:6px">© OpenStreetMap contributors</div>`);
   const mv = sc.querySelector('#mapv'), g = sc.querySelector('#mg'), pinsEl = sc.querySelector('#pins');
   const JP = MAPC === 'jp'; mv.dataset.c = MAPC;
