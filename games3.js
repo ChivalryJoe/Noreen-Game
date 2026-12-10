@@ -175,23 +175,3 @@ GAMES.simon = (play, done, loc, Ls) => g3(play, done, '看清楚燈光、聽清�
   return { pads, want, get busy() { return busy; }, get cnt() { return cnt; }, hint() { if (!busy) { toast(sp.m === 'snd' ? '這次亮燈給你看' : '再播一次給你看'); play1(true); } } };
 }, Ls);
 
-/* ---------- 5. 關燈:十字燈、叉叉燈、石頭、繞一圈、三段燈 ---------- */
-GAMES.lights = (play, done, loc, Ls) => g3(play, done, '按一格,它和旁邊的燈會一起換亮暗。想辦法把所有的燈都關掉!', (box, sp, win, later) => {
-  const n = sp.n || 3, N2 = n * n, st = sp.st || 2, on = Array(N2).fill(0), need = Array(N2).fill(0), rock = new Set(); let mv = 0, hl = -1;
-  const D = sp.x ? [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
-  const press = i => {      // 按一下:旁邊的燈都往下一段(亮暗)走;need = 還要再按幾下才能回到原樣
-    const x = i % n, y = Math.floor(i / n); need[i] = (need[i] + st - 1) % st;
-    D.forEach(([dx, dy]) => { let X = x + dx, Y = y + dy; if (sp.w) { X = (X + n) % n; Y = (Y + n) % n; } const j = Y * n + X; if (X >= 0 && X < n && Y >= 0 && Y < n && !rock.has(j)) on[j] = (on[j] + 1) % st; });
-  };
-  do { on.fill(0); need.fill(0); rock.clear(); while (rock.size < (sp.rk || 0)) rock.add(rnd(0, N2 - 1)); shuffle([...Array(N2).keys()].filter(i => !rock.has(i))).slice(0, sp.k || n).forEach(press); } while (!on.some(Boolean));
-  const s = Math.min(100, Math.floor(420 / n) - 8), LOOK = st === 3 ? [['#78849a', ''], ['#fff3b0', '🔅'], ['#ffd54f', '💡']] : [['#78849a', ''], ['#ffd54f', '💡']];
-  function render() {
-    box.innerHTML = `<div style="text-align:center;font-size:22px;margin:4px 0">${zh('步數')} ${mv}</div><div style="display:grid;grid-template-columns:repeat(${n},${s}px);gap:8px;justify-content:center;${sp.w ? 'outline:6px dashed #42a5f5;outline-offset:8px;width:max-content;margin:14px auto 0' : ''}"></div>`;
-    on.forEach((v, i) => { const el = document.createElement('div'), rk = rock.has(i);
-      el.style.cssText = g3css(s, s, rk ? '#5d5d5d' : LOOK[v][0], 40) + (i === hl ? ';box-shadow:0 0 0 6px #43a047' : '') + (rk ? ';cursor:default' : ''); el.textContent = rk ? '🪨' : LOOK[v][1];
-      if (!rk) el.onclick = () => { press(i); mv++; hl = -1; SND.pop(); render(); if (!on.some(Boolean)) later(win, 400); };
-      box.lastChild.appendChild(el); });
-  }
-  render();
-  return { need, rock, hint() { const i = need.findIndex(Boolean); if (i < 0) return; hl = i; render(); toast('按綠框的那一格'); } };
-}, Ls);
