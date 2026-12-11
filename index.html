@@ -21,6 +21,7 @@
 </defs></svg>
 <div id="sa"></div>
 <div id="stage"></div>
+<script>/* 除錯:網址後面加 ?debug=1,畫面下方會顯示 JS 錯誤(給沒有開發者工具的 iPod/iPad 用) */if(/[?&]debug/.test(location.search))addEventListener('error',function(e){var b=document.getElementById('__err');if(!b){b=document.createElement('pre');b.id='__err';b.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;margin:0;padding:6px;background:rgba(0,0,0,.85);color:#ff8;font-size:12px;z-index:99999;white-space:pre-wrap';document.body.appendChild(b)}b.textContent+=e.message+' @'+String(e.filename).split('/').pop()+':'+e.lineno+'\n'});</script>
 <script src="zhuyin.js"></script>
 <script src="voice.js"></script>
 <script src="read.js"></script>
@@ -32,7 +33,9 @@
 <script src="twdata.js"></script>
 <script src="jpdata.js"></script>
 <script src="savedb.js"></script>
+<script src="growth.js"></script>
 <script src="game.js"></script>
+<script src="rooms.js"></script>
 <script src="levels.js"></script>
 <script src="icons.js"></script>
 <script src="outfits.js"></script>
@@ -55,19 +58,55 @@
 <script src="life.js"></script>
 <script src="tales.js"></script>
 <script src="life2.js"></script>
+<script src="sleep.js"></script>
+<script src="history.js"></script>
+<script src="books.js"></script>
 <script src="quizdata.js"></script>
 <script src="beelv.js"></script>
 <script src="bee.js"></script>
 <script src="games2.js"></script>
 <script src="games3.js"></script>
 <script src="cook.js"></script>
+<script src="cook2.js"></script>
 <script src="ranch.js"></script>
 <script src="japan2.js"></script>
+<script src="dspots.js"></script>
+<script src="jp3.js"></script>
+<script src="tw3.js"></script>
+<script src="tw4.js"></script>
+<script src="dfriends.js"></script>
+<script src="dsea.js"></script>
+<script src="dzoo.js"></script>
+<script src="town2.js"></script>
+<script src="ranch2.js"></script>
+<script src="port.js"></script>
+<script src="wool.js"></script>
+<script src="festival2.js"></script>
+<script src="doutfit.js"></script>
+<script src="dfood.js"></script>
+<script src="dbento.js"></script>
+<script src="dlunar.js"></script>
+<script src="dfest.js"></script>
 <script src="xdata.js"></script>
 <script src="adv.js"></script>
+<script src="adv2.js"></script>
+<script src="pests.js"></script>
 <script src="sokoban.js"></script>
 <script src="colorzzle.js"></script>
 <script src="bubble.js"></script>
+<script src="diffeco.js"></script>
+<script src="hornet.js"></script>
+<script src="hornet_lv.js"></script>
+<script src="hornet_ui.js"></script>
+<script src="ferry.js"></script>
+<script src="animalhome.js"></script>
+<script src="turtle.js"></script>
+<script src="parking.js"></script>
+<script src="parking_lv.js"></script>
+<script src="veg.js"></script>
+<script src="market.js"></script>
+<script src="rhythm.js"></script>
+<script src="emini.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>

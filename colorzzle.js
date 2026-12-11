@@ -1,12 +1,27 @@
 'use strict';
-/* ===== 彩虹花園拼圖:點兩塊方塊交換顏色。同一種顏色全部連在一起就會開花;
-   混色要同時碰到兩種原色才會長成珊瑚樹:紅+黃=橘、藍+黃=綠、紅+藍=紫。全部開花就過關,沒有時間限制 =====
+/* ===== 調色花園(彩虹花園拼圖):點兩塊方塊交換顏色。同一種顏色全部連在一起就會開花;
+   混色要同時碰到兩種顏色才會長成珊瑚樹:紅+黃=橘、藍+黃=綠、紅+藍=紫(二次色,碰到兩種原色);
+   E-1 新增三次色(色相環上原色和相鄰二次色的中間色),一共 12 色、12 種植物:橘紅=紅+橘、黃橘=黃+橘、黃綠=黃+綠、藍綠=藍+綠、藍紫=藍+紫、紅紫=紅+紫。全部開花就過關,沒有時間限制 =====
    關卡格式:g = 完成時的樣子(R 紅 Y 黃 B 藍 O 橘 G 綠 P 紫;小寫 = 鎖住不能動;. = 沒有方塊)
             p = 傳送花圃 [[x1, y1, x2, y2], …](兩格算是相鄰);k = 打亂幾次 */
 const CZ = {
-  COL: { R: '#ef5350', Y: '#ffd54f', B: '#42a5f5', O: '#ff9800', G: '#66bb6a', P: '#ab47bc' },
-  NAME: { R: '紅', Y: '黃', B: '藍', O: '橘', G: '綠', P: '紫' },
-  MIX: { O: 'RY', G: 'BY', P: 'RB' },
+  COL: { R: '#ef5350', Y: '#ffd54f', B: '#42a5f5', O: '#ff9800', G: '#66bb6a', P: '#ab47bc', Q: '#f4693f', A: '#ffb300', L: '#c0ca33', T: '#26a69a', V: '#7e57c2', M: '#d81b60' },
+  NAME: { R: '紅', Y: '黃', B: '藍', O: '橘', G: '綠', P: '紫', Q: '橘紅', A: '黃橘', L: '黃綠', T: '藍綠', V: '藍紫', M: '紅紫' },
+  MIX: { O: 'RY', G: 'BY', P: 'RB', Q: 'RO', A: 'YO', L: 'YG', T: 'BG', V: 'BP', M: 'RP' },
+  PLANT: {      // 12 色 12 植物:[名字, 圖示, 知識句]
+    R: ['玫瑰', '🌹', '玫瑰有紅、粉、白、黃好多種顏色,莖上有刺可以保護自己。'],
+    Q: ['鳳凰木', '🌺', '鳳凰木夏天會開滿橘紅色的花,很多學校在畢業的季節都能看到。'],
+    O: ['金針花', '🏵️', '金針花是橘黃色的花,花還沒開的花苞可以曬乾做成金針菜。'],
+    A: ['向日葵', '🌻', '向日葵的花盤很大,年輕的向日葵會跟著太陽轉動。'],
+    Y: ['油菜花', '🌼', '油菜花田會開出一大片黃色的花,油菜的種子可以榨油。'],
+    L: ['茶樹嫩芽', '🍃', '茶樹最嫩的新芽是淡黃綠色的,採茶最喜歡採一個芽加兩片嫩葉。'],
+    G: ['竹子', '🎋', '竹子長得很快,有些竹子一天可以長高好幾十公分。'],
+    T: ['尤加利', '🌿', '尤加利的葉子是藍綠色的,聞起來涼涼香香,無尾熊很愛吃。'],
+    B: ['繡球花', '💠', '繡球花的顏色和土壤有關,土壤偏酸時,常常會開出藍色的花。'],
+    V: ['鳶尾花', '⚜️', '鳶尾花的花瓣有藍紫色,日本很多庭園和濕地都有種。'],
+    P: ['薰衣草', '🪻', '薰衣草開紫色的小花,聞起來香香的,可以讓人放鬆。'],
+    M: ['九重葛', '🌸', '九重葛紅紫色的「花瓣」其實是葉子變成的,真正的花很小,藏在中間。']
+  },
   parse(sp) {
     const h = sp.g.length, w = sp.g[0].length, tgt = [], lock = [];
     sp.g.forEach(r => [...r].forEach(c => { tgt.push(c === '.' ? null : c.toUpperCase()); lock.push(c !== '.' && c === c.toLowerCase()); }));
@@ -82,23 +97,43 @@ MGL.colorzzle = [
   { t: '超大彩虹花園:方塊最多的一關', k: 12, s: 14,
     g: ['RRRRPBBB', 'RROPPPBB', 'YOOOPGBB', 'YYOGGGBB', 'YYYYGBBB', 'YYYYGGBB'] },
   { t: '終極花園:鎖、傳送、六種顏色全部一起', k: 16, s: 15, p: [[3,1,5,1],[3,3,5,3],[2,4,5,4]],
-    g: ['rRRP.BBB', 'RROP.PBb', 'YOOO.GBB', 'YyOG.GGB', 'YYYG.YYB'] }
+    g: ['rRRP.BBB', 'RROP.PBb', 'YOOO.GBB', 'YyOG.GGB', 'YYYG.YYB'] },
+  /* ---- E-1:三次色(色相環上原色和二次色的中間色),12 色 12 植物 ---- */
+  { t: '🌺橘紅色(鳳凰木):橘紅是紅加橘!要碰到紅色和橘色', k: 4, s: 16,
+    g: ['RROYY', 'RQOYY', 'RQOYY'] },
+  { t: '🌻黃橘色(向日葵):黃橘是黃加橘!要碰到黃色和橘色', k: 4, s: 17,
+    g: ['RROYY', 'RROAY', 'RROAY'] },
+  { t: '🍃黃綠色(茶樹嫩芽):黃綠是黃加綠!要碰到黃色和綠色', k: 4, s: 18,
+    g: ['BBGYY', 'BBGLY', 'BBGLY'] },
+  { t: '🌿藍綠色(尤加利):藍綠是藍加綠!要碰到藍色和綠色', k: 4, s: 19,
+    g: ['BBGYY', 'BTGYY', 'BTGYY'] },
+  { t: '⚜️藍紫色(鳶尾花):藍紫是藍加紫!要碰到藍色和紫色', k: 4, s: 20,
+    g: ['RRPBB', 'RRPVB', 'RRPVB'] },
+  { t: '🌸紅紫色(九重葛):紅紫是紅加紫!要碰到紅色和紫色', k: 4, s: 21,
+    g: ['RMPBB', 'RRPBB', 'RRPBB'] },
+  { t: '色相環花園:12 種顏色、12 種植物全部開花', k: 10, s: 22,
+    g: ['RRQQAAYY', 'MRROOYYL', 'MPPBBGGL', 'MPVVTTGL'] },
+  { t: '色相環花園加鎖:鎖住的方塊不能動', k: 12, s: 23,
+    g: ['rRQQAAYy', 'MRROOYYL', 'MPPBBGGL', 'MPVVTTGl'] }
 ];
 
 GAMES.colorzzle = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [];
-  let L, cur, sel = -1, swaps = 0, hints = 0, par = 1, cs, ox, oy, dead = false, hl = [];
+  let L, cur, sel = -1, swaps = 0, hints = 0, par = 1, cs, ox, oy, dead = false, hl = [], seen = {};      // seen:這一關已經介紹過的植物
   play.innerHTML = `<div class="say" id="czt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div><div id="czb" style="position:absolute;left:0;top:60px;width:770px;height:600px"></div><div id="czc" style="position:absolute;left:790px;top:80px;width:210px"></div>`;
   const bar = play.querySelector('#czt'), board = play.querySelector('#czb'), side = play.querySelector('#czc');
   const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + zh('交換') + ' ' + swaps + ' ' + zh('次') + '　' + zh('目標') + ' ≤ ' + par; };
   function load() {
-    const sp = Ls[si]; L = CZ.parse(sp); cur = CZ.scramble(L, sp.k || 3, 97 + (sp.s || 0) * 13 + (sp.k || 3) * 7 + L.w * 31); par = Math.max(1, CZ.par(L, cur)); sel = -1; swaps = 0; hints = 0; hl = [];
+    const sp = Ls[si]; L = CZ.parse(sp); cur = CZ.scramble(L, sp.k || 3, 97 + (sp.s || 0) * 13 + (sp.k || 3) * 7 + L.w * 31); par = Math.max(1, CZ.par(L, cur)); sel = -1; swaps = 0; hints = 0; hl = []; seen = {};
     cs = Math.min(100, Math.floor(740 / L.w), Math.floor(560 / L.h)); ox = (770 - L.w * cs) / 2; oy = (600 - L.h * cs) / 2;
     render(); info();
     if (buff('tip', 0)) setTimeout(() => !dead && hint(true), 800);
   }
   function render() {
-    const bl = CZ.bloom(L, cur), mark = buff('mark', 0);
+    const bl = CZ.bloom(L, cur), mark = buff('mark', 0), bc = {};
+    cur.forEach((c, i) => { if (c) bc[c] = bc[c] !== false && bl[i]; });
+    const fresh = Object.keys(bc).filter(c => bc[c] && !seen[c]); fresh.forEach(c => { seen[c] = 1; });
+    if (fresh.length && swaps > 0) { const P = CZ.PLANT[fresh[0]]; vTimeout(() => { toast(P[1] + ' ' + P[0] + '開花了!'); say(P[2], 'guide'); }, 80); }      // 新開花的顏色:說出植物的名字和一句知識
     const PC = ['#9c6bff', '#19b3c9', '#ff9f43'];      // 每一組傳送花圃一個顏色和號碼
     board.innerHTML = L.portal.map((i, k) => `<div style="position:absolute;left:${ox + (i % L.w) * cs - 4}px;top:${oy + Math.floor(i / L.w) * cs - 4}px;width:${cs + 8}px;height:${cs + 8}px;border-radius:${cs * .3}px;background:${PC[k >> 1]};opacity:.95"><span style="position:absolute;right:-6px;top:-10px;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid ${PC[k >> 1]};font-size:17px;font-weight:700;line-height:26px;text-align:center;color:${PC[k >> 1]};z-index:2">${(k >> 1) + 1}</span></div>`).join('') +
       cur.map((c, i) => {
@@ -109,9 +144,11 @@ GAMES.colorzzle = (play, done, loc, Ls) => {
           (mark && c === L.tgt[i] && !L.lock[i] ? `<span style="position:absolute;left:3px;top:0;font-size:${cs * .24}px;color:#fff;font-weight:700;text-shadow:0 1px 2px #333">✓</span>` : '') + '</div>';
       }).join('');
     board.querySelectorAll('[data-i]').forEach(e => e.onclick = () => tap(+e.dataset.i));
+    const cols = [...new Set(cur.filter(Boolean))];
+    const leg = '<div class="say" style="position:static;font-size:18px;white-space:normal;padding:6px 10px;line-height:1.5">' + cols.map(c => `<span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:${CZ.COL[c]};vertical-align:middle"></span> ${zh(CZ.NAME[c])}${zh(CZ.PLANT[c][0])}${bc[c] ? ' ✅' : ''}`).join('<br>') + '</div>';      // 色卡:這一關有哪些顏色、對應哪一種植物
+    side.innerHTML = leg;
     if (buff('count', 0)) {      // 高空視野:每種顏色還差幾塊
-      const cols = [...new Set(cur.filter(Boolean))];
-      side.innerHTML = `<div class="say" style="position:static;font-size:20px;white-space:normal;padding:8px 12px">${zh('還沒開花')}<br>` + cols.map(c => `<span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${CZ.COL[c]};vertical-align:middle"></span> ${zh(CZ.NAME[c])} ${cur.filter((x, i) => x === c && !bl[i]).length}`).join('<br>') + '</div>';
+      side.innerHTML = leg + `<div class="say" style="position:static;font-size:20px;white-space:normal;padding:8px 12px">${zh('還沒開花')}<br>` + cols.map(c => `<span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${CZ.COL[c]};vertical-align:middle"></span> ${zh(CZ.NAME[c])} ${cur.filter((x, i) => x === c && !bl[i]).length}`).join('<br>') + '</div>';
     }
   }
   function tap(i) {
@@ -135,7 +172,7 @@ GAMES.colorzzle = (play, done, loc, Ls) => {
     if (!pair && bad.length) { const i = bad[0], j = bad.find(j => cur[j] === L.tgt[i]); if (j != null) pair = [i, j]; }
     if (!pair) return;
     if (!free) hints++; hl = pair; sel = -1; render(); toast('試試看交換發光的兩塊'); if (free) compFire();
-    setTimeout(() => { if (hl === pair) { hl = []; render(); } }, 2600);
+    vTimeout(() => { if (hl === pair) { hl = []; render(); } }, 2600);      // 遊戲時間:說明念完後還亮著
   }
   load(); say('點兩塊方塊交換位置。同一種顏色全部連在一起就會開花,混色要碰到兩種原色才會長成珊瑚樹!');
   window.__cz = { get L() { return L; }, get cur() { return cur; }, tap, get swaps() { return swaps; }, get par() { return par; } };

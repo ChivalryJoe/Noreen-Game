@@ -32,8 +32,8 @@ function greeting(e) {
 /* ---------- 每日禮物(每天第一次進遊戲) ---------- */
 const allLoot = () => [...new Set(LOCS.flatMap(l => l.loot))];
 function dailyCheck() {
-  const key = dateKey(); if (S.daily && S.daily.date === key) return;
-  const y = dateKey(new Date(Date.now() - 864e5));
+  const key = gDay(); if (S.daily && S.daily.date === key) return;      // 用時間保護後的日期(時鐘往回調不會再拿一次)
+  const y = numDay(dayNum(key) - 1);
   const streak = S.daily && S.daily.date === y ? S.daily.streak + 1 : 1;
   S.daily = { date: key, streak };
   const pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), got = [];
@@ -42,8 +42,8 @@ function dailyCheck() {
   const fes = sp.filter(x => x.fest).map(x => x.fest); fes.forEach(x => festRecord(x.f, x.day));   // 放假的節慶:記進收藏
   const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
   if (ou.length && (fes.length || Math.random() < .35)) { const x = rand(ou); S.outfits.push(x); got.push('👕新衣服:' + x); }
-  if (streak % 7 === 0) { S.shards++; got.push('💎魔法碎片'); extra = '連續來玩 ' + streak + ' 天,好棒!'; }
-  if (sp.length) { S.shards++; got.push('💎魔法碎片'); }
+  if (streak % 7 === 0) { earn(20, 'twd', '連續來玩'); got.push('💰零用錢 20 元'); extra = '連續來玩 ' + streak + ' 天,好棒!'; }
+  if (sp.length) { earn(10, 'twd', '特別的日子'); got.push('💰零用錢 10 元'); }
   save();
   const d = new Date();
   const body = `<div class="row" style="background:#fff7d6">${zh('今天是' + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WEEK[d.getDay()])}</div>` +
@@ -141,7 +141,7 @@ function playTime() {
 function playMenu() {
   const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('玩耍')}</div>`);
   const e = S.eels[S.active];
-  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🌀', '迷宮', '拖著小鰻走到星星', () => playMini('maze')], ['⭐', '接星星', '接越多,得到的食材越多', () => playMini('stars')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
+  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🐾', GAME_NAMES.maze, '帶動物走回自己的家', () => playMini('maze')], ['🐢', GAME_NAMES.stars, '接越多,得到的食材越多', () => playMini('stars')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
     .forEach(([em, n, d, fn], i) => {
       const c = document.createElement('div'); c.className = 'card';
       c.style.cssText = `left:${20 + i * 250}px;top:170px;width:234px;height:340px`;
@@ -153,13 +153,13 @@ function playMenu() {
 }
 // 玩耍裡的小遊戲:玩完會讓鰻心情變好,還會得到一點食材
 function playMini(g, loc) {
-  const T = { maze: '迷宮', stars: '接星星', quiz: '知識問答' };
+  const T = { maze: GAME_NAMES.maze, stars: GAME_NAMES.stars, quiz: '知識問答' };
   RES.loc = null; RES.g = null; ZAP.until = 0; BONUS.n = 0; ADV.mg = true; ADV.g = g; perfStart();   // 玩耍也不帶夥伴
   const sc = screen('bg-game', `<div class="title" style="top:16px;left:100px;right:auto;width:620px;white-space:nowrap;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
   fitTitle(sc.querySelector('.title'));   // 夾在 🏠 和 💡 中間
   put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
-  let H; put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
-  H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null, advSpecs(g).map(s => Object.assign({}, s, { T: 0 })));   // 玩耍的接星星:時間自己選
+  let H; put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint && !FRZ.on) explainRun(() => H.hint()); }, 'go'));
+  explainRun(() => { H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null, advSpecs(g).map(s => Object.assign({}, s, { T: 0 }))); });   // 玩耍的接星星:時間自己選;開場說明念完才開始
   cleanup = () => H && H.stop && H.stop();
 }
 function miniReward(g) {
@@ -173,15 +173,16 @@ function miniReward(g) {
 
 
 /* ---------- 小遊戲頁:16 種小遊戲各自一個頁籤,每種 30 關;第一次從第 1 關開始,過關自動跳下一關,離開後回來接著玩,可以點數字回頭重玩 ---------- */
-const MG_TABS = [['diff', '🔍', '找不同'], ['quiz', '🔎', '秘境線索尋寶'], ['lock', '🔐', '密碼鎖'], ['bridge', '🐝', '畫線保護'], ['ferry', '⛴️', '載客'], ['photo', '📸', '生態抓拍大師'], ['foodchain', '🌿', '生態食物鏈拼圖'], ['cooking', '🍳', '料理節奏賽'],
-  ['run', '🧭', '秘境收集與避險'], ['maze', '🌀', '迷宮'], ['stars', '⭐', '接星星'], ['memory', '🃏', '記憶翻牌'], ['slide', '🧩', '滑塊拼圖'], ['calc', '🔢', '算出目標數'], ['simon', '🎵', '跟著唱'], ['lights', '💡', '關燈'],
-  ['sokoban', '🐚', '貝殼推推樂'], ['bubble', '🫧', '泡泡珊瑚射擊'], ['colorzzle', '🌸', '彩虹花園拼圖']];
+const MG_TABS = [];      // 20 個小遊戲的頁籤,內容由 emini.js 依 GAME_NAMES 填入(新遊戲在各自的檔案加進來)
 const MG_N = 30, mgLoc = (g, n) => LOCS[(n - 1 + MG_TABS.findIndex(t => t[0] === g) * 9) % LOCS.length];
-const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'diff', next: {} }; S.mg.best = S.mg.best || {}; return S.mg; };
+const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'diff', next: {} }; S.mg.best = S.mg.best || {}; if (!MG_TABS.some(t => t[0] === S.mg.tab)) S.mg.tab = 'diff'; return S.mg; };      // 上次停在已刪除的遊戲(密碼鎖)就回到第一個
 const mgN = g => MGL[g] ? MGL[g].length : MG_N;      // 每個小遊戲的關卡數(levels.js)
 const mgSpec = (g, n) => (MGL[g] || [])[n - 1] || {};
 const mgNext = g => Math.min(mgN(g) + 1, mgState().next[g] || 1);   // 舊存檔的進度超過關卡數 = 全部破關(存檔裡的數字不改)
 const mgBest = (g, n) => (mgState().best[g] || {})[n] || null;
+// 遊戲圖示:img/games 有 B 風格圖的用圖;還沒有圖的新遊戲用 GAME_EMOJI(emini.js)
+const GAME_SVG = new Set('all,bridge,bubble,calc,colorzzle,cooking,diff,ferry,foodchain,lights,maze,memory,photo,quiz,run,simon,slide,sokoban,stars'.split(','));
+const gameIcon = (k, h) => GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false" style="height:${h}px;vertical-align:middle">` : `<span style="font-size:${Math.round(h * .8)}px;line-height:${h}px;vertical-align:middle">${(MG_TABS.find(t => t[0] === k) || [])[1] || '🎮'}</span>`;
 function miniGames() { mgHall(); }
 // 小遊戲大廳:19 張有圖示和名字的遊戲卡(5 欄 × 4 排),點一張進到那個遊戲的關卡表;上次玩的那張發亮
 function mgHall() {
@@ -190,7 +191,7 @@ function mgHall() {
   MG_TABS.forEach(([k, em, nm]) => {
     const N = mgN(k), done = Math.min(N, (st.next[k] || 1) - 1), last = k === st.tab, all = done >= N;
     const c = document.createElement('div'); c.className = 'mgcard' + (last ? ' last' : '');
-    c.innerHTML = `<img src="img/games/${k}.svg" alt="" draggable="false"><div class="mgn"><span>${zh(nm)}</span></div>` +
+    c.innerHTML = `${GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false">` : `<span style="font-size:36px;line-height:44px">${em}</span>`}<div class="mgn"><span>${zh(nm)}</span></div>` +
       `<div class="mgp"><i style="width:${Math.round(done / N * 100)}%"></i></div><div class="mgc">${all ? '✓' : done + '/' + N}</div>`;
     c.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); };
     sc.querySelector('#mgh').appendChild(c);
@@ -203,46 +204,74 @@ function mgPlay(g, n) {
   playGame(loc, g, res => {
     clearResume(); st.next[g] = Math.max(st.next[g] || 1, n + 1);
     // 共用結算外框(小遊戲頁):評級 → 最高紀錄 → 獎勵;沒有夥伴技能、沒有稀有事件
-    const sc = scoreOf(res), gr = gradeOf(sc), B = st.best[g] = st.best[g] || {}, old = B[n], rec = !old || sc > old.sc;
-    if (rec) B[n] = { g: gr, sc: Math.round(sc * 100) / 100 };
-    const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), it = rand(lack.length ? lack : pool);
-    S.inv[it] = (S.inv[it] || 0) + 1; add(e, 'mood', 5); save();
-    celebrate(() => mgCard(g, n, gr, old, rec, it));
+    const J = Object.assign(judgeStars(g, res), { g }), R = recordStars(st.best[g] = st.best[g] || {}, n, J);
+    const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), its = [];
+    for (let i = 0; i < J.s; i++) { const it = rand(lack.length ? lack : pool); its.push(it); S.inv[it] = (S.inv[it] || 0) + 1; }      // 星越多食材越多
+    // 第一次拿到的每一顆星:經驗 + 零用錢(小遊戲頁的關卡用台幣)
+    const k = R.newStars.length, x = k ? gainXP(k * XP_VAL.star, 'star') : { got: 0, ups: [] }, cash = k ? earn(k * 5, 'twd', '小遊戲星星') : 0;
+    add(e, 'mood', 5); save();
+    mgCard(g, n, J, R, its, x, cash);      // 獎勵上面已經入帳,直接出唯一一張結算卡
+    SND.ok(); setTimeout(() => SND.ok(), 400);
   }, { key: 'mg' + g + n, title: `${T[2]}·第${n}關`, back: () => home(), extra: ['📋 關卡', () => mgList(g)], L: [mgSpec(g, n)] });
 }
-// 過關卡片:這次的評級、最高紀錄、得到的東西;下一關 / 再玩一次 / 回關卡表
-function mgCard(g, n, gr, old, rec, it) {
-  const last = n >= mgN(g), best = rec ? gr : old.g;
-  const row = (h, st = '') => `<div class="row" style="${st}"><div style="flex:1;min-width:0">${h}</div></div>`;   // 包一層,字多時才會換行
-  const o = overlay('第 ' + n + ' 關過關!', `<div style="text-align:center;margin:6px 0 10px"><span style="display:inline-block;transform:scale(2.2);margin:22px 0">${gbadge(gr)}</span></div>` +
-    row(`${zh('這次評級')} ${gbadge(gr)}　${zh('最高紀錄')} ${gbadge(best)}${rec && old ? ' ' + zh('🎉 新紀錄!') : ''}`) +
-    row(`${zh('得到')} ${ico(it)}${zh(it)}　😊 ${zh('心情變好了')}`) +
-    (gr === 'S' ? '' : row(zh(gr === 'C' ? '慢慢來沒關係,多玩幾次就會更熟練!' : '少一點失誤、少用提示,就能拿到更高的評級喔!'), 'font-size:20px;background:#fff7d6')) +
-    (last ? row(zh('這個小遊戲的關卡全部通過了!太厲害了!'), 'background:#fff0b3') : ''),
-    () => mgList(g), '📋 關卡');
+// 過關結算卡(唯一一張,一頁看完不捲動):上 本次星等 + 最高紀錄 / 中 本關獲得獎勵(沒滿 3 顆星多一行差在哪)/ 下 再玩一次・回到關卡列表・下一關
+function mgCard(g, n, J, R, its, x, cash) {
+  const last = n >= mgN(g), best = Math.max(J.s, R.old ? R.old.s || 0 : 0), miss = starMissTxt(g, J), up = x.ups[x.ups.length - 1];
+  const big = [1, 2, 3].map(i => `<span class="${i <= J.s ? 'son' : 'soff'}" style="animation-delay:${.15 + i * .2}s">⭐</span>`).join('');
+  const got = its.map(it => `<span>${ico(it)} ${zh(it)}</span>`).join('') + (cash ? `<span>💰 ${zh(money(cash))}</span>` : '') + (x.got ? `<span>✨ ${zh('經驗 +' + x.got)}</span>` : '');
+  const note = (t, bg) => `<div class="row" style="font-size:20px;background:${bg};justify-content:center">${zh(t)}</div>`;
+  const o = overlay('第 ' + n + ' 關過關!🎉', `
+    <div class="mgtop"><div class="mgbig">${big}</div><div class="mgbest">${zh('最高紀錄')}<br><span style="font-size:26px">${starTxt(best)}</span>${R.best && R.old ? '<br>' + zh('🎉 新紀錄!') : ''}</div></div>
+    ${miss ? note('💡 ' + miss, '#fff7d6') : ''}
+    <div class="row mgrw"><b>${zh('本關獲得獎勵')}</b><div class="mgis">${got}</div></div>
+    ${up ? note('🎊 升到 ' + up + ' 級了!' + (lvUnlockText(up)[2] || '得到 1 點技能點數'), '#fff0b3') : R.newStars.length && !x.got && xpLeft() === 0 ? note('🌙 今天的經驗滿了,明天再來長大吧', '#fff7d6') : ''}
+    ${last ? note('🏆 全部關卡都通過了!', '#fff0b3') : ''}`,
+    () => mgList(g), '📋 回到關卡列表');
+  o.classList.add('mgc');
+  const cf = document.createElement('div'); cf.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none'; o.prepend(cf); confetti(cf, 40);
   const pf = o.querySelector('.pf'), go = (f) => () => { o.remove(); f(); };
-  pf.prepend(btn('🔁 再玩一次', 0, 0, go(() => mgPlay(g, n)), ''));
+  pf.prepend(btn('🔄 再玩一次', 0, 0, go(() => mgPlay(g, n)), ''));
   if (!last) pf.append(btn('▶ 下一關', 0, 0, go(() => mgPlay(g, n + 1)), 'go'));
-  say(last ? '全部通過了!' : '第' + n + '關過關,評級' + gr);
+  // 三個按鈕排同一排:加了注音放不下就把字縮小,不折行、不切字
+  requestAnimationFrame(() => {
+    const pb = o.querySelector('.pb'); if (pb.scrollHeight > pb.clientHeight + 2) o.classList.add('tight');      // 內容太多:縮小一號,絕不捲動
+    for (let f = 23; f > 15 && pf.scrollWidth > pf.clientWidth; f--) pf.querySelectorAll('.btn').forEach(b => { b.style.fontSize = f - 1 + 'px'; b.style.padding = '4px 10px'; }); });
+  say(last ? '全部通過了!' : '第' + n + '關過關,拿到' + J.s + '顆星');
 }
-function mgList(g) {
+// 關卡選擇:上面是小遊戲頁籤;中間一張資料夾大卡片,每頁 10 關(2 排 × 5 欄),頁籤寫關卡範圍和這一頁的星星收集;一進來就翻到目前進度那一頁
+const MG_PAGE = 10;
+const mgStars = (g, n) => { const b = mgBest(g, n); return b ? (typeof b === 'number' ? b : b.s || 0) : 0; };
+function mgList(g, page) {
   const st = mgState(); st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N), T = MG_TABS.find(t => t[0] === g);
-  const sc = screen('bg-home', `<div class="title" style="top:14px;left:20px;right:20px;white-space:nowrap;font-size:34px"><img src="img/games/${g}.svg" alt="" draggable="false" style="height:44px;vertical-align:middle;margin-right:8px">${zh(T[2])} · ${zh(N + ' 關')}</div>
-    <div id="mglw" style="position:absolute;left:20px;top:112px;width:984px;height:474px"><div id="mgl" style="height:100%;overflow-y:auto;display:grid;grid-template-columns:repeat(10,1fr);gap:8px;align-content:start;padding:6px 6px 26px;box-sizing:border-box"></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div></div>`);
+  const pages = Math.ceil(N / MG_PAGE), pg = Math.min(pages - 1, page != null ? page : Math.floor((cur - 1) / MG_PAGE));
+  const sc = screen('bg-home', `<div class="title" style="top:96px;left:20px;right:20px;white-space:nowrap;font-size:34px">${gameIcon(g, 40)} ${zh(T[2])} · ${zh(N + ' 關')}</div><div id="mgt" style="position:absolute;left:20px;top:10px;width:984px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px"></div>
+    <div class="mgf"><div class="mgft"></div><div class="mgfb"><div id="mgl"></div></div></div>`);
   fitTitle(sc.querySelector('.title'));
-  // 換別的小遊戲:回小遊戲大廳(有名字的遊戲卡),這裡只留關卡
+  const ft = sc.querySelector('.mgft');
+  for (let p = 0; p < pages; p++) {      // 資料夾頁籤:1~10 ⭐ 6/30
+    const a = p * MG_PAGE + 1, b = Math.min(N, a + MG_PAGE - 1); let got = 0;
+    for (let n = a; n <= b; n++) got += mgStars(g, n);
+    const t = document.createElement('div'); t.className = 'mgtab' + (p === pg ? ' on' : '');
+    t.innerHTML = `${a}~${b} <span style="white-space:nowrap">⭐ ${got}/${(b - a + 1) * 3}</span>`;
+    t.onclick = () => { if (p === pg) return; SND.pop(); mgList(g, p); };
+    ft.appendChild(t);
+  }
+  MG_TABS.forEach(([k, em, nm]) => {      // 頁籤只放圖示(10 欄 × 2 排),選中的那一個發亮;下方標題寫名字
+    const t = document.createElement('div'), done = Math.min(mgN(k), (st.next[k] || 1) - 1);
+    t.style.cssText = `height:38px;border-radius:12px;text-align:center;font-size:24px;line-height:38px;cursor:pointer;border:3px solid ${k === g ? '#ff9800' : '#bbb'};background:${k === g ? '#ffe27a' : '#f4f0e4'}`;
+    t.innerHTML = gameIcon(k, 28) + (done ? `<span style="font-size:13px;color:#2e7d32"> ${done}</span>` : ''); t.title = nm;
+    t.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); }; sc.querySelector('#mgt').appendChild(t);
+  });
   const box = sc.querySelector('#mgl');
-  for (let n = 1; n <= N; n++) {
+  for (let n = pg * MG_PAGE + 1; n <= Math.min(N, (pg + 1) * MG_PAGE); n++) {
     const c = document.createElement('div'), ok = n < nx, now = n === cur && nx <= N, lock = n > nx;
-    c.style.cssText = `height:84px;border-radius:16px;text-align:center;font-weight:700;padding-top:8px;box-sizing:border-box;border:3px solid ${now ? '#ff9800' : ok ? '#43a047' : '#999'};background:${now ? '#ffe27a' : ok ? '#d8f3dc' : '#e4e4e4'};opacity:${lock ? .55 : 1};cursor:${lock ? 'default' : 'pointer'}`;
-    const b = ok && mgBest(g, n);      // 過關的格子顯示最高評級(舊存檔沒有評級就打勾)
-    c.innerHTML = `<div style="font-size:28px">${n}</div><div style="font-size:22px">${b ? gbadge(b.g) : ok ? '✓' : lock ? uiImg('lock', 'bi') : `<img src="img/games/${g}.svg" alt="" draggable="false" style="height:30px;vertical-align:middle">`}</div>`;
+    c.className = 'mgcell' + (now ? ' now' : ok ? ' ok' : '') + (lock ? ' lock' : '');
+    const s = ok && mgStars(g, n);      // 過關的格子顯示最高星數(舊存檔沒有星數就打勾)
+    c.innerHTML = `<div style="font-size:40px;line-height:1.1">${n}</div><div style="font-size:${now ? 34 : 22}px">${s ? sbadge(s) : ok ? '✓' : lock ? uiImg('lock', 'bi') : gameIcon(g, 34)}</div>`;
     if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };
     box.appendChild(c);
   }
-  moreHint(sc.querySelector('#mglw'), box);
-  { const at = box.children[cur - 1]; if (at && cur > 30) box.scrollTop = at.offsetTop - 120; }   // 關卡很多時,捲到下一關
-  put(sc, btn('↩ 全部小遊戲', 20, 600, () => mgHall(), ''));
-  put(sc, btn(nx > N ? '🔁 再玩第 ' + N + ' 關' : `▶ 繼續第${cur}關`, 600, 600, () => mgPlay(g, cur), 'go', 400));
+  put(sc, btn('↩ 全部小遊戲', 20, 640, () => mgHall(), ''));
+  put(sc, btn('🏠 回主畫面', 0, 640, () => home(), '')).style.cssText += ';left:auto;right:20px';
   say(T[2] + ',點數字就能玩那一關,黃色是下一關', 'guide');
 }

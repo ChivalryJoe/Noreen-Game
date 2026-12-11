@@ -72,7 +72,7 @@ function lunarOf(d) {
   if (!m || !dd || /閏|bis/.test(m.value)) return null;
   return [parseInt(m.value, 10), parseInt(dd.value, 10)];
 }
-const lunarOK = (() => { const l = (() => { try { return lunarOf(new Date(2026, 1, 17, 12)); } catch (e) { return null; } })(); return !!l && l[0] === 1 && l[1] === 1; })();
+let lunarOK = (() => { const l = (() => { try { return lunarOf(new Date(2026, 1, 17, 12)); } catch (e) { return null; } })(); return !!l && l[0] === 1 && l[1] === 1; })();
 // 今天有哪些節慶:回傳 [{f, day}]
 function festivalsToday(d = new Date()) {
   const m = d.getMonth() + 1, day = d.getDate(), out = [];
@@ -119,6 +119,7 @@ function showFestivalChain(list, done) {
 }
 
 /* ---------- 收藏:有搜尋框,可以一次搜尋紀念章、朋友、明信片、節慶、食材 ---------- */
+const COLL_EXTRA = {};   // 其他檔案可以加收藏頁:COLL_EXTRA['頁名'] = (搜尋字, 是否符合) => html
 function collection() {
   const ov = overlay('收藏', `<div class="row" style="padding:2px 10px"><span style="font-size:30px">🔍</span><input id="cq" placeholder="${'搜尋朋友、明信片、節慶、食材…'}" style="font-size:24px;flex:1;min-width:0;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit"></div><div id="ctabs" style="margin:8px 0 0"></div><div id="cbody"></div>`);
   { const pn = ov.querySelector('.panel'), pb = pn.querySelector('.pb'), cb = document.createElement('div');
@@ -128,7 +129,7 @@ function collection() {
   }
   const body = ov.querySelector('#cbody'), inp = ov.querySelector('#cq');
   const sec = (title, inner, tip) => `<div style="margin-top:12px"><b>${zh(title)}</b>${tip ? '(' + zh(tip) + ')' : ''}<br>${inner}</div>`;
-  const TABS = ['紀念章', '朋友', '明信片', '貼紙', '節慶', '食材', '技能'];
+  const TABS = ['紀念章', '朋友', '明信片', '貼紙', '節慶', '食材', ...Object.keys(COLL_EXTRA), '技能'];
   let tab = TABS[0];
   function draw() {
     const q = inp.value.trim(), has = (s) => !q || String(s).includes(q);
@@ -143,7 +144,7 @@ function collection() {
       const fr = friendGrid(q);
       if (fr) h += sec('朋友', `<div id="fg">${fr}</div>`, '點一下聽自我介紹');
     } else if (tab === '明信片') {
-      const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !k.startsWith('scene_') || ((LOCS.find(l => l.id === k.slice(6)) || {}).country || 'tw') === CTRY));
+      const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !k.startsWith('scene_') || ((LOCS.find(l => l.id === k.slice(6)) || (typeof CARD_LOCS !== 'undefined' && CARD_LOCS[k.slice(6)]) || {}).country || 'tw') === CTRY));
       if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh(S.cards[k].t)}</div></div>`).join(''), '點一下放大');
       else if (!q) h += sec('明信片', zh('完成明信片上色,就會收藏在這裡!'));
     } else if (tab === '貼紙') {
@@ -151,15 +152,17 @@ function collection() {
       if (sks.length) h += sec('貼紙', sks.map(k => `<span style="display:inline-block;text-align:center;margin-right:10px"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="110" height="105">${stkSvg(S.stickers[k])}</svg><br>${zh(FRIENDS[k].n)}</span>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去');
       else if (!q) h += sec('貼紙', zh('認識新朋友、幫他上色,就會變成貼紙收藏在這裡!'));
     } else if (tab === '節慶') {
-      const fes = CTRY === 'jp' ? [] : FESTIVALS.filter(f => has(f.n) || (q && (f.intro + f.how + f.food).includes(q)));
+      const fes = FESTIVALS.filter(f => (CTRY === 'all' || (f.ctry || 'tw') === CTRY) && (has(f.n) || (q && (f.intro + f.how + f.food).includes(q))));
       if (fes.length) h += sec('節慶', fes.map(f => { const r = (S.festivals || {})[f.id]; return `<span class="fes" data-f="${f.id}" style="display:inline-block;width:150px;margin:0 12px 10px 0;text-align:center;cursor:pointer;vertical-align:top;${r ? '' : 'opacity:.4'}"><span style="display:block;height:96px">${r ? fesIcon(f, 96) : '<span style="font-size:52px;line-height:96px">❔</span>'}</span>${zh(f.n)}${r ? '' : '<br><small>' + zh(f.when) + '</small>'}</span>`; }).join(''), '遇到那一天,就會收進來;點一下再看一次');
     } else if (tab === '食材') {
       const inv = Object.keys(S.inv).filter(k => S.inv[k] > 0 && has(k) && inCtry(ingCtrys(k)));
       if (inv.length) h += sec('食材', inv.map(k => `<span style="display:inline-block;margin-right:10px">${ico(k)}${zh(k)}x${S.inv[k]}</span>`).join(''));
       else if (!q) h += sec('食材', zh('空空的'));
+    } else if (COLL_EXTRA[tab]) {
+      const x = COLL_EXTRA[tab](q, has); if (x) h += sec(tab, x);
     } else {
       h += sec('技能', Object.keys(S.eels).map(k => { const E = S.eels[k], l = SKILLS.filter(x => skLv(x, E)).map(x => zh(x) + zh('第') + skLv(x, E) + zh('級')).join('、'); return zh(E.name) + ':' + (l || zh('尚未學會')) + (skPts(E) ? ' ⭐' + skPts(E) : ''); }).join('<br>'));
-      h += sec('魔法碎片', '💎x' + S.shards);
+      h += sec('錢包', '💰' + money(wallet().twd) + (wallet().jpy ? ' ・ ' + money(wallet().jpy, 'jpy') : ''));
     }
     body.innerHTML = h || `<div style="margin-top:14px">${zh('找不到喔,換個字試試看!')}</div>`;
     body.querySelectorAll('.stp').forEach(el => el.onclick = () => {

@@ -2,20 +2,36 @@
 /* ===== 存檔保護層(階段 1,見 09-前端重構共識.md) =====
    主存檔:localStorage 'eel_<名字>'(ver 4 起只放輕量資料);明信片與貼紙的圖:IndexedDB 'art'(每人一筆);
    遷移前備份:IndexedDB 'backups'(每人最近 3 份)。原則:備份成功才遷移;讀不到的圖不覆蓋、不刪除。 */
-const SAVE_VER = 5, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VER:從這一版起,明信片與貼紙的圖放在 IndexedDB。shortcut: iPad Safari localStorage 約 5 MB(UTF-16 ≈ 250 萬字),用字數估用量;換平台時改用實測值
+const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VER:從這一版起,明信片與貼紙的圖放在 IndexedDB。shortcut: iPad Safari localStorage 約 5 MB(UTF-16 ≈ 250 萬字),用字數估用量;換平台時改用實測值
 
 // 全部欄位與預設值(只補 undefined,不動 null:農場/牧場/工廠是 null 代表「第一次進去要送禮」)
 // mg:小遊戲頁 { tab 上次的頁籤, next{遊戲:下一關}, best{遊戲:{關:{g 評級, sc 分數}}} };lastExport:家長上次手動匯出的時間
 const SAVE_SCHEMA = () => ({
   style: 'plush', active: 'a', inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, stickers: {},
   played: {}, settings: { mute: false }, prog: {}, shards: 0, resume: null, farm: null, ranch: null, factory: null, daily: null,
-  recipeSrc: {}, festivals: {}, best: {}, comp: null, rare: {}, mastery: {}, mg: { tab: 'diff', next: {}, best: {} }, bee: 0, lastExport: 0
+  recipeSrc: {}, festivals: {}, best: {}, comp: null, rare: {}, mastery: {}, mg: { tab: 'diff', next: {}, best: {} }, bee: 0, lastExport: 0,
+  lv: 1, xp: 0, xpDay: null, xpOnce: {}, wallet: { twd: 0, jpy: 0 }, bank: null, clock: { max: 0 }, bkAsked: 0, home: {}   // ver 6:共用等級與經驗、錢包、銀行、時間保護(growth.js)
 });
 const SAVE_MIGRATIONS = {
   2: d => { d.resume = d.resume || null; d.shards = d.shards || 0; },
   3: d => { d.farm = d.farm || null; d.daily = d.daily || null; },
   4: d => { if (!d.mg || typeof d.mg.next !== 'object') d.mg = { tab: 'diff', next: {} }; },   // 舊的 S.mg.next 是數字(單一序列),改成各遊戲各自的進度
-  5: d => { if (!d.mg || typeof d.mg.next !== 'object') d.mg = { tab: 'diff', next: {} }; d.mg.best = d.mg.best || {}; d.lastExport = d.lastExport || 0; }   // 小遊戲每關最高評級、上次匯出時間
+  5: d => { if (!d.mg || typeof d.mg.next !== 'object') d.mg = { tab: 'diff', next: {} }; d.mg.best = d.mg.best || {}; d.lastExport = d.lastExport || 0; },   // 小遊戲每關最高評級、上次匯出時間
+  6: d => {      // 改版 A 階段:等級共用(取兩隻較高者)、評級 → 星星(S→3、A→2、B/C→1)、魔法碎片 1 個 → 10 元、第 6 項狀態「清潔」、刪除難度設定
+    const old = e => 1 + Math.floor(((e && e.exp) || 0) / 2);
+    d.lv = Math.max(1, ...Object.values(d.eels || {}).map(old)); d.xp = 0;
+    Object.values(d.eels || {}).forEach(e => { if (e.clean == null) e.clean = 80; });
+    const conv = b => b && typeof b === 'object' && 'g' in b ? { s: b.g === 'S' ? 3 : b.g === 'A' ? 2 : 1, sc: b.sc || 0 } : b;
+    const fix = m => m && typeof m === 'object' && Object.values(m).forEach(x => x && typeof x === 'object' && Object.keys(x).forEach(k => { x[k] = conv(x[k]); }));
+    fix(d.best); if (d.mg) fix(d.mg.best);
+    d.wallet = d.wallet || { twd: (d.shards || 0) * 10, jpy: 0 }; d.shards = 0;
+    if (d.settings) delete d.settings.level;
+  },
+  7: d => {      // E 階段:舊「畫線保護」(最多 500 關,每過一關 +5)換成「虎頭蜂來了」6 章 × 8 關。每過約 5 次算過一章(最多先送 3 章,後面的新元素要自己玩),舊的星星紀錄不能對應,清掉重算
+    const mg = d.mg = d.mg || { tab: 'diff', next: {}, best: {} }; mg.next = mg.next || {}; mg.best = mg.best || {};
+    const cleared = Math.max((mg.next.bridge || 1) - 1, d.bee ? Math.floor((d.bee - 1) / 5) + 1 : 0), ch = Math.min(3, Math.floor(cleared / 5));
+    if (cleared > 0) mg.next.bridge = 1 + ch * 8; delete mg.best.bridge;
+  }
 };
 function migrateSave(d) {      // 純函式:補欄位 + 依序升版(不碰圖片)
   d.ver = d.ver || 1;
@@ -44,8 +60,8 @@ const artSig = art => Object.entries(art.cards).map(([k, a]) => k + (a.svg || ''
 let _db;
 function idb() {
   return _db || (_db = new Promise((ok, no) => {
-    const r = indexedDB.open('eel', 1);
-    r.onupgradeneeded = () => { r.result.createObjectStore('art'); r.result.createObjectStore('backups'); };
+    const r = indexedDB.open('eel', 2);
+    r.onupgradeneeded = () => { const db = r.result; ['art', 'backups', 'meta'].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); }); };   // meta:備份資料夾等設定(ver 2)
     r.onsuccess = () => ok(r.result); r.onerror = () => { _db = null; no(r.error); };
   }));
 }
@@ -135,7 +151,8 @@ async function exportData(name) {      // 主存檔字串 + 圖片,一起打包
   if (S && S.name === name) saveNow();
   const main = localStorage.getItem('eel_' + name); if (!main) throw new Error('沒有這個存檔');
   const art = await artGet(name).catch(() => null);
-  return { app: 'garden-eel-save', fmt: 1, name, ver: JSON.parse(main).ver || 1, savedAt: Date.now(), main, art: art || null };
+  let adv = null; try { adv = localStorage.getItem('eeladv.save.v1'); } catch (e) { }      // 闖關篇的存檔一起打包(70)
+  return { app: 'garden-eel-save', fmt: 1, name, ver: JSON.parse(main).ver || 1, savedAt: Date.now(), main, art: art || null, adv };
 }
 function checkImport(o) {      // 匯入前檢查:不合格就丟錯,不寫入任何東西
   if (!o || o.app !== 'garden-eel-save' || typeof o.main !== 'string' || typeof o.name !== 'string' || !o.name.trim()) throw new Error('這不是花園鰻的存檔檔案');
@@ -144,14 +161,17 @@ function checkImport(o) {      // 匯入前檢查:不合格就丟錯,不寫入�
   if (o.art !== null && o.art !== undefined && (typeof o.art !== 'object' || typeof o.art.cards !== 'object' || typeof o.art.stickers !== 'object')) throw new Error('明信片資料壞掉了');
   return d;
 }
-const saveSummary = d => ({ lv: Math.max(...Object.values(d.eels).map(e => 1 + Math.floor((e.exp || 0) / 2))), stamps: (d.stamps || []).length, friends: (d.friends || []).length, cards: Object.keys(d.cards || {}).length, t: d.t || 0 });
-async function writeSave(name, main, art) {      // 覆蓋前先備份目前的;寫完由 loadSave 依版本遷移
+const saveSummary = d => ({ lv: d.lv || Math.max(...Object.values(d.eels).map(e => 1 + Math.floor((e.exp || 0) / 2))), stamps: (d.stamps || []).length, friends: (d.friends || []).length, cards: Object.keys(d.cards || {}).length, t: d.t || 0 });
+async function writeSave(name, main, art, adv) {      // 覆蓋前先備份目前的;寫完由 loadSave 依版本遷移
   const cur = localStorage.getItem('eel_' + name);
   if (cur) { let v = 'bad'; try { v = JSON.parse(cur).ver || 1; } catch (e) { } await backupPut(name, v, cur, await artGet(name).catch(() => null)); }
   const d = JSON.parse(main); d.name = name;
   if (d.ver >= ART_VER) await artPut(name, art || { cards: {}, stickers: {} });      // ver 4 起的圖只在 art 裡;沒有就存空的(清單在,會顯示需還原)
   localStorage.setItem('eel_' + name, JSON.stringify(d));
   const n = JSON.parse(localStorage.getItem('eel_names') || '[]'); if (!n.includes(name)) { n.push(name); localStorage.setItem('eel_names', JSON.stringify(n)); }
+  if (typeof adv === 'string' && adv) {      // 闖關篇存檔:原本的先留一份再覆蓋
+    try { const prev = localStorage.getItem('eeladv.save.v1'); if (prev && prev !== adv) localStorage.setItem('eeladv.save.v1.pre_import', prev); JSON.parse(adv); localStorage.setItem('eeladv.save.v1', adv); } catch (e) { console.warn('闖關篇存檔沒有還原', e); }
+  }
 }
 
 /* ---------- 存檔保險箱(設定最下方;家長長按 2 秒才動作) ---------- */
@@ -212,15 +232,15 @@ async function vaultImport(text) {
   const o = JSON.parse(text), d = checkImport(o), name = o.name.trim();
   if (S) saveNow();
   const cur = localStorage.getItem('eel_' + name);
-  if (!cur) { await writeSave(name, o.main, o.art); return vaultDone(name, '匯入好了!'); }
+  if (!cur) { await writeSave(name, o.main, o.art, o.adv); return vaultDone(name, '匯入好了!'); }
   let curD = null; try { curD = JSON.parse(cur); } catch (e) { }
   const ov = overlay('匯入存檔', `<div class="row">${zh('這台 iPad 已經有「' + name + '」的存檔。要怎麼做?')}</div>${curD ? sumRow('目前的', curD) : ''}${sumRow('要匯入的', d)}
     <div style="text-align:center;margin-top:10px">${vaultBtn('io', '覆蓋(目前的會先備份)')}${vaultBtn('in', '另存新名字')}</div>`);
-  ov.querySelector('#io').onclick = async () => { ov.remove(); await writeSave(name, o.main, o.art); vaultDone(name, '覆蓋好了,原本的已備份'); };
+  ov.querySelector('#io').onclick = async () => { ov.remove(); await writeSave(name, o.main, o.art, o.adv); vaultDone(name, '覆蓋好了,原本的已備份'); };
   ov.querySelector('#in').onclick = async () => {
     const nn = ((typeof askText === 'function' ? await askText('新的名字', name + '2') : prompt('新的名字', name + '2')) || '').trim().slice(0, 8);
     if (!nn) return; if (localStorage.getItem('eel_' + nn)) { toast('這個名字已經有存檔了,換一個'); return; }
-    ov.remove(); await writeSave(nn, o.main, o.art); vaultDone(nn, '另存成「' + nn + '」了');
+    ov.remove(); await writeSave(nn, o.main, o.art, o.adv); vaultDone(nn, '另存成「' + nn + '」了');
   };
 }
 async function vaultRestore(name) {

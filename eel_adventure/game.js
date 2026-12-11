@@ -101,8 +101,11 @@
         chest: false, deaths: 0, time: 0, shake: 0, stop: 0, flash: 0, lock: null, intro: null, state: 'play', cp: -1, killed: new Set(), look: 0 });
       this.magics = (o.magics || ['thunder', 'heal']).filter(m => MAGIC[m]); if (!this.magics.length) this.magics = ['thunder'];
       this.magic = this.magics.includes(o.magic) ? o.magic : this.magics[0];
-      this.hero = { spec: hs, x: (B.start.x + .5) * T, y: B.start.y * T, vx: 0, vy: 0, w: hs.box[0], h: hs.box[1], facing: 1, ground: true, jumps: 0, coyote: 0, buf: 0, cut: true,
-        hp: st.hp, mp: st.mp || 100, ult: 0, inv: 0, stun: 0, dead: 0, anim: new EA.Anim(hs) };
+      this.bento = o.bento && o.bento.length && EA.Bento ? EA.Bento.make(o.bento, { tier: o.tier, hero: hs.id }) : null;      // 便當(D-9):沒帶就跟以前完全一樣
+      this.bb = []; this.bf = { atk: 1, guard: 0, sp: 1, jp: 1 };
+      const hsB = this.bento && this.bento.hearts ? { ...hs, stats: { ...hs.stats, hp: hs.stats.hp + this.bento.hearts } } : hs;      // 愛心加成:最大體力多幾顆
+      this.hero = { spec: hsB, x: (B.start.x + .5) * T, y: B.start.y * T, vx: 0, vy: 0, w: hs.box[0], h: hs.box[1], facing: 1, ground: true, jumps: 0, coyote: 0, buf: 0, cut: true,
+        hp: hsB.stats.hp, mp: st.mp || 100, ult: 0, inv: 0, stun: 0, dead: 0, anim: new EA.Anim(hs) };
       this.items = B.items.map(it => ({ ...it, got: false }));
       this.foes = B.foes.map(f => this.mkFoe(f.id, (f.x + .5) * T, f.y * T, f.uid)).filter(Boolean);
       this.movers = B.movers.map(m => ({ ...m, t: 0, x: m.ax === 'x' ? m.x0 : m.x, y: m.ax === 'x' ? m.y : m.y0, dx: 0, dy: 0 }));
@@ -136,7 +139,7 @@
       if (this.stop > 0) { this.stop--; return; }                        // 打中的瞬間頓一下
       if (this.intro) { if (--this.intro.t <= 0) this.intro = null; I.hit.clear(); this.updFx(); this.updCamera(); return; }   // 登場卡:暫停一下(鏡頭照樣移過去,看得到魔王)
       if (this.banner && --this.banner.t <= 0) this.banner = null;
-      this.time++;
+      this.time++; if (this.bb.length) this.tickBento();
       this.updMovers(); this.updHero(I); this.updFoes(); this.updShots(); this.updItems(); this.updArenas(); this.updFx(); this.updCamera();
       I.hit.clear();
     }
@@ -153,13 +156,13 @@
       }
       h.mp = Math.min(st.mp || 100, h.mp + .06);
       const busy = EA.HIT_ACTS.includes(an.act) && !an.done && !an.manual;
-      const dir = h.stun ? 0 : (I.held.right ? 1 : 0) - (I.held.left ? 1 : 0), ice = this.B.slippery && h.ground, top = st.speed * (busy && h.ground ? .55 : 1);
+      const dir = h.stun ? 0 : (I.held.right ? 1 : 0) - (I.held.left ? 1 : 0), ice = this.B.slippery && h.ground, top = st.speed * this.bf.sp * (busy && h.ground ? .55 : 1);
       if (dir) { h.vx = clamp(h.vx + dir * (h.ground ? (ice ? .25 : .9) : .55), -top, top); if (!busy) h.facing = dir; }
       else h.vx *= h.ground ? (ice ? .965 : .72) : .96;
       if (I.hit.has('jump')) h.buf = 8;                                   // 先按跳也算(落地前 8 格內)
       if (h.buf > 0 && !h.stun) {
-        if (h.ground || h.coyote > 0) { h.vy = -st.jump; h.jumps = 1; this.jumped(h, 'jump'); }
-        else if (h.jumps < 2) { h.vy = -st.jump * PH.JUMP2; h.jumps = 2; this.jumped(h, 'jump2'); this.fx.push({ k: 'ring', x: h.x, y: h.y - 6, t: 14, m: 14, c2: '#fff' }); }
+        if (h.ground || h.coyote > 0) { h.vy = -st.jump * this.bf.jp; h.jumps = 1; this.jumped(h, 'jump'); }
+        else if (h.jumps < 2) { h.vy = -st.jump * this.bf.jp * PH.JUMP2; h.jumps = 2; this.jumped(h, 'jump2'); this.fx.push({ k: 'ring', x: h.x, y: h.y - 6, t: 14, m: 14, c2: '#fff' }); }
       }
       if (h.buf > 0) h.buf--;
       if (!I.held.jump && !h.cut && h.vy < -4) { h.vy *= .5; h.cut = true; }   // 放開跳鍵:跳低一點
@@ -208,6 +211,7 @@
     }
     hurtHero(d, dir, status) {
       const h = this.hero; if (h.dead || h.inv > 0 || (h.anim.act === 'ultimate' && !h.anim.done)) return;
+      if (this.bf.guard) d = Math.max(1, Math.ceil(d / 2));      // 便當:受傷減半
       h.hp = Math.max(0, h.hp - d); h.inv = 75; h.vx = dir * 5; h.vy = -5.5; h.ground = false; this.shake = 8;
       AU.sfx('hurt'); this.num(h.x, h.y - h.h - 8, '-' + d, '#ff2d55');
       if (h.hp <= 0) return this.die();
@@ -377,8 +381,46 @@
       Object.assign(f, { phase: P.k, spd: P.speed || 1, inv: 50, cd: 50 }); this.shake = 20; this.flash = 8; AU.sfx('boss');
       this.intro = { t: 70, role: f.spec.name, name: P.name || ('第 ' + (P.k + 1) + ' 階段'), sub: '', c: EA.elemOf(f.spec).c };
     }
+    /* ---------- 便當(D-9):點了才吃,每道一次 ---------- */
+    tickBento() {
+      const h = this.hero;
+      for (const b of this.bb) { b.t--; if (b.k === 'regen' && b.t % 120 === 0 && !h.dead) h.hp = Math.min(h.spec.stats.hp, h.hp + 1); }
+      this.bb = this.bb.filter(b => b.t > 0); this.bf = EA.Bento.sum(this.bb);
+    }
+    eatBento(i) {
+      const B = this.bento, h = this.hero; if (!B || this.state !== 'play' || h.dead) return false;
+      const it = B.items[i]; if (!it || it.used) return false;
+      const E = EA.Bento.effectOf(B, i); it.used = true;
+      if (E.instant.heal) h.hp = Math.min(h.spec.stats.hp, h.hp + E.instant.heal);
+      if (E.instant.ult) h.ult = Math.min(100, h.ult + E.instant.ult);
+      for (const b of E.buffs) this.bb.push({ k: b.k, v: b.v, jv: b.jv, t: b.sec * 60, ic: it.ic });
+      if (E.special) this.bentoSpecial(E.special, it);
+      this.bf = EA.Bento.sum(this.bb);
+      AU.sfx('heal'); this.say(h, it.ic + ' ' + E.lines[0], '#2fbf63'); this.fx.push({ k: 'ring', x: h.x, y: h.y - h.h / 2, t: 24, m: 24, c2: '#ffd23a' });
+      if (this.h.eat) this.h.eat(it);
+      return true;
+    }
+    bentoSpecial(s, it) {
+      const h = this.hero, st = h.spec.stats, on = f => !f.dead && f.x > this.camX - 60 && f.x < this.camX + W + 60;
+      const all = k => { for (const f of this.foes) if (on(f)) this.afflict(f, k); };
+      switch (s.id) {
+        case 'stunAll': all('paralyze'); break;
+        case 'freezeAll': all('freeze'); break;
+        case 'burnAll': all('burn'); break;
+        case 'mpFull': h.mp = st.mp || 100; break;
+        case 'fullHeal': h.hp = st.hp; break;
+        case 'inv': h.inv = Math.max(h.inv, 240); break;
+        case 'speedJump': this.bb.push({ k: 'speed', v: .4, jv: .15, t: s.sec * 60, ic: it.ic }); break;
+        case 'regen': this.bb.push({ k: 'regen', v: 0, t: s.sec * 60, ic: it.ic }); break;
+        case 'atkBig': this.bb.push({ k: 'atk', v: .5, t: Math.round(s.sec * 60 * .7), ic: it.ic }); break;
+        case 'ultPlus': h.ult = Math.min(100, h.ult + 50); break;
+        case 'ultFull': h.ult = 100; break;
+        case 'coins': this.coins += 20; break;
+      }
+    }
     dmgFoe(f, d, dir, big, status) {
       if (f.dead || (f.inv > 0 && !big)) return;
+      if (this.bf.atk !== 1) d = Math.max(1, Math.round(d * this.bf.atk));      // 便當:攻擊變強
       f.hp -= d; f.inv = 6; this.hero.ult = Math.min(100, this.hero.ult + 4);
       this.num(f.x, f.y - f.h - 8, '-' + d, '#ff4d4d'); this.fx.push({ k: 'spark', x: f.x - dir * f.w * .25, y: f.y - f.h / 2, t: 12, m: 12 });
       if (f.hp <= 0) return this.kill(f);
@@ -752,6 +794,10 @@
       this.bar(g, 158, 20, 236, 20, h.hp / st.hp, '#ff5a7a', `❤ 體力 ${Math.ceil(h.hp)}/${st.hp}`);
       this.bar(g, 158, 50, 236, 16, h.mp / (st.mp || 100), '#4aa8ff', `魔力 ${Math.floor(h.mp)}`);
       this.bar(g, 158, 76, 236, 16, h.ult / 100, full ? (this.time % 20 < 10 ? '#ffd23a' : '#ff9f1a') : '#ffc61a', full ? '✨ 絕招 OK!按「絕招」' : `絕招能量 ${Math.floor(h.ult)}%`);
+      if (this.bb.length) {      // 便當加成還剩幾秒
+        const seen = {}; let bx = 14; g.textAlign = 'left'; g.font = 'bold 15px sans-serif';
+        for (const b of this.bb) { const k = b.k + b.ic; if (seen[k]) continue; seen[k] = 1; const L = { atk: '攻擊↑', guard: '減傷', speed: '快跑', regen: '回復' }[b.k] || ''; const sec = Math.ceil(Math.max(...this.bb.filter(x => x.k === b.k && x.ic === b.ic).map(x => x.t)) / 60); g.fillStyle = 'rgba(255,253,246,.92)'; g.fillRect(bx, 118, 92, 26); g.fillStyle = '#5a3d1e'; g.fillText(`${b.ic} ${L} ${sec}s`, bx + 5, 132); bx += 98; }
+      }
       this.panel(g, 820, 10, 192, 72);
       g.textAlign = 'left'; g.fillStyle = '#5a3d1e'; g.font = 'bold 20px sans-serif'; g.fillText(`⭐ ${this.coins}`, 836, 34); g.fillText(`🏆 ${this.score}`, 920, 34);
       g.font = '15px sans-serif'; g.fillText(`第 ${this.sid} 關・${this.stage.name}`, 836, 62);

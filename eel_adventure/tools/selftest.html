@@ -6,6 +6,7 @@
 <canvas id="cv" width="1024" height="768"></canvas>
 <pre id="out">跑測試中…</pre>
 <script src="../core.js"></script>
+<script src="../bento.js"></script>
 <script src="../game.js"></script>
 <script>
 (async () => {
@@ -110,6 +111,41 @@
     const sA = JSON.parse(JSON.stringify(D.specs.Monster_1_2)); sA.animations.idle.frame_ms = [100, 100, 100, 1000, 100, 100];
     const an = new EA.Anim(sA); let ticks3 = 0; while (an.i < 3 && ticks3 < 9999) { an.step(); ticks3++; } let tk = 0; while (an.i === 3 && tk < 9999) { an.step(); tk++; }
     check('frame_ms:第 4 格停約 1 秒(60 格)', tk >= 58 && tk <= 62, tk);
+
+    // ⑥ 便當(D-9):純邏輯 + 引擎接線
+    {
+      const B = EA.Bento, it = (n, cat, spicy) => ({ n, ic: '🍱', cat, spicy: !!spicy });
+      const five = ['全穀', '蛋白質', '蔬菜', '水果', '甜點'].map(c => it('x' + c, c)), three = ['全穀', '蛋白質', '蔬菜'].map(c => it('y' + c, c)), sweet = [it('a', '甜點'), it('b', '甜點')];
+      let M = B.make(five, { tier: 1 }); check('便當:5 類齊全 +2 顆愛心、時間 +50%', M.hearts === 2 && M.long && M.groups === 5, JSON.stringify([M.hearts, M.long]));
+      M = B.make(three, { tier: 1 }); check('便當:3 類 +1 顆愛心', M.hearts === 1 && !M.long);
+      M = B.make(sweet, { tier: 1 }); check('便當:只帶甜點沒有加成', M.hearts === 0 && !M.long);
+      M = B.make([it('p', '蛋白質'), it('q', '蛋白質')], { tier: 1 }); check('便當:同一類沒有愛心加成', M.hearts === 0);
+      check('便當:最多 5 道', B.make([...five, it('z', '全穀')]).items.length === 5);
+      check('便當:等級段 1 / 2 / 3', B.tierOf(1) === 1 && B.tierOf(8) === 2 && B.tierOf(15) === 3);
+      const eff = (cat, tier, hero, spicy, n) => { const m = B.make([it(n || 'n', cat, spicy)], { tier, hero }); return B.effectOf(m, 0); };
+      check('便當:全穀回體力 ×1/×1.5/×2 = 2/3/4', eff('全穀', 1).instant.heal === 2 && eff('全穀', 2).instant.heal === 3 && eff('全穀', 3).instant.heal === 4);
+      check('便當:小橘吃蛋白質多一點、白白吃甜點多一點', eff('蛋白質', 1, 'Hero_Xiaoju').buffs[0].v > eff('蛋白質', 1, 'Hero_Baibai').buffs[0].v && eff('甜點', 1, 'Hero_Baibai').instant.ult > eff('甜點', 1, 'Hero_Xiaoju').instant.ult);
+      check('便當:辣的另外加攻擊', eff('蔬菜', 1, '', true).buffs.some(b => b.k === 'atk') && !eff('蔬菜', 1, '', false).buffs.some(b => b.k === 'atk'));
+      check('便當:時間隨等級變長', eff('蔬菜', 3).buffs[0].sec > eff('蔬菜', 1).buffs[0].sec);
+      check('便當:12 道招牌菜', Object.keys(B.SIG).length === 12 && eff('全穀', 1, '', false, '麻辣臭豆腐').special.id === 'stunAll');
+      // 引擎
+      const cvB = document.createElement('canvas'), GB = new EA.Game(cvB, D, {}); GB.halt();
+      const st0 = D.specs.Hero_Xiaoju.stats.hp, boot = (list, tier) => { GB.start(1, { hero: 'Hero_Xiaoju', bento: list, tier }); GB.halt(); GB.camX = GB.camX || 0; return GB.hero; };
+      let hB = boot(five, 1); check('便當:愛心加成多 2 顆最大體力', hB.hp === st0 + 2 && hB.spec.stats.hp === st0 + 2 && D.specs.Hero_Xiaoju.stats.hp === st0, hB.hp);
+      hB = boot([], 1); check('便當:沒帶就沒有任何加成', !GB.bento && hB.hp === st0 && GB.bf.atk === 1);
+      hB = boot([it('g', '全穀')], 2); hB.hp = 3; check('便當:吃全穀回 3 點體力(×1.5)', GB.eatBento(0) && hB.hp === 6, hB.hp);
+      check('便當:每道只能吃一次', !GB.eatBento(0) && hB.hp === 6);
+      hB = boot([it('p', '蛋白質')], 1); GB.foes = []; let fB = GB.mkFoe('Monster_1_2', hB.x + 200, hB.y, null); GB.foes = [fB]; const a0 = fB.hp; GB.dmgFoe(fB, 2, 1, false); const d1 = a0 - fB.hp; fB.inv = 0; fB.hp = a0; GB.eatBento(0); GB.dmgFoe(fB, 2, 1, false); check('便當:蛋白質讓攻擊變強', a0 - fB.hp > d1, d1 + '→' + (a0 - fB.hp));
+      hB = boot([it('v', '蔬菜')], 1); const hp1 = hB.hp; GB.hurtHero(4, 1); const lost1 = hp1 - hB.hp; hB.inv = 0; hB.hp = hp1; GB.eatBento(0); GB.hurtHero(4, 1); check('便當:蔬菜受傷減半', lost1 === 4 && hp1 - hB.hp === 2, lost1 + '→' + (hp1 - hB.hp));
+      hB = boot([it('f', '水果')], 1); GB.eatBento(0); check('便當:水果跑快、跳高', GB.bf.sp > 1 && GB.bf.jp > 1);
+      hB = boot([it('d', '甜點')], 1); GB.eatBento(0); check('便當:甜點充絕招能量', hB.ult === 25, hB.ult);
+      hB = boot([it('f', '水果')], 1); GB.eatBento(0); for (let k = 0; k < 12 * 60 + 2; k++) GB.tick(); check('便當:時間到加成消失', GB.bf.sp === 1 && !GB.bb.length, GB.bb.length);
+      hB = boot([it('麻辣臭豆腐', '蛋白質')], 1); GB.foes = []; fB = GB.mkFoe('Monster_1_2', hB.x + 100, hB.y, null); GB.foes = [fB]; GB.eatBento(0); check('便當:招牌菜 stunAll 讓畫面內的敵人麻痺', fB.st && fB.st.k === 'paralyze');
+      hB = boot([it('芋煮鍋', '全穀')], 1); hB.hp = 3; GB.eatBento(0); const hr = hB.hp; for (let k = 0; k < 360; k++) GB.tick(); check('便當:芋煮鍋慢慢回體力', hB.hp > hr, hr + '→' + hB.hp);
+      hB = boot([it('池上便當', '全穀')], 1); hB.hp = 2; GB.eatBento(0); check('便當:池上便當體力全滿', hB.hp === hB.spec.stats.hp);
+      let ate = null; GB.h = { eat: x => { ate = x.n; } }; hB = boot([it('t', '全穀')], 1); GB.eatBento(0); check('便當:吃的時候通知主遊戲扣冰箱', ate === 't');
+      GB.start(1, { hero: 'Hero_Xiaoju' }); GB.halt();
+    }
   } catch (e) { out.ok = false; out.error = String(e && e.stack || e); }
   document.getElementById('out').textContent = 'SELFTEST_JSON:' + JSON.stringify(out) + ':END';
 })();

@@ -1,0 +1,339 @@
+/* B 階段:主畫面環狀狀態、我的家 6 間房、拖曳餵食、雙鰻互動、書櫃、佈置、打掃、撿垃圾。
+   圖片規則:一律先用程式畫的備援(文字/Emoji/SVG),img/ 下的圖檔載入成功才換上去,所以圖還沒生成也能玩。 */
+const ROOMS = {
+  hall:   { n: '大廳',   ic: '🛋️', bg: 'home/room_hall.jpg' },
+  kitchen:{ n: '廚房',   ic: '🍳', bg: 'home/room_kitchen.jpg' },
+  bed:    { n: '臥室',   ic: '🛏️', bg: 'home/room_bed.jpg' },
+  bath:   { n: '浴室',   ic: '🛁', bg: 'home/room_bath.jpg' },
+  closet: { n: '衣帽間', ic: '👕', bg: 'home/room_closet.jpg' },
+  coll:   { n: '收藏室', ic: '📚', bg: 'home/room_collection.jpg' }
+};
+const NEED_ROOM = { mood: 'hall', hunger: 'kitchen', thirst: 'kitchen', sleep: 'bed', energy: 'bed', clean: 'bath' };
+const RING_IMG = { mood: 'ring_mood', hunger: 'ring_hunger', thirst: 'ring_thirst', sleep: 'ring_sleep', energy: 'ring_energy', clean: 'ring_clean' };
+const MAIN_IMG = { '🏡': 'btn_home', '🏘️': 'btn_town', '🎮': 'btn_arcade', '🧭': 'btn_adventure' };
+
+/* ---------- 台詞(每情境 2 句;a=鰻 A 活潑冒險家、b=鰻 B 溫柔小學者)。tools/gen_b_voice.js 會把它們輸出成語音清單 ---------- */
+const LINES = {
+  pet:   { a: ['嘿嘿,再摸一下!', '好癢好癢,哈哈哈!'], b: ['嗯,好舒服喔。', '你的手好溫暖。'] },
+  ball:  { a: ['看我接球!衝啊!', '再丟遠一點,我追得到!'], b: ['我接到了,輕輕的。', '丟球好好玩,我們再來一次。'] },
+  pair:  { a: ['小斑,我們來比賽跳舞!', '一起玩最好玩了!'], b: ['我們一起跳舞吧,輕輕的。', '有你陪我,我好開心。'] },
+  sport: { a: ['伸展伸展,再來游十圈!', '流汗了,好過癮!'], b: ['慢慢伸展,不要受傷喔。', '運動完要記得喝水。'] },
+  fed:   { a: ['好好吃,我要長肌肉了!', '哇,吃飽了有力氣!'], b: ['謝謝你,好好吃喔。', '嗯,味道好特別。'] },
+  veg:   { a: ['我想吃點蔬菜,才會長得壯。', '甜的吃太多了,來點青菜吧!'], b: ['我想吃一點蔬菜,可以嗎?', '甜點好好吃,可是蔬菜也很重要喔。'] },
+  drink: { a: ['咕嚕咕嚕,好爽快!', '哈,水真好喝!'], b: ['謝謝,我不渴了。', '喝水對身體很好喔。'] },
+  clean: { a: ['乾乾淨淨,閃亮亮!', '打掃完好有成就感!'], b: ['亮晶晶的,真漂亮。', '家裡乾淨,心情也變好了。'] },
+  trash: { a: ['垃圾丟對桶,海洋更乾淨!', '我是淨灘小尖兵!'], b: ['謝謝你,小魚們也會開心。', '分類回收,地球會謝謝你。'] },
+  hi:    { a: ['歡迎回家!今天要去哪裡冒險?', '你來啦,我等好久了!'], b: ['歡迎回來,今天過得好嗎?', '你來了,我好高興。'] }
+};
+/* 料理讚美(19 句):旁白每級 1、鰻 A 每級 2、鰻 B 每級 2,另鰻 A「蛋白質最愛」2、鰻 B「甜點最愛」2 */
+const PRAISE = {
+  guide: ['這道菜做得不錯,看起來很可口。', '真好吃!你的手藝越來越好了。', '太完美了,簡直像大廚做的!'],
+  a: [['好吃,我吃光光!', '嗯,有力氣了!'], ['哇,超級好吃!', '再來一份我也吃得下!'], ['完美!我要把它吃到一粒都不剩!', '這是我吃過最棒的!']],
+  b: [['謝謝你,味道很溫暖。', '嗯,我喜歡這個味道。'], ['好好吃喔,我好幸福。', '真的很好吃,謝謝你。'], ['太美味了,我會一直記得的。', '好完美喔,我捨不得吃完。']],
+  favA: ['有肉有魚有蛋,我最愛了!', '蛋白質幫助長肌肉,我要多吃!'],
+  favB: ['甜甜的點心,我最愛了。', '這個甜點,我可以吃一整天。']
+};
+const BED_GUIDE = [
+  '天氣熱的時候,開電風扇比開冷氣更省電喔。', '冷氣不要開太冷,二十六度左右最舒服。', '天氣冷的時候,蓋好棉被,身體就暖暖的。',
+  '睡覺前先刷牙,牙齒才不會蛀掉。', '睡前上個廁所,晚上才不會被吵醒。', '換上專屬的睡衣,身體就知道該睡覺了。',
+  '睡覺的時候關掉燈,眼睛和身體都能好好休息。', '好了,大家晚安,祝你有個好夢。', '早安!新的一天開始了。',
+  '睡飽飽的鰻,今天特別有精神!', '午睡一下下,下午會更有活力。', '花園鰻白天住在沙洞裡,只把身體探出來吃東西,有危險就縮回去。'
+];
+const CLEAN_GUIDE = {
+  hall: '地板常常掃一掃,灰塵就不會讓人打噴嚏。', kitchen: '用完的碗盤要馬上洗,細菌才不會越來越多。', bed: '起床後把棉被摺好,房間看起來就很整齊。',
+  bath: '浴室潮濕,要常常刷洗,才不會長黴菌。', closet: '衣服摺整齊,找起來才快,也不容易皺。', coll: '書本常常撣灰塵,才能保存得更久。'
+};
+const BINS = { gen: '一般垃圾', plastic: '塑膠', can: '鐵鋁罐', paper: '紙類' };
+const TRASH = [
+  { n: '寶特瓶', ic: '🧴', b: 'plastic', k: '寶特瓶是塑膠做的,要壓扁、拿去回收。' }, { n: '塑膠袋', ic: '🛍️', b: 'plastic', k: '塑膠袋掉進海裡,海龜會把它當成水母吃下去。' },
+  { n: '鋁罐', ic: '🥫', b: 'can', k: '鋁罐可以回收再做成新的罐子。' }, { n: '漁網', ic: '🕸️', b: 'gen', k: '被丟掉的漁網會纏住魚和海龜,叫做幽靈漁網。' },
+  { n: '吸管', ic: '🥤', b: 'gen', k: '吸管很小,卻很難回收,可以少用一根。' }, { n: '舊報紙', ic: '📰', b: 'paper', k: '紙張回收後可以再變成新的紙。' }
+];
+const DECOR = [
+  { id: 'plant', ic: '🪴', n: '盆栽', w: 'in', k: '綠色的植物讓房間更清新。' }, { id: 'lamp', ic: '🏮', n: '燈籠', w: 'in', k: '燈籠是節慶時常見的裝飾。' },
+  { id: 'clock', ic: '🕰️', n: '時鐘', w: 'in', k: '時鐘告訴我們現在幾點。' }, { id: 'frame', ic: '🖼️', n: '畫框', w: 'in', k: '把喜歡的畫掛起來,房間就有自己的風格。' },
+  { id: 'coral', ic: '🪸', n: '珊瑚', w: 'sea', k: '珊瑚是小動物,也是許多魚的家。' }, { id: 'shell', ic: '🐚', n: '貝殼', w: 'sea', k: '貝殼是軟體動物的房子。' },
+  { id: 'weed', ic: '🌿', n: '海草', w: 'sea', k: '海草床是小魚小蝦的育嬰室。' }, { id: 'star', ic: '⭐', n: '海星', w: 'both', k: '海星有五隻腕,斷了還會長回來。' },
+  { id: 'gem', ic: '💎', n: '亮晶晶', w: 'both', k: '亮晶晶的東西最吸引鰻的目光。' }
+];
+const CAT = [['全穀', '🌾'], ['蛋白質', '🥚'], ['蔬菜', '🥬'], ['水果', '🍎'], ['甜點', '🍰'], ['料理', '🍱']];
+function foodCat(n) {
+  if (/蛋|肉|魚|蝦|豆|雞|豬|牛|蟹|貝|鴨/.test(n)) return '蛋白質'; if (/米|麵|粉|飯|麥|玉米|地瓜|薯|芋/.test(n)) return '全穀';
+  if (/果|莓|瓜|橘|柑|蕉|梨|桃|蘋|柚|李|荔|芒/.test(n)) return '水果'; if (/糖|蜜|蛋糕|冰|餅|巧克力|布丁|奶/.test(n)) return '甜點'; return '蔬菜';
+}
+
+/* ---------- 共用:圖片換上去(失敗就維持備援)、拖曳 ---------- */
+function upg(path, ok) { const im = new Image(); im.onload = () => ok(im); im.src = 'img/' + path; }
+const imgT = (path, st) => `<img src="img/${path}" style="${st}" draggable="false">`;
+const imgE = (path, st, ic) => `<img src="img/${path}" style="${st}" draggable="false" onerror="this.outerHTML='${ic}'">`;      // 直接寫進 innerHTML 用:圖載不到就換回 Emoji
+// 房間固定家具圖 [檔名, left, top, 寬度](依圖裡物體的實際範圍量好,腳踩在地板線 y≈590;載入成功才放,沒有就維持空房)
+const FURN = { kitchen: [['fridge', -34, 191, 456]], bath: [['bathtub', 609, 214, 440]], closet: [['wardrobe', 83, 230, 400]] };
+// 佈置家具的圖檔對照:沒列在這裡的用 home/decor_<id>.png;[路徑, 圖寬]
+const DECOR_IMG = { sh_mirror: ['home/mirror.png', 130] };
+function eelSay(sit, key = S.active) { const L = LINES[sit]; if (!L) return; const t = rand(L[key]); toast(t, 1500); say(t, key === 'a' ? 'eelA' : 'eelB'); }
+function hearts(el, n = 3) {
+  for (let i = 0; i < n; i++) { const h = document.createElement('div'); h.textContent = '❤️'; h.style.cssText = `position:absolute;left:${el.offsetLeft + 80 + i * 40}px;top:${el.offsetTop + 20}px;font-size:34px;z-index:9;transition:all 1s;opacity:1;pointer-events:none`; el.parentNode.appendChild(h); requestAnimationFrame(() => { h.style.transform = 'translateY(-90px)'; h.style.opacity = 0; }); setTimeout(() => h.remove(), 1100); }
+}
+// 從 down 事件開始拖一個影子,放開時回傳放開位置下面的元素
+function dragGhost(e, html, drop) {
+  if (e.button && e.button !== 0) return;
+  e.preventDefault();
+  const pid = e.pointerId, g = document.createElement('div');
+  g.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;font-size:56px;transform:translate(-50%,-50%);opacity:.92';
+  g.innerHTML = html; document.body.appendChild(g);
+  const mv = ev => { if (ev.pointerId !== pid) return; ev.preventDefault(); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px'; };
+  mv(e);
+  const up = ev => {
+    if (ev.pointerId !== pid) return;
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    g.remove(); drop(document.elementFromPoint(ev.clientX, ev.clientY), ev);
+  };
+  addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function homeData() { const H = S.home = S.home || {}; H.dirt = H.dirt || {}; H.decor = H.decor || {}; H.trash = H.trash || { day: null, n: 0 }; H.ate = H.ate || []; return H; }
+
+/* ---------- 主畫面:環狀狀態、主按鈕、太陽、沙洞、髒度、垃圾 ---------- */
+function ringsHTML(e) {
+  return STATS.map(([k, ic, lb], i) => {
+    const v = Math.round(e[k]), low = v < 35, C = 2 * Math.PI * 24;
+    return `<div class="ring ${low ? 'low' : ''}" data-k="${k}" style="top:${112 + i * 74}px" title="${lb} ${v}%"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="rgba(255,251,232,.9)" stroke="#efe6c9" stroke-width="7"/><circle cx="32" cy="32" r="24" fill="none" stroke="${low ? '#e8604c' : '#5fc36b'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * v / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span>${UI_ICON[ic] ? uiImg(UI_ICON[ic], 'ri') : ic}</span></div>`;
+  }).join('');
+}
+function upgRings(sc) { if (!HOME_PHOTO) return; sc.querySelectorAll('.ring').forEach(r => upg('ui/' + RING_IMG[r.dataset.k] + '.png', im => { r.querySelector('span').innerHTML = imgT('ui/' + RING_IMG[r.dataset.k] + '.png', 'width:36px;height:36px'); })); }
+const HOME_PHOTO = false;   // 主畫面用 B 貼紙風(程式畫的背景、沙丘、圖示);寫實的背景/沙洞/按鈕圖先不載入。房間內部還沒有 B 版,暫時照用寫實圖
+function upgradeHome(sc) {
+  if (HOME_PHOTO) upgradeHomePhoto(sc);
+  homeData().decor.sea && placeDecor(sc, 'sea', false);
+  setTimeout(() => { if (!sc.isConnected || !sc.querySelector('#xpb')) return; dirtTick(); if (!dirtGate()) spawnTrash(sc); }, 0);   // 等主畫面建完才檢查,才不會中途被打掃畫面換掉
+}
+function upgradeHomePhoto(sc) {
+  upgRings(sc);
+  sc.querySelectorAll('.homebtns .btn').forEach(b => { const em = Object.keys(MAIN_IMG).find(k => b.textContent.includes(k)); if (em) upg('ui/' + MAIN_IMG[em] + '.png', () => { b.innerHTML = b.innerHTML.replace(em, imgT('ui/' + MAIN_IMG[em] + '.png', 'height:40px;vertical-align:middle')); }); });
+  const xb = sc.querySelector('#xpb'); if (xb) { const f = xpLeft() / XP_CAP, n = f > .5 ? 'sun_full' : f > 0 ? 'sun_half' : 'sun_set'; upg('ui/' + n + '.png', () => { xb.innerHTML = xb.innerHTML.replace(/☀️|🌙/, imgT('ui/' + n + '.png', 'height:28px;vertical-align:middle')); }); }
+  burrowFit(sc); homeBg(sc);
+}
+
+/* ---------- 主畫面背景:依時間(早晨/白天/黃昏/夜晚)換海底背景;圖載入失敗就維持原本程式畫的草地 ---------- */
+function homeBg(sc) { upg('backgrounds/home_' + todPhase() + '.jpg', im => { if (!sc.isConnected) return; im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px;pointer-events:none'; sc.insertBefore(im, sc.children[1]); }); }
+/* ---------- 沙洞:立體沙洞圖(1024 見方)分兩層,鰻夾在中間。後層在鰻後面,前層在鰻前面並把洞口挖空,鰻就像從洞裡冒出來。
+   洞心對齊鰻外框的底邊中央(外框底邊 = 洞心橫線);副角用同一張圖等比例縮小。圖載入失敗就維持原本程式畫的小沙丘。 ---------- */
+const BURROW = { hx: 503, hy: 420, rx: 78, ry: 36 };   // 洞口在圖上的中心與半徑(圖 1024×1024)
+function burrowFit(sc) {
+  upg('home/sand_burrow.png', () => [['#me', '#mdm', .6], ['#ot', '#mdo', .28]].forEach(([we, me, s]) => {
+    const w = sc.querySelector(we), m = sc.querySelector(me); if (!w || !m || !sc.isConnected) return;
+    const B = BURROW, cx = w.offsetLeft + w.offsetWidth / 2, cy = w.offsetTop + w.offsetHeight, W = 1024 * s;
+    const box = 'position:absolute;pointer-events:none;left:' + (cx - B.hx * s) + 'px;top:' + (cy - B.hy * s) + 'px;width:' + W + 'px;height:' + W + 'px';
+    w.style.height = (w.offsetHeight + B.ry * s) + 'px';   // 外框多伸到洞口前緣,鰻才能沉進洞裡
+    const sk = w.firstElementChild; if (sk) { sk.style.position = 'relative'; sk.style.top = (B.ry * s + 10) + 'px'; }
+    const fade = 'linear-gradient(#000,#000 calc(100% - ' + B.ry * s * 2 + 'px),transparent 100%)'; w.style.webkitMaskImage = fade; w.style.maskImage = fade;   // 鰻底部漸淡進洞裡的暗處   // 鰻整隻再下沉,圓圓的尾端藏到洞口前緣以下,不會露出一圈圓邊
+    const back = document.createElement('div'); back.style.cssText = box; back.innerHTML = imgT('home/sand_burrow.png', 'width:100%'); w.before(back);
+    const ex = B.hx * s, ey = B.hy * s, rx = B.rx * s, ry = B.ry * s;   // 前層:只留洞心橫線以下,再用橢圓遮罩把洞口挖空(不用 clip-path:path(),舊版 Safari 不支援)
+    const mk = `radial-gradient(ellipse ${rx}px ${ry}px at ${ex}px 0,transparent 96%,#000 100%)`;
+    m.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden;left:' + (cx - B.hx * s) + 'px;top:' + cy + 'px;width:' + W + 'px;height:' + (W - ey) + 'px;-webkit-mask-image:' + mk + ';mask-image:' + mk;
+    m.innerHTML = imgT('home/sand_burrow.png', 'position:absolute;left:0;top:-' + ey + 'px;width:' + W + 'px');
+  }));
+}
+/* ---------- 打掃:遊玩時間讓房間變髒;很髒要先打掃;最髒時只擋一次主畫面 ---------- */
+function dirtTick() {
+  const H = homeData(), now = gNow(), dt = Math.min(30, Math.max(0, (now - (H.dirtT || now)) / 6e4)); H.dirtT = now;
+  Object.keys(ROOMS).forEach(r => { H.dirt[r] = Math.min(100, (H.dirt[r] || 0) + dt * 0.8); });
+}
+function dirtyMax() { const H = homeData(); return Object.keys(ROOMS).sort((a, b) => (H.dirt[b] || 0) - (H.dirt[a] || 0))[0]; }
+function dirtGate() {
+  const r = dirtyMax(), d = homeData().dirt[r] || 0;
+  if (d >= 100) { toast('🧹 ' + ROOMS[r].n + '最髒了,先來打掃吧!', 2200); cleanRoom(r, true); return true; }
+  if (d >= 50 && !homeData().warned) { homeData().warned = 1; toast('🧹 ' + ROOMS[r].n + '有點髒了,有空打掃一下喔', 2200); }
+  return false;
+}
+function cleanRoom(id, forced) {
+  const R = ROOMS[id], sc = screen('bg-home', `<div class="say" style="left:260px;top:14px;font-size:24px;padding:0 20px">🧹 ${zh('打掃' + R.n + ':點髒髒的地方')}</div>`);
+  upg(R.bg, im => { im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px'; sc.insertBefore(im, sc.children[1]); });
+  const N = 6; let left = N;
+  for (let i = 0; i < N; i++) {
+    const s = document.createElement('div'); s.textContent = '🟤'; let hp = S.shop && S.shop.own && S.shop.own.broom ? 2 : 3;   // 買了好掃把少打一下
+    s.style.cssText = `position:absolute;left:${110 + (i % 3) * 300 + Math.random() * 60}px;top:${170 + Math.floor(i / 3) * 230 + Math.random() * 60}px;font-size:88px;cursor:pointer;transition:opacity .2s,transform .2s;user-select:none`;
+    s.onpointerdown = () => { SND.pop(); hp--; s.style.opacity = hp / 3; s.style.transform = 'scale(' + (0.6 + hp * .13) + ')'; if (hp <= 0) { s.textContent = '✨'; s.style.opacity = 1; s.style.transform = 'none'; s.onpointerdown = null; setTimeout(() => s.remove(), 500); if (--left === 0) doneClean(id); } };
+    sc.appendChild(s);
+  }
+  if (!forced) put(sc, btn('⬅ 先不打掃', 20, 14, () => myHome(id), ''));
+}
+function doneClean(id) {
+  homeData().dirt[id] = 0; homeData().warned = 0; Object.values(S.eels).forEach(e => add(e, 'mood', 8)); earn(10, 'twd', '打掃'); SND.ok(); save();
+  toast('✨ 亮晶晶!零用錢 +10 元', 2200); setTimeout(() => say(CLEAN_GUIDE[id], 'guide'), 700); setTimeout(() => eelSay('clean'), 3200); setTimeout(() => myHome(id), 4200);
+}
+
+/* ---------- 撿垃圾彩蛋:主畫面每天最多 3 次,拖進正確的回收桶 ---------- */
+function spawnTrash(sc) {
+  const T = homeData().trash, d = gDay(); if (T.day !== d) { T.day = d; T.n = 0; }
+  if (T.n >= 3 || Math.random() > 0.4) return;
+  T.n++; save();
+  const it = rand(TRASH), el = document.createElement('div');
+  el.textContent = it.ic; el.style.cssText = `position:absolute;left:${120 + Math.random() * 120}px;top:${520 + Math.random() * 40}px;font-size:52px;cursor:pointer;z-index:4;animation:wig 2s infinite`;
+  el.onclick = () => trashGame(it); sc.appendChild(el);
+}
+function trashGame(it) {
+  const o = overlay('撿垃圾', `<div style="text-align:center;font-size:24px">${zh('把「' + it.n + '」拖到正確的回收桶')}</div><div id="tg" class="drag" style="font-size:110px;text-align:center;touch-action:none;cursor:grab">${it.ic}</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${Object.keys(BINS).map(k => `<div data-bin="${k}" style="width:190px;padding:18px 6px;border:4px dashed #b99;border-radius:18px;text-align:center;font-size:24px;background:#fff7d6">🗑️<br>${zh(BINS[k])}</div>`).join('')}</div>`);
+  o.querySelector('#tg').onpointerdown = e => dragGhost(e, it.ic, t => {
+    const b = t && t.closest && t.closest('[data-bin]'); if (!b) return;
+    if (b.dataset.bin === it.b) { earn(5, 'twd', '撿垃圾'); S.home.trashN = (S.home.trashN || 0) + 1; SND.ok(); save(); toast('答對了!+5 元', 1500); say(it.k, 'guide'); eelSay('trash'); setTimeout(() => { o.remove(); }, 2600); }
+    else { SND.soft(); toast('再想想,這個應該放哪個桶?', 1500); }
+  });
+}
+
+/* ---------- 佈置:房間與海底沙地;拖曳移動、點兩下放大、拖到畫面最下面收起來 ---------- */
+function placeDecor(sc, room, edit) {
+  const list = homeData().decor[room] || [];
+  list.forEach((d, i) => {
+    const D = DECOR.find(x => x.id === d.id); if (!D) return;
+    const el = document.createElement('div'); el.textContent = D.ic; el.className = edit ? 'dc drag' : 'dc';
+    el.style.cssText = `position:absolute;left:${d.x}px;top:${d.y}px;font-size:${60 * d.s}px;z-index:3;touch-action:none;cursor:${edit ? 'move' : 'pointer'};user-select:none`;
+    const [dp, dw] = DECOR_IMG[D.id] || ['home/decor_' + D.id + '.png', 70];
+    upg(dp, () => { el.innerHTML = imgT(dp, `width:${dw * d.s}px`); });
+    if (edit) {
+      el.onpointerdown = e => {
+        if (e.button && e.button !== 0) return;
+        e.preventDefault();
+        const pid = e.pointerId, sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y; let moved = 0;
+        const mv = ev => {
+          if (ev.pointerId !== pid) return;
+          ev.preventDefault();
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) moved = 1;
+          if (!moved) return;
+          const k = stage.getBoundingClientRect().width / 1024;
+          d.x = ox + (ev.clientX - sx) / k; d.y = oy + (ev.clientY - sy) / k;
+          el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
+        };
+        const up = ev => {
+          if (ev.pointerId !== pid) return;
+          removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+          if (d.y > 700) list.splice(i, 1); else if (!moved) d.s = d.s >= 2 ? 0.6 : d.s + 0.4;
+          save(); decorMode(room);
+        };
+        addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      };
+    } else el.onclick = () => { SND.pop(); say(D.k, 'guide'); };
+    sc.appendChild(el);
+  });
+}
+function decorMode(room) {
+  const sc = roomScreen(room, true), H = homeData(), where = room === 'sea' ? 'sea' : 'in';
+  sc.querySelectorAll('.dc').forEach(x => x.remove()); placeDecor(sc, room, true);
+  const dr = document.createElement('div'); dr.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:150px;background:rgba(255,247,214,.95);border-top:4px solid #e0c47a;display:flex;gap:12px;align-items:center;justify-content:center;z-index:5';
+  dr.innerHTML = DECOR.filter(d => d.w === 'both' || d.w === where).map(d => `<div data-d="${d.id}" style="font-size:54px;text-align:center;cursor:pointer;padding:4px 10px;border-radius:14px;background:#fff">${d.ic}<div style="font-size:18px">${zh(d.n)}</div></div>`).join('');
+  dr.querySelectorAll('[data-d]').forEach(c => c.onclick = () => { (H.decor[room] = H.decor[room] || []).push({ id: c.dataset.d, x: 420 + Math.random() * 120, y: 260 + Math.random() * 60, s: 1 }); save(); SND.pop(); decorMode(room); });
+  sc.appendChild(dr);
+  put(sc, btn('✔ 完成', 880, 14, () => room === 'sea' ? home() : roomScreen(room), 'ok'));
+}
+
+/* ---------- 我的家 ---------- */
+function myHome(room) {
+  if (room) return roomScreen(room);
+  dirtTick(); const H = homeData();
+  const sc = screen('bg-home', '');
+  Object.keys(ROOMS).forEach((id, i) => {
+    const r = ROOMS[id], c = document.createElement('div'); c.className = 'card'; const dirty = (H.dirt[id] || 0) >= 50;
+    c.style.cssText = `left:${60 + (i % 3) * 300}px;top:${130 + Math.floor(i / 3) * 210}px;width:260px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px`;
+    c.innerHTML = `<div style="font-size:64px">${r.ic}${dirty ? '<span style="font-size:30px">🟤</span>' : ''}</div><div>${zh(r.n)}</div>`;
+    c.onclick = () => { SND.pop(); roomScreen(id); }; sc.appendChild(c);
+  });
+  put(sc, btn('🏠 回主畫面', 20, 14, () => home(), ''));
+  put(sc, btn('🌊 佈置海底', 700, 14, () => decorMode('sea'), ''));
+  put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我的家'), style: 'left:380px;top:14px;font-size:26px;padding:0 20px' }));
+}
+function roomScreen(id, noButtons) {
+  const R = ROOMS[id] || { n: '海底', ic: '🌊', bg: '' }, e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok]; dirtTick();
+  const hall = id === 'hall', kit = id === 'kitchen', big = kit ? 'left:380px;top:70px' : hall ? 'left:250px;top:150px' : 'left:380px;top:150px';
+  const sc = screen('bg-home', ringsHTML(e) + `<div class="say" style="left:380px;top:14px;font-size:26px;padding:0 20px">${R.ic} ${zh(R.n)}</div>
+    <div class="eelw wiggle" id="me" style="${big};width:250px;height:${kit ? 300 : 350}px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
+    ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:260px;width:160px;height:240px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`);
+  if (R.bg) upg(R.bg, im => { im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px'; sc.insertBefore(im, sc.children[1]); }); else homeBg(sc);   // 海底佈置畫面用主畫面背景
+  upgRings(sc);
+  (FURN[id] || []).forEach(([f, l, t, w]) => upg('home/' + f + '.png', im => { im.style.cssText = `position:absolute;left:${l}px;top:${t}px;width:${w}px;pointer-events:none`; sc.insertBefore(im, sc.children[2] || null); }));      // 擺在背景之後、鰻與按鈕之前
+  if (id !== 'sea') placeDecor(sc, id, false);
+  if (noButtons) return sc;
+  put(sc, btn('⬅ 我的家', 20, 14, () => myHome(), ''));
+  const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
+  const A = (l, f, c = '') => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); return b; };
+  const dirty = (homeData().dirt[id] || 0);
+  A('🧹 打掃', () => cleanRoom(id)); A('🎨 佈置', () => decorMode(id));
+  const need = f => () => { if (dirty >= 80) { toast('這間房很髒,先打掃一下吧!', 1800); say('這間房很髒,先打掃一下吧!', 'guide'); } else f(); };
+  if (hall) hallRoom(sc, e, o, ok, A);
+  if (kit) { A('🍱 拖曳餵食', need(() => feedDrag()), 'ok'); A('🍳 料理', need(() => cookMenu())); }
+  if (id === 'bed') A('😴 睡覺', need(() => sleepRoom()));
+  if (id === 'bath') A('🛁 洗澡', need(() => bathTime()));
+  if (id === 'closet') A('👕 換裝', need(() => outfitMenu()));
+  if (id === 'coll') A('📚 書櫃', () => bookshelf());
+  if (!hall && !kit) {}
+  return sc;
+}
+
+/* ---------- 大廳:摸頭、丟球、運動、雙鰻互動 ---------- */
+function hallRoom(sc, e, o, ok, A) {
+  const me = sc.querySelector('#me'), ot = sc.querySelector('#ot'), ball = sc.querySelector('#ball');
+  me.onclick = () => { shy(me); add(e, 'mood', 2); hearts(me, 2); eelSay('pet'); save(); };
+  ot.onclick = () => { add(o, 'mood', 2); hearts(ot, 2); eelSay('pet', ok); save(); };
+  const pair = auto => { [e, o].forEach(x => add(x, 'mood', auto ? 4 : 8)); hearts(me, 4); ['me', 'ot'].forEach(i => sc.querySelector('#' + i).classList.add('hop')); setTimeout(() => ['me', 'ot'].forEach(i => { const n = sc.querySelector('#' + i); n && n.classList.remove('hop'); }), 1200); eelSay('pair', S.active); setTimeout(() => eelSay('pair', ok), 1800); careXP('feed'); save(); };
+  A('⚽ 丟球', () => { ball.style.left = '700px'; ball.style.top = '400px'; setTimeout(() => { ball.style.left = '330px'; }, 700); setTimeout(() => { ball.style.left = '520px'; ball.style.top = '440px'; }, 1400); [e, o].forEach(x => add(x, 'mood', 6)); eelSay('ball', S.active); save(); });
+  A('🏊 運動', () => { if (e.energy < 25) { toast('體力不夠了,先休息一下', 1600); return; } add(e, 'energy', -12); add(e, 'mood', 8); add(e, 'hunger', -5); hearts(me, 2); eelSay('sport'); save(); });
+  A('💞 一起玩', () => pair(false), 'ok');
+  A('⭐ 技能', () => magicMenu());
+  if (e.mood >= 80 && o.mood >= 80) setTimeout(() => { if (document.getElementById('ball')) pair(true); }, 900);   // 兩隻心情都高:自動一起玩
+}
+
+/* ---------- 廚房:拖曳餵食(冰箱 6 類)+ 水龍頭 ---------- */
+function feedDrag() {
+  const e = S.eels[S.active], sc = roomScreen('kitchen', true), key = S.active; let tab = '蛋白質', cup = false;
+  const dr = document.createElement('div'); dr.style.cssText = 'position:absolute;left:0;right:0;top:430px;bottom:0;background:rgba(255,247,214,.96);border-top:4px solid #e0c47a;z-index:5;padding:8px 12px;box-sizing:border-box';
+  sc.appendChild(dr);
+  const items = c => {
+    if (c === '料理') return Object.keys(S.dishes).filter(k => S.dishes[k] > 0).map(k => ({ n: k, left: S.dishes[k], dish: 1 }));
+    const b = BASICS.filter(x => foodCat(x.n) === c).map(x => ({ n: x.n, hun: x.hun, basic: 1 }));
+    return b.concat(Object.keys(S.inv).filter(k => S.inv[k] > 0 && foodCat(k) === c).map(k => ({ n: k, left: S.inv[k], inv: 1 })));
+  };
+  const eat = it => {
+    if (e.hunger >= 98) { SND.soft(); toast('我吃飽了!', 1400); return say('我吃飽了,謝謝你!', key === 'a' ? 'eelA' : 'eelB'); }
+    const c = it.dish ? '料理' : foodCat(it.n);
+    if (it.dish) { dishEat(it.n); S.dishes[it.n]--; add(e, 'hunger', 40); add(e, 'mood', DISH_MOOD[lastDishGrade]); e.love += 2; } else if (it.inv) { S.inv[it.n]--; add(e, 'hunger', 12); add(e, 'mood', 2); } else add(e, 'hunger', it.hun);
+    const H = homeData(); H.ate.push(c); H.ate = H.ate.slice(-6); add(e, 'clean', -2); H.dirt.kitchen = Math.min(100, (H.dirt.kitchen || 0) + 3);
+    const last3 = H.ate.slice(-3);
+    if (last3.length === 3 && last3.every(x => x === '甜點')) eelSay('veg', key); else {
+      const mix = new Set(H.ate).size >= 4; add(e, 'mood', mix ? 8 : 3);
+      const t = it.dish ? dishPraise(it.n, key) : rand(LINES.fed[key]);
+      toast(t, 1500); say(t, key === 'a' ? 'eelA' : 'eelB');
+    }
+    careXP('feed'); SND.ok(); save(); hearts(sc.querySelector('#me'), 1); draw();
+  };
+  const draw = () => {
+    dr.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">${CAT.map(([c, ic]) => `<button class="btn" data-c="${c}" style="position:static;font-size:20px;padding:0 10px;${c === tab ? 'background:#ffd75e' : ''}">${ic} ${zh(c)}</button>`).join('')}<button class="btn drag" id="fq" style="position:static;font-size:22px;padding:2px 12px;margin-left:auto;background:#d8f0ff;touch-action:none">${cup ? imgE('home/cup.png', 'height:44px;vertical-align:middle', '🥛') : imgE('home/faucet.png', 'height:44px;vertical-align:middle', '🚰')} ${zh(cup ? '杯子裝滿了(拖給鰻)' : '裝水')}</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${items(tab).map((it, i) => `<div class="drag" data-i="${i}" style="width:130px;text-align:center;background:#fff;border-radius:14px;padding:4px;touch-action:none;cursor:grab;font-size:20px"><div style="height:62px;font-size:50px">${it.dish || it.inv ? '' : ''}${ico(it.n)}</div>${zh(it.n)}${it.left ? ' ×' + it.left : ''}</div>`).join('') || `<div style="font-size:22px;padding:20px">${zh('這一格還沒有東西。去農場、牧場、出門冒險找找看!')}</div>`}</div>`;
+    dr.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { tab = b.dataset.c; draw(); });
+    dr.querySelector('#fq').onpointerdown = ev => { if (!cup) { cup = true; SND.pop(); draw(); } else dragGhost(ev, imgE('home/cup.png', 'width:84px', '🥛'), t => { if (!t || !t.closest || !t.closest('#me')) return; if (e.thirst >= 98) { toast('我不渴了!', 1300); return; } add(e, 'thirst', 45); add(e, 'mood', 5); cup = false; eelSay('drink', key); save(); draw(); }); };
+    const list = items(tab);
+    dr.querySelectorAll('[data-i]').forEach(c => c.onpointerdown = ev => { const it = list[c.dataset.i]; dragGhost(ev, ico(it.n), t => { if (t && t.closest && t.closest('#me')) eat(it); }); });
+  };
+  draw();
+  put(sc, btn('⬅ 廚房', 20, 14, () => roomScreen('kitchen'), ''));
+}
+
+/* ---------- 收藏室書櫃 ---------- */
+function bookshelf() {
+  const BK = [['旅遊書', '#e8604c', 'book_travel', travelBook], ['動植物圖鑑', '#5fc36b', 'book_animals', collection], ['要小心的生物', '#d9a21c', 'book_danger', pestBook], ['料理書', '#f08a4b', 'book_cooking', collection], ['節慶書', '#c46ad8', 'book_festival', festBook], ['我的作品集', '#4b8fe8', 'book_works', collection]];
+  const sc = roomScreen('coll', true);
+  BK.forEach(([n, col, img, fn], i) => {
+    const b = document.createElement('div'); b.className = 'card'; b.style.cssText = `left:${60 + (i % 3) * 300}px;top:${150 + Math.floor(i / 3) * 250}px;width:240px;height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;background:${col}33`;
+    b.innerHTML = `<div style="font-size:72px">📕</div>${zh(n)}`; b.onclick = () => { SND.pop(); fn(); };
+    upg('home/' + img + '.png', () => { b.firstChild.innerHTML = imgT('home/' + img + '.png', 'width:110px'); }); sc.appendChild(b);
+  });
+  put(sc, btn('⬅ 收藏室', 20, 14, () => roomScreen('coll'), ''));
+  put(sc, btn('📄 今日一頁', 780, 14, () => todayPage(), 'ok'));
+}
+/* ---------- 鰻資訊面板:補上兩隻鰻狀態和技能入口 ---------- */
+const _eelInfo = eelInfo;
+eelInfo = function () {
+  _eelInfo();
+  const pb = document.querySelector('.overlay:last-of-type .pb'); if (!pb) return;
+  const row = k => { const e = S.eels[k]; return `<div class="row" style="font-size:20px">${zh(e.name + ':')}${STATS.map(([s, ic]) => ic + Math.round(e[s])).join(' ')}</div>`; };
+  pb.insertAdjacentHTML('afterbegin', row('a') + row('b') + `<div class="row"><button class="btn" id="ski" style="position:static;font-size:22px">⭐ ${zh('技能')}</button></div>`);
+  pb.querySelector('#ski').onclick = () => magicMenu();
+};

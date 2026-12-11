@@ -43,17 +43,76 @@ function zh(t) {
 const plain = t => fwPunct(t).replace(/\[[^\]]+\]/g, '');
 
 /* ===== 聲音 ===== */
-let AC;
+let AC, TONE_OUT;
+// 音量平衡:音效是很快變小的短音,實際聽起來比配音(響度約 0.12)小約 11 dB;全部音效放大 2 倍,再過壓縮器避免破音
+const TONE_GAIN = 2;
 function tone(f, d, type = 'sine', at = 0, v = .12) {
   if (MUTE) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const m = AC.createGain(), c = AC.createDynamicsCompressor(); m.gain.value = TONE_GAIN; c.threshold.value = -10; c.ratio.value = 8;
+      m.connect(c); c.connect(AC.destination); TONE_OUT = m;
+    }
     const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+    o.connect(g); g.connect(TONE_OUT); o.start(t); o.stop(t + d);
   } catch (e) { }
 }
+
+/* ===== 小遊戲「說明中」:開場說明、按提示時,遊戲時間停住,等說明語音念完再 0.5 秒才開始 =====
+   遊戲裡的計時都用 vnow()(說明中不會走)、vRAF(說明中畫面停在最後一格)、vTimeout(說明中不會到時間)。
+   說明中會蓋一層透明的擋板在 #play 上,點不到遊戲;鍵盤也擋掉。字幕條上有「跳過」。 */
+const FRZ = { on: false, t: 0, off: 0, gen: 0, seen: new WeakSet(), el: null };
+const vnow = () => performance.now() - FRZ.off - (FRZ.on ? performance.now() - FRZ.t : 0);
+const vRafMap = new Map(); let vRafN = 0;
+function vRAF(cb) {      // 說明中:每個畫面迴圈只再畫一格(畫面不會空白),然後停住
+  const id = ++vRafN;
+  const w = () => vRafMap.set(id, requestAnimationFrame(() => {
+    if (FRZ.on && FRZ.seen.has(cb)) return w();
+    if (FRZ.on) FRZ.seen.add(cb);
+    vRafMap.delete(id); cb(vnow());
+  }));
+  w(); return id;
+}
+function vCAF(id) { cancelAnimationFrame(vRafMap.get(id)); vRafMap.delete(id); }
+function vTimeout(fn, ms) {      // 用遊戲時間算的 setTimeout;回傳的東西給 vClear
+  const end = vnow() + ms, h = { id: 0 };
+  const tick = () => { const left = end - vnow(); if (left > 1) h.id = setTimeout(tick, Math.max(30, left)); else fn(); };
+  h.id = setTimeout(tick, Math.max(0, ms)); return h;
+}
+const vClear = h => h && clearTimeout(h.id);
+const EXPLAIN_BUF = 500;
+function explainBegin() {
+  FRZ.gen++; clearTimeout(FRZ.tm); clearTimeout(FRZ.safe);
+  if (FRZ.on) return;
+  FRZ.on = true; FRZ.t = performance.now(); FRZ.seen = new WeakSet();
+  const play = document.getElementById('play'); if (!play) return;
+  const el = FRZ.el = document.createElement('div'); el.className = 'expl';
+  el.innerHTML = `<div class="explcap"><span class="explt"></span><button class="btn explsk">${zh('⏭ 跳過')}</button></div>`;
+  el.querySelector('.explsk').onclick = e => { e.stopPropagation(); explainSkip(); };
+  play.after(el);      // 放在 #play 旁邊、蓋住同一塊:遊戲開始時會重畫 #play 的內容
+}
+function explainCaption(text) { if (FRZ.on && FRZ.el) { FRZ.el.classList.add('has'); FRZ.el.querySelector('.explt').innerHTML = zh(text); FRZ.est = 2500 + cleanSpeech(text).length * 380; } }
+function explainEnd() {
+  if (!FRZ.on) return;
+  FRZ.gen++; clearTimeout(FRZ.tm); clearTimeout(FRZ.safe);
+  FRZ.off += performance.now() - FRZ.t; FRZ.on = false;
+  if (FRZ.el) { FRZ.el.remove(); FRZ.el = null; }
+}
+// 等語音念完(字幕一開始就整句顯示),再等 0.5 秒才解除;語音事件沒來(有些裝置會這樣)就依字數估時間
+function explainWait() {
+  if (!FRZ.on) return;
+  const g = FRZ.gen;
+  if (MUTE) { FRZ.tm = setTimeout(() => { if (g === FRZ.gen) explainEnd(); }, (FRZ.est ? FRZ.est - 1500 : 0) + EXPLAIN_BUF); return; }      // 關聲音:留時間看字幕
+  FRZ.safe = setTimeout(() => { if (g === FRZ.gen) explainEnd(); }, (FRZ.est || 0) + EXPLAIN_BUF + 1000);
+  whenVoiceDone(() => { if (g === FRZ.gen) FRZ.tm = setTimeout(() => { if (g === FRZ.gen) explainEnd(); }, EXPLAIN_BUF); });
+}
+function explainSkip() { stopVoice(); explainEnd(); }
+// 開場、按提示都用這個:先鎖住,fn 裡念說明,念完 + 0.5 秒再開始
+function explainRun(fn) { FRZ.est = 0; explainBegin(); try { return fn(); } finally { explainWait(); } }
+addEventListener('keydown', e => { if (FRZ.on && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 const SND = {
   eel: () => { tone(300, .12, 'sine', 0); tone(450, .12, 'sine', .12); tone(380, .15, 'sine', .24); },
   crab: () => [0, .1, .2].forEach(a => tone(1200, .05, 'square', a, .06)),
@@ -135,10 +194,10 @@ const MAGICS = [{ n: '雷魔法', cost: 5, e: '⚡' }, { n: '醫療魔法', cost
 const MAGICS_ON = false;   // 雷魔法、醫療魔法暫時隱藏(程式保留,改成 true 就會回來)
 const MAX_SK = 5;           // 生活技能最高等級
 const skLv = (k, e = S.eels[S.active]) => (e.sklv || {})[k] || 0;
-const skPts = e => Math.max(0, lv(e) - 1 - SKILLS.reduce((a, k) => a + skLv(k, e), 0));   // 鰻每升 1 級,得到 1 點技能點數
+const skPts = e => Math.max(0, gLv() - 1 - ['a', 'b'].reduce((t, x) => t + SKILLS.reduce((a, k) => a + skLv(k, S.eels[x]), 0), 0));   // 等級共用:每升 1 級得到 1 點技能點數,兩隻共用點數、各自學技能
 const hasSkill = (k, e = S.eels[S.active]) => (MAGICS.some(m => m.n === k) && !MAGICS_ON) ? false : e.skills.includes(k);
 const ZAP = { until: 0, uses: 0 };   // 雷魔法:暫停車子與蜜蜂的時間、剩餘次數
-const zapped = () => Date.now() < ZAP.until;
+const zapped = () => vnow() < ZAP.until;      // 遊戲時間(說明中不會用掉)
 const LOCS = [
   {
     id: 'oldst', n: '淡水老街', e: '🏮', lat: 25.1706, lon: 121.4396, blurb: '淡水老街有好多好吃又好玩的小店。', games: ['diff'], friends: ['mochi'],
@@ -171,15 +230,14 @@ const LOCS = [
     post: [['🐧', '船長[ㄓㄤˇ]', '出發囉!', null]]
   }
 ];
-const STATS = [['mood', '😊', '心情'], ['hunger', '🍙', '飽足'], ['thirst', '💧', '水分'], ['sleep', '😴', '精神'], ['energy', '💪', '體力']];
-const NEEDS = { hunger: '我肚子餓了', thirst: '我口渴了', sleep: '我想睡覺了', energy: '我沒有力氣了', mood: '我有一點無聊' };
+const STATS = [['mood', '😊', '心情'], ['hunger', '🍙', '飽足'], ['thirst', '💧', '水分'], ['sleep', '😴', '精神'], ['energy', '💪', '體力'], ['clean', '🫧', '清潔']];
+const NEEDS = { hunger: '我肚子餓了', thirst: '我口渴了', sleep: '我想睡覺了', energy: '我沒有力氣了', mood: '我有一點無聊', clean: '我身上髒髒的,想洗澡' };
 
 /* ===== 存檔 ===== */
 let S = null;
-const LEVELS = ['🌱 簡單', '🌿 普通', '🌳 困難'];
-const lvl = () => (S && S.settings && S.settings.level != null ? S.settings.level : 1);   // 小遊戲難度:0 簡單、1 普通(預設)、2 困難
-const mkEel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, love: 0, exp: 0, skills: [], sklv: {}, outfit: null });
-const lv = e => 1 + Math.floor(e.exp / 2);
+const lvl = () => 1;   // 難度設定已刪除(改版 A):一律用「普通」的數值,關卡依個人進度出
+const mkEel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, clean: 80, love: 0, exp: 0, skills: [], sklv: {}, outfit: null });
+const lv = () => gLv();   // 等級兩隻共用(growth.js)
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (e, k, v) => { e[k] = clamp(e[k] + v); };
 const rand = a => a[Math.floor(Math.random() * a.length)];
@@ -273,12 +331,13 @@ function fitTitle(el, min = 20) {
 }
 function screen(cls, html) {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+  explainEnd();      // 說明到一半離開:解除鎖定
   stage.className = 'plush';
   stage.innerHTML = `<div class="scr ${cls}">${sceneSVG(cls)}${html}</div>`;
   return stage.firstChild;
 }
 // 按鈕開頭的表情符號換成 B 風格圖示(img/ui/*.svg);沒有對應圖示的照舊顯示表情符號
-const UI_ICON = { '🍙': 'rice', '😴': 'moon', '🎈': 'ball', '🍳': 'pan', '👕': 'shirt', '⭐': 'star', '🏡': 'town', '📖': 'book', '🎮': 'games', '🧭': 'compass', '⚙': 'gear', '✨': 'magic', '🏠': 'home', '💡': 'hint', '🔒': 'lock', '🗺': 'map', '❤': 'heart', '🔊': 'sound', '🎁': 'chest', '💪': 'energy', '😊': 'heart',
+const UI_ICON = { '🍙': 'rice', '😴': 'moon', '🎈': 'ball', '🍳': 'pan', '👕': 'shirt', '⭐': 'star', '🏡': 'home', '🏘': 'town', '🫧': 'bubble', '📖': 'book', '🎮': 'games', '🧭': 'compass', '⚙': 'gear', '✨': 'magic', '🏠': 'home', '💡': 'hint', '🔒': 'lock', '🗺': 'map', '❤': 'heart', '🔊': 'sound', '🎁': 'chest', '💪': 'energy', '😊': 'heart',
   '💧': 'water', '▶': 'play', '🔁': 'retry', '🔄': 'retry', '↺': 'retry', '✏': 'edit', '✅': 'done', '⏩': 'skip', '❓': 'help', '🔓': 'unlock', '🗑': 'trash',
   '⬇': 'save', '⬆': 'load', '📋': 'list', '🌏': 'globe', '🏝': 'taiwan', '🗾': 'japan', '🏷': 'tag', '↩': 'back',
   '🧑‍🤝‍🧑': 'friends', '⚡': 'bolt', '🐝': 'bee', '♻': 'restore', '🌱': 'farm', '🐄': 'ranch', '🏭': 'factory' };
@@ -315,9 +374,25 @@ function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const c = btn(closeLabel, 0, 0, () => { o.classList.add('out'); setTimeout(() => o.remove(), 160); onClose && onClose(); }, 'go');
   o.querySelector('.pf').appendChild(c);
   const pn = o.querySelector('.panel'), pb = o.querySelector('.pb'), h2 = pn.querySelector('h2');
+  rowText(pb); new MutationObserver(() => rowText(pb)).observe(pb, { childList: true, subtree: true });   // 之後才放進來的白底長條也要處理
   moreHint(pn, pb);
   requestAnimationFrame(() => { for (let f = 36; f > 20 && h2.scrollWidth > pb.clientWidth; f -= 2) h2.style.fontSize = f - 2 + 'px'; });   // 標題太長就縮字,最小 20px
   return o;
+}
+// 白底長條 .row 是 flex:直接放在裡面的注音字,每個字各自變成一格,不會換行,字多就被右邊切掉。
+// 把連續的字(文字、注音字、沒有自己樣式的 span/b/small)包成一段 .rt,裡面才能正常換行;有自己樣式的元素(按鈕、輸入框、靠右的數字)不動
+const RT_TAG = /^(SPAN|B|SMALL|I|EM|STRONG|BR)$/;
+function rowText(root) {
+  root.querySelectorAll('.row').forEach(r => {
+    if (r.matches('.bkh,.bkr,.bkt')) return;      // 銀行的表格列是分欄的,不能合併
+    let run = [];
+    const flush = () => {
+      if (run.some(n => n.nodeType === 1 || n.textContent.trim())) { const w = document.createElement('span'); w.className = 'rt'; r.insertBefore(w, run[0]); run.forEach(n => w.appendChild(n)); }
+      run = [];
+    };
+    [...r.childNodes].forEach(n => (n.nodeType === 3 || (n.nodeType === 1 && RT_TAG.test(n.tagName) && (n.classList.contains('zy') || (!n.className && !n.getAttribute('style'))))) ? run.push(n) : flush());
+    flush();
+  });
 }
 // 捲動框下面還有內容時,wrap 加上 .more,顯示「往下還有 ▼」(wrap 裡 pb 的後面要放 .mhw>.mh)
 function moreHint(wrap, pb) {
@@ -372,6 +447,7 @@ let fxT = 0;
 // 特效用的小貼紙(B 風格,img/ui/*.svg);沒有對應圖的(例如 +1)照舊顯示文字
 const FX_ICON = { '💗': 'pinkheart', '💖': 'pinkheart', '💕': 'pinkheart', '⭐': 'star', '🫧': 'bubble', '✨': 'sparkle', '🌸': 'blossom', '🎉': 'popper', '🎊': 'popper', '🏆': 'trophy' };
 const fxHTML = ch => FX_ICON[ch] ? uiImg(FX_ICON[ch], 'fxi') : ch;
+const fxStars = s => [...String(s)].map(c => c === '☆' ? uiImg('star', 'fxi dim') : fxHTML(c)).join('');   // ⭐⭐☆ → 兩顆亮的、一顆灰的
 function burst(x, y, set = ['💗', '⭐', '🫧', '✨', '+1']) {
   for (let i = 0; i < 4; i++) {
     const f = document.createElement('div'); f.className = 'fx'; f.innerHTML = fxHTML(set[Math.floor(Math.random() * set.length)]);
@@ -395,6 +471,24 @@ function shy(w, after) {
   const an = sv.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${d}px)`, offset: .25, easing: 'ease-out' }, { transform: `translateY(${d}px)`, offset: .6 }, { transform: 'translateY(-8px)', offset: .8, easing: 'ease-out' }, { transform: 'translateY(0)' }], { duration: 1500 });
   setTimeout(() => { const r = w.getBoundingClientRect(), s = stage.getBoundingClientRect(); burst((r.left + r.width / 2 - s.left) / SC, (r.top - s.top) / SC + 40, ['💗', '💖', '💕', '💗', '✨']); }, 950);
   an.onfinish = () => { w._shy = 0; after && after(); };
+}
+// 沙洞縮回 / 冒出動畫(切換主畫面雙鰻時使用)
+function burrowIn(w, ms = 320) {
+  if (!w) return Promise.resolve();
+  w._shy = 1;
+  const sv = w.querySelector('svg.eel') || w.firstElementChild;
+  if (!sv || !sv.animate) return Promise.resolve();
+  const an = sv.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(105%)' }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
+  const fin = an.finished ? an.finished.catch(() => {}) : new Promise(r => { an.onfinish = r; });
+  return Promise.race([fin, new Promise(r => setTimeout(r, ms + 80))]);
+}
+function burrowOut(w, delay = 0, ms = 460) {
+  if (!w) return;
+  const sv = w.querySelector('svg.eel') || w.firstElementChild;
+  if (!sv || !sv.animate) return;
+  sv.style.transform = 'translateY(105%)';
+  const an = sv.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(-10px)', offset: .72, easing: 'ease-out' }, { transform: 'translateY(0)' }], { duration: ms, delay, fill: 'forwards' });
+  an.onfinish = () => { sv.style.transform = ''; };
 }
 function toast(msg, ms = 1800) {
   const t = document.createElement('div'); t.className = 'say';
@@ -466,34 +560,55 @@ function pick(name) {
 
 /* ===== 家 ===== */
 let calledAt = 0;
-function home(fresh) {
+function home(fresh, swap) {
   setMute(S.settings && S.settings.mute); ZY_ON = !!(S.settings && S.settings.zy === true);   // 沒設定過就是關
-  if (fresh) {
-    const hrs = Math.min(5, (Date.now() - (S.t || Date.now())) / 36e5);   // 離開多久(現實時間),最多算 5 小時
-    ['a', 'b'].forEach(k => ['hunger', 'thirst', 'sleep', 'energy'].forEach(s => add(S.eels[k], s, -Math.round(hrs * 6))));
+  let away = null;
+  if (fresh) {      // 離開多久(現實時間):壞的最多算 3 天、狀態最低 30;銀行照真實天數結算(growth.js)
+    const now = gNow(), hrs = Math.max(0, (now - (S.t || now)) / 36e5), ev = bankAccrue();
+    awayDecay(hrs); S.t = now; save();
+    if (hrs >= 24) {
+      if (['a', 'b'].some(k => ['hunger', 'thirst', 'clean'].some(x => S.eels[k][x] < 40))) ev.push('兩隻鰻肚子有點餓、身上有點髒,快來照顧牠們吧!');
+      away = { days: Math.floor(hrs / 24), ev };
+    }
+    bkInit();
   }
   const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
-  const bars = STATS.map(([k, ic, lb], i) => `<div class="bar ${e[k] < 35 ? 'low' : ''}" style="left:20px;top:${112 + i * 62}px">${UI_ICON[ic] ? uiImg(UI_ICON[ic]) : ic} ${zh(lb)}<i><b style="width:${e[k]}%"></b></i></div>`).join('');
+  const bars = ringsHTML(e);
   const sc = screen('bg-home', `
     <div class="say" style="left:376px;top:14px;max-width:465px;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
+    <div class="say" id="xpb" style="left:376px;top:58px;width:465px;box-sizing:border-box;font-size:18px;padding:0 14px;line-height:1.6;white-space:nowrap">${zh('再 ' + (xpNeed(gLv()) - (S.xp || 0)) + ' 點升到 ' + (gLv() + 1) + ' 級')} ${xpLeft() ? '☀️' : '🌙'}</div>
+    <div class="say" id="wal" style="left:14px;top:60px;font-size:19px;padding:0 12px;line-height:1.7;z-index:2;cursor:pointer">💰 ${money(wallet().twd)} ・ ${money(wallet().jpy, 'jpy')}</div>
     <div class="say" id="clk" style="left:14px;top:14px;font-size:21px;padding:0 14px;line-height:1.7;z-index:2"></div>
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
-    <div class="mound" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
+    <div class="mound" id="mdm" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
     <div class="eelw small wiggle" id="ot" style="animation-delay:-1.3s;left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
-    <div class="mound" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
-    <div class="say" style="left:690px;top:470px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
-    <div class="say" style="left:700px;top:526px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
+    <div class="mound" id="mdo" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
+    <div class="say" style="left:690px;top:222px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
+    <div class="say" style="left:700px;top:266px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
+  upgradeHome(sc);
+  if (fresh || swap) {
+    burrowOut(document.getElementById('me'), 0, 480);
+    burrowOut(document.getElementById('ot'), 90, 420);
+  }
+  if (swap && (!S.home || !S.home.burrowTip)) {
+    S.home = S.home || {}; S.home.burrowTip = 1; save();
+    say('花園鰻遇到動靜會縮進沙洞裡，等安全了再探出頭來喔！', 'guide');
+  }
   document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
-  document.getElementById('ot').onclick = () => { const w = document.getElementById('ot'); if (w._shy) return; shy(w, () => { S.active = ok; save(); home(); }); };
+  document.getElementById('wal').onclick = () => { SND.pop(); walletMenu(); };
+  document.getElementById('xpb').onclick = () => { SND.pop(); eelInfo(); };
+  document.getElementById('ot').onclick = () => {
+    const me = document.getElementById('me'), ot = document.getElementById('ot');
+    if (!ot || ot._shy || (me && me._shy)) return;
+    SND.shy();
+    Promise.all([burrowIn(me, 320), burrowIn(ot, 320)]).then(() => { S.active = ok; save(); home(false, true); });
+  };
   const sb = put(sc, btn('⚙️ 設定', 0, 12, settings, '')); sb.style.left = 'auto'; sb.style.right = '14px';   // 貼齊右邊,圖示變寬也不會超出畫面
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
-    ['🍙 餵食', feedMenu, ''],
-    ['😴 睡覺', sleepRoom, ''],
-    ['🎈 玩耍', playMenu, ''],
-    ['🍳 料理', cookMenu, ''], ['👕 換裝', outfitMenu, ''], ['⭐ 技能', magicMenu, ''], ['🏡 小鎮', () => town(), ''], ['📖 收藏', collection, ''], ['🎮 小遊戲', miniGames, ''],
+    ['🏡 我的家', () => myHome(), ''], ['🏘️ 小鎮', () => town(), ''], ['🎮 遊戲廳', miniGames, ''],
     ['🧭 出門冒險', map, 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
@@ -504,12 +619,28 @@ function home(fresh) {
   const t = setTimeout(() => {
     const m = low ? NEEDS[low] : greeting(e);
     const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:650px;top:84px;width:360px;box-sizing:border-box;font-size:24px;line-height:1.7;z-index:3'; b.innerHTML = zh(m);
-    sc.appendChild(b); SND.eel(); say(m, eelKey);
+    b.style.cursor = 'pointer'; b.onclick = () => low && myHome(NEED_ROOM[low]); sc.appendChild(b); SND.eel(); say(m, eelKey);
   }, 600);
   const tick = () => { const c = document.getElementById('clk'); if (c) c.innerHTML = clockHTML(); };
   tick(); const iv = setInterval(tick, 20000);
   cleanup = () => { clearTimeout(t); clearInterval(iv); };
-  if (fresh) setTimeout(() => { if (document.getElementById('clk')) dailyCheck(); }, 900);
+  if (fresh) setTimeout(() => { if (!document.getElementById('clk')) return; const go = () => { dailyCheck(); setTimeout(bkFirstAsk, 400); }; if (away) awayShow(away.days, away.ev, go); else go(); }, 900);
+}
+// 洗澡(暫時放在主畫面;B 階段搬進浴室)
+function bathTime() {
+  const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
+  if (e.clean >= 95) { SND.soft(); toast('我已經很乾淨了!'); say('我已經很乾淨了!', key); return; }
+  add(e, 'clean', 50); add(e, 'mood', 5); SND.ok(); save();
+  const w = '洗得香香的,好舒服!'; toast('🛁 ' + w, 1600); say(w, key); setTimeout(() => home(), 1200);
+}
+// 鰻資訊面板(15):經驗來源、今日剩餘經驗、下一級解鎖什麼、技能;數字給家長看
+function eelInfo() {
+  const T = xpToday(), need = xpNeed(gLv());
+  const src = Object.keys(XP_SRC).map(k => `<div class="row" style="font-size:20px">${zh(XP_SRC[k])}<span style="margin-left:auto">${zh('今天 +' + (T.by[k] || 0))}</span></div>`).join('');
+  overlay('成長紀錄', `<div class="row" style="font-size:24px;background:#fff7d6">${zh('等級 ' + gLv() + ',經驗 ' + (S.xp || 0) + ' / ' + need + '(再 ' + (need - (S.xp || 0)) + ' 點升級)')}</div>
+    <div class="row" style="font-size:22px">☀️ ${zh('今天的成長能量:還剩 ' + xpLeft() + ' / ' + XP_CAP)}</div>
+    <div class="row" style="font-size:20px;background:#e8f6ff">${zh('升到 ' + (gLv() + 1) + ' 級會得到:' + lvUnlockText(gLv() + 1).join('、'))}</div>${src}
+    <div style="font-size:18px;line-height:1.6">${zh('經驗來源:出門冒險過關(最多)、小遊戲第一次拿到某顆星、第一次做出一道料理、結交新朋友、每天第一次餵食與哄睡、今日一頁。同一關重複玩不會再給經驗;每天最多 60 點,用完了照樣可以玩。')}</div>`);
 }
 // 餵食:可以一直點,吃飽了會說「我吃飽了」;按「回主畫面」才離開
 function feedMenu() {
@@ -535,7 +666,7 @@ function feedMenu() {
   }
   function eat(apply) {
     if (e.hunger >= 98) { SND.soft(); toast('我吃飽了!'); say('我吃飽了,謝謝你!', eelKey); return; }
-    apply(); add(e, 'mood', 3); SND.ok(); save();
+    apply(); add(e, 'mood', 3); careXP('feed'); SND.ok(); save();
     const word = rand(['好好吃!', '好好吃喔!', '真好吃!', '謝謝你!']); toast(word, 1100); say(word, eelKey);
     render();
   }
@@ -550,27 +681,25 @@ function settings() {
     <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${S.eels.b.name}" maxlength="6"></div>
     <div class="row">🎂 ${zh('生日')}<input id="bm" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="12" placeholder="月" value="${S.settings.bm || ''}">${zh('月')}<input id="bd" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="31" placeholder="日" value="${S.settings.bd || ''}">${zh('日')}</div>
     <div class="row">🔤 ${zh('注音')}<button class="btn" id="zt">${zh(ZY_ON ? '開' : '關')}</button></div>
-    <div class="row" style="flex-wrap:wrap;height:auto;padding-bottom:6px">🎮 ${zh('小遊戲難度')}${LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}" style="position:static;margin:4px 4px;padding:0 10px;font-size:20px;${i === lvl() ? 'outline:5px solid #ffb02e' : ''}">${n.slice(0, 2)}${zh(n.slice(2))}</button>`).join('')}</div>
     <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
     <div style="font-size:20px;line-height:2;margin-top:8px">
       ${zh('女聲')} <select id="vf" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceF)}</select> <button class="btn" id="tf" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
       ${zh('男聲')} <select id="vm" class="ti" style="width:300px;margin:0">${opt(S.settings.voiceM)}</select> <button class="btn" id="tm" style="position:static;padding:0 14px;font-size:20px">${zh('試聽')}</button><br>
       <button class="btn" id="dl" style="position:static;padding:0 14px;font-size:20px">⬇️ ${zh('下載全部配音')}</button> <span id="dlp"></span><br>
-      <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>${vaultHtml()}`;
+      <small style="line-height:1.5;display:block;margin-top:6px">${zh('沒有配音的句子會用裝置的聲音唸。請家長到 iPad「設定 → 輔助使用 → 語音內容 → 聲音 → 中文」,下載「增強」版的聲音,再回來這裡選擇。')}</small></div>${bkHtml()}${vaultHtml()}`;
   const o = overlay('設定', body, () => {
     const a = o.querySelector('#na').value.trim(), b = o.querySelector('#nb').value.trim();
     if (a) S.eels.a.name = a.slice(0, 6); if (b) S.eels.b.name = b.slice(0, 6);
     const bm = +o.querySelector('#bm').value, bd = +o.querySelector('#bd').value; S.settings.bm = bm >= 1 && bm <= 12 ? bm : 0; S.settings.bd = bd >= 1 && bd <= 31 ? bd : 0;
     save(); home();
   });
-  vaultWire(o);
+  vaultWire(o); bkWire(o);
   o.querySelector('#mt').onclick = () => {
     S.settings.mute = !S.settings.mute; setMute(S.settings.mute); save();
     o.querySelector('#mi').textContent = MUTE ? '🔇' : '🔊'; o.querySelector('#mt').innerHTML = zh(MUTE ? '關' : '開');
     if (!MUTE) { SND.ok(); say('聲音打開了', 'guide'); }
   };
   o.querySelector('#zt').onclick = () => { S.settings.zy = !ZY_ON; ZY_ON = S.settings.zy; save(); o.querySelector('#zt').innerHTML = zh(ZY_ON ? '開' : '關'); };
-  o.querySelectorAll('.lv').forEach(b => b.onclick = () => { S.settings.level = +b.dataset.l; save(); o.querySelectorAll('.lv').forEach(x => x.style.outline = x === b ? '5px solid #ffb02e' : ''); SND.pop(); });
   o.querySelector('#vf').onchange = e => { S.settings.voiceF = e.target.value || null; save(); };
   o.querySelector('#vm').onchange = e => { S.settings.voiceM = e.target.value || null; save(); };
   o.querySelector('#dl').onclick = () => {
@@ -578,28 +707,33 @@ function settings() {
     downloadVoices((n, t) => { p.textContent = n + ' / ' + t; }).then(() => { p.textContent = '好了!'; }).catch(() => { p.textContent = '需要連上網路'; });
   };
   o.querySelector('#tf').onclick = () => say('哈囉,我是你的小夥伴,今天一起去冒險吧!', 'guide');
-  o.querySelector('#tm').onclick = () => say('哈囉,我是壞壞,嘿嘿嘿!', 'bad');
+  o.querySelector('#tm').onclick = () => say('哈囉,這是男生的聲音,你喜歡嗎?', 'bad');
 }
-// 過關慶祝:彩帶、獎盃、三顆星,還有誇獎的話
-function celebrate(cb) {
-  const e = S.eels[S.active], eelKey = S.active === 'a' ? 'eelA' : 'eelB';
-  const praise = rand(['你好棒喔!', '太厲害了!', '你是最棒的小冒險家!', '哇,好聰明!', '做得太好了!', '我們成功了,好開心!', '好厲害,你真是小天才!']);
-  const sc = screen('bg-map', `<div id="conf" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5"></div>
-    <div class="title" style="top:40px;font-size:80px">${zh('過關了!')}</div>
-    <div class="pop" style="position:absolute;left:0;right:0;top:140px;text-align:center;font-size:96px">${fxHTML('🏆')}</div>
-    <div class="pop2" style="position:absolute;left:0;right:0;top:248px;text-align:center;font-size:56px">${fxHTML('⭐').repeat(3)}</div>
-    <div class="eelw jump" style="left:405px;top:320px;width:230px;height:260px;overflow:hidden">${eelSVG(S.active, e.outfit, 230)}</div>
-    <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
-    <div class="say" style="left:112px;top:600px;width:800px;box-sizing:border-box;text-align:center;font-size:36px">${zh(S.name + ',' + praise)}</div>`);
-  const conf = sc.querySelector('#conf'), EM = ['✨', '⭐', '💖', '🌸', '✨', '🌸'];
-  for (let i = 0; i < 60; i++) {
+// 彩帶:conf 是蓋滿畫面、不擋點擊的容器
+function confetti(conf, n = 60) {
+  const EM = ['✨', '⭐', '💖', '🌸', '✨', '🌸'];   // B 風格小貼紙(fxHTML)
+  for (let i = 0; i < n; i++) {
     const s = document.createElement('span'); s.className = 'cf'; s.innerHTML = fxHTML(rand(EM));
     s.style.cssText = `left:${Math.random() * 100}%;font-size:${24 + Math.random() * 30}px;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 2.5}s`;
     conf.appendChild(s);
   }
+}
+// 過關慶祝:彩帶、獎盃、三顆星,還有誇獎的話
+function celebrate(cb, J) {      // J:judgeStars 的結果(星數與逐項打勾);沒有就顯示三顆星
+  const e = S.eels[S.active], eelKey = S.active === 'a' ? 'eelA' : 'eelB';
+  const praise = rand(['你好棒喔!', '太厲害了!', '你是最棒的小冒險家!', '哇,好聰明!', '做得太好了!', '我們成功了,好開心!', '好厲害,你真是小天才!']);
+  const sc = screen('bg-map', `<div id="conf" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5"></div>
+    <div class="title" style="top:40px;font-size:80px">${zh('過關了!')}</div>
+    <div class="pop" style="position:absolute;left:0;right:0;top:166px;text-align:center;font-size:72px">${fxHTML('🏆')}</div>
+    <div class="pop2" style="position:absolute;left:0;right:0;top:240px;text-align:center;font-size:56px">${fxStars(J ? starTxt(J.s) : '⭐⭐⭐')}</div>
+    <div class="eelw jump" style="left:405px;top:320px;width:230px;height:260px;overflow:hidden">${eelSVG(S.active, e.outfit, 230)}</div>
+    <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
+    <div class="say" style="left:112px;top:600px;width:800px;box-sizing:border-box;text-align:center;font-size:36px">${zh(S.name + ',' + praise)}</div>`);
+  confetti(sc.querySelector('#conf'));
   SND.ok(); setTimeout(() => SND.ok(), 500);
   setTimeout(() => say(praise, eelKey), 700);
   put(sc, btn('🎁 領取獎勵', 380, 676, cb, 'go'));
+  if (J && J.g) put(sc, btn('⭐ 星星怎麼拿', 40, 676, () => overlay('這次的星星', starCheckHtml(J.g, J)), ''));
 }
 const recipeSrc = r => (S.recipeSrc || {})[r] || (LOCS.find(l => l.recipes.includes(r)) || {}).n || '升級獎勵';
 let cookFilter = 'all';     // all 全部 / can 只看能做的 / hide 隱藏能做的
@@ -622,7 +756,8 @@ function cookMenu() {
       const R = RECIPES[b.dataset.r]; if (!canMake(R)) return;
       Object.keys(R.need).forEach(k => S.inv[k] -= R.need[k]);
       const n = 1 + skLv('點心達人');
-      S.dishes[R.n] = (S.dishes[R.n] || 0) + n; save(); o.remove();
+      S.dishes[R.n] = (S.dishes[R.n] || 0) + n; const cx = xpOnce('dish:' + b.dataset.r, XP_VAL.dish, 'dish'); save(); o.remove();
+      if (cx.got) setTimeout(() => toast('第一次做出' + R.n + '!經驗 +' + cx.got, 2200), 2500);
       cookAnim(R, n, () => { toast(R.n + '做好了!' + moreDish(n)); cookMenu(); });
     });
   }
@@ -665,13 +800,13 @@ function magicMenuOld() {
 /* ===== 地圖與關卡 ===== */
 // 選關地圖在 map.js(像 Google 地圖,依真實位置)
 const GAME_LINE = {
-  diff: '這一關是找不同:左右兩張圖,找出不一樣的地方!', quiz: '這一關是知識問答:我出五個問題考考你!', lock: '這一關是密碼鎖:找線索,算出密碼,打開鎖!',
-  bridge: '這一關是畫線保護:用手指畫線,保護小鰻不被蜜蜂叮到!', ferry: '這一關是載客:每艘船都要剛好坐滿才出發!',
-  maze: '這一關是迷宮:拖著小鰻,走到星星那裡!', stars: '這一關是接星星:接到愈多星星,得到的食材愈多!'
+  diff: '這一關是生態觀察家:找不同、找出不屬於這裡的東西、比一比長得很像的動物!', quiz: '這一關是知識問答:我出五個問題考考你!',
+  bridge: '這一關是虎頭蜂來了:用手指畫線保護小鰻,不要被虎頭蜂叮到!', ferry: '這一關是動物過河:小鰻划船,把動物都載到對岸,不要讓會吃對方的動物單獨在一起!',
+  maze: '這一關是動物回家:先選對家,再一步一步帶動物走回去!', stars: '這一關是接星星:接到愈多星星,得到的食材愈多!'
 };
 function runLevel(loc) {
   S.played = S.played || {};
-  const rs = S.resume && S.resume.loc === loc.id ? S.resume : null;   // 上次玩到一半的關卡
+  const rs = S.resume && S.resume.loc === loc.id && GAMES[S.resume.g] ? S.resume : null;   // 已經刪掉的遊戲(密碼鎖)留下的進度直接忽略   // 上次玩到一半的關卡
   if (rs) { toast('接著上次玩到的地方繼續!'); runGame(loc, rs.g); }
   else dialog(locPre(loc), () => advMenu(loc));      // 先聽導覽,再從選單自由挑選小遊戲(adv.js)
 }
@@ -683,7 +818,8 @@ function runGame(loc, g) {
     if (!pl.includes(g)) { pl.push(g); S.played[loc.id] = pl; }
     S.prog[loc.id] = Math.max(S.prog[loc.id] || 0, pl.length);
     const ex = advBonus(loc, g, res);
-    celebrate(() => dialog(loc.post, () => reward(loc, first, ex)));
+    advSync(g);      // 冒險打過的關同步算進遊戲廳進度(40)
+    celebrate(() => dialog(loc.post, () => reward(loc, first, ex)), ex.J);
   });
 }
 // 中途存檔:小遊戲每過一個回合就記下進度,離開再回來可以接著玩
@@ -692,7 +828,7 @@ function saveResume(d) { if (!RES.loc) return; S.resume = { loc: RES.loc, g: RES
 function loadResume() { return S.resume && S.resume.loc === RES.loc && S.resume.g === RES.g ? S.resume.d : null; }
 function clearResume() { if (S.resume) { S.resume = null; save(); } }
 function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, title 標題, back 左上角🏠要去哪, extra 額外按鈕}
-  const T = { diff: '找不同', quiz: '秘境線索尋寶', lock: '密碼鎖', bridge: '畫線保護', ferry: '載客', maze: '迷宮', stars: '接星星', photo: '生態抓拍大師', foodchain: '生態食物鏈拼圖', cooking: '料理節奏賽', run: '秘境收集與避險', sokoban: '貝殼推推樂', bubble: '泡泡珊瑚射擊', colorzzle: '彩虹花園拼圖' };
+  const T = GAME_NAMES;      // 名稱統一放在 emini.js
   ADV.g = g; perfStart();   // ADV.g:buff() 依「現在玩的遊戲」查技能效果表
   RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
@@ -704,18 +840,18 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   fitTitle(t);
   const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
-  put(sc, btn('💡 提示', 780, 12, () => H && H.hint && H.hint(), 'go'));
+  put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint && !FRZ.on) { PERF.hint++; explainRun(() => H.hint()); } }, 'go'));
   if (g === 'bridge' && hasSkill('雷魔法')) {
     const z = put(sc, btn('⚡ 雷魔法 x3', 560, 12, () => {
       if (ZAP.uses <= 0) { toast('雷魔法用完了'); return; }
-      ZAP.uses--; ZAP.until = Date.now() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = iconLabel('⚡ 雷魔法 x' + ZAP.uses);
+      ZAP.uses--; ZAP.until = vnow() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = iconLabel('⚡ 雷魔法 x' + ZAP.uses);
     }, 'ok'));
   }
   // 關卡設定:小遊戲頁傳入那一關(opt.L);出門冒險依難度設定挑連續幾關當回合(levels.js)
-  const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); };
-  // 小遊戲頁:先用一張小卡說明「這一關的新東西」,按「開始」才開始(有時間性的遊戲才不會偷跑)
-  if (opt.L && L[0].t) { overlay(ttl, `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>`, go, '▶ 開始!'); say(L[0].t); }
-  else go();
+  const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) explainRun(() => { H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); }); };   // 開場說明念完才開始
+  // 開始前的目標卡:這一關的新東西(小遊戲頁)+ 三顆星的條件(透明 3 顆星);按「開始」才開始,有時間性的遊戲才不會偷跑
+  const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
+  overlay(ttl, nw + starGoalHtml(g, L[0]), go, '▶ 開始!'); if (nw) say(L[0].t);
   cleanup = () => H && H.stop && H.stop();
 }
 // 過關掉落:優先給「還缺的食材」,讓料理不會卡關
@@ -729,27 +865,33 @@ function pickLoot(loc, taken) {
 }
 function reward(loc, first, ex = {}) {
   const got = [], taken = {};
-  if (ex.grade) got.push('⭐評級:' + ex.grade);
-  const nLoot = 2 + (BONUS.n || 0); BONUS.n = 0;
+  const stars = ex.J ? ex.J.s : 1;
+  if (ex.J) got.push(starTxt(stars) + ' ' + stars + ' 顆星');
+  const nLoot = 1 + stars + (BONUS.n || 0); BONUS.n = 0;      // 星越多食材越多
   for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; S.inv[it] = (S.inv[it] || 0) + 1; got.push('🥕' + it); }
   (ex.items || []).forEach(it => { S.inv[it] = (S.inv[it] || 0) + 1; got.push('🌟' + it); });
   if (ex.outfit) { const o2 = OUTFIT_NAMES.filter(x => !S.outfits.includes(x)); if (o2.length) { const x = rand(o2); S.outfits.push(x); got.push('👕限定配件:' + x); } }
-  if (ex.shard) { S.shards += ex.shard; got.push('💎魔法碎片 +' + ex.shard); }
   const un = loc.recipes.filter(r => !S.recipes.includes(r));
   if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); (S.recipeSrc = S.recipeSrc || {})[un[0]] = loc.n; got.push('📜食譜:' + RECIPES[un[0]].n); }
+  if (first && typeof COLD !== 'undefined' && COLD.has(loc.id)) { const wp = grantPattern(); if (wp) got.push('🧶編織圖樣:' + wp.n); }   // 寒冷地區第一次過關:給一張毛線編織圖樣
   const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
   if (ou.length && Math.random() < .65) { const x = rand(ou); S.outfits.push(x); got.push('👕' + x); }
-  S.shards++; got.push('💎魔法碎片');
-  const ups = [];
+  // 錢:台灣景點給台幣、日本景點給日圓;第一次拿到的星星另外加
+  const jp = isJapanLoc(loc), cur = jp ? 'jpy' : 'twd', pay = (jp ? 100 : 20) + (ex.newStars || 0) * (jp ? 50 : 10);
+  const net = earn(pay, cur, '過關獎勵'); got.push('💰' + money(pay, cur) + (net < pay ? '(先還銀行 ' + (pay - net) + ' 元)' : ''));
+  // 經驗:第一次通過這個景點的這個遊戲,加上第一次拿到的每一顆星;重複玩不給
+  const x1 = ex.firstClear ? xpOnce('adv:' + loc.id + ':' + ex.g, XP_VAL.advFirst + (ex.more ? 2 : 0), 'adv') : { got: 0, ups: [] };
+  const x2 = ex.newStars ? gainXP(ex.newStars * XP_VAL.star, 'star') : { got: 0, ups: [] };
+  const xp = x1.got + x2.got, ups = [];
+  if (xp) got.push('✨經驗 +' + xp); else if (xpLeft() === 0) ups.push(XP_TIRED);
   Object.values(S.eels).forEach(e => {
-    const before = lv(e); e.exp += 1 + (ex.more && Math.random() < .5 ? 1 : 0); if (ex.love) e.love += ex.love;
+    if (ex.love) e.love += ex.love;
     STATS.forEach(([k]) => { if (k !== 'mood') add(e, k, -(5 + Math.floor(Math.random() * 8))); });
     add(e, 'mood', 12);
-    if (lv(e) > before) {
-      ups.push(e.name + '升到' + lv(e) + '級了!');
-      ups.push(e.name + '得到 1 點技能點數!到「技能」去升級吧');
-      const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push(e.name + '學會做' + RECIPES[r].n + '!'); }
-    }
+  });
+  x1.ups.concat(x2.ups).forEach(n => {
+    ups.push('升到' + n + '級了!得到:' + lvUnlockText(n).join('、'));
+    const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push('學會做' + RECIPES[r].n + '!'); }
   });
   let stampMsg = '';
   if ((S.played[loc.id] || []).length >= STAMP_NEED && !S.stamps.includes(loc.id)) { S.stamps.push(loc.id); stampMsg = '🏅得到' + loc.n + '紀念章!'; }
@@ -762,14 +904,14 @@ function meet(loc) {
   const nf = loc.friends.filter(f => !S.friends.includes(f));
   if (!nf.length) {
     // 沒有新朋友時,第一次來這個景點會送一張景點明信片讓小朋友上色
-    if (loc.scene && !(S.cards || {})['scene_' + loc.id]) dialog([['🧭', '小嚮導', '我們來幫' + loc.n + '畫一張明信片吧!', null]], () => scenePostcard(loc, () => home()));
+    const pc = nextCardLoc(loc); if (pc) dialog([['🧭', '小嚮導', '我們來幫' + pc.n + '畫一張明信片吧!', null]], () => scenePostcard(pc, () => home()));
     else home();
     return;
   }
   const f = nf[0], F = FRIENDS[f];
   if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
-    if (!S.friends.includes(f)) S.friends.push(f); Object.values(S.eels).forEach(e => e.love += 3); save();
+    if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); save();
     toast('和' + F.n + '成為朋友了!'); setTimeout(() => home(), 1200);   // 一次通關只認識一位新朋友
   })));
 }

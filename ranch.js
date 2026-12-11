@@ -15,7 +15,7 @@ const FACTORY = {
   地瓜粉: { need: { 地瓜: 2 }, sec: 120 }
 };
 const FACTORY_YIELD = 2;
-const FACTORY_HOW = { 麵粉: '把小麥磨成粉', 麵條: '把麵粉和水揉開,切成長長的麵條', 醬油: '黃豆發酵,慢慢變成醬油', 冰糖: '甘蔗榨汁、熬煮,結成一塊一塊的冰糖', 黑糖: '甘蔗汁熬到濃濃的,做成黑糖', 鹽: '把海水曬乾,留下白白的鹽', 海苔: '海帶洗乾淨,壓成薄薄的片,烘乾', 豆皮: '黃豆煮成豆漿,表面那層撈起來就是豆皮', 魚漿: '把魚肉拌打成黏黏的魚漿', 小魚乾: '小魚煮熟,再曬乾', 白飯: '稻米洗乾淨,加水煮成香香的白飯', 米粉: '稻米磨成粉,做成細細的米粉', 地瓜粉: '地瓜磨碎、洗出澱粉,曬乾成粉' };
+const FACTORY_HOW = { 麵粉: '把小麥磨成粉', 麵條: '把麵粉和水揉開,切成長長的麵條', 醬油: '黃豆發酵,慢慢變成醬油', 冰糖: '甘蔗榨汁、熬煮,結成一塊一塊的冰糖', 黑糖: '甘蔗汁熬到濃濃的,做成黑糖', 鹽: '把海水曬乾,留下白白的鹽', 海苔: '海藻洗乾淨,壓成薄薄的片,烘乾', 豆皮: '黃豆煮成豆漿,表面那層撈起來就是豆皮', 魚漿: '把魚肉拌打成黏黏的魚漿', 小魚乾: '小魚煮熟,再曬乾', 白飯: '稻米洗乾淨,加水煮成香香的白飯', 米粉: '稻米磨成粉,做成細細的米粉', 地瓜粉: '地瓜磨碎、洗出澱粉,曬乾成粉' };
 const KIND = {};
 PLANTS.forEach(k => KIND[k] = 'plant'); ANIMALS.forEach(k => KIND[k] = 'animal'); Object.keys(FACTORY).forEach(k => KIND[k] = 'made');
 KIND['小蝦'] = 'animal';
@@ -160,7 +160,7 @@ function factory() {
       const k = b.dataset.k, F = FACTORY[k]; if (data.slots[i] || !Object.keys(F.need).every(r => (S.inv[r] || 0) >= F.need[r])) return;
       Object.keys(F.need).forEach(r => S.inv[r] -= F.need[r]);
       data.slots[i] = { k, t: now() }; save(); SND.pop(); o.remove(); render();
-      toast('機器開始做' + k + '了!'); say('機器開始做' + k + '了', key);
+      toast('機器開始做' + k + '了!'); say('機器開始做' + k + '了', key); typeof machineAnim === 'function' && machineAnim(k);
     });
   }
   box.onclick = ev => {
