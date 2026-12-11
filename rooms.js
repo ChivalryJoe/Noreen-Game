@@ -65,6 +65,11 @@ function foodCat(n) {
 /* ---------- 共用:圖片換上去(失敗就維持備援)、拖曳 ---------- */
 function upg(path, ok) { const im = new Image(); im.onload = () => ok(im); im.src = 'img/' + path; }
 const imgT = (path, st) => `<img src="img/${path}" style="${st}" draggable="false">`;
+const imgE = (path, st, ic) => `<img src="img/${path}" style="${st}" draggable="false" onerror="this.outerHTML='${ic}'">`;      // 直接寫進 innerHTML 用:圖載不到就換回 Emoji
+// 房間固定家具圖 [檔名, left, top, 寬度](依圖裡物體的實際範圍量好,腳踩在地板線 y≈590;載入成功才放,沒有就維持空房)
+const FURN = { kitchen: [['fridge', -34, 191, 456]], bath: [['bathtub', 609, 214, 440]], closet: [['wardrobe', 83, 230, 400]] };
+// 佈置家具的圖檔對照:沒列在這裡的用 home/decor_<id>.png;[路徑, 圖寬]
+const DECOR_IMG = { sh_mirror: ['home/mirror.png', 130] };
 function eelSay(sit, key = S.active) { const L = LINES[sit]; if (!L) return; const t = rand(L[key]); toast(t, 1500); say(t, key === 'a' ? 'eelA' : 'eelB'); }
 function hearts(el, n = 3) {
   for (let i = 0; i < n; i++) { const h = document.createElement('div'); h.textContent = '❤️'; h.style.cssText = `position:absolute;left:${el.offsetLeft + 80 + i * 40}px;top:${el.offsetTop + 20}px;font-size:34px;z-index:9;transition:all 1s;opacity:1;pointer-events:none`; el.parentNode.appendChild(h); requestAnimationFrame(() => { h.style.transform = 'translateY(-90px)'; h.style.opacity = 0; }); setTimeout(() => h.remove(), 1100); }
@@ -179,7 +184,8 @@ function placeDecor(sc, room, edit) {
     const D = DECOR.find(x => x.id === d.id); if (!D) return;
     const el = document.createElement('div'); el.textContent = D.ic; el.className = edit ? 'dc drag' : 'dc';
     el.style.cssText = `position:absolute;left:${d.x}px;top:${d.y}px;font-size:${60 * d.s}px;z-index:3;touch-action:none;cursor:${edit ? 'move' : 'pointer'};user-select:none`;
-    upg('home/decor_' + D.id + '.png', () => { el.innerHTML = imgT('home/decor_' + D.id + '.png', `width:${70 * d.s}px`); });
+    const [dp, dw] = DECOR_IMG[D.id] || ['home/decor_' + D.id + '.png', 70];
+    upg(dp, () => { el.innerHTML = imgT(dp, `width:${dw * d.s}px`); });
     if (edit) {
       el.onpointerdown = e => {
         if (e.button && e.button !== 0) return;
@@ -239,6 +245,7 @@ function roomScreen(id, noButtons) {
     ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:260px;width:160px;height:240px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`);
   if (R.bg) upg(R.bg, im => { im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px'; sc.insertBefore(im, sc.children[1]); }); else homeBg(sc);   // 海底佈置畫面用主畫面背景
   upgRings(sc);
+  (FURN[id] || []).forEach(([f, l, t, w]) => upg('home/' + f + '.png', im => { im.style.cssText = `position:absolute;left:${l}px;top:${t}px;width:${w}px;pointer-events:none`; sc.insertBefore(im, sc.children[2] || null); }));      // 擺在背景之後、鰻與按鈕之前
   if (id !== 'sea') placeDecor(sc, id, false);
   if (noButtons) return sc;
   put(sc, btn('⬅ 我的家', 20, 14, () => myHome(), ''));
@@ -294,10 +301,10 @@ function feedDrag() {
     careXP('feed'); SND.ok(); save(); hearts(sc.querySelector('#me'), 1); draw();
   };
   const draw = () => {
-    dr.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">${CAT.map(([c, ic]) => `<button class="btn" data-c="${c}" style="position:static;font-size:20px;padding:0 10px;${c === tab ? 'background:#ffd75e' : ''}">${ic} ${zh(c)}</button>`).join('')}<button class="btn drag" id="fq" style="position:static;font-size:22px;padding:2px 12px;margin-left:auto;background:#d8f0ff;touch-action:none">🚰 ${zh(cup ? '杯子裝滿了(拖給鰻)' : '裝水')}</button></div>
+    dr.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">${CAT.map(([c, ic]) => `<button class="btn" data-c="${c}" style="position:static;font-size:20px;padding:0 10px;${c === tab ? 'background:#ffd75e' : ''}">${ic} ${zh(c)}</button>`).join('')}<button class="btn drag" id="fq" style="position:static;font-size:22px;padding:2px 12px;margin-left:auto;background:#d8f0ff;touch-action:none">${cup ? imgE('home/cup.png', 'height:44px;vertical-align:middle', '🥛') : imgE('home/faucet.png', 'height:44px;vertical-align:middle', '🚰')} ${zh(cup ? '杯子裝滿了(拖給鰻)' : '裝水')}</button></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">${items(tab).map((it, i) => `<div class="drag" data-i="${i}" style="width:130px;text-align:center;background:#fff;border-radius:14px;padding:4px;touch-action:none;cursor:grab;font-size:20px"><div style="height:62px;font-size:50px">${it.dish || it.inv ? '' : ''}${ico(it.n)}</div>${zh(it.n)}${it.left ? ' ×' + it.left : ''}</div>`).join('') || `<div style="font-size:22px;padding:20px">${zh('這一格還沒有東西。去農場、牧場、出門冒險找找看!')}</div>`}</div>`;
     dr.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { tab = b.dataset.c; draw(); });
-    dr.querySelector('#fq').onpointerdown = ev => { if (!cup) { cup = true; SND.pop(); draw(); } else dragGhost(ev, '🥛', t => { if (!t || !t.closest || !t.closest('#me')) return; if (e.thirst >= 98) { toast('我不渴了!', 1300); return; } add(e, 'thirst', 45); add(e, 'mood', 5); cup = false; eelSay('drink', key); save(); draw(); }); };
+    dr.querySelector('#fq').onpointerdown = ev => { if (!cup) { cup = true; SND.pop(); draw(); } else dragGhost(ev, imgE('home/cup.png', 'width:84px', '🥛'), t => { if (!t || !t.closest || !t.closest('#me')) return; if (e.thirst >= 98) { toast('我不渴了!', 1300); return; } add(e, 'thirst', 45); add(e, 'mood', 5); cup = false; eelSay('drink', key); save(); draw(); }); };
     const list = items(tab);
     dr.querySelectorAll('[data-i]').forEach(c => c.onpointerdown = ev => { const it = list[c.dataset.i]; dragGhost(ev, ico(it.n), t => { if (t && t.closest && t.closest('#me')) eat(it); }); });
   };
