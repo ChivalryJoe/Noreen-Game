@@ -187,7 +187,7 @@ function miniGames() { mgHall(); }
 // 小遊戲大廳:19 張有圖示和名字的遊戲卡(5 欄 × 4 排),點一張進到那個遊戲的關卡表;上次玩的那張發亮
 function mgHall() {
   const st = mgState();
-  const sc = screen('bg-home', `<div class="title" style="top:14px">${zh('小遊戲')}</div><div id="mgh" style="position:absolute;left:20px;top:98px;width:984px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px 10px"></div>`);
+  const sc = screen('bg-home', `<div class="title" style="top:14px">${zh('遊戲廳')}</div><div id="mgh" style="position:absolute;left:20px;top:98px;width:984px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px 10px"></div>`);
   MG_TABS.forEach(([k, em, nm]) => {
     const N = mgN(k), done = Math.min(N, (st.next[k] || 1) - 1), last = k === st.tab, all = done >= N;
     const c = document.createElement('div'); c.className = 'mgcard' + (last ? ' last' : '');

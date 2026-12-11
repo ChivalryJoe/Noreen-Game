@@ -258,7 +258,7 @@ function fit() {
   const v = window.visualViewport, a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   if (scrollX || scrollY || (v && (v.offsetLeft || v.offsetTop))) scrollTo(0, 0);
-  const ox = v ? Math.round(v.offsetLeft) : 0, oy = v ? Math.round(v.offsetTop) : 0;
+  const ox = v ? Math.max(0, Math.round(v.offsetLeft)) : 0, oy = v ? Math.max(0, Math.round(v.offsetTop)) : 0;   // 負值只會出現在「拉過頭彈回來」的瞬間,不能拿來移動畫面
   document.body.style.transform = ox || oy ? `translate(${ox}px,${oy}px)` : '';
   if (location.hash === '#vv') vvDebug(v);
 }
@@ -273,6 +273,19 @@ const refit = () => { fit(); requestAnimationFrame(fit); setTimeout(fit, 300); s
 ['resize', 'orientationchange', 'load', 'pageshow', 'focusout', 'hashchange'].forEach(e => addEventListener(e, refit));
 if (window.visualViewport) { visualViewport.addEventListener('resize', refit); visualViewport.addEventListener('scroll', fit); }
 refit();
+// iPad 畫面偏掉時常常沒有任何事件通知:每 1.5 秒、每次手指點下去、從別的分頁回來,都再量一次
+setInterval(fit, 1500); addEventListener('pointerdown', () => setTimeout(fit, 60), true); document.addEventListener('visibilitychange', refit);
+// 觸控捲動備援:整頁 touch-action:none,iPad 上捲動框有時滑不動;手指拖動時自己捲(原生捲動接手會送 pointercancel,就不再插手)
+// shortcut: 沒有慣性滑動,覺得不順再加
+{
+  let d = null, swallow = 0;
+  const scroller = t => { for (let e = t; e && e !== stage; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2) return e; return null; };
+  stage.addEventListener('pointerdown', ev => { d = null; if (ev.pointerType !== 'touch' || ev.target.closest('.drag,input,textarea,select,canvas,#mapv')) return; const e = scroller(ev.target); if (e) d = { e, id: ev.pointerId, y: ev.clientY, top: e.scrollTop, on: 0 }; });
+  stage.addEventListener('pointermove', ev => { if (!d || ev.pointerId !== d.id) return; const dy = (ev.clientY - d.y) / (window.SC || 1); if (Math.abs(dy) > 10) d.on = 1; if (d.on) d.e.scrollTop = d.top - dy; });
+  const end = () => { if (d && d.on) swallow = Date.now() + 300; d = null; };      // 拖完放開不要當成點擊(不然會選到手指停的那一格)
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  stage.addEventListener('click', ev => { if (Date.now() < swallow) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+}
 document.addEventListener('gesturestart', e => e.preventDefault());   // iPad 雙指捏合不要放大整個頁面
 let cleanup = null;
 // 柔和粉彩的風景背景(天空、雲、草丘、河流、花、樹)
