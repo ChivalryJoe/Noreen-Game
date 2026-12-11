@@ -85,5 +85,6 @@ DISHES_D8.forEach(([sid, name, need, icon, cat, steps]) => {
   Object.keys(need).forEach(x => { const raw = x in PROC_RAW ? PROC_RAW[x] : x; if (raw && !l.loot.includes(raw)) l.loot.push(raw); });
 });
 
-Object.assign(window, { DISHES_D8, dishSpicy, SPICY_ING: SPICY });
+const COMMON_FOOD = ['麻婆豆腐', '麻辣鍋'];      // 這兩道是遊戲配對設計,不是當地特產:食譜來源旁標「常見美食」
+Object.assign(window, { DISHES_D8, dishSpicy, SPICY_ING: SPICY, COMMON_FOOD });
 })();
