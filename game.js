@@ -492,7 +492,7 @@ function burrowOut(w, delay = 0, ms = 460) {
 }
 function toast(msg, ms = 1800) {
   const t = document.createElement('div'); t.className = 'say';
-  t.style.cssText = 'left:200px;top:30px;width:620px;z-index:30;text-align:center';
+  t.style.cssText = 'left:200px;top:30px;width:620px;z-index:30;text-align:center;pointer-events:none';      // 提示框不擋手指(畫圖時手指經過也不會被打斷)
   t.innerHTML = zh(msg); stage.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 

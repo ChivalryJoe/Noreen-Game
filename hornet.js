@@ -1,71 +1,212 @@
 'use strict';
-/* ===== 虎頭蜂來了!核心(沒有畫面,node 也能跑,用來自動驗證每一關)=====
-   畫的線是「完全固定的牆」:不掉、不倒、不轉、不滑。只有石頭會滾,只有可推物件會在地上水平滑動。
-   虎頭蜂照距離場找路(牆擋住就找不到路),找不到路時會往「假裝牆不存在」的最短路走,撞到牆就啃;同一處被啃夠久就破洞。
-   固定時間步長 1/60 秒、固定亂數種子,同樣的線一定得到同樣的結果。 */
-const HN = { W: 1024, H: 540, G: 450, CS: 16, DT: 1 / 60, SP: 118, WALL_R: 11, HOLE_R: 22, SPACING: 6, LW: 5, FE: 95, FH: 64 };
+/* ===== 虎頭蜂來了!核心:全物理(planck.js = Box2D 的 JS 版,vendor/planck.min.js)=====
+   沒有畫面,node 也能跑,用來自動驗證每一關(tools/hn_check.js)。
+   - 地形固定不動。畫的線一筆就是一個實體,全部受重力:會掉、會倒、會轉、會滑,也會被蜂推走,線和線會互相堆疊。
+     沒有釘子,要靠形狀卡在牆、地面、石台之間才撐得住。被啃斷以後每一截各自掉。石頭、竹籃、紙箱也都是實體。
+   - 虎頭蜂是會飛的小球(不受重力):照距離場找路,找得到路就繞過去;被線擋住就去推、去啃,同一處被啃夠久就破洞,線斷成兩截。
+   - 固定時間步長 1/60 秒、固定亂數種子:同一台裝置上,同樣的線一定得到同樣的結果。
+   座標一律用像素(畫面 1024×540,y 往下);丟給物理引擎時才換成公尺(HN.PX 像素 = 1 公尺)。 */
+const HN = {
+  W: 1024, H: 540, CS: 16, DT: 1 / 60, SP: 118, WALL_R: 11, HOLE_R: 20, SPACING: 6, SEG: 16, LW: 5, FE: 95, FH: 64,
+  PX: 30,       // 1 公尺 = 30 像素
+  G: 750,       // 重力(像素/秒²)
+  PUSH: 10,     // 一隻蜂推東西的最大力氣(牛頓)
+  SB: 14,       // 煙往上飄的力道(像素/秒²)
+  FEAR: .8,     // 蜂碰到煙以後,嚇得逃開的秒數
+  WR: 9,        // 蜂的半徑(像素)
+  LD: .15,      // 線的密度(很輕:沒靠東西的屋頂,3 隻蜂一起推就推得走)
+  LF: .45,      // 線的摩擦力
+  PK: 30,       // 蜂追速度的力道(越大越用力;上限是 PUSH)
+  RD: 2.5,      // 石頭的密度
+  RR: .15,     // 石頭的彈性
+  RG: 4 / 3,    // 石頭的重力倍數(和最初的引擎一樣是 1000 像素/秒²,石頭掉落的路線才會和關卡設計的一樣)
+  STK: .35,     // 蜂被擋住、卡在小鰻上方幾秒,就開始往旁邊爬
+  SLT: 2.5,     // 往旁邊爬幾秒
+  WF: .3,       // 風吹線的力道(畫在風裡的線會被吹走)
+  LE: 1         // 1 = 線碰得到小鰻(線碰到小鰻就輸);0 = 線穿過小鰻
+};
 HN.cols = Math.ceil(HN.W / HN.CS); HN.rows = Math.ceil(HN.H / HN.CS);
 HN.rnd = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hnLen = pl => { let s = 0; for (let i = 1; i < pl.length; i++) s += Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]); return s; };
 HN.circleRect = (cx, cy, s) => { const nx = Math.max(s[0], Math.min(cx, s[0] + s[2])), ny = Math.max(s[1], Math.min(cy, s[1] + s[3])); return [Math.hypot(cx - nx, cy - ny), nx, ny]; };
 HN.segPt = (px, py, ax, ay, bx, by) => { const ux = bx - ax, uy = by - ay, l2 = ux * ux + uy * uy || 1, t = Math.max(0, Math.min(1, ((px - ax) * ux + (py - ay) * uy) / l2)), qx = ax + t * ux, qy = ay + t * uy; return [Math.hypot(px - qx, py - qy), qx, qy]; };
+HN.inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+HN.polyDist = (x, y, P) => { if (HN.inPoly(x, y, P)) return 0; let d = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; d = Math.min(d, HN.segPt(x, y, a[0], a[1], b[0], b[1])[0]); } return d; };
+// 地形 = 方塊(solids)+ 凸多邊形斜坡(polys)+ 煙霧機的機身
+HN.sol = L => [...(L.solids || []), ...(L.smokers || []).map(m => [m.x - 16, m.y - 14, 32, 28])];
+HN.terDist = (L, x, y) => { let d = 1e9; HN.sol(L).forEach(s => { d = Math.min(d, HN.circleRect(x, y, s)[0]); }); (L.polys || []).forEach(P => { d = Math.min(d, HN.polyDist(x, y, P)); }); return d; };
+HN.eelRect = L => [L.ex - 18, L.ey - 64, 36, 64];
 
-/* ---------- 禁畫區:小鰻與蜂窩周圍,還有關卡指定的地方 ---------- */
+/* ---------- 能不能畫:禁畫區(小鰻、蜂窩、石頭周圍、關卡指定)、地形裡面、物件上面、和別筆線重疊 ---------- */
 HN.zones = L => [[L.ex, L.ey - 32, HN.FE], ...(L.hives || []).map(h => [h.x, h.y, HN.FH]), ...(L.rocks || []).map(r => [r.x, r.y, r.r + 10]), ...(L.forbid || [])];
 HN.inZone = (L, x, y) => HN.zones(L).some(z => Math.hypot(x - z[0], y - z[1]) < z[2]);
-// 把一組線整理成遊戲裡真正會畫出來的樣子:每 SPACING 像素一個點、跳過禁畫區、墨水用完就停。回傳 { lines, ink }
+// 太貼近地形的點(還在地形外面)往外推到剛好畫得出來的距離:沿著地面畫線,線就躺在地上,不會被切斷
+HN.snap = (L, x, y) => {
+  const m = HN.LW + 3;
+  for (let k = 0; k < 3; k++) { const d = HN.terDist(L, x, y); if (d >= m || d <= .5) break;
+    const gx = HN.terDist(L, x + 1, y) - HN.terDist(L, x - 1, y), gy = HN.terDist(L, x, y + 1) - HN.terDist(L, x, y - 1), g = Math.hypot(gx, gy); if (g < 1e-6) break;
+    x += gx / g * (m + .6 - d); y += gy / g * (m + .6 - d); }
+  return [x, y];
+};
+HN.cut = (L, prev, x, y) => {
+  const m = HN.LW + 3, o2 = 2 * HN.LW + 2;
+  if (x < m || x > HN.W - m || y < m || HN.inZone(L, x, y) || HN.terDist(L, x, y) < m) return true;
+  if ((L.objs || []).some(o => x > o.x - m && x < o.x + o.w + m && y > o.y - m && y < o.y + o.h + m)) return true;
+  for (const pl of prev) for (const q of pl) if (Math.abs(q[0] - x) < o2 && Math.abs(q[1] - y) < o2 && Math.hypot(q[0] - x, q[1] - y) < o2) return true;
+  return false;
+};
+// 手指走進不能畫的地方:從線的最後一點 q 往手指 p 走一小步。直走走得通就直走;走不通就在 q 周圍找「畫得出來、而且離手指更近」的點,
+// 線就沿著禁畫區、地形、別條線的邊緣滑過去。完全走不動(卡在角落)回傳 null,線停在邊上等手指回來。
+HN.edge = (L, prev, q, p) => {
+  const S = HN.SPACING, d0 = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d0 < 1) return null;
+  const st = Math.min(S, d0), nx = q[0] + (p[0] - q[0]) / d0 * st, ny = q[1] + (p[1] - q[1]) / d0 * st, a = HN.snap(L, nx, ny);
+  if (!HN.cut(L, prev, a[0], a[1]) && Math.hypot(a[0] - q[0], a[1] - q[1]) < S * 1.6) return a;
+  let best = null, bd = d0 - .8;
+  for (const r of [S, S * .6]) for (let k = 0; k < 36; k++) {
+    const t = k / 36 * 6.2832, c = HN.snap(L, q[0] + Math.cos(t) * r, q[1] + Math.sin(t) * r);
+    if (Math.hypot(c[0] - q[0], c[1] - q[1]) > S * 1.6 || HN.cut(L, prev, c[0], c[1])) continue;
+    const d = Math.hypot(c[0] - p[0], c[1] - p[1]); if (d < bd) { bd = d; best = c; } }
+  return best;
+};
+// 把一組線整理成遊戲裡真正會畫出來的樣子:每 SPACING 像素一個點、跳過不能畫的地方(線就斷開)、墨水用完就停。回傳 { lines, ink }
 HN.clean = (L, lines, budget = L.ink) => {
   let used = 0; const out = [];
   for (const pl of lines) {
     let cur = null, prev = null;
+    const flush = () => { if (cur && cur.length > 1) out.push(cur); cur = null; prev = null; };
+    const take = p0 => {
+      const p = HN.snap(L, p0[0], p0[1]); if (HN.cut(L, out, p[0], p[1])) { flush(); return true; }
+      const d = prev ? Math.hypot(p[0] - prev[0], p[1] - prev[1]) : 0;
+      if (used + d > budget + 1e-6) { flush(); return false; }
+      used += d; if (!cur) cur = []; cur.push(p); prev = p; return true;
+    };
     for (let i = 0; i < pl.length; i++) {
-      const a = i ? pl[i - 1] : pl[0], b = pl[i], n = i ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / HN.SPACING)) : 1;
-      for (let k = i ? 1 : 0; k <= n; k++) {
-        const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n];
-        if (HN.inZone(L, p[0], p[1])) { if (cur && cur.length) out.push(cur); cur = null; prev = null; continue; }
-        const d = prev ? Math.hypot(p[0] - prev[0], p[1] - prev[1]) : 0;
-        if (used + d > budget + 1e-6) { if (cur && cur.length) out.push(cur); return { lines: out.filter(l => l.length), ink: used }; }
-        used += d; if (!cur) cur = []; cur.push(p); prev = p;
-      }
+      if (!i) { if (!take([pl[0][0], pl[0][1]])) return { lines: out, ink: used }; continue; }
+      const a = pl[i - 1], b = pl[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / HN.SPACING));
+      for (let k = 1; k <= n; k++) if (!take([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n])) return { lines: out, ink: used };
     }
-    if (cur && cur.length) out.push(cur);
+    flush();
   }
-  return { lines: out.filter(l => l.length), ink: used };
+  return { lines: out, ink: used };
 };
+// 沿著線每 SEG 像素取一個點(物理用;每兩點之間是一小段「線段」,蜂啃的就是線段)
+HN.resample = (pl, step = HN.SEG) => {
+  const out = [pl[0].slice()]; let need = step;
+  for (let i = 1; i < pl.length; i++) {
+    let [ax, ay] = pl[i - 1]; const [bx, by] = pl[i]; let d = Math.hypot(bx - ax, by - ay);
+    while (d >= need) { const t = need / d; ax += (bx - ax) * t; ay += (by - ay) * t; out.push([ax, ay]); d -= need; need = step; }
+    need -= d;
+  }
+  const last = pl[pl.length - 1], q = out[out.length - 1], r = Math.hypot(last[0] - q[0], last[1] - q[1]);
+  if (r > step * .35 || out.length < 2) out.push(last.slice()); else out[out.length - 1] = last.slice();
+  return out;
+};
+
+/* ---------- 碰撞分類 ---------- */
+const HC = { TER: 1, LINE: 2, ROCK: 4, OBJ: 8, WASP: 16, HIVE: 32, EEL: 64 };
+const HM = { TER: 0xffff, LINE: 0xffff, ROCK: 0xffff, OBJ: 0xffff, WASP: HC.TER | HC.LINE | HC.ROCK | HC.OBJ | HC.WASP | HC.EEL, HIVE: HC.LINE | HC.ROCK | HC.OBJ, EEL: HC.LINE | HC.ROCK | HC.OBJ | HC.WASP };
+const hnV = (x, y) => ({ x: x / HN.PX, y: y / HN.PX });
+const hnFx = (cat, ud, o) => Object.assign({ filterCategoryBits: HC[cat], filterMaskBits: HN.LE ? HM[cat] : cat === 'LINE' ? HM[cat] & ~HC.EEL : cat === 'EEL' ? HM[cat] & ~HC.LINE : HM[cat], userData: ud }, o);
+
+// 一筆線 = 一個剛體。lp:相對於剛體原點的點(像素);sg:每一小段的狀態(hp、還在不在)
+function hnStrokeBody(W, lp, x, y, a, sg) {
+  const P = HN.PX, r = HN.LW / P, b = W.pw.createBody({ type: 'dynamic', position: hnV(x, y), angle: a, angularDamping: .15, linearDamping: .02 }), st = { b, lp, sg };
+  const fd = i => hnFx('LINE', { t: 'seg', st, i }, { density: HN.LD, friction: HN.LF, restitution: .05 });
+  for (let i = 0; i + 1 < lp.length; i++) {
+    const [ax, ay] = lp[i], [bx, by] = lp[i + 1], len = Math.hypot(bx - ax, by - ay) / P;
+    if (len > 1e-3) b.createFixture(Object.assign({ shape: new planck.Box(len / 2, r, hnV((ax + bx) / 2, (ay + by) / 2), Math.atan2(by - ay, bx - ax)) }, fd(i)));
+    if (!i) b.createFixture(Object.assign({ shape: new planck.Circle(hnV(ax, ay), r) }, fd(i)));
+    b.createFixture(Object.assign({ shape: new planck.Circle(hnV(bx, by), r) }, fd(i)));
+  }
+  b.setUserData({ t: 'stroke', st });
+  return st;
+}
+// 線上的點 → 畫面座標
+HN.wp = (st, p) => { const b = st.b, q = b.getPosition(), a = b.getAngle(), c = Math.cos(a), s = Math.sin(a); return [q.x * HN.PX + c * p[0] - s * p[1], q.y * HN.PX + s * p[0] + c * p[1]]; };
+HN.strokePts = st => st.lp.map(p => HN.wp(st, p));
+// 還在的線段(畫面座標),每一步算一次
+HN.segs = W => {
+  if (W._sT === W.tick && W._s) return W._s;
+  const out = []; W.strokes.forEach(st => { const P = HN.strokePts(st); st.sg.forEach((g, i) => { if (g.alive) out.push({ ax: P[i][0], ay: P[i][1], bx: P[i + 1][0], by: P[i + 1][1], st, i }); }); });
+  W._s = out; W._sT = W.tick; return out;
+};
+// 被啃破洞:那一段附近的線段消失,剩下的每一截各自變成一個新的剛體(保留原本的位置和速度)
+function hnSplit(W, st) {
+  const b = st.b, v = b.getLinearVelocity(), c0 = b.getWorldCenter(), w = b.getAngularVelocity(), pos = b.getPosition(), a = b.getAngle();
+  const v0 = { x: v.x, y: v.y }, c = { x: c0.x, y: c0.y }, px = pos.x * HN.PX, py = pos.y * HN.PX;
+  const runs = []; let r = null;
+  st.sg.forEach((g, i) => { if (g.alive) { if (!r) runs.push(r = { i0: i, i1: i }); else r.i1 = i; } else r = null; });
+  W.pw.destroyBody(b); W.strokes.splice(W.strokes.indexOf(st), 1);
+  runs.forEach(({ i0, i1 }) => {
+    const ns = hnStrokeBody(W, st.lp.slice(i0, i1 + 2), px, py, a, st.sg.slice(i0, i1 + 1)), nc = ns.b.getWorldCenter();
+    ns.b.setLinearVelocity({ x: v0.x - w * (nc.y - c.y), y: v0.y + w * (nc.x - c.x) }); ns.b.setAngularVelocity(w); ns.m0 = st.m0; ns.m1 = st.m1; ns.wind = st.wind; W.strokes.push(ns);
+  });
+  W._s = null; W.dirty = true;
+}
 
 /* ---------- 世界 ---------- */
 HN.world = (L, lines) => {
-  const R = HN.rnd((L.seed || 1) * 7919 + 17), W = {
-    L, R, t: 0, tick: 0, walls: [], wasps: [], rocks: (L.rocks || []).map(r => ({ x: r.x, y: r.y, r: r.r, vx: r.vx || 0, vy: 0, a: 0, go: !r.tr, tr: r.tr || 0, rest: 0, still: 0, dead: 0 })),
-    objs: (L.objs || []).map(o => Object.assign({ f: 0, need: o.need || (o.k === 'basket' ? 1 : o.k === 'box' ? 3 : 5), moved: 0 }, o)),
-    baits: (L.baits || []).map(b => Object.assign({ n: 0, cap: 6 }, b)), smokers: (L.smokers || []).map(m => Object.assign({ next: 0 }, m)), smoke: [], trapped: 0, bumps: 0, hives: (L.hives || []).map(h => Object.assign({ cool: 0, hit: 0, q: Array.from({ length: h.n }, (_, k) => ((h.t0 || 0) + k * (h.gap || .6)) * 1000) }, h)), kills: 0, alarms: 0, holes: 0, lost: null, won: false, puffs: [], dirty: true, strokes: lines.length, ink: 0
+  const P = HN.PX, R = HN.rnd((L.seed || 1) * 7919 + 17), pw = new planck.World({ gravity: { x: 0, y: HN.G / P } });
+  const W = {
+    L, R, pw, t: 0, tick: 0, strokes: [], wasps: [], rocks: [], objs: [], smoke: [], puffs: [],
+    baits: (L.baits || []).map(b => Object.assign({ n: 0, cap: 6 }, b)), smokers: (L.smokers || []).map(m => Object.assign({ next: 0 }, m)),
+    hives: (L.hives || []).map(h => Object.assign({ cool: 0, hit: 0, q: Array.from({ length: h.n }, (_, k) => ((h.t0 || 0) + k * (h.gap || .6)) * 1000) }, h)),
+    trapped: 0, bumps: 0, kills: 0, squash: 0, alarms: 0, holes: 0, lost: null, won: false, dirty: true, strokesN: lines.length, ink: 0
   };
-  lines.forEach((pl, s) => { pl.forEach((p, i) => W.walls.push({ x: p[0], y: p[1], hp: L.hp || 6, s, i, alive: true, g: 0 })); if (pl.length > 1) W.ink += hnLen(pl); });
-  W.strokeIdx = lines.map((pl, s) => W.walls.filter(w => w.s === s));
+  // 地形(固定)與畫面四周看不見的牆
+  const ter = pw.createBody(), tf = { friction: .8, restitution: .05 };
+  HN.sol(L).forEach(s => ter.createFixture(Object.assign({ shape: new planck.Box(s[2] / 2 / P, s[3] / 2 / P, hnV(s[0] + s[2] / 2, s[1] + s[3] / 2), 0) }, hnFx('TER', { t: 'ter' }, tf))));
+  (L.polys || []).forEach(poly => ter.createFixture(Object.assign({ shape: new planck.Polygon(poly.map(p => hnV(p[0], p[1]))) }, hnFx('TER', { t: 'ter' }, tf))));
+  [[-60, -300, 60, HN.H + 600], [HN.W, -300, 60, HN.H + 600], [-60, -60, HN.W + 120, 60]].forEach(s => ter.createFixture(Object.assign({ shape: new planck.Box(s[2] / 2 / P, s[3] / 2 / P, hnV(s[0] + s[2] / 2, s[1] + s[3] / 2), 0) }, hnFx('TER', { t: 'ter' }, tf))));
+  // 小鰻(固定的方塊:線可以靠在牠身上,石頭砸到就輸)
+  const E = HN.eelRect(L), eb = pw.createBody(); eb.createFixture(Object.assign({ shape: new planck.Box(E[2] / 2 / P, E[3] / 2 / P, hnV(E[0] + E[2] / 2, E[1] + E[3] / 2), 0) }, hnFx('EEL', { t: 'eel' }, { friction: .8 })));
+  // 蜂窩(固定;蜂穿得過去,線和石頭撞得到)
+  W.hives.forEach(h => { const hb = pw.createBody({ position: hnV(h.x, h.y) }); hb.createFixture(Object.assign({ shape: new planck.Circle(28 / P) }, hnFx('HIVE', { t: 'hive', h }, { friction: .6 }))); });
+  // 石頭:放在斜的石架上(關卡檔把石架變成斜坡),一開始就因為重力自己滾下去;平地上的石頭不會自己動
+  (L.rocks || []).forEach(r0 => {
+    const b = pw.createBody({ type: 'dynamic', position: hnV(r0.x, r0.y), angularDamping: .05, gravityScale: HN.RG }), r = { b, r: r0.r, dead: 0, x: r0.x, y: r0.y, a: 0, sp: 0 };
+    b.createFixture(Object.assign({ shape: new planck.Circle(r0.r / P) }, hnFx('ROCK', { t: 'rock', r }, { density: HN.RD, friction: .6, restitution: HN.RR })));
+    W.rocks.push(r);
+  });
+  // 可推物件:竹籃很輕、紙箱比較重、樹枝最重
+  (L.objs || []).forEach(o0 => {
+    const den = o0.k === 'basket' ? .15 : o0.k === 'box' ? .2 : 2.2, fr = o0.k === 'basket' ? .45 : .8, b = pw.createBody({ type: 'dynamic', position: hnV(o0.x + o0.w / 2, o0.y + o0.h / 2), angularDamping: .1 }), o = Object.assign({}, o0, { b, x: o0.x + o0.w / 2, y: o0.y + o0.h / 2, a: 0, moved: 0, x0: o0.x + o0.w / 2 });
+    b.createFixture(Object.assign({ shape: new planck.Box(o0.w / 2 / P, o0.h / 2 / P) }, hnFx('OBJ', { t: 'obj', o }, { density: o0.den || den, friction: fr, restitution: .02 })));
+    W.objs.push(o);
+  });
+  // 畫的線
+  lines.forEach(pl => {
+    if (pl.length < 2) return; W.ink += hnLen(pl);
+    const rp = HN.resample(pl), x0 = rp[0][0], y0 = rp[0][1];
+    W.strokes.push(hnStrokeBody(W, rp.map(p => [p[0] - x0, p[1] - y0]), x0, y0, 0, rp.slice(1).map(() => ({ hp: L.hp || 6, alive: true, n: 0 }))));
+  });
   return W;
 };
 const hnCell = (x, y) => [Math.max(0, Math.min(HN.cols - 1, Math.floor(x / HN.CS))), Math.max(0, Math.min(HN.rows - 1, Math.floor(y / HN.CS)))];
-// 活著的牆段(相鄰兩點都活著才算有牆)
-HN.segs = W => { if (W._s) return W._s; const out = []; W.strokeIdx.forEach(st => { for (let i = 0; i < st.length; i++) { if (!st[i].alive) continue; if (i + 1 < st.length && st[i + 1].alive) out.push([st[i], st[i + 1]]); else if (!(i > 0 && st[i - 1].alive)) out.push([st[i], st[i]]); } }); W._s = out; return out; };
+
+/* ---------- 距離場:蜂照著它找路。地形只算一次(d2);線、石頭、物件會動,每 0.1 秒重算(d1、誘捕瓶 db) ---------- */
 HN.field = W => {
-  const L = W.L, C = HN.CS, n = HN.cols * HN.rows, sol = new Uint8Array(n), obj = new Uint8Array(n), wal = new Uint8Array(n);
-  const mark = (arr, x0, y0, x1, y1) => { const a = hnCell(x0, y0), b = hnCell(x1, y1); for (let r = a[1]; r <= b[1]; r++) for (let c = a[0]; c <= b[0]; c++) arr[r * HN.cols + c] = 1; };
-  const infl = 8;
-  L.solids.forEach(s => mark(sol, s[0] - infl, s[1] - infl, s[0] + s[2] + infl, s[1] + s[3] + infl));
-  W.rocks.forEach(r => { if (r.rest) mark(sol, r.x - r.r - infl, r.y - r.r - infl, r.x + r.r + infl, r.y + r.r + infl); });
-  W.objs.forEach(o => mark(obj, o.x - infl, o.y - infl, o.x + o.w + infl, o.y + o.h + infl));
-  const segs = HN.segs(W);
-  segs.forEach(([a, b]) => { const x0 = Math.min(a.x, b.x) - HN.WALL_R - C, x1 = Math.max(a.x, b.x) + HN.WALL_R + C, y0 = Math.min(a.y, b.y) - HN.WALL_R - C, y1 = Math.max(a.y, b.y) + HN.WALL_R + C, c0 = hnCell(x0, y0), c1 = hnCell(x1, y1);
-    for (let r = c0[1]; r <= c1[1]; r++) for (let c = c0[0]; c <= c1[0]; c++) if (HN.segPt(c * C + C / 2, r * C + C / 2, a.x, a.y, b.x, b.y)[0] < HN.WALL_R) wal[r * HN.cols + c] = 1; });
-  const ec = hnCell(L.ex, L.ey - 30);
-  for (let r = ec[1] - 2; r <= ec[1] + 2; r++) for (let c = ec[0] - 2; c <= ec[0] + 2; c++) if (r >= 0 && c >= 0 && r < HN.rows && c < HN.cols) { sol[r * HN.cols + c] = 0; obj[r * HN.cols + c] = 0; wal[r * HN.cols + c] = 0; }
+  const L = W.L, C = HN.CS, n = HN.cols * HN.rows, ec = hnCell(L.ex, L.ey - 30), clr = a => { for (let r = ec[1] - 2; r <= ec[1] + 2; r++) for (let c = ec[0] - 2; c <= ec[0] + 2; c++) if (r >= 0 && c >= 0 && r < HN.rows && c < HN.cols) a[r * HN.cols + c] = 0; };
   const bfsFrom = (e0, blk) => {
     const d = new Int16Array(n).fill(9999), q = [e0[1] * HN.cols + e0[0]]; d[q[0]] = 0;
     for (let i = 0; i < q.length; i++) { const k = q[i], r = Math.floor(k / HN.cols), c = k % HN.cols;
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dc, dr]) => { const cc = c + dc, rr = r + dr; if (cc < 0 || rr < 0 || cc >= HN.cols || rr >= HN.rows) return; const j = rr * HN.cols + cc; if (d[j] !== 9999 || blk(j)) return; d[j] = d[k] + 1; q.push(j); }); }
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c + dc, rr = r + dr; if (cc < 0 || rr < 0 || cc >= HN.cols || rr >= HN.rows) continue; const j = rr * HN.cols + cc; if (d[j] !== 9999 || blk(j)) continue; d[j] = d[k] + 1; q.push(j); } }
     return d;
-  }, bfs = blk => bfsFrom(ec, blk);
-  W.F = { sol, obj, wal, d1: bfs(j => sol[j] || obj[j] || wal[j]), d2: bfs(j => sol[j]) }; W.F.db = W.baits.map(b => bfsFrom(hnCell(b.x, b.y), j => sol[j] || obj[j] || wal[j])); W.dirty = false;
+  };
+  if (!W.F0) {
+    const sol = new Uint8Array(n);
+    for (let r = 0; r < HN.rows; r++) for (let c = 0; c < HN.cols; c++) if (HN.terDist(L, c * C + C / 2, r * C + C / 2) < C / 2 + 8) sol[r * HN.cols + c] = 1;
+    clr(sol); W.F0 = { sol, d2: bfsFrom(ec, j => sol[j]) };
+  }
+  const sol = W.F0.sol, obj = new Uint8Array(n), wal = new Uint8Array(n);
+  const markR = (x0, y0, x1, y1, f) => { const a = hnCell(x0, y0), b = hnCell(x1, y1); for (let r = a[1]; r <= b[1]; r++) for (let c = a[0]; c <= b[0]; c++) if (f(c * C + C / 2, r * C + C / 2)) obj[r * HN.cols + c] = 1; };
+  W.rocks.forEach(r => { if (!r.dead) markR(r.x - r.r - 8, r.y - r.r - 8, r.x + r.r + 8, r.y + r.r + 8, (x, y) => Math.hypot(x - r.x, y - r.y) < r.r + 8); });
+  W.objs.forEach(o => { const R0 = Math.hypot(o.w, o.h) / 2 + 8, c = Math.cos(-o.a), s = Math.sin(-o.a); markR(o.x - R0, o.y - R0, o.x + R0, o.y + R0, (x, y) => { const dx = x - o.x, dy = y - o.y, lx = c * dx - s * dy, ly = s * dx + c * dy; return Math.abs(lx) < o.w / 2 + 8 && Math.abs(ly) < o.h / 2 + 8; }); });
+  HN.segs(W).forEach(g => { const x0 = Math.min(g.ax, g.bx) - HN.WALL_R - C, x1 = Math.max(g.ax, g.bx) + HN.WALL_R + C, y0 = Math.min(g.ay, g.by) - HN.WALL_R - C, y1 = Math.max(g.ay, g.by) + HN.WALL_R + C, c0 = hnCell(x0, y0), c1 = hnCell(x1, y1);
+    for (let r = c0[1]; r <= c1[1]; r++) for (let c = c0[0]; c <= c1[0]; c++) if (HN.segPt(c * C + C / 2, r * C + C / 2, g.ax, g.ay, g.bx, g.by)[0] < HN.WALL_R) wal[r * HN.cols + c] = 1; });
+  clr(obj); clr(wal);
+  const blk = j => sol[j] || obj[j] || wal[j];
+  W.F = { sol, obj, wal, d1: bfsFrom(ec, blk), d2: W.F0.d2 }; W.F.db = W.baits.map(b => bfsFrom(hnCell(b.x, b.y), blk)); W.dirty = false; W.fT = W.tick;
 };
 const hnBlockedAt = (W, x, y) => { const [c, r] = hnCell(x, y), j = r * HN.cols + c; return W.F.sol[j] || W.F.obj[j] || W.F.wal[j]; };
 HN.los = (W, x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8); for (let i = 1; i < n; i++) if (hnBlockedAt(W, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; };
@@ -78,110 +219,147 @@ const hnNext = (d, x, y) => { // 往距離場最低的鄰格走(8 方向,不切�
 
 /* ---------- 一步 ---------- */
 HN.alarm = (W, h) => { if (h.cool > 0) return false; h.cool = 3; h.hit++; for (let k = 0; k < 3; k++) h.q.push(W.t + 100 + k * 300); W.alarms++; return true; };
-HN.eelRect = L => [L.ex - 18, L.ey - 64, 36, 64];
+const hnSpeed = b => { const v = b.getLinearVelocity(); return Math.hypot(v.x, v.y) * HN.PX; };
 HN.step = W => {
-  const L = W.L, dt = HN.DT; if (W.lost || W.won) return;
+  const L = W.L, dt = HN.DT, P = HN.PX; if (W.lost || W.won) return;
   W.t += dt * 1000; W.tick++;
-  if (W.dirty) HN.field(W);
-  W.walls.forEach(w => w.g = 0);
+  if (W.dirty || W.tick - W.fT >= 6) HN.field(W);
+  const F = W.F, ecx = L.ex, ecy = L.ey - 30, E = HN.eelRect(L);
   // 蜂窩放蜂(依時間一隻一隻放;蜂窩被打擾會多飛出一批)
   W.hives.forEach((h, hi) => {
-    while (h.q.length && h.q[0] <= W.t) { h.q.shift(); W.wasps.push({ x: h.x + (W.R() - .5) * 20, y: h.y + (W.R() - .5) * 18, ph: W.R() * 6.28, hi, alive: true, age: 0 }); }
+    while (h.q.length && h.q[0] <= W.t) {
+      h.q.shift(); const w = { hi, ph: W.R() * 6.28, alive: true, age: 0, lc: 0, los: false, mode: 'free', x: h.x + (W.R() - .5) * 20, y: h.y + (W.R() - .5) * 18 };
+      w.b = W.pw.createBody({ type: 'dynamic', position: hnV(w.x, w.y), gravityScale: 0, fixedRotation: true, linearDamping: .3 });
+      w.b.createFixture(Object.assign({ shape: new planck.Circle(HN.WR / P) }, hnFx('WASP', { t: 'wasp', w }, { density: .5, friction: .1, restitution: .2 })));
+      W.wasps.push(w);
+    }
     if (h.cool > 0) h.cool -= dt;
   });
-  // 煙霧機放出一團一團的煙,順風飄,碰到地形或牆就停住;煙飄進蜂窩會惹蜂窩生氣
-  W.smokers.forEach(m => { if (W.t >= m.next) { m.next = W.t + (m.gap || 380); const a = Math.atan2(m.dy, m.dx) + (W.R() - .5) * .5, sp = (m.sp || 95) * (.8 + W.R() * .4); W.smoke.push({ x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: m.life || 4, r: 22 }); } });
+  // 煙霧機放出一團一團的煙,順風飄;碰到線會順著線滑(畫斜線就能把煙導到想要的地方);碰到地形就慢下來;煙飄進蜂窩會惹蜂窩生氣
+  W.smokers.forEach(m => { if (W.t >= m.next) { m.next = W.t + (m.gap || 380); const a = Math.atan2(m.dy, m.dx) + (W.R() - .5) * .5, sp = (m.sp || 95) * (.8 + W.R() * .4); W.smoke.push({ x: m.x + Math.cos(a) * 30, y: m.y + Math.sin(a) * 30, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: m.life || 4, r: 22 }); } });
+  const segs = HN.segs(W);
   W.smoke.forEach(c => {
-    c.age += dt; c.r = Math.min(46, 22 + c.age * 9); c.vy -= 10 * dt;
+    c.age += dt; c.r = Math.min(46, 22 + c.age * 9); c.vy -= HN.SB * dt; c.vx *= 1 - .25 * dt;
     (L.winds || []).forEach(z => { if (c.x > z.x && c.x < z.x + z.w && c.y > z.y && c.y < z.y + z.h) { c.vx += z.vx * dt * .8; c.vy += z.vy * dt * .8; } });
-    // 煙碰到牆會順著牆滑(畫斜線就能把煙導到想要的地方);碰到地形就慢下來
-    const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt, bad = (x, y) => x < 5 || x > HN.W - 5 || y < 5 || y > HN.H - 5 || L.solids.some(s => HN.circleRect(x, y, s)[0] < 8);
-    let px = nx, py = ny;
-    for (const [a, b] of HN.segs(W)) { const q = HN.segPt(px, py, a.x, a.y, b.x, b.y); if (q[0] < 14) { const d = q[0] || 1, ux = (px - q[1]) / d, uy = (py - q[2]) / d, vn = c.vx * ux + c.vy * uy; if (vn < 0) { c.vx -= vn * ux; c.vy -= vn * uy; } px = q[1] + ux * 14; py = q[2] + uy * 14; } }
+    let px = c.x + c.vx * dt, py = c.y + c.vy * dt; const bad = (x, y) => x < 5 || x > HN.W - 5 || y < 5 || y > HN.H - 5 || HN.terDist(L, x, y) < 8;
+    for (const g of segs) { const q = HN.segPt(px, py, g.ax, g.ay, g.bx, g.by); if (q[0] < 14) { const d = q[0] || 1, ux = (px - q[1]) / d, uy = (py - q[2]) / d, vn = c.vx * ux + c.vy * uy; if (vn < 0) { c.vx -= vn * ux; c.vy -= vn * uy; } px = q[1] + ux * 14; py = q[2] + uy * 14; } }
     if (bad(px, py)) { if (!bad(px, c.y)) py = c.y; else if (!bad(c.x, py)) px = c.x; else { px = c.x; py = c.y; } c.vx *= .3; c.vy *= .3; }
     c.x = px; c.y = py;
     W.hives.forEach(h => { if (Math.hypot(h.x - c.x, h.y - c.y) < 42) HN.alarm(W, h); });
   });
   W.smoke = W.smoke.filter(c => c.age < c.life);
-  const E = HN.eelRect(L), ecx = L.ex, ecy = L.ey - 30, F = W.F;
-  // 虎頭蜂
+  // 風也會吹線:畫在風裡的線會被吹走(有風的窗口,蜂本來就飛不過去,不用擋)
+  if (L.winds) segs.forEach(g => { const mx = (g.ax + g.bx) / 2, my = (g.ay + g.by) / 2, l = Math.hypot(g.bx - g.ax, g.by - g.ay) / P;
+    L.winds.forEach(z => { if (mx > z.x && mx < z.x + z.w && my > z.y && my < z.y + z.h) { g.st.b.applyForce({ x: z.vx / P * l * HN.WF, y: z.vy / P * l * HN.WF }, { x: mx / P, y: my / P }, true); g.st.wind = 1; } }); });
+  // 虎頭蜂:算出想飛的速度,用力氣去追(被擋住時,這股力氣就推在擋住牠的東西上)
   W.wasps.forEach(w => {
-    if (!w.alive) return; w.age += dt; if (W.stun) return;      // 雷魔法:蜂暈暈的停下來
-    let dx, dy, sp = HN.SP, mode = 'free';
-    const sm = W.smoke.find(c => Math.hypot(w.x - c.x, w.y - c.y) < c.r + 6);      // 蜂怕煙:碰到煙就被趕回去
-    if (sm) { const d = Math.hypot(w.x - sm.x, w.y - sm.y) || 1, fx = w.x + (w.x - sm.x) / d * HN.SP * 1.4 * dt, fy = w.y + (w.y - sm.y) / d * HN.SP * 1.4 * dt; if (!L.solids.some(s => fx > s[0] - 5 && fx < s[0] + s[2] + 5 && fy > s[1] - 5 && fy < s[1] + s[3] + 5) && !hnBlockedAt(W, fx, fy)) { w.x = fx; w.y = fy; } return; }
-    // 糖水誘捕瓶:比小鰻更近(走得到)的瓶子,蜂就飛過去,掉進瓶子裡
-    let bt = null; if (W.baits.length) { const [c0, r0] = hnCell(w.x, w.y), j0 = r0 * HN.cols + c0, dE = F.d1[j0];
-      W.baits.forEach((b, k) => { if (b.n >= b.cap) return; const d = F.db[k][j0]; if (d < 9999 && d <= dE && (!bt || d < bt.d)) bt = { k, d, b }; }); }
-    if (bt) {
-      if (Math.hypot(w.x - bt.b.x, w.y - bt.b.y) < 24) { w.alive = false; bt.b.n++; W.trapped++; W.puffs.push([w.x, w.y, W.t]); return; }
-      let tx, ty; if (HN.los(W, w.x, w.y, bt.b.x, bt.b.y)) { tx = bt.b.x; ty = bt.b.y; } else { const nx2 = hnNext(F.db[bt.k], w.x, w.y); tx = nx2[0]; ty = nx2[1]; }
-      const dx2 = tx - w.x, dy2 = ty - w.y, m2 = Math.hypot(dx2, dy2) || 1, px = w.x + dx2 / m2 * HN.SP * dt, py = w.y + dy2 / m2 * HN.SP * dt;
-      if (!L.solids.some(s => px > s[0] - 5 && px < s[0] + s[2] + 5 && py > s[1] - 5 && py < s[1] + s[3] + 5)) { w.x = px; w.y = py; } return;
+    if (!w.alive) return; w.age += dt;
+    if (W.stun) { w.b.setLinearVelocity({ x: 0, y: 0 }); return; }      // 雷魔法:蜂暈暈的停下來
+    let dx, dy, sp = HN.SP; w.mode = 'free';
+    const sm = W.smoke.find(c => Math.hypot(w.x - c.x, w.y - c.y) < c.r + 6);      // 蜂怕煙:碰到煙就嚇得逃開一陣子
+    if (sm) { const d = Math.hypot(w.x - sm.x, w.y - sm.y) || 1; w.fear = HN.FEAR; w.fx = (w.x - sm.x) / d; w.fy = (w.y - sm.y) / d; }
+    if (w.fear > 0) { w.fear -= dt; dx = w.fx; dy = w.fy; sp = HN.SP * 1.3; }
+    else {
+      // 糖水誘捕瓶:比小鰻更近(走得到)的瓶子,蜂就飛過去,掉進瓶子裡
+      let bt = null; if (W.baits.length) { const [c0, r0] = hnCell(w.x, w.y), j0 = r0 * HN.cols + c0, dE = F.d1[j0];
+        W.baits.forEach((b, k) => { if (b.n >= b.cap) return; const d = F.db[k][j0]; if (d < 9999 && d < dE && (!bt || d < bt.d)) bt = { k, d, b }; }); }
+      if (bt) {
+        if (Math.hypot(w.x - bt.b.x, w.y - bt.b.y) < 24) { w.alive = false; w.trap = 1; bt.b.n++; W.trapped++; W.puffs.push([w.x, w.y, W.t]); return; }
+        let tx, ty; if (HN.los(W, w.x, w.y, bt.b.x, bt.b.y)) { tx = bt.b.x; ty = bt.b.y; } else { const n2 = hnNext(F.db[bt.k], w.x, w.y); tx = n2[0]; ty = n2[1]; }
+        dx = tx - w.x; dy = ty - w.y;
+      } else {
+        const own = hnBlockedAt(W, w.x, w.y);
+        if (w.lc > 0) w.lc--; else { w.lc = 3; w.los = !own && HN.los(W, w.x, w.y, ecx, ecy); }      // 視線每 4 步看一次就夠了
+        if (w.los && !own) { dx = ecx - w.x; dy = ecy - w.y; }
+        else { let nx = hnNext(F.d1, w.x, w.y);
+          if (nx[2] >= 9999) { nx = hnNext(F.d2, w.x, w.y); w.mode = 'frus'; }      // 找不到路:照地形直直衝,被線擋住就推、就啃
+          dx = nx[0] - w.x; dy = nx[1] - w.y; if (Math.hypot(dx, dy) < 2) { dx = ecx - w.x; dy = ecy - w.y; }
+          // 被擋住的蜂會沿著邊緣找縫:卡在小鰻上方不動的,先往旁邊、往下爬,爬到地上再從側面推(所以沒靠著東西的屋頂會被推開)
+          if (w.mode === 'frus') {
+            const v = w.b.getLinearVelocity(), up = w.y < E[1] - 12 && Math.abs(w.x - ecx) < 170; w.stk = Math.hypot(v.x, v.y) * P < 30 ? (w.stk || 0) + dt : Math.max(0, (w.stk || 0) - dt * .5);
+            if (w.sl > 0) w.sl -= dt;
+            else if (w.stk > HN.STK && up) { w.sl = HN.SLT; w.stk = 0; w.sd = Math.sign(w.x - ecx) || (W.R() < .5 ? -1 : 1); if (HN.terDist(L, w.x + w.sd * 24, w.y + 10) < 12) w.sd = -w.sd; }
+            if (w.sl > 0 && up) { dx = w.sd; dy = .8; }
+          } }
+      }
+      const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
     }
-    const own = hnBlockedAt(W, w.x, w.y);
-    if (w.lc > 0) w.lc--; else { w.lc = 3; w.los = !own && HN.los(W, w.x, w.y, ecx, ecy); }      // 視線每 4 步看一次就夠了
-    if (w.los && !own) { dx = ecx - w.x; dy = ecy - w.y; }
-    else { let nx = hnNext(F.d1, w.x, w.y);
-      if (nx[2] >= 9999) { nx = hnNext(F.d2, w.x, w.y); mode = 'frus'; }
-      dx = nx[0] - w.x; dy = nx[1] - w.y; if (Math.hypot(dx, dy) < 2) { dx = ecx - w.x; dy = ecy - w.y; } }
-    const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
-    let mx = dx * sp * dt + -dy * Math.sin(W.t / 190 + w.ph) * 22 * dt, my = dy * sp * dt + dx * Math.sin(W.t / 190 + w.ph) * 22 * dt;
-    (L.winds || []).forEach(z => { if (w.x > z.x && w.x < z.x + z.w && w.y > z.y && w.y < z.y + z.h) { mx += z.vx * dt; my += z.vy * dt; } });
-    const nx = w.x + mx, ny = w.y + my;
-    // 撞牆:啃(同一個點最多 3 隻一起啃);撞可推物件:推
-    const rc = mode === 'frus' ? HN.WALL_R - 4 : 3;      // 找得到路時,蜂貼著牆邊飛過去不會被卡住;找不到路才會撞牆啃牆
-    let hit = null, bd = rc;
-    for (const p of W.walls) { if (!p.alive) continue; const dd = Math.hypot(p.x - nx, p.y - ny); if (dd < bd) { bd = dd; hit = p; } }
-    // 也要看兩點之間的牆段
-    if (!hit) { for (const [a, b] of HN.segs(W)) { if (a === b) continue; const q = HN.segPt(nx, ny, a.x, a.y, b.x, b.y); if (q[0] < rc) { hit = Math.hypot(a.x - q[1], a.y - q[2]) < Math.hypot(b.x - q[1], b.y - q[2]) ? a : b; break; } } }
-    if (hit) { if (mode === 'frus') { if (hit.g < 3) { hit.g++; hit.hp -= dt; if (L.phero) { W.bumps += dt; if (W.bumps > (L.pa || 8)) { W.bumps = 0; const h0 = W.hives.find(h => h.cool <= 0); if (h0) HN.alarm(W, h0); } } if (hit.hp <= 0) { W.strokeIdx[hit.s].forEach(q => { if (q.alive && Math.hypot(q.x - hit.x, q.y - hit.y) <= HN.HOLE_R) q.alive = false; }); W.holes++; W.dirty = true; W._s = null; SNDHN && SNDHN('hole'); } } w.gn = 1; return; } return; }
-    let ob = null; for (const o of W.objs) if (nx > o.x - 7 && nx < o.x + o.w + 7 && ny > o.y - 7 && ny < o.y + o.h + 7) { ob = o; break; }
-    if (ob) { if (mode === 'frus') ob.f += Math.sign(ob.x + ob.w / 2 - w.x) || 1; return; }
-    if (L.solids.some(s => nx > s[0] - 5 && nx < s[0] + s[2] + 5 && ny > s[1] - 5 && ny < s[1] + s[3] + 5)) return;
-    if (W.rocks.some(r => r.rest && Math.hypot(nx - r.x, ny - r.y) < r.r + 6)) return;
-    w.x = nx; w.y = ny; w.gn = 0;
-    if (nx > E[0] - 10 && nx < E[0] + E[2] + 10 && ny > E[1] - 10 && ny < E[1] + E[3] + 10) { W.lost = 'sting'; }
+    const wig = Math.sin(W.t / 190 + w.ph) * 22;
+    let vx = dx * sp - dy * wig, vy = dy * sp + dx * wig;
+    (L.winds || []).forEach(z => { if (w.x > z.x && w.x < z.x + z.w && w.y > z.y && w.y < z.y + z.h) { vx += z.vx; vy += z.vy; } });
+    const b = w.b, m = b.getMass(), v = b.getLinearVelocity();
+    let fx = m * (vx / P - v.x) * HN.PK, fy = m * (vy / P - v.y) * HN.PK; const f = Math.hypot(fx, fy); if (f > HN.PUSH) { fx *= HN.PUSH / f; fy *= HN.PUSH / f; }
+    b.applyForceToCenter({ x: fx, y: fy }, true);
   });
-  // 可推物件:一邊的蜂越多推得越快,只在地上水平滑動
-  W.objs.forEach(o => {
-    if (Math.abs(o.f) >= o.need) {
-      const sg = Math.sign(o.f), v = (10 + 8 * (Math.abs(o.f) - o.need)) * dt, nx = o.x + sg * v;
-      const bad = L.solids.some(s => nx < s[0] + s[2] && nx + o.w > s[0] && o.y < s[1] + s[3] && o.y + o.h > s[1] + 1 && !(s[1] >= o.y + o.h - 1)) || nx < 0 || nx + o.w > HN.W ||
-        W.objs.some(q => q !== o && nx < q.x + q.w && nx + o.w > q.x && o.y < q.y + q.h && o.y + o.h > q.y) || W.walls.some(p => p.alive && p.x > nx - 4 && p.x < nx + o.w + 4 && p.y > o.y - 4 && p.y < o.y + o.h + 4);
-      if (!bad) { o.x = nx; o.moved += Math.abs(v); W.dirty = true; }
+  // 記下撞擊前的速度(撞到以後速度就變小了)
+  W.rocks.forEach(r => { r.sp = r.dead ? 0 : hnSpeed(r.b); });
+  W.strokes.forEach(st => { st.sp = hnSpeed(st.b); });
+  W.objs.forEach(o => { o.sp = hnSpeed(o.b); });
+  W.pw.step(dt, 8, 3);
+  // 同步位置
+  W.wasps.forEach(w => { if (!w.alive) return; const p = w.b.getPosition(); w.x = p.x * P; w.y = p.y * P; });
+  W.rocks.forEach(r => { if (r.dead) return; const p = r.b.getPosition(); r.x = p.x * P; r.y = p.y * P; r.a = r.b.getAngle(); });
+  W.objs.forEach(o => { const p = o.b.getPosition(), nx = p.x * P; o.moved += Math.abs(nx - o.x); o.x = nx; o.y = p.y * P; o.a = o.b.getAngle(); });
+  W.strokes.forEach(st => { const s = hnSpeed(st.b) * dt; if (W.t < 1500) st.m0 = (st.m0 || 0) + s; else st.m1 = (st.m1 || 0) + s; });
+  if (!W.tPush && W.strokes.some(st => st.m1 > 40)) W.tPush = W.t;
+  W._s = null;
+  // 碰撞:蜂啃線、蜂叮到小鰻、石頭砸到小鰻、東西撞到蜂窩
+  W.strokes.forEach(st => st.sg.forEach(g => { g.n = 0; }));
+  const cut = new Set();
+  for (let c = W.pw.getContactList(); c; c = c.getNext()) {
+    if (!c.isTouching()) continue;
+    let A = c.getFixtureA().getUserData(), B = c.getFixtureB().getUserData(); if (!A || !B) continue;
+    if (A.t > B.t) { const t = A; A = B; B = t; }      // 依名稱排序:eel < hive < obj < rock < seg < ter < wasp
+    if (A.t === 'eel' && B.t === 'wasp') { if (B.w.alive) W.lost = 'sting'; }
+    else if (A.t === 'eel' && B.t === 'seg') { if (B.st.sg[B.i] && B.st.sg[B.i].alive) W.lost = 'touch'; }      // 線碰到小鰻就輸(被蜂推過去、掉下去壓到都算)
+    else if (A.t === 'eel' && B.t === 'rock') { if (B.r.sp > 45) W.lost = 'rock'; }
+    else if (A.t === 'hive' && (B.t === 'rock' && B.r.sp > 60 || B.t === 'seg' && B.st.sp > 90 || B.t === 'obj' && B.o.sp > 60)) HN.alarm(W, A.h);
+    else if (A.t === 'seg' && B.t === 'wasp') {
+      const w = B.w, g = A.st.sg[A.i]; if (!w.alive || w.mode !== 'frus' || !g || !g.alive || g.n >= 3 || w.chew === W.tick) continue;
+      w.chew = W.tick; g.n++; g.hp -= dt;
+      if (L.phero) { W.bumps += dt; if (W.bumps > (L.pa || 8)) { W.bumps = 0; const h0 = W.hives.find(h => h.cool <= 0); if (h0) HN.alarm(W, h0); } }
+      if (g.hp <= 0) {      // 破洞:附近的線段一起消失
+        const st = A.st, mid = i => [(st.lp[i][0] + st.lp[i + 1][0]) / 2, (st.lp[i][1] + st.lp[i + 1][1]) / 2], m0 = mid(A.i);
+        st.sg.forEach((q, i) => { const mi = mid(i); if (Math.hypot(mi[0] - m0[0], mi[1] - m0[1]) <= HN.HOLE_R) q.alive = false; });
+        W.holes++; W.tHole = W.tHole || W.t; cut.add(st); SNDHN && SNDHN('hole');
+      }
     }
-    o.f = 0;
+  }
+  cut.forEach(st => hnSplit(W, st));
+  // 叮到小鰻:真的碰到才算(中間隔著線就不算);靠近小鰻 150 像素以內記下來
+  if (!W.near && W.wasps.some(w => w.alive && Math.hypot(w.x - L.ex, w.y - L.ey + 32) < 150)) W.near = 1;
+  W.wasps.forEach(w => { if (w.alive && HN.circleRect(w.x, w.y, E)[0] <= HN.WR + 1) W.lost = W.lost || 'sting'; });
+  // 滾得快的石頭、掉得快的線會壓扁蜂
+  W.wasps.forEach(w => {
+    if (!w.alive) return;
+    const rk = W.rocks.find(r => !r.dead && r.sp > 70 && Math.hypot(w.x - r.x, w.y - r.y) < r.r + 22);      // 和最初的引擎一樣:石頭周圍 22 像素內的蜂都算壓到
+    if (rk) { w.alive = false; W.kills++; W.puffs.push([w.x, w.y, W.t]); return; }
+    for (const g of HN.segs(W)) if (g.st.sp > 170 && HN.segPt(w.x, w.y, g.ax, g.ay, g.bx, g.by)[0] < HN.LW + HN.WR + 3) { w.alive = false; W.squash++; W.puffs.push([w.x, w.y, W.t]); return; }
   });
-  // 石頭
-  const subs = 3;
-  W.rocks.forEach(r => {
-    if (r.dead) return;
-    if (!r.go) { if (W.wasps.some(w => w.alive && Math.hypot(w.x - r.x, w.y - r.y) < r.tr)) r.go = true; else return; }
-    if (r.rest) return;
-    for (let s = 0; s < subs; s++) {
-      const h = dt / subs; r.vy += 1000 * h; r.x += r.vx * h; r.y += r.vy * h; r.a += r.vx / r.r * h;
-      const push = (nx, ny, d, rr) => { const m = d || 1, ux = (r.x - nx) / m, uy = (r.y - ny) / m; r.x = nx + ux * rr; r.y = ny + uy * rr; const vn = r.vx * ux + r.vy * uy; if (vn < 0) { r.vx -= (1 + .22) * vn * ux; r.vy -= (1 + .22) * vn * uy; const tx = -uy, ty = ux, vt = r.vx * tx + r.vy * ty; r.vx -= vt * .002 * tx; r.vy -= vt * .002 * ty; } };
-      L.solids.forEach(sd => { const q = HN.circleRect(r.x, r.y, sd); if (q[0] < r.r) { if (q[0] === 0) { r.y = sd[1] - r.r; r.vy = -Math.abs(r.vy) * .2; } else push(q[1], q[2], q[0], r.r); } });
-      W.objs.forEach(o => { const q = HN.circleRect(r.x, r.y, [o.x, o.y, o.w, o.h]); if (q[0] < r.r && q[0] > 0) push(q[1], q[2], q[0], r.r); });
-      HN.segs(W).forEach(([a, b]) => { const q = HN.segPt(r.x, r.y, a.x, a.y, b.x, b.y); if (q[0] < r.r + HN.LW) push(q[1], q[2], q[0], r.r + HN.LW); });
-      r.vx *= .9995; if (r.x < r.r) { r.x = r.r; r.vx = Math.abs(r.vx) * .3; } if (r.x > HN.W - r.r) { r.x = HN.W - r.r; r.vx = -Math.abs(r.vx) * .3; }
-    }
-    const sp = Math.hypot(r.vx, r.vy); r.still = sp < 14 ? r.still + 1 : 0;
-    if (r.still > 40) { r.rest = 1; W.dirty = true; r.vx = r.vy = 0; }
-    // 壓到蜂 / 撞到蜂窩 / 砸到小鰻
-    if (sp > 70) W.wasps.forEach(w => { if (w.alive && Math.hypot(w.x - r.x, w.y - r.y) < r.r + 22) { w.alive = false; W.kills++; W.puffs.push([w.x, w.y, W.t]); } });
-    W.hives.forEach(h => { if (sp > 60 && Math.hypot(h.x - r.x, h.y - r.y) < r.r + 32) HN.alarm(W, h); });
-    if (HN.circleRect(r.x, r.y, E)[0] < r.r - 2 && sp > 30) W.lost = 'rock';
-  });
-  if (!W.lost && W.t >= L.T * 1000) W.won = true;
+  W.wasps.forEach(w => { if (!w.alive && w.b) { W.pw.destroyBody(w.b); w.b = null; } });
+  if (W.puffs.length > 40) W.puffs = W.puffs.slice(-40);
+  // 過關條件:撐到時間到(預設)/ 壓扁 need 隻(squash)/ 全部抓進誘捕瓶(trap)。蜂都出來了也都沒了,就提早算結果
+  if (!W.lost) {
+    const over = W.wasps.length > 0 && W.hives.every(h => !h.q.length) && !W.wasps.some(w => w.alive), tEnd = W.t >= L.T * 1000;
+    if (L.goal === 'squash') { if (W.kills + W.squash >= L.need) W.won = true; else if (tEnd || over) W.lost = 'miss'; }
+    else if (L.goal === 'trap') { if (over && W.trapped >= W.wasps.length) W.won = true; else if (tEnd || over) W.lost = 'miss'; }
+    else if (tEnd) W.won = true;
+  }
+};
+// 輸的原因(給孩子看的提示用):touch 線碰到小鰻 / rock 石頭砸到 / miss 目標沒達成 / wind 線被風吹走 / push 線被推開 / hole 線被咬破 / fall 線掉下去 / gap 從縫鑽進來
+HN.cause = W => {
+  if (W.lost !== 'sting') return W.lost; const S = W.strokes;
+  if (S.some(s => s.wind && (s.m0 || 0) + (s.m1 || 0) > 60)) return 'wind';
+  if (W.tPush && (!W.tHole || W.tPush <= W.tHole)) return 'push';
+  if (W.tHole) return 'hole';
+  return S.some(s => (s.m0 || 0) > 90) ? 'fall' : 'gap';
 };
 let SNDHN = null; HN.onSound = f => { SNDHN = f; };
 
 /* ---------- 一口氣模擬(自動驗證用)---------- */
+HN.stats = (W, cl) => ({ win: !!W.won, why: W.lost && HN.cause(W), near: !!W.near, t: W.t, kills: W.kills, squash: W.squash, trapped: W.trapped, total: W.wasps.length, alarms: W.alarms, holes: W.holes, ink: cl.ink, strokes: cl.lines.length, alive: W.wasps.filter(w => w.alive).length });
 HN.sim = (L, lines, opt = {}) => {
   const cl = opt.raw ? { lines, ink: lines.reduce((a, p) => a + hnLen(p), 0) } : HN.clean(L, lines), W = HN.world(L, cl.lines), max = (opt.max || L.T + 4) * 60;
   for (let i = 0; i < max && !W.won && !W.lost; i++) HN.step(W);
-  const alive = W.wasps.filter(w => w.alive).length;
-  return { win: !!W.won, why: W.lost, t: W.t, kills: W.kills, trapped: W.trapped, total: W.wasps.length, alarms: W.alarms, holes: W.holes, ink: cl.ink, strokes: cl.lines.length, alive, W, lines: cl.lines };
+  return Object.assign(HN.stats(W, cl), { W, lines: cl.lines });
 };

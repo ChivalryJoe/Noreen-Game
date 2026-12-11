@@ -133,17 +133,17 @@ function burrowFit(sc) {
     m.innerHTML = imgT('home/sand_burrow.png', 'position:absolute;left:0;top:-' + ey + 'px;width:' + W + 'px');
   }));
 }
-/* ---------- 打掃:遊玩時間讓房間變髒;很髒要先打掃;最髒時只擋一次主畫面 ---------- */
+/* ---------- 打掃:遊玩時間讓房間變髒;只提醒、不擋主畫面(有點髒提醒一次、很髒再提醒一次,打掃完重新算) ---------- */
 function dirtTick() {
   const H = homeData(), now = gNow(), dt = Math.min(30, Math.max(0, (now - (H.dirtT || now)) / 6e4)); H.dirtT = now;
   Object.keys(ROOMS).forEach(r => { H.dirt[r] = Math.min(100, (H.dirt[r] || 0) + dt * 0.8); });
 }
 function dirtyMax() { const H = homeData(); return Object.keys(ROOMS).sort((a, b) => (H.dirt[b] || 0) - (H.dirt[a] || 0))[0]; }
 function dirtGate() {
-  const r = dirtyMax(), d = homeData().dirt[r] || 0;
-  if (d >= 100) { toast('🧹 ' + ROOMS[r].n + '最髒了,先來打掃吧!', 2200); cleanRoom(r, true); return true; }
-  if (d >= 50 && !homeData().warned) { homeData().warned = 1; toast('🧹 ' + ROOMS[r].n + '有點髒了,有空打掃一下喔', 2200); }
-  return false;
+  const H = homeData(), r = dirtyMax(), d = H.dirt[r] || 0, w = H.warned || 0;
+  if (d >= 100 && w < 2) { H.warned = 2; toast('🧹 ' + ROOMS[r].n + '好髒了,有空去打掃吧!', 2600); }
+  else if (d >= 50 && !w) { H.warned = 1; toast('🧹 ' + ROOMS[r].n + '有點髒了,有空打掃一下喔', 2200); }
+  return false;      // 不會擋住主畫面
 }
 function cleanRoom(id, forced) {
   const R = ROOMS[id], sc = screen('bg-home', `<div class="say" style="left:260px;top:14px;font-size:24px;padding:0 20px">🧹 ${zh('打掃' + R.n + ':點髒髒的地方')}</div>`);

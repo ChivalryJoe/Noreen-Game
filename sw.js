@@ -1,12 +1,12 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v95';
+const VERSION = 'eel-v102';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'growth.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'sleep.js',
   'history.js', 'books.js', 'quizdata.js', 'bee.js', 'beelv.js', 'games2.js', 'games3.js', 'xdata.js', 'adv.js', 'levels.js',
   'sokoban.js', 'colorzzle.js', 'bubble.js', 'cook.js', 'cook2.js', 'ranch.js', 'icons.js', 'jpdata.js', 'jpfriends.js', 'japan.js',
   'japan2.js', 'dspots.js', 'jp3.js', 'tw3.js', 'tw4.js', 'dfriends.js', 'dsea.js', 'dzoo.js', 'doutfit.js', 'dfood.js',
-  'dbento.js', 'dlunar.js', 'dfest.js', 'diffeco.js', 'hornet.js', 'hornet_lv.js', 'hornet_ui.js', 'ferry.js', 'animalhome.js', 'turtle.js',
+  'dbento.js', 'dlunar.js', 'dfest.js', 'diffeco.js', 'vendor/planck.min.js', 'hornet.js', 'hornet_lv.js', 'hornet_ui.js', 'ferry.js', 'animalhome.js', 'turtle.js',
   'parking.js', 'parking_lv.js', 'veg.js', 'market.js', 'rhythm.js', 'emini.js', 'town2.js', 'ranch2.js', 'port.js', 'wool.js',
   'adv2.js', 'pests.js', 'festival2.js', 'outfits.js', 'festival.js', 'manifest.json', 'read.js', 'kidui.js', 'artindex.js', 'fonts/huninn.woff2',
   'img/ui/back.svg', 'img/ui/water.svg', 'img/ui/play.svg', 'img/ui/retry.svg', 'img/ui/edit.svg', 'img/ui/done.svg', 'img/ui/skip.svg', 'img/ui/help.svg', 'img/ui/unlock.svg', 'img/ui/trash.svg',
