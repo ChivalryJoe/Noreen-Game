@@ -588,17 +588,21 @@ function home(fresh, swap) {
   const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
   const bars = ringsHTML(e);
   const sc = screen('bg-home', `
-    <div class="say" style="left:376px;top:14px;max-width:465px;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
-    <div class="say" id="xpb" style="left:376px;top:58px;width:465px;box-sizing:border-box;font-size:18px;padding:0 14px;line-height:1.6;white-space:nowrap">${zh('再 ' + (xpNeed(gLv()) - (S.xp || 0)) + ' 點升到 ' + (gLv() + 1) + ' 級')} ${xpLeft() ? '☀️' : '🌙'}</div>
-    <div class="say" id="wal" style="left:14px;top:60px;font-size:19px;padding:0 12px;line-height:1.7;z-index:2;cursor:pointer">💰 ${money(wallet().twd)} ・ ${money(wallet().jpy, 'jpy')}</div>
-    <div class="say" id="clk" style="left:14px;top:14px;font-size:21px;padding:0 14px;line-height:1.7;z-index:2"></div>
+    <div style="position:absolute;left:14px;top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:2">
+    <div class="say" id="clk" style="position:static;font-size:19px;padding:0 14px;line-height:1.7"></div>
+    <div class="say" id="wal" style="position:static;font-size:19px;padding:0 12px;line-height:1.7;cursor:pointer">💰 ${money(wallet().twd)} ・ ${money(wallet().jpy, 'jpy')}</div>
+    </div>
+    <div style="position:absolute;left:364px;top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:432px;z-index:2">
+    <div class="say" style="position:static;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
+    <div class="say" id="xpb" style="position:static;box-sizing:border-box;font-size:17px;padding:0 14px;line-height:1.6;white-space:nowrap;cursor:pointer">${zh('再 ' + (xpNeed(gLv()) - (S.xp || 0)) + ' 點升到 ' + (gLv() + 1) + ' 級')} ${xpLeft() ? '☀️' : '🌙'}</div>
+    </div>
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
     <div class="mound" id="mdm" style="left:330px;top:380px"><svg width="350" height="150" viewBox="0 0 350 150"><ellipse cx="175" cy="118" rx="168" ry="44" fill="rgba(90,70,30,.15)"/><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/><circle cx="60" cy="116" r="6" fill="#ecd196"/><circle cx="290" cy="120" r="5" fill="#ecd196"/><circle cx="240" cy="132" r="4" fill="#ecd196"/></svg></div>
     <div class="eelw small wiggle" id="ot" style="animation-delay:-1.3s;left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
     <div class="mound" id="mdo" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
-    <div class="say" style="left:690px;top:222px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
-    <div class="say" style="left:700px;top:266px;width:310px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
+    <div class="say" style="left:690px;top:460px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
+    <div class="say" style="left:670px;top:522px;width:340px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   upgradeHome(sc);
   if (fresh || swap) {
@@ -631,7 +635,7 @@ function home(fresh, swap) {
   const low = STATS.map(([k]) => k).filter(k => e[k] < 35).sort((a, b) => e[a] - e[b])[0];
   const t = setTimeout(() => {
     const m = low ? NEEDS[low] : greeting(e);
-    const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:650px;top:84px;width:360px;box-sizing:border-box;font-size:24px;line-height:1.7;z-index:3'; b.innerHTML = zh(m);
+    const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:640px;top:140px;width:370px;box-sizing:border-box;font-size:24px;line-height:1.7;z-index:3'; b.innerHTML = zh(m);
     b.style.cursor = 'pointer'; b.onclick = () => low && myHome(NEED_ROOM[low]); sc.appendChild(b); SND.eel(); say(m, eelKey);
   }, 600);
   const tick = () => { const c = document.getElementById('clk'); if (c) c.innerHTML = clockHTML(); };

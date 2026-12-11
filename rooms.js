@@ -92,13 +92,22 @@ function dragGhost(e, html, drop) {
 }
 function homeData() { const H = S.home = S.home || {}; H.dirt = H.dirt || {}; H.decor = H.decor || {}; H.trash = H.trash || { day: null, n: 0 }; H.ate = H.ate || []; return H; }
 
-/* ---------- 主畫面:環狀狀態、主按鈕、太陽、沙洞、髒度、垃圾 ---------- */
+/* ---------- 主畫面:狀態圖、主按鈕、太陽、沙洞、髒度、垃圾 ---------- */
+/* ---------- 主畫面左邊:六角星狀態圖(心情、飽足、水分、精神、體力、清潔)。一眼看出哪一角縮進去了;點一下看數字,每一項都有「去照顧」 ---------- */
+const STAT_IC = ic => UI_ICON[ic] ? uiImg(UI_ICON[ic], 'ri') : ic;
 function ringsHTML(e) {
-  return STATS.map(([k, ic, lb], i) => {
-    const v = Math.round(e[k]), low = v < 35, C = 2 * Math.PI * 24;
-    return `<div class="ring ${low ? 'low' : ''}" data-k="${k}" style="top:${112 + i * 74}px" title="${lb} ${v}%"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="rgba(255,251,232,.9)" stroke="#efe6c9" stroke-width="7"/><circle cx="32" cy="32" r="24" fill="none" stroke="${low ? '#e8604c' : '#5fc36b'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * v / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span>${UI_ICON[ic] ? uiImg(UI_ICON[ic], 'ri') : ic}</span></div>`;
-  }).join('');
+  const c = 92, R = 54, Ri = 72, ang = i => (-90 + i * 60) * Math.PI / 180, P = (r, i) => (c + r * Math.cos(ang(i))).toFixed(1) + ',' + (c + r * Math.sin(ang(i))).toFixed(1);
+  const hex = r => STATS.map((_, i) => P(r, i)).join(' '), at = (k, i) => P(8 + (R - 8) * Math.max(0, Math.min(100, e[k])) / 100, i);
+  const dots = STATS.map(([k], i) => e[k] < 35 ? `<circle cx="${at(k, i).split(',')[0]}" cy="${at(k, i).split(',')[1]}" r="6" fill="#e8604c" stroke="#fff" stroke-width="2"/>` : '').join('');
+  const icons = STATS.map(([k, ic], i) => { const [x, y] = P(Ri, i).split(',').map(Number); return `<span class="rai${e[k] < 35 ? ' low' : ''}" style="left:${(x - 14).toFixed(1)}px;top:${(y - 14).toFixed(1)}px">${STAT_IC(ic)}</span>`; }).join('');
+  return `<div class="radar" title="狀態"><svg width="184" height="184" viewBox="0 0 184 184">${[1, 2 / 3, 1 / 3].map(f => `<polygon points="${hex(R * f)}" fill="${f === 1 ? '#fffdf2' : 'none'}" stroke="#e2cf9a" stroke-width="2"/>`).join('')}<path d="${STATS.map((_, i) => `M${c},${c}L${P(R, i)}`).join('')}" stroke="#e2cf9a" stroke-width="1.5" fill="none"/><polygon points="${STATS.map(([k], i) => at(k, i)).join(' ')}" fill="rgba(95,195,107,.6)" stroke="#3f9a50" stroke-width="3" stroke-linejoin="round"/>${dots}</svg>${icons}</div>`;
 }
+function radarMenu() {
+  const e = S.eels[S.active];
+  const o = overlay('狀態', STATS.map(([k, ic, lb]) => { const v = Math.round(e[k]); return `<div class="row" style="font-size:24px"><span style="width:44px;text-align:center;font-size:30px">${STAT_IC(ic)}</span>${zh(lb)}<div class="bar ${v < 35 ? 'low' : ''}" style="position:static;width:230px;margin-left:auto;padding-top:6px">${v}%<i><b style="width:${v}%"></b></i></div><button class="btn" data-k="${k}" style="margin-left:14px">${zh('去照顧')}</button></div>`; }).join(''), null, '關閉');
+  o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { o.remove(); myHome(NEED_ROOM[b.dataset.k]); });
+}
+stage.addEventListener('click', ev => { if (ev.target.closest('.radar') && !ev.target.closest('.overlay')) { SND.pop(); radarMenu(); } });
 function upgRings(sc) { if (!HOME_PHOTO) return; sc.querySelectorAll('.ring').forEach(r => upg('ui/' + RING_IMG[r.dataset.k] + '.png', im => { r.querySelector('span').innerHTML = imgT('ui/' + RING_IMG[r.dataset.k] + '.png', 'width:36px;height:36px'); })); }
 const HOME_PHOTO = false;   // 主畫面用 B 貼紙風(程式畫的背景、沙丘、圖示);寫實的背景/沙洞/按鈕圖先不載入。房間內部還沒有 B 版,暫時照用寫實圖
 function upgradeHome(sc) {
@@ -223,7 +232,7 @@ function decorMode(room) {
   const sc = roomScreen(room, true), H = homeData(), where = room === 'sea' ? 'sea' : 'in', all = DECOR.filter(d => d.w === 'both' || d.w === where), PER = 7;
   const list = H.decor[room] = H.decor[room] || [], els = new Map(); let sel = null, pg = 0;
   list.forEach(d => { d.x = Math.min(Math.max(d.x, 0), 940); d.y = Math.min(Math.max(d.y, 40), 600); });      // 以前能放到抽屜底下的,拉回看得到、點得到的範圍
-  sc.querySelectorAll('.dc').forEach(x => x.remove());
+  sc.querySelectorAll('.dc,.radar').forEach(x => x.remove());      // 狀態圖會蓋住左邊的佈置區,布置時先拿掉
   // 選到東西時出現的控制列:大小滑桿 + 刪除
   const bar = document.createElement('div'); bar.id = 'dcbar'; bar.className = 'say';
   bar.style.cssText = 'left:150px;top:66px;width:724px;padding:2px 20px;font-size:22px;display:none;align-items:center;gap:14px;z-index:6';

@@ -184,19 +184,24 @@ const mgBest = (g, n) => (mgState().best[g] || {})[n] || null;
 const GAME_SVG = new Set('all,bridge,bubble,calc,colorzzle,cooking,diff,ferry,foodchain,lights,maze,memory,photo,quiz,run,simon,slide,sokoban,stars'.split(','));
 const gameIcon = (k, h) => GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false" style="height:${h}px;vertical-align:middle">` : `<span style="font-size:${Math.round(h * .8)}px;line-height:${h}px;vertical-align:middle">${(MG_TABS.find(t => t[0] === k) || [])[1] || '🎮'}</span>`;
 function miniGames() { mgHall(); }
-// 小遊戲大廳:19 張有圖示和名字的遊戲卡(5 欄 × 4 排),點一張進到那個遊戲的關卡表;上次玩的那張發亮
-function mgHall() {
-  const st = mgState();
-  const sc = screen('bg-home', `<div class="title" style="top:14px">${zh('遊戲廳')}</div><div id="mgh" style="position:absolute;left:20px;top:98px;width:984px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px 10px"></div>`);
-  MG_TABS.forEach(([k, em, nm]) => {
+// 遊戲廳:一欄、每頁 4 個遊戲(一列一個,圖示 + 名字 + 進度),下面「上一頁/下一頁」;點一列進到那個遊戲的關卡表;上次玩的那一列發亮,一進來就翻到那一頁
+const HALL_PER = 4;
+function mgHall(page) {
+  const st = mgState(), pages = Math.ceil(MG_TABS.length / HALL_PER);
+  const pg = Math.max(0, Math.min(pages - 1, page != null ? page : st.hp != null ? st.hp : Math.floor(Math.max(0, MG_TABS.findIndex(t => t[0] === st.tab)) / HALL_PER))); st.hp = pg;
+  const sc = screen('bg-home', `<div class="title" style="top:14px">${zh('遊戲廳')}</div><div id="mgh" style="position:absolute;left:102px;top:116px;width:820px;display:flex;flex-direction:column;gap:10px"></div>`);
+  MG_TABS.slice(pg * HALL_PER, (pg + 1) * HALL_PER).forEach(([k, em, nm]) => {
     const N = mgN(k), done = Math.min(N, (st.next[k] || 1) - 1), last = k === st.tab, all = done >= N;
-    const c = document.createElement('div'); c.className = 'mgcard' + (last ? ' last' : '');
-    c.innerHTML = `${GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false">` : `<span style="font-size:36px;line-height:44px">${em}</span>`}<div class="mgn"><span>${zh(nm)}</span></div>` +
-      `<div class="mgp"><i style="width:${Math.round(done / N * 100)}%"></i></div><div class="mgc">${all ? '✓' : done + '/' + N}</div>`;
+    const c = document.createElement('div'); c.className = 'mgrow' + (last ? ' last' : '');
+    c.innerHTML = `<span class="mgi">${GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false">` : `<span style="font-size:56px;line-height:72px">${em}</span>`}</span><div class="mgn">${zh(nm)}</div>` +
+      `<div class="mgs">${all ? '✓ ' + zh('全部通過') : done + ' / ' + N + ' ' + zh('關')}</div><div class="mgp"><i style="width:${Math.round(done / N * 100)}%"></i></div>`;
     c.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); };
     sc.querySelector('#mgh').appendChild(c);
   });
   put(sc, btn('🏠 回主畫面', 20, 16, () => home(), ''));
+  if (pg > 0) put(sc, btn('◀ 上一頁', 102, 636, () => mgHall(pg - 1), ''));
+  put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: pg + 1 + ' / ' + pages, style: 'left:462px;top:640px;font-size:24px;padding:0 20px' }));
+  if (pg < pages - 1) put(sc, btn('下一頁 ▶', 0, 636, () => mgHall(pg + 1), 'go')).style.cssText += ';left:auto;right:102px';
   say('想玩哪一個小遊戲?', 'guide');
 }
 function mgPlay(g, n) {

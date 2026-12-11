@@ -40,7 +40,17 @@ html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;b
 .zword .zs{height:46px;margin-left:8px}
 .zbtns{display:flex;gap:18px;margin-top:6px}
 .zcard .btn{position:static}
-/* 小遊戲大廳的遊戲卡 */
+/* 遊戲廳的一列(life.js mgHall) */
+.mgrow{position:relative;display:flex;align-items:center;gap:24px;height:116px;box-sizing:border-box;padding:0 30px 8px;border:4px solid var(--edge);border-radius:28px;background:var(--cream);box-shadow:0 5px 0 var(--edge2);cursor:pointer}
+.mgrow:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge2)}
+.mgrow.last{border-color:#ff9800;background:#fff3c4}
+.mgrow .mgi{flex:none;width:84px;display:flex;align-items:center;justify-content:center}
+.mgrow img{height:72px;max-width:84px;flex:none;pointer-events:none}
+.mgrow .mgn{flex:1;font-size:30px;font-weight:700;line-height:1.5}
+.mgrow .mgs{font-size:22px;color:#5b7a3a;white-space:nowrap;font-weight:700}
+.mgrow .mgp{position:absolute;left:30px;right:30px;bottom:9px;height:8px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden}
+.mgrow .mgp i{display:block;height:100%;background:#7cc35a}
+/* 小遊戲大廳的遊戲卡(舊版,保留) */
 .mgcard{position:relative;height:158px;box-sizing:border-box;border:4px solid var(--edge);border-radius:24px;background:var(--cream);box-shadow:0 5px 0 var(--edge2);display:flex;flex-direction:column;align-items:center;padding:6px 4px 9px;cursor:pointer;overflow:hidden}
 .mgcard:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge2)}
 .mgcard.last{border-color:#ff9800;background:#fff3c4}
@@ -303,3 +313,9 @@ input,select{font-family:inherit;color:var(--ink)}
 .ring{position:absolute;left:20px;width:64px;height:64px;filter:drop-shadow(0 3px 0 var(--edge2))}.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px}.ring.low{animation:wig .6s infinite}
 @keyframes hop{50%{transform:translateY(-40px)}}.hop{animation:hop .4s 3}
 .ring .ri{width:36px;height:36px;pointer-events:none}
+/* 六角星狀態圖(rooms.js ringsHTML) */
+.radar{position:absolute;left:10px;top:140px;width:190px;height:190px;box-sizing:border-box;border-radius:50%;background:rgba(255,251,232,.9);border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge2);cursor:pointer;z-index:2}
+.radar svg{position:absolute;left:0;top:0;pointer-events:none}
+.rai{position:absolute;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:none}
+.rai .ri{width:28px;height:28px}
+.rai.low{animation:wig .6s infinite}
