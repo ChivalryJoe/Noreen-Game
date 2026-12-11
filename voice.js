@@ -110,6 +110,7 @@ function whenVoiceDone(cb) { if (vBusy) vWait.push(cb); else cb(); }
 function haltVoice() { try { speechSynthesis.cancel(); } catch (e) { } if (curAudio) { try { curAudio.pause(); } catch (e) { } curAudio = null; } }
 function stopVoice() { haltVoice(); vDone(vSeq); }      // 從外面停掉也算念完
 function say(text, who) {
+  if (typeof MG_QUIET !== 'undefined' && MG_QUIET) return;      // 小遊戲第二關起:開場不自動念說明
   if (typeof explainCaption === 'function') explainCaption(text);      // 說明中:同時顯示字幕(關聲音也顯示)
   if (MUTE) return;
   const t = cleanSpeech(text); if (!t) return;

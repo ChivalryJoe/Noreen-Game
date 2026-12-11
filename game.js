@@ -64,6 +64,7 @@ function tone(f, d, type = 'sine', at = 0, v = .12) {
 /* ===== 小遊戲「說明中」:開場說明、按提示時,遊戲時間停住,等說明語音念完再 0.5 秒才開始 =====
    遊戲裡的計時都用 vnow()(說明中不會走)、vRAF(說明中畫面停在最後一格)、vTimeout(說明中不會到時間)。
    說明中會蓋一層透明的擋板在 #play 上,點不到遊戲;鍵盤也擋掉。字幕條上有「跳過」。 */
+let MG_QUIET = false;
 const FRZ = { on: false, t: 0, off: 0, gen: 0, seen: new WeakSet(), el: null };
 const vnow = () => performance.now() - FRZ.off - (FRZ.on ? performance.now() - FRZ.t : 0);
 const vRafMap = new Map(); let vRafN = 0;
@@ -854,22 +855,33 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   put(sc, btn('🏠', 14, 14, opt.back || (() => map()), '', 70));
   const t = sc.querySelector('.title');
   if (opt.extra) { const x = put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], '')), l = 110 + x.offsetWidth; t.style.left = l + 'px'; t.style.width = 720 - l + 'px'; }   // 📋 加了注音比較寬,標題接在它右邊
-  fitTitle(t);
+  if (opt.L) t.style.width = Math.max(200, 580 - parseInt(t.style.left)) + 'px'; fitTitle(t);      // 小遊戲頁右邊多一顆「關卡說明」
   const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
   put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint && !FRZ.on) { PERF.hint++; explainRun(() => H.hint()); } }, 'go'));
   if (g === 'bridge' && hasSkill('雷魔法')) {
-    const z = put(sc, btn('⚡ 雷魔法 x3', 560, 12, () => {
+    const z = put(sc, btn('⚡ 雷魔法 x3', opt.L ? 590 : 560, opt.L ? 84 : 12, () => {
       if (ZAP.uses <= 0) { toast('雷魔法用完了'); return; }
       ZAP.uses--; ZAP.until = vnow() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = iconLabel('⚡ 雷魔法 x' + ZAP.uses);
     }, 'ok'));
   }
   // 關卡設定:小遊戲頁傳入那一關(opt.L);出門冒險依難度設定挑連續幾關當回合(levels.js)
-  const L = opt.L || advSpecs(g), go = () => { if (sc.isConnected) explainRun(() => { H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L); }); };   // 開場說明念完才開始
+  const L = opt.L || advSpecs(g), MS = opt.L && mgState(), first = !MS || !(MS.seen = MS.seen || {})[g];   // 小遊戲頁:通則(目標卡+開場說明)每個遊戲只在第一次進來時出現
+  const init = () => (H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L));
+  const go = () => { if (!sc.isConnected) return; if (first) explainRun(init); else { MG_QUIET = true; try { init(); } finally { MG_QUIET = false; } } };   // 之後的關卡直接開始、不念開場說明
   // 開始前的目標卡:這一關的新東西(小遊戲頁)+ 三顆星的條件(透明 3 顆星);按「開始」才開始,有時間性的遊戲才不會偷跑
   const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
-  overlay(ttl, nw + starGoalHtml(g, L[0]), go, '▶ 開始!'); if (nw) say(L[0].t);
-  cleanup = () => H && H.stop && H.stop();
+  if (first) { if (MS) { MS.seen[g] = 1; save(); } overlay(ttl, nw + starGoalHtml(g, L[0]), go, '▶ 開始!'); if (nw) say(L[0].t); } else go();
+  if (opt.L) {      // 角落「關卡說明」:隨時看這一關的新東西和星星條件;有新東西還沒看過就亮紅點閃爍,看過一次就消失
+    const hk = g + ':' + (opt.key || ''), seenH = () => (MS.hint = MS.hint || {})[hk], lb = put(sc, btn('📖 關卡說明', 596, 12, () => {
+      if (FRZ.on) return;
+      lb.classList.remove('newhint'); if (nw && !seenH()) { MS.hint[hk] = 1; save(); }
+      explainBegin(); overlay(ttl, nw + starGoalHtml(g, L[0]), () => explainEnd(), '知道了');      // 看說明時遊戲暫停
+    }, ''));
+    lb.style.fontSize = '20px'; if (nw && !seenH()) lb.classList.add('newhint');
+  }
+  const stop0 = () => H && H.stop && H.stop();
+  cleanup = stop0;
 }
 // 過關掉落:優先給「還缺的食材」,讓料理不會卡關
 function pickLoot(loc, taken) {

@@ -319,3 +319,6 @@ input,select{font-family:inherit;color:var(--ink)}
 .rai{position:absolute;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:none}
 .rai .ri{width:28px;height:28px}
 .rai.low{animation:wig .6s infinite}
+.newhint{animation:nhb 1s ease-in-out infinite}
+.newhint::after{content:"";position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#e53935;border:3px solid #fff}
+@keyframes nhb{50%{transform:scale(1.08);box-shadow:0 0 0 8px rgba(229,57,53,.35)}}
