@@ -557,6 +557,7 @@ function eelSVG(kind, outfit, w = 200) {
     `<image class="enew" href="img/eels/eel_${orange ? 'a' : 'b'}_${pj ? 'pajama' : 'base'}.png" x="-155" y="-45" width="512" height="512" onerror="this.parentNode.classList.add('noimg')"/>${ofs}</svg>`;
 }
 // 圖 1024 見方取 x310、y90 起縮一半放進 200×360;舊衣服座標(頭心 100,112、眼 122,106、脖子 100,160、身體 100,240)搬到新圖的頭、眼、脖子、身體
+const EEL_HOLE_X = 76;   // 新鰻圖在沙洞洞口那個高度(框內 y≈240)的身體中心 x;rooms.js burrowFit 用來對準洞心
 const EEL_FIT = {
   頭: 'translate(111 59) rotate(-22) scale(1.05) translate(-100 -80)',
   臉: 'translate(120 77) rotate(-10) scale(1.1) translate(-122 -106)',
@@ -657,7 +658,7 @@ function home(fresh, swap) {
     ['🏡 我的家', () => myHome(), ''], ['🏘️ 小鎮', () => town(), ''], ['🎮 遊戲廳', miniGames, ''],
     ['🧭 出門冒險', map, 'go']
   ];
-  const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
+  const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', style: 'top:650px' }));   // 主畫面:讓出沙坑下「LV 名字」的位置
   bs.forEach(([l, f, c]) => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); });
   if (hasSkill('醫療魔法', e)) put(sc, btn('✨ 醫療魔法', 20, 530, () => { STATS.forEach(([k]) => add(e, k, 30)); SND.ok(); toast('傷腦筋都好了!'); save(); home(); }, 'ok'));
   // 鰻主動說出需求

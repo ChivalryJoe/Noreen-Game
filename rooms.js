@@ -145,6 +145,7 @@ function burrowFit(sc) {
   upg('home/sand_burrow.png', () => [['#me', '#mdm', .6], ['#ot', '#mdo', .28]].forEach(([we, me, s]) => {
     const w = sc.querySelector(we), m = sc.querySelector(me); if (!w || !m || !sc.isConnected) return;
     const B = BURROW, cx = w.offsetLeft + w.offsetWidth / 2, cy = w.offsetTop + w.offsetHeight, W = 1024 * s;
+    if (!w.querySelector('.eel.noimg')) w.style.left = (w.offsetLeft + (100 - EEL_HOLE_X) * w.offsetWidth / 200) + 'px';   // 新鰻圖身體是彎的:洞口高度的身體在框內 x≈76(框寬 200),整隻往右移,身體才對準洞心
     const box = 'position:absolute;pointer-events:none;left:' + (cx - B.hx * s) + 'px;top:' + (cy - B.hy * s) + 'px;width:' + W + 'px;height:' + W + 'px';
     w.style.height = (w.offsetHeight + B.ry * s) + 'px';   // 外框多伸到洞口前緣,鰻才能沉進洞裡
     const sk = w.firstElementChild; if (sk) { sk.style.position = 'relative'; sk.style.top = (B.ry * s + 10) + 'px'; }
