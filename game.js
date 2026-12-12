@@ -261,15 +261,15 @@ function fit() {
   if (scrollX || scrollY || (v && (v.offsetLeft || v.offsetTop))) scrollTo(0, 0);
   const ox = v ? Math.max(0, Math.round(v.offsetLeft)) : 0, oy = v ? Math.max(0, Math.round(v.offsetTop)) : 0;   // 負值只會出現在「拉過頭彈回來」的瞬間,不能拿來移動畫面
   document.body.style.transform = ox || oy ? `translate(${ox}px,${oy}px)` : '';
-  if (location.hash === '#vv') vvDebug(v);
+  if (/[?&#]debug\b/.test(location.href)) vvDebug(v);
 }
-function vvDebug(v) {      // 除錯:網址最後加 #vv,右下角顯示視窗的數字(iPad 畫面又歪掉時拍下來)
+function vvDebug(v) {      // 除錯:網址加 ?debug(或 #debug),右下角顯示視窗的數字(iPad 畫面又歪掉時拍下來)
   const d = document.getElementById('vvdbg') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'vvdbg' }), r = x => Math.round(x * 10) / 10;
   d.style.cssText = 'position:absolute;right:4px;bottom:4px;z-index:99999;background:rgba(0,0,0,.75);color:#fff;font:13px/1.4 monospace;padding:2px 6px;pointer-events:none;white-space:pre';
   d.textContent = `inner ${innerWidth}×${innerHeight} client ${document.documentElement.clientWidth}×${document.documentElement.clientHeight} scroll ${r(scrollX)},${r(scrollY)} SC ${r(window.SC)}\n` +
     (v ? `vv ${r(v.width)}×${r(v.height)} offset ${r(v.offsetLeft)},${r(v.offsetTop)} page ${r(v.pageLeft)},${r(v.pageTop)} scale ${r(v.scale)}` : 'vv —') + ` body ${document.body.style.transform || '—'}`;
 }
-// iPad 重新整理、轉向、收起鍵盤後,量到的大小和位置可能晚一點才對:當下、下一格、300 ms、1 秒各算一次(hashchange:網址加 #vv 不會重新載入)
+// iPad 重新整理、轉向、收起鍵盤後,量到的大小和位置可能晚一點才對:當下、下一格、300 ms、1 秒各算一次(hashchange:網址加 #debug 不會重新載入)
 const refit = () => { fit(); requestAnimationFrame(fit); setTimeout(fit, 300); setTimeout(fit, 1000); };
 ['resize', 'orientationchange', 'load', 'pageshow', 'focusout', 'hashchange'].forEach(e => addEventListener(e, refit));
 if (window.visualViewport) { visualViewport.addEventListener('resize', refit); visualViewport.addEventListener('scroll', fit); }
@@ -331,6 +331,8 @@ function sceneSVG(cls) {
 }
 // 標題一行放不下就縮字,最小 20px;縮到最小還放不下就換成兩行(元素要 white-space:nowrap)
 // iPad Retina:canvas 的解析度 = 邏輯大小 × 裝置像素比 × 舞台縮放(最多 3 倍),畫圖時照舊用 W×H 的座標
+// iPad WebKit:fillStyle 是漸層時,表情符號會被塗成漸層剪影(和背景同色、看不見);畫字前先換成純色
+{ const ft = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (...a) { const s = this.fillStyle; if (typeof s === 'string') return ft.apply(this, a); this.fillStyle = '#000'; try { return ft.apply(this, a); } finally { this.fillStyle = s; } }; }
 function hidpi(cv, W, H) {
   const k = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * (window.SC || 1)));
   cv.width = Math.round(W * k); cv.height = Math.round(H * k); cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -591,11 +593,6 @@ function home(fresh, swap) {
   const sc = screen('bg-home', `
     <div style="position:absolute;left:14px;top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:2">
     <div class="say" id="clk" style="position:static;font-size:19px;padding:0 14px;line-height:1.7"></div>
-    <div class="say" id="wal" style="position:static;font-size:19px;padding:0 12px;line-height:1.7;cursor:pointer">💰 ${money(wallet().twd)} ・ ${money(wallet().jpy, 'jpy')}</div>
-    </div>
-    <div style="position:absolute;left:364px;top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:432px;z-index:2">
-    <div class="say" style="position:static;box-sizing:border-box;white-space:nowrap;font-size:22px;padding:2px 18px"><span id="en">${zh(e.name)}</span> ${zh('等級')}${lv(e)} ⭐ ❤️${e.love}</div>
-    <div class="say" id="xpb" style="position:static;box-sizing:border-box;font-size:17px;padding:0 14px;line-height:1.6;white-space:nowrap;cursor:pointer">${zh('再 ' + (xpNeed(gLv()) - (S.xp || 0)) + ' 點升到 ' + (gLv() + 1) + ' 級')} ${xpLeft() ? '☀️' : '🌙'}</div>
     </div>
     ${bars}
     <div class="eelw wiggle" id="me" style="left:380px;top:110px;width:250px;height:350px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
@@ -603,7 +600,7 @@ function home(fresh, swap) {
     <div class="eelw small wiggle" id="ot" style="animation-delay:-1.3s;left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
     <div class="mound" id="mdo" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:690px;top:460px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
-    <div class="say" style="left:670px;top:522px;width:340px;box-sizing:border-box;text-align:center;font-size:19px;padding:0 10px;background:#ffe9a0;white-space:nowrap">${zh('點我,換我來玩')}</div>`);
+    <div class="say" id="lvb" style="left:432px;top:536px;width:146px;box-sizing:border-box;text-align:center;font-size:24px;padding:0 10px;white-space:nowrap;cursor:pointer">LV.${lv(e)}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   upgradeHome(sc);
   if (fresh || swap) {
@@ -615,8 +612,7 @@ function home(fresh, swap) {
     say('花園鰻遇到動靜會縮進沙洞裡，等安全了再探出頭來喔！', 'guide');
   }
   document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
-  document.getElementById('wal').onclick = () => { SND.pop(); walletMenu(); };
-  document.getElementById('xpb').onclick = () => { SND.pop(); eelInfo(); };
+  document.getElementById('lvb').onclick = () => { SND.pop(); eelInfo(); };      // 點 LV 看經驗與等級獎勵
   document.getElementById('ot').onclick = () => {
     const me = document.getElementById('me'), ot = document.getElementById('ot');
     if (!ot || ot._shy || (me && me._shy)) return;

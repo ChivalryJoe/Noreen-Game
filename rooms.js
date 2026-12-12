@@ -99,7 +99,7 @@ function ringsHTML(e) {
   const c = 92, R = 54, Ri = 72, ang = i => (-90 + i * 60) * Math.PI / 180, P = (r, i) => (c + r * Math.cos(ang(i))).toFixed(1) + ',' + (c + r * Math.sin(ang(i))).toFixed(1);
   const hex = r => STATS.map((_, i) => P(r, i)).join(' '), at = (k, i) => P(8 + (R - 8) * Math.max(0, Math.min(100, e[k])) / 100, i);
   const dots = STATS.map(([k], i) => e[k] < 35 ? `<circle cx="${at(k, i).split(',')[0]}" cy="${at(k, i).split(',')[1]}" r="6" fill="#e8604c" stroke="#fff" stroke-width="2"/>` : '').join('');
-  const icons = STATS.map(([k, ic], i) => { const [x, y] = P(Ri, i).split(',').map(Number); return `<span class="rai${e[k] < 35 ? ' low' : ''}" style="left:${(x - 14).toFixed(1)}px;top:${(y - 14).toFixed(1)}px">${STAT_IC(ic)}</span>`; }).join('');
+  const icons = STATS.map(([k, ic], i) => { const [x, y] = P(Ri, i).split(',').map(Number); return `<span class="rai${e[k] < 35 ? ' low' : ''}" data-k="${k}" style="left:${(x - 14).toFixed(1)}px;top:${(y - 14).toFixed(1)}px">${STAT_IC(ic)}</span>`; }).join('');
   return `<div class="radar" title="狀態"><svg width="184" height="184" viewBox="0 0 184 184">${[1, 2 / 3, 1 / 3].map(f => `<polygon points="${hex(R * f)}" fill="${f === 1 ? '#fffdf2' : 'none'}" stroke="#e2cf9a" stroke-width="2"/>`).join('')}<path d="${STATS.map((_, i) => `M${c},${c}L${P(R, i)}`).join('')}" stroke="#e2cf9a" stroke-width="1.5" fill="none"/><polygon points="${STATS.map(([k], i) => at(k, i)).join(' ')}" fill="rgba(95,195,107,.6)" stroke="#3f9a50" stroke-width="3" stroke-linejoin="round"/>${dots}</svg>${icons}</div>`;
 }
 function radarMenu() {
@@ -107,13 +107,21 @@ function radarMenu() {
   const o = overlay('狀態', STATS.map(([k, ic, lb]) => { const v = Math.round(e[k]); return `<div class="row" style="font-size:24px"><span style="width:44px;text-align:center;font-size:30px">${STAT_IC(ic)}</span>${zh(lb)}<div class="bar ${v < 35 ? 'low' : ''}" style="position:static;width:230px;margin-left:auto;padding-top:6px">${v}%<i><b style="width:${v}%"></b></i></div><button class="btn" data-k="${k}" style="margin-left:14px">${zh('去照顧')}</button></div>`; }).join(''), null, '關閉');
   o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { o.remove(); myHome(NEED_ROOM[b.dataset.k]); });
 }
-stage.addEventListener('click', ev => { if (ev.target.closest('.radar') && !ev.target.closest('.overlay')) { SND.pop(); radarMenu(); } });
+// 狀態圖預設縮成小圖:點小圖展開;展開後點圖示去照顧、點圖本身看數字、點其他地方收回
+stage.addEventListener('click', ev => {
+  if (ev.target.closest('.overlay')) return;
+  const r = ev.target.closest('.radar');
+  if (!r) { stage.querySelectorAll('.radar.open').forEach(x => x.classList.remove('open')); return; }
+  SND.pop();
+  if (!r.classList.contains('open')) r.classList.add('open');
+  else { const i = ev.target.closest('.rai'); if (i) myHome(NEED_ROOM[i.dataset.k]); else radarMenu(); }
+});
 function upgRings(sc) { if (!HOME_PHOTO) return; sc.querySelectorAll('.ring').forEach(r => upg('ui/' + RING_IMG[r.dataset.k] + '.png', im => { r.querySelector('span').innerHTML = imgT('ui/' + RING_IMG[r.dataset.k] + '.png', 'width:36px;height:36px'); })); }
 const HOME_PHOTO = false;   // 主畫面用 B 貼紙風(程式畫的背景、沙丘、圖示);寫實的背景/沙洞/按鈕圖先不載入。房間內部還沒有 B 版,暫時照用寫實圖
 function upgradeHome(sc) {
   if (HOME_PHOTO) upgradeHomePhoto(sc);
   homeData().decor.sea && placeDecor(sc, 'sea', false);
-  setTimeout(() => { if (!sc.isConnected || !sc.querySelector('#xpb')) return; dirtTick(); if (!dirtGate()) spawnTrash(sc); }, 0);   // 等主畫面建完才檢查,才不會中途被打掃畫面換掉
+  setTimeout(() => { if (!sc.isConnected || !sc.querySelector('#lvb')) return; dirtTick(); if (!dirtGate()) spawnTrash(sc); }, 0);   // 等主畫面建完才檢查,才不會中途被打掃畫面換掉
 }
 function upgradeHomePhoto(sc) {
   upgRings(sc);

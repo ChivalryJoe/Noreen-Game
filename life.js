@@ -8,7 +8,7 @@ const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)
 function periodName(h) { return h < 5 ? '深夜' : h < 9 ? '早上' : h < 12 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'; }
 function clockHTML() {
   const d = new Date(), h12 = d.getHours() % 12 || 12;
-  return `🕒 ${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${zh('週' + WEEK[d.getDay()])} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} 🕒 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;      // 主畫面極簡:只有日期和圖示時鐘,不寫星期
 }
 const HOLIDAYS = [[2, 14, '情人節快樂!'], [10, 31, '萬聖節快樂!'], [12, 25, '聖誕節快樂!'], [12, 31, '跨年快樂!']];
 function specialToday() {
