@@ -554,9 +554,12 @@ function eelSVG(kind, outfit, w = 200) {
   const of = typeof outfitSVG === 'function', pj = of && outfitList(outfit).some(n => /睡衣$/.test(n));
   const ofs = !of ? '' : pj ? `<g class="pjo">${outfitSVG(outfit)}</g>` : outfitSVG(outfit, EEL_FIT);
   return `<svg class="eel eimg" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs><g class="eold">${stk}${ol}${art}${face}</g>` +
-    `<image class="enew" href="img/eels/eel_${orange ? 'a' : 'b'}_${pj ? 'pajama' : 'base'}.png" x="-17" y="19" width="233.3" height="311" onerror="this.parentNode.classList.add('noimg')"/>${ofs}</svg>`;
+    `<image class="enew" href="img/eels/eel_${orange ? 'a' : 'b'}_${pj ? 'pajama' : 'base'}.png" x="${EEL_BOX[0]}" y="${EEL_BOX[1]}" width="${EEL_BOX[2]}" height="${EEL_BOX[3]}" onerror="this.parentNode.classList.add('noimg')"/>${ofs}</svg>`;
 }
 // 圖 864×1152 縮成 0.27 倍、左上放在 (-17,19),整隻(含睡帽、Z 字、哈欠的氣)剛好在 200 寬內;舊衣服座標(頭心 100,112、眼 122,106、脖子 100,160、身體 100,240)搬到新圖的頭、眼、脖子、身體
+const EEL_BOX = [-17, 19, 233.3, 311];   // 一般鰻圖在 200×360 框裡的 x、y、寬、高
+// 這 5 張是貼紙版(外圍有白邊),鰻畫得小一成、偏下偏左;放大移位後身體和一般圖對齊,衣服才不會跑掉
+const EEL_STK = ['eel_a_base_yawn', 'eel_a_base_happy', 'eel_a_base_eat', 'eel_b_base_happy', 'eel_b_base_eat'], EEL_BOX_STK = [-23.35, 2.4, 257.8, 343.7];
 const EEL_HOLE_X = 84;   // 新鰻圖在沙洞洞口那個高度(框內 y≈240)的身體中心 x;rooms.js burrowFit 用來對準洞心
 const EEL_FIT = {
   頭: 'translate(108 58) rotate(-12) scale(1.03) translate(-100 -80)',
@@ -564,13 +567,13 @@ const EEL_FIT = {
   脖子: 'translate(72 154) rotate(8) scale(1.1) translate(-100 -160)',
   身體: 'translate(76 211) rotate(-8) scale(1.1) translate(-100 -240)'
 };
-// 換鰻的表情圖:mood 'yawn' 打哈欠、'sleeping' 睡著、null 換回原圖(檔名 eel_a_pajama_yawn.png 這樣接在原圖後面)。
+// 換鰻的表情圖:mood 'yawn' 打哈欠、'sleeping' 睡著、'happy' 開心、'eat' 吃東西、null 換回原圖(檔名 eel_a_pajama_yawn.png 這樣接在原圖後面)。
 // 圖先載好才換,還沒有那張圖(例如沒穿睡衣的哈欠)就維持原圖;ms 後自動換回;ok 在換好時呼叫
 function eelMood(box, mood, ms, ok) {
   const im = box && box.querySelector('image.enew'); if (!im) return;
   clearTimeout(box._mt); const tk = box._mk = (box._mk || 0) + 1;
-  const to = im.getAttribute('href').replace(/(_yawn|_sleeping)?\.png$/, mood ? '_' + mood + '.png' : '.png');
-  upg(to.slice(4), () => { if (tk !== box._mk || !im.isConnected) return; im.setAttribute('href', to); if (ok) ok(); if (ms) box._mt = setTimeout(() => eelMood(box, null), ms); });
+  const to = im.getAttribute('href').replace(/(_yawn|_sleeping|_happy|_eat)?\.png$/, mood ? '_' + mood + '.png' : '.png');
+  upg(to.slice(4), () => { if (tk !== box._mk || !im.isConnected) return; im.setAttribute('href', to); const b = EEL_STK.some(n => to.endsWith('/' + n + '.png')) ? EEL_BOX_STK : EEL_BOX; ['x', 'y', 'width', 'height'].forEach((a, i) => im.setAttribute(a, b[i])); if (ok) ok(); if (ms) box._mt = setTimeout(() => eelMood(box, null), ms); });
 }
 
 /* ===== 開始畫面 ===== */
@@ -652,7 +655,7 @@ function home(fresh, swap) {
     S.home = S.home || {}; S.home.burrowTip = 1; save();
     say('花園鰻遇到動靜會縮進沙洞裡，等安全了再探出頭來喔！', 'guide');
   }
-  document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); };
+  document.getElementById('me').onclick = () => { shy(document.getElementById('me')); say(e.name, eelKey); if (!(S.sleep && S.sleep.on)) eelMood(document.getElementById('me'), 'happy', 2200); };
   document.getElementById('lvb').onclick = () => { SND.pop(); eelInfo(); };      // 點 LV 看經驗與等級獎勵
   document.getElementById('ot').onclick = () => {
     const me = document.getElementById('me'), ot = document.getElementById('ot');
@@ -784,7 +787,7 @@ function celebrate(cb, J) {      // J:judgeStars 的結果(星數與逐項打勾
     <div class="eelw jump" style="left:405px;top:320px;width:230px;height:260px;overflow:hidden">${eelSVG(S.active, e.outfit, 230)}</div>
     <div class="mound" style="left:350px;top:490px"><svg width="340" height="110" viewBox="0 0 350 150"><ellipse cx="175" cy="108" rx="160" ry="48" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="175" cy="96" rx="120" ry="30" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:112px;top:600px;width:800px;box-sizing:border-box;text-align:center;font-size:36px">${zh(S.name + ',' + praise)}</div>`);
-  confetti(sc.querySelector('#conf'));
+  confetti(sc.querySelector('#conf')); eelMood(sc.querySelector('.eelw.jump'), 'happy');
   SND.ok(); setTimeout(() => SND.ok(), 500);
   setTimeout(() => say(praise, eelKey), 700);
   put(sc, btn('🎁 領取獎勵', 380, 676, cb, 'go'));

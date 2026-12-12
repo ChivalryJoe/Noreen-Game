@@ -325,10 +325,10 @@ function roomScreen(id, noButtons) {
 /* ---------- 大廳:摸頭、丟球、運動、雙鰻互動 ---------- */
 function hallRoom(sc, e, o, ok, A) {
   const me = sc.querySelector('#me'), ot = sc.querySelector('#ot'), ball = sc.querySelector('#ball');
-  me.onclick = () => { shy(me); add(e, 'mood', 2); hearts(me, 2); eelSay('pet'); save(); };
-  ot.onclick = () => { add(o, 'mood', 2); hearts(ot, 2); eelSay('pet', ok); save(); };
-  const pair = auto => { [e, o].forEach(x => add(x, 'mood', auto ? 4 : 8)); hearts(me, 4); ['me', 'ot'].forEach(i => sc.querySelector('#' + i).classList.add('hop')); setTimeout(() => ['me', 'ot'].forEach(i => { const n = sc.querySelector('#' + i); n && n.classList.remove('hop'); }), 1200); eelSay('pair', S.active); setTimeout(() => eelSay('pair', ok), 1800); careXP('feed'); save(); };
-  A('⚽ 丟球', () => { ball.style.left = '700px'; ball.style.top = '400px'; setTimeout(() => { ball.style.left = '330px'; }, 700); setTimeout(() => { ball.style.left = '520px'; ball.style.top = '440px'; }, 1400); [e, o].forEach(x => add(x, 'mood', 6)); eelSay('ball', S.active); save(); });
+  me.onclick = () => { shy(me); add(e, 'mood', 2); hearts(me, 2); eelSay('pet'); save(); eelMood(me, 'happy', 2200); };
+  ot.onclick = () => { add(o, 'mood', 2); hearts(ot, 2); eelSay('pet', ok); save(); eelMood(ot, 'happy', 2200); };
+  const pair = auto => { [e, o].forEach(x => add(x, 'mood', auto ? 4 : 8)); hearts(me, 4); [me, ot].forEach(w => eelMood(w, 'happy', 2400)); ['me', 'ot'].forEach(i => sc.querySelector('#' + i).classList.add('hop')); setTimeout(() => ['me', 'ot'].forEach(i => { const n = sc.querySelector('#' + i); n && n.classList.remove('hop'); }), 1200); eelSay('pair', S.active); setTimeout(() => eelSay('pair', ok), 1800); careXP('feed'); save(); };
+  A('⚽ 丟球', () => { ball.style.left = '700px'; ball.style.top = '400px'; setTimeout(() => { ball.style.left = '330px'; }, 700); setTimeout(() => { ball.style.left = '520px'; ball.style.top = '440px'; }, 1400); [e, o].forEach(x => add(x, 'mood', 6)); eelSay('ball', S.active); [me, ot].forEach(w => eelMood(w, 'happy', 2400)); save(); });
   A('🏊 運動', () => { if (e.energy < 25) { toast('體力不夠了,先休息一下', 1600); return; } add(e, 'energy', -12); add(e, 'mood', 8); add(e, 'hunger', -5); hearts(me, 2); eelSay('sport'); save(); });
   A('💞 一起玩', () => pair(false), 'ok');
   A('⭐ 技能', () => magicMenu());
@@ -357,7 +357,7 @@ function feedDrag() {
       const t = it.dish ? dishPraise(it.n, key) : rand(LINES.fed[key]);
       toast(t, 1500); say(t, key === 'a' ? 'eelA' : 'eelB');
     }
-    careXP('feed'); SND.ok(); save(); hearts(sc.querySelector('#me'), 1); draw();
+    careXP('feed'); SND.ok(); save(); hearts(sc.querySelector('#me'), 1); eelMood(sc.querySelector('#me'), 'eat', 2200); draw();
   };
   const draw = () => {
     // 東西多的時候分頁(每頁 10 個(2 列)、右邊翻頁);抽屜裡的東西是拖曳來源,不能用手指上下滑
@@ -368,7 +368,7 @@ function feedDrag() {
       <div style="display:flex;gap:10px;align-items:flex-start"><div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;min-width:0">${list.map((it, i) => `<div class="drag" data-i="${i}" style="width:130px;text-align:center;background:#fff;border-radius:14px;padding:4px;touch-action:none;cursor:grab;font-size:20px"><div style="height:62px;font-size:50px">${ico(it.n)}</div>${zh(it.n)}${it.left ? ' ×' + it.left : ''}</div>`).join('') || `<div style="font-size:22px;padding:20px">${zh('這一格還沒有東西。去農場、牧場、出門冒險找找看!')}</div>`}</div>${side}</div>`;
     dr.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { SND.pop(); pg += +b.dataset.pg; draw(); });
     dr.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { tab = b.dataset.c; pg = 0; draw(); });
-    dr.querySelector('#fq').onpointerdown = ev => { if (!cup) { cup = true; SND.pop(); draw(); } else dragGhost(ev, imgE('home/cup.png', 'width:84px', '🥛'), t => { if (!t || !t.closest || !t.closest('#me')) return; if (e.thirst >= 98) { toast('我不渴了!', 1300); return; } add(e, 'thirst', 45); add(e, 'mood', 5); cup = false; eelSay('drink', key); save(); draw(); }); };
+    dr.querySelector('#fq').onpointerdown = ev => { if (!cup) { cup = true; SND.pop(); draw(); } else dragGhost(ev, imgE('home/cup.png', 'width:84px', '🥛'), t => { if (!t || !t.closest || !t.closest('#me')) return; if (e.thirst >= 98) { toast('我不渴了!', 1300); return; } add(e, 'thirst', 45); add(e, 'mood', 5); cup = false; eelSay('drink', key); eelMood(sc.querySelector('#me'), 'happy', 2200); save(); draw(); }); };
     dr.querySelectorAll('[data-i]').forEach(c => c.onpointerdown = ev => { const it = list[c.dataset.i]; dragGhost(ev, ico(it.n), t => { if (t && t.closest && t.closest('#me')) eat(it); }); });
   };
   draw();

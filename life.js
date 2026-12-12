@@ -84,7 +84,7 @@ function playTime() {
     if (!petting) return; const p = toStage(ev), d = Math.hypot(p[0] - lastP[0], p[1] - lastP[1]); lastP = p; acc += d;
     if (acc >= 90) {
       acc = 0; hearts++; heart(p[0], p[1]); add(e, 'mood', 1.2);
-      svg.style.animation = 'none'; void svg.getBoundingClientRect(); svg.style.animation = 'happy .45s ease-out';
+      svg.style.animation = 'none'; void svg.getBoundingClientRect(); svg.style.animation = 'happy .45s ease-out'; eelMood(pel, 'happy', 1800);
       if (hearts % 6 === 0 && loveGain < 10) { e.love++; loveGain++; }
       const now = Date.now();
       if (hearts % 3 === 1 && now - lastSay > 2600) { lastSay = now; SND.eel(); say(rand(cheers), key); }
@@ -109,7 +109,7 @@ function playTime() {
   function catchToy() {
     T.live = false; catches++; SND.ok(); add(e, 'mood', 4); add(e, 'energy', -2); add(e, 'hunger', -1); if (catches % 3 === 0 && loveGain < 10) { e.love++; loveGain++; }
     const w = rand(['接到了!好好玩!', '再丟一次!', '嘿嘿,我接到了!', '好好玩喔!']); toast(w, 1000); say(w, key);
-    svg.style.animation = 'none'; void svg.getBoundingClientRect(); svg.style.animation = 'happy .45s ease-out'; jumpT = 14;
+    svg.style.animation = 'none'; void svg.getBoundingClientRect(); svg.style.animation = 'happy .45s ease-out'; eelMood(pel, 'happy', 1800); jumpT = 14;
     heart(eelCx(), 150);
     T.x = Math.max(60, Math.min(960, eelCx() + (eelCx() > 512 ? -140 : 140))); T.y = GROUND; T.vx = T.vy = 0; place();
     if (e.energy < 8) { setTimeout(() => say('我有點累了,休息一下好嗎?', key), 1200); }
