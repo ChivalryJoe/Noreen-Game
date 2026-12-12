@@ -246,36 +246,57 @@ const rand = a => a[Math.floor(Math.random() * a.length)];
 function names() { try { return JSON.parse(localStorage.getItem('eel_names') || '[]'); } catch (e) { return []; } }
 
 /* ===== 畫面工具 ===== */
-const stage = document.getElementById('stage');
+const stage = document.getElementById('stage'), vp = document.getElementById('vp');
+// 視口:只用一個來源量「現在看得到的範圍」(visualViewport;沒有才用 documentElement),#vp 直接設成這個範圍
+// (#vp 是 position:fixed,和 visualViewport 的 offset 一樣以版面視窗為基準)。網址列伸縮、轉向、被放大、鍵盤彈出,#vp 都剛好等於看得到的地方;
+// 1024×768 舞台扣掉安全區後等比例縮放、置中放在 #vp 裡,四邊一定在框內;#vp 會裁掉多出來的部分,頁面不會比螢幕大(iPad 就不會自動縮小或捲走)
+let vpKey = '';
 function fit() {
-  // 扣掉 iPad 邊框、圓角、Home 橫條的安全區,舞台縮放後置中
-  const cs = getComputedStyle(document.getElementById('sa')), n = p => parseFloat(cs[p]) || 0;
-  const l = n('paddingLeft'), t = n('paddingTop'), aw = innerWidth - l - n('paddingRight'), ah = innerHeight - t - n('paddingBottom');
-  const s = Math.min(aw / 1024, ah / 768);
-  stage.style.transform = `translate(${l + (aw - 1024 * s) / 2}px,${t + (ah - 768 * s) / 2}px) scale(${s})`;
-  window.SC = s;
-  // iPad(Safari、Chrome 都是 WebKit)轉向或收起鍵盤後,看得到的範圍(visualViewport)有時和版面錯開,整個畫面被推到左上:
-  // 先捲回原點;還是錯開,就把整層畫面(body)移到看得到的地方。打字時鍵盤會自己捲,不動它
-  const v = window.visualViewport, a = document.activeElement;
-  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
-  if (scrollX || scrollY || (v && (v.offsetLeft || v.offsetTop))) scrollTo(0, 0);
-  const ox = v ? Math.max(0, Math.round(v.offsetLeft)) : 0, oy = v ? Math.max(0, Math.round(v.offsetTop)) : 0;   // 負值只會出現在「拉過頭彈回來」的瞬間,不能拿來移動畫面
-  document.body.style.transform = ox || oy ? `translate(${ox}px,${oy}px)` : '';
+  const v = window.visualViewport, de = document.documentElement;
+  const W = v ? v.width : de.clientWidth, H = v ? v.height : de.clientHeight, X = v ? v.offsetLeft : 0, Y = v ? v.offsetTop : 0;
+  const cs = getComputedStyle(document.getElementById('sa')), n = p => parseFloat(cs[p]) || 0;   // iPad 圓角、Home 橫條的安全區
+  const l = n('paddingLeft'), t = n('paddingTop'), aw = W - l - n('paddingRight'), ah = H - t - n('paddingBottom');
+  const key = [W, H, X, Y, l, t, aw, ah].join();
+  if (key !== vpKey && W > 0 && H > 0) {
+    vpKey = key;
+    vp.style.cssText = `left:${X}px;top:${Y}px;width:${W}px;height:${H}px`;
+    const s = Math.max(.05, Math.min(aw / 1024, ah / 768));
+    stage.style.transform = `translate(${l + (aw - 1024 * s) / 2}px,${t + (ah - 768 * s) / 2}px) scale(${s})`;
+    window.SC = s;
+  }
   if (/[?&#]debug\b/.test(location.href)) vvDebug(v);
 }
-function vvDebug(v) {      // 除錯:網址加 ?debug(或 #debug),右下角顯示視窗的數字(iPad 畫面又歪掉時拍下來)
-  const d = document.getElementById('vvdbg') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'vvdbg' }), r = x => Math.round(x * 10) / 10;
-  d.style.cssText = 'position:absolute;right:4px;bottom:4px;z-index:99999;background:rgba(0,0,0,.75);color:#fff;font:13px/1.4 monospace;padding:2px 6px;pointer-events:none;white-space:pre';
-  d.textContent = `inner ${innerWidth}×${innerHeight} client ${document.documentElement.clientWidth}×${document.documentElement.clientHeight} scroll ${r(scrollX)},${r(scrollY)} SC ${r(window.SC)}\n` +
-    (v ? `vv ${r(v.width)}×${r(v.height)} offset ${r(v.offsetLeft)},${r(v.offsetTop)} page ${r(v.pageLeft)},${r(v.pageTop)} scale ${r(v.scale)}` : 'vv —') + ` body ${document.body.style.transform || '—'}`;
+// 除錯:網址加 ?debug(或 #debug):舞台四邊畫紅框、四角色塊(iPad 上四個角都看得到 = 沒被切掉),上方中間顯示視窗數字與注音量測
+function vvDebug(v) {
+  let f = document.getElementById('vvframe'), d = document.getElementById('vvdbg');
+  if (!f) {
+    f = vp.appendChild(Object.assign(document.createElement('div'), { id: 'vvframe' }));
+    f.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px;transform-origin:0 0;box-sizing:border-box;border:6px solid rgba(229,57,53,.9);pointer-events:none;z-index:99998';
+    f.innerHTML = [['left:0;top:0', '#e53935'], ['right:0;top:0', '#1e88e5'], ['left:0;bottom:0', '#43a047'], ['right:0;bottom:0', '#fdd835']].map(([p, c]) => `<i style="position:absolute;${p};width:30px;height:30px;background:${c};opacity:.85"></i>`).join('');
+    d = vp.appendChild(Object.assign(document.createElement('div'), { id: 'vvdbg' }));
+    d.style.cssText = 'position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.78);color:#fff;font:13px/1.45 monospace;padding:4px 8px;pointer-events:none;white-space:pre;border-radius:6px';
+    d.innerHTML = '<div></div><span id="vvzy" style="display:inline-block;font:20px/1.25 Huninn,sans-serif;background:#fff;color:#000;padding:2px 6px;border-radius:4px;white-space:nowrap">' + zyHTML('鰻', 'ㄇㄢˊ') + zyHTML('險', 'ㄒㄧㄢˇ') + zyHTML('的', '˙ㄉㄜ') + '</span><div></div>';
+  }
+  f.style.transform = stage.style.transform;
+  const r = x => Math.round(x * 10) / 10, sr = stage.getBoundingClientRect(), z = document.getElementById('vvzy');
+  // 注音量測:符號字級應該是 15px(20px 的 .56 倍比 15 小,取 15);符號、聲調、字的方框互相不能重疊
+  const sy = z.querySelector('.sy'), boxes = [...z.querySelectorAll('.c,.sy,.tn,.nd')].map(e => e.getBoundingClientRect());
+  let ov = 0; boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5) ov++; }));
+  d.firstChild.textContent = `vv ${v ? `${r(v.width)}×${r(v.height)} offset ${r(v.offsetLeft)},${r(v.offsetTop)} scale ${r(v.scale)}` : '—'}\n` +
+    `inner ${innerWidth}×${innerHeight} client ${document.documentElement.clientWidth}×${document.documentElement.clientHeight} scroll ${r(scrollX)},${r(scrollY)}\n` +
+    `vp ${vp.style.width} ${vp.style.height} SC ${window.SC.toFixed(3)} stage ${r(sr.left)},${r(sr.top)}→${r(sr.right)},${r(sr.bottom)}`;
+  d.lastChild.textContent = `注音字級 ${getComputedStyle(sy).fontSize}(應 15px) 重疊 ${ov}(應 0) textAdjust ${getComputedStyle(document.documentElement).webkitTextSizeAdjust || '—'}`;
 }
-// iPad 重新整理、轉向、收起鍵盤後,量到的大小和位置可能晚一點才對:當下、下一格、300 ms、1 秒各算一次(hashchange:網址加 #debug 不會重新載入)
-const refit = () => { fit(); requestAnimationFrame(fit); setTimeout(fit, 300); setTimeout(fit, 1000); };
-['resize', 'orientationchange', 'load', 'pageshow', 'focusout', 'hashchange'].forEach(e => addEventListener(e, refit));
-if (window.visualViewport) { visualViewport.addEventListener('resize', refit); visualViewport.addEventListener('scroll', fit); }
-refit();
-// iPad 畫面偏掉時常常沒有任何事件通知:每 1.5 秒、每次手指點下去、從別的分頁回來,都再量一次
-setInterval(fit, 1500); addEventListener('pointerdown', () => setTimeout(fit, 60), true); document.addEventListener('visibilitychange', refit);
+// 視窗變化:合併到下一格量一次(數字沒變就什麼都不做)
+let fitRaf = 0;
+const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); };
+['resize', 'pageshow', 'load', 'hashchange'].forEach(e => addEventListener(e, refit));
+document.addEventListener('visibilitychange', refit);
+if (window.visualViewport) { visualViewport.addEventListener('resize', refit); visualViewport.addEventListener('scroll', refit); }
+// 轉向後 WebKit 的數字常常晚幾格才更新:接下來 1 秒每一格都量
+addEventListener('orientationchange', () => { const t0 = performance.now(), tick = () => { fit(); if (performance.now() - t0 < 1000) requestAnimationFrame(tick); }; tick(); });
+setInterval(fit, 1000);   // 安全網:沒有事件通知的變化也接得到;數字沒變就直接跳過
+fit();
 // 觸控捲動備援:整頁 touch-action:none,iPad 上捲動框有時滑不動;手指拖動時自己捲(原生捲動接手會送 pointercancel,就不再插手)
 // shortcut: 沒有慣性滑動,覺得不順再加
 {
