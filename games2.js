@@ -9,7 +9,8 @@ const LV = (a, b, c) => [a, b, c][lvl()];   // 依難度設定取值:簡單、�
 // 目前扮演的鰻(含衣服),縮小成圖片,畫在 canvas 上
 function eelImage(h = 80) {
   const e = S.eels[S.active], w = Math.round(h / 1.8);
-  const svg = eelSVG(S.active, e.outfit, w).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ol">', '<g fill="none" stroke="none">');   // 圖片裡讀不到網頁樣式,外框要直接寫成不填色
+  const svg = eelSVG(S.active, e.outfit, w).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ol">', '<g fill="none" stroke="none">')
+    .replace(/<image class="enew"[^>]*\/>/, '').replace(/<g class="ofs" transform="[^"]*">/g, '<g>');   // 圖片裡讀不到網頁樣式,外框要直接寫成不填色;也載不到外部圖檔,所以畫程式鰻,衣服放回程式鰻的位置
   const im = new Image(w, Math.round(w * 1.8)); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   return im;
 }

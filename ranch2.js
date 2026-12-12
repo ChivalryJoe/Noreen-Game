@@ -95,7 +95,7 @@ function ranch2() {
   const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB', msgs = (R2(), ranchTick());
   const r = R2(), d = gd();
   const sc = screen('bg-map', `<div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('點欄舍進去照顧動物。每天餵食、清欄舍、摸摸,牠們會越來越喜歡你!')}</div><div id="pens"></div>
-    <div class="eelw wiggle" style="left:880px;top:300px;width:110px;height:160px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
+    <div class="eelw wiggle" style="left:890px;top:614px;width:110px;height:154px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
   const box = sc.querySelector('#pens'), keys = Object.keys(PENS), X = [20, 340, 660], Y = [170, 390];
   box.innerHTML = keys.map((p, i) => {
     const as = r.animals.filter(a => penOf(a) === p), need = as.length && (((r.pd[p] || {}).fed !== d) || ((r.pd[p] || {}).clean !== d));

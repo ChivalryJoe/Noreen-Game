@@ -133,7 +133,7 @@ function factory() {
     <div class="title" style="top:14px;font-size:50px">${zh('快樂工廠')}</div>
     <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('原料放進機器,就能做出加工食品!')}${skLv('工廠達人') ? ' ' + zh('工廠達人讓等待縮短了 ' + pct(skLv('工廠達人')) + '%') : ''}</div>
     <div id="plots"></div>
-    <div class="eelw wiggle" style="left:870px;top:260px;width:110px;height:160px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
+    <div class="eelw wiggle" style="left:870px;top:262px;width:110px;height:180px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
   const box = sc.querySelector('#plots'), PX = [50, 310, 570];
   function view(p, i) {
     const x = PX[i]; let body = '', sub = '', label = zh('空機器'), glow = '', anim = '';

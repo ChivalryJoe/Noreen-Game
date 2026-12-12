@@ -297,10 +297,10 @@ function myHome(room) {
 }
 function roomScreen(id, noButtons) {
   const R = ROOMS[id] || { n: '海底', ic: '🌊', bg: '' }, e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok]; dirtTick();
-  const hall = id === 'hall', kit = id === 'kitchen', big = kit ? 'left:380px;top:70px' : hall ? 'left:250px;top:150px' : 'left:380px;top:150px';
+  const hall = id === 'hall', kit = id === 'kitchen', sea = id === 'sea', big = hall ? 'left:250px;top:190px' : sea ? 'left:380px;top:150px' : 'left:380px;top:190px';   // 房間裡整隻鰻站在地板上(尾巴約在 y585);海底從沙裡探出來,下緣淡出
   const sc = screen('bg-home', ringsHTML(e) + `<div class="say" style="left:380px;top:14px;font-size:26px;padding:0 20px">${R.ic} ${zh(R.n)}</div>
-    <div class="eelw wiggle" id="me" style="${big};width:250px;height:${kit ? 300 : 350}px;overflow:hidden">${eelSVG(S.active, e.outfit, 250)}</div>
-    ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:260px;width:160px;height:240px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`);
+    <div class="eelw wiggle" id="me" style="${big};width:250px;height:${sea ? 350 : 410}px;overflow:hidden${sea ? ";-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)" : ""}">${eelSVG(S.active, e.outfit, 250)}</div>
+    ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:307px;width:160px;height:262px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`);
   if (R.bg) upg(R.bg, im => bgPut(sc, im)); else homeBg(sc);   // 海底佈置畫面用主畫面背景
   upgRings(sc);
   (FURN[id] || []).forEach(([f, l, t, w]) => upg('home/' + f + '.png', im => { im.style.cssText = `position:absolute;left:${l}px;top:${t}px;width:${w}px;pointer-events:none`; const b = sc.querySelector(':scope>.bgimg'); b ? b.after(im) : sc.insertBefore(im, sc.children[1] || null); }));      // 擺在背景之後、鰻與按鈕之前
@@ -338,6 +338,7 @@ function hallRoom(sc, e, o, ok, A) {
 /* ---------- 廚房:拖曳餵食(冰箱 6 類)+ 水龍頭 ---------- */
 function feedDrag() {
   const e = S.eels[S.active], sc = roomScreen('kitchen', true), key = S.active; let tab = '蛋白質', cup = false, pg = 0;
+  sc.querySelector('#me').style.top = '70px';   // 下面是食物抽屜,鰻往上擺,下半身藏在抽屜後面
   const dr = document.createElement('div'); dr.style.cssText = 'position:absolute;left:0;right:0;top:380px;bottom:0;background:rgba(255,247,214,.96);border-top:4px solid #e0c47a;z-index:5;padding:8px 12px;box-sizing:border-box';
   sc.appendChild(dr);
   const items = c => {

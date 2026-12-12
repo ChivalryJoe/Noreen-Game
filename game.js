@@ -554,16 +554,24 @@ function eelSVG(kind, outfit, w = 200) {
   const of = typeof outfitSVG === 'function', pj = of && outfitList(outfit).some(n => /睡衣$/.test(n));
   const ofs = !of ? '' : pj ? `<g class="pjo">${outfitSVG(outfit)}</g>` : outfitSVG(outfit, EEL_FIT);
   return `<svg class="eel eimg" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs><g class="eold">${stk}${ol}${art}${face}</g>` +
-    `<image class="enew" href="img/eels/eel_${orange ? 'a' : 'b'}_${pj ? 'pajama' : 'base'}.png" x="-155" y="-45" width="512" height="512" onerror="this.parentNode.classList.add('noimg')"/>${ofs}</svg>`;
+    `<image class="enew" href="img/eels/eel_${orange ? 'a' : 'b'}_${pj ? 'pajama' : 'base'}.png" x="-17" y="19" width="233.3" height="311" onerror="this.parentNode.classList.add('noimg')"/>${ofs}</svg>`;
 }
-// 圖 1024 見方取 x310、y90 起縮一半放進 200×360;舊衣服座標(頭心 100,112、眼 122,106、脖子 100,160、身體 100,240)搬到新圖的頭、眼、脖子、身體
-const EEL_HOLE_X = 76;   // 新鰻圖在沙洞洞口那個高度(框內 y≈240)的身體中心 x;rooms.js burrowFit 用來對準洞心
+// 圖 864×1152 縮成 0.27 倍、左上放在 (-17,19),整隻(含睡帽、Z 字、哈欠的氣)剛好在 200 寬內;舊衣服座標(頭心 100,112、眼 122,106、脖子 100,160、身體 100,240)搬到新圖的頭、眼、脖子、身體
+const EEL_HOLE_X = 84;   // 新鰻圖在沙洞洞口那個高度(框內 y≈240)的身體中心 x;rooms.js burrowFit 用來對準洞心
 const EEL_FIT = {
-  頭: 'translate(111 59) rotate(-22) scale(1.05) translate(-100 -80)',
-  臉: 'translate(120 77) rotate(-10) scale(1.1) translate(-122 -106)',
-  脖子: 'translate(70 168) rotate(22) scale(.9) translate(-100 -160)',
-  身體: 'translate(80 248) rotate(-15) scale(.9) translate(-100 -240)'
+  頭: 'translate(108 58) rotate(-12) scale(1.03) translate(-100 -80)',
+  臉: 'translate(109 86) rotate(-5) scale(1.07) translate(-122 -106)',
+  脖子: 'translate(72 154) rotate(8) scale(1.1) translate(-100 -160)',
+  身體: 'translate(76 211) rotate(-8) scale(1.1) translate(-100 -240)'
 };
+// 換鰻的表情圖:mood 'yawn' 打哈欠、'sleeping' 睡著、null 換回原圖(檔名 eel_a_pajama_yawn.png 這樣接在原圖後面)。
+// 圖先載好才換,還沒有那張圖(例如沒穿睡衣的哈欠)就維持原圖;ms 後自動換回;ok 在換好時呼叫
+function eelMood(box, mood, ms, ok) {
+  const im = box && box.querySelector('image.enew'); if (!im) return;
+  clearTimeout(box._mt); const tk = box._mk = (box._mk || 0) + 1;
+  const to = im.getAttribute('href').replace(/(_yawn|_sleeping)?\.png$/, mood ? '_' + mood + '.png' : '.png');
+  upg(to.slice(4), () => { if (tk !== box._mk || !im.isConnected) return; im.setAttribute('href', to); if (ok) ok(); if (ms) box._mt = setTimeout(() => eelMood(box, null), ms); });
+}
 
 /* ===== 開始畫面 ===== */
 function start() {

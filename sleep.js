@@ -16,7 +16,7 @@ const PJ = { a: ['橘白條紋睡衣', '睡帽'], b: ['黑點睡衣', '眼罩'] 
 const SLP_TXT = {
   wrong: { warm: '天氣冷冷的,不用開冷氣和電扇喔,蓋好棉被就暖暖的。', cool: '天氣好熱,不用開暖氣喔,開電風扇就涼快了。', none: '現在不冷也不熱,不用開喔,省電又健康。' },
   hint: { cool: '現在天氣很熱,開電風扇或冷氣吧', warm: '現在天氣很冷,開暖氣、蓋好棉被吧', none: '現在不冷也不熱,什麼都不用開' },
-  morn: ['早安!睡飽飽,今天特別有精神!', '早安!新的一天開始了!'], nap: '先蓋上棉被再午睡喔'
+  morn: ['早安!睡飽飽,今天特別有精神!', '早安!新的一天開始了!'], nap: '先蓋上棉被再午睡喔', pj: '我要先換上睡衣,才能睡覺喔!'
 };
 const MORN = {
   couch: ['哎唷,我在沙發上睡著了,脖子好痠喔……', '睡覺前要回到床上睡,才不會脖子痠喔。'],
@@ -91,7 +91,8 @@ function sleepHomeFx() {
   const Z = S.sleep, me = document.getElementById('me'); if (!Z || !me) return;
   if (Z.on) {
     me.style.filter = 'brightness(.85)';
-    me.parentNode.insertAdjacentHTML('beforeend', '<style>@keyframes zzf{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(-60px) scale(1.3);opacity:0}}</style><div style="position:absolute;left:600px;top:150px;font-size:56px;z-index:4;pointer-events:none;animation:zzf 2.4s infinite">💤</div>');
+    me.parentNode.insertAdjacentHTML('beforeend', '<style>@keyframes zzf{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(-60px) scale(1.3);opacity:0}}</style><div style="position:absolute;left:600px;top:150px;font-size:56px;z-index:4;pointer-events:none;animation:zzf 2.4s infinite" id="hzz">💤</div>');
+    if (!Z.couch) { eelMood(me, 'sleeping', 0, () => { const z = document.getElementById('hzz'); if (z) z.remove(); }); eelMood(document.getElementById('ot'), 'sleeping'); }   // 穿睡衣睡著:換成睡著的圖(圖裡有 Z 字);在沙發上睡著沒穿睡衣,維持原圖和 💤
   }
   if (Z.morn) {
     const m = Z.morn; Z.morn = null; save();

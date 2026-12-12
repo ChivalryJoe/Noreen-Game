@@ -54,6 +54,9 @@ function sleepRoom() {
   const FIT = { cool: ['fan', 'ac'], warm: ['heat'], none: [] }, WRONG = SLP_TXT.wrong;
   const devOn = (kind, lines, tip) => { if (FIT[need].includes(kind)) { react(lines, kind === 'fan' ? 10 : 8); setTimeout(() => { $('sm').innerHTML = zh(BED_GUIDE[tip]); say(BED_GUIDE[tip], 'guide'); }, 1800); } else react([WRONG[need]], 0); };
   const react = (arr, bonus = 5) => { const t = rand(arr); $('sm').innerHTML = zh(t); SND.eel(); say(t, key); add(e, 'sleep', bonus); add(e, 'mood', 2); st.n++; save(); };
+  const yawn = () => { if (!sleeping) eelMood($('bed'), 'yawn', 2500); };   // 關燈、蓋棉被時打個哈欠(沒穿睡衣的哈欠圖還沒做好前不換圖)
+  const doze = () => { eelMood($('bed'), 'yawn'); setTimeout(() => eelMood($('bed'), 'sleeping', 0, () => { $('zz').style.display = 'none'; }), 2000); };   // 先打哈欠再睡著;睡著的圖裡有 Z 字,拿掉 💤
+  const needPj = () => { const t = SLP_TXT.pj; $('sm').innerHTML = zh(t); toast('👘 ' + t, 2000); say(t, key); };   // 睡著要穿睡衣:還沒換就由鰻提醒
   const airSVG = () => {   // 掛在牆上的冷暖氣機:冷氣吹藍色的風,暖氣吹橘紅色的風
     const warm = st.heat, on = st.ac || st.heat, led = !on ? '#b8c4ce' : warm ? '#ff7a2a' : '#3aa8ff', txt = !on ? '' : warm ? '☀ 28°' : '❄ 24°';
     return `<svg viewBox="0 0 240 90" width="240" height="90"><rect x="4" y="4" width="232" height="62" rx="18" fill="#f6f9fb" stroke="#9fb4c6" stroke-width="4"/><rect x="18" y="14" width="74" height="24" rx="7" fill="#26313c"/><text x="55" y="32" font-size="15" font-weight="700" text-anchor="middle" fill="${warm ? '#ffb070' : '#7fd4ff'}">${txt}</text><circle cx="212" cy="26" r="7" fill="${led}"/><rect x="18" y="46" width="204" height="9" rx="4.5" fill="#d3dee8"/><path d="M16 56 L224 56 L${on ? 214 : 224} ${on ? 74 : 60} L${on ? 26 : 16} ${on ? 74 : 60}Z" fill="#aebdca"/></svg>`;
@@ -73,7 +76,7 @@ function sleepRoom() {
   };
   const cool = () => { const d = $('fan'); d.style.animation = st.fan ? 'spinf .5s linear infinite' : 'none'; $('fblur').style.display = st.fan ? 'block' : 'none'; $('fanw').style.display = st.fan ? 'block' : 'none'; $('fanw').innerHTML = st.fan ? breeze(1, '#8fd0ff', '#ffffff') : '';
     $('ac').innerHTML = airSVG(); $('acw').innerHTML = st.ac || st.heat ? airFlow() : ''; $('acw').style.display = st.ac || st.heat ? 'block' : 'none';
-    $('fan').style.opacity = st.fan ? 1 : .55; $('dark').style.opacity = st.light ? 0 : 1; $('nl').style.opacity = st.light ? 0 : 1; chipsDraw(); blanketShow(); $('zz').style.display = !st.light && st.blanket ? 'block' : 'none'; };
+    $('fan').style.opacity = st.fan ? 1 : .55; $('dark').style.opacity = st.light ? 0 : 1; $('nl').style.opacity = st.light ? 0 : 1; chipsDraw(); blanketShow(); $('zz').style.display = !st.light && st.blanket && !sleeping ? 'block' : 'none'; };
   const B = [
     () => ['🌀 ' + (st.fan ? '關電扇' : '開電扇'), () => { st.fan = !st.fan; if (st.fan) { st.ac = false; st.heat = false; } cool(); st.fan ? devOn('fan', SLEEP_LINES.fanOn, 0) : react(SLEEP_LINES.fanOff, 0); }],
     () => [!st.ac && !st.heat ? '❄️ 開冷氣' : st.ac ? '🔥 切換成暖氣' : '⏻ 關冷暖氣', () => {   // 冷氣 → 暖氣 → 關,一個按鈕輪流切換
@@ -81,11 +84,11 @@ function sleepRoom() {
       else if (st.ac) { st.ac = false; st.heat = true; st.fan = false; cool(); devOn('heat', SLEEP_LINES.heatOn, 2); }
       else { st.heat = false; cool(); react(SLEEP_LINES.acOff, 0); }
     }],
-    () => [(st.light ? '🌙 關燈' : '💡 開燈'), () => { st.light = !st.light; cool(); react(st.light ? SLEEP_LINES.lightOn : SLEEP_LINES.lightOff); }],
+    () => [(st.light ? '🌙 關燈' : '💡 開燈'), () => { st.light = !st.light; cool(); react(st.light ? SLEEP_LINES.lightOn : SLEEP_LINES.lightOff); if (!st.light) yawn(); }],
     () => ['📖 說故事', () => storyTime(sc, e, key, () => react(SLEEP_LINES.storyEnd, 10))],
     () => ['❓ 為什麼', () => whyTime(sc, e, key, () => react(SLEEP_LINES.whyEnd, 8))],
     () => ['😆 說笑話', () => jokeTime(sc, e, key, () => react(SLEEP_LINES.jokeEnd, 6))],
-    () => ['🛏️ ' + (st.blanket ? '拿開棉被' : '蓋棉被'), () => { st.blanket = !st.blanket; cool(); react(st.blanket ? SLEEP_LINES.blanketOn : SLEEP_LINES.blanketOff, st.blanket ? 8 : 0); }],
+    () => ['🛏️ ' + (st.blanket ? '拿開棉被' : '蓋棉被'), () => { st.blanket = !st.blanket; cool(); react(st.blanket ? SLEEP_LINES.blanketOn : SLEEP_LINES.blanketOff, st.blanket ? 8 : 0); if (st.blanket) yawn(); }],
     () => [night ? '🌛 說晚安' : '😪 午睡', () => night ? goodNight() : nap()]
   ];
   const habits = () => [st.brush, st.toilet, st.pj, FIT[need].length ? FIT[need].some(k => st[k]) : !(st.fan || st.ac || st.heat), !st.light, st.blanket];
@@ -103,19 +106,19 @@ function sleepRoom() {
     () => { if (st.toilet) return toast('已經上過廁所了!', 1200); st.toilet = true; SND.ok(); toast('🚽 上好廁所了,記得洗手!', 1800); say(BED_GUIDE[4], 'guide'); cool(); },
     () => { if (st.pj) return toast('已經換好睡衣了!', 1200); wearPj(); st.pj = true; $('bed').innerHTML = eelSVG(S.active, e.outfit, 200); SND.ok(); toast('👘 換上專屬睡衣!', 1800); say(BED_GUIDE[5], 'guide'); cool(); },
     () => { const t = SLP_TXT.hint[need]; toast(t, 2200); say(t, 'guide'); },
-    () => { st.light = !st.light; cool(); react(st.light ? SLEEP_LINES.lightOn : SLEEP_LINES.lightOff); },
-    () => { st.blanket = !st.blanket; cool(); react(st.blanket ? SLEEP_LINES.blanketOn : SLEEP_LINES.blanketOff, st.blanket ? 8 : 0); }];
+    () => { st.light = !st.light; cool(); react(st.light ? SLEEP_LINES.lightOn : SLEEP_LINES.lightOff); if (!st.light) yawn(); },
+    () => { st.blanket = !st.blanket; cool(); react(st.blanket ? SLEEP_LINES.blanketOn : SLEEP_LINES.blanketOff, st.blanket ? 8 : 0); if (st.blanket) yawn(); }];
   let sleeping = false;
   const goodNight = () => {   // 晚安基礎:精神 +40、體力 +30、心情 +6;每顆星(含室溫選對)各 +8。哄睡後兩隻鰻一起睡到早上
-    if (sleeping) return; sleeping = true;
+    if (sleeping) return; if (!st.pj) return needPj(); sleeping = true;
     const stars = habits().filter(Boolean).length, t = rand(SLEEP_LINES.goodnight); $('sm').innerHTML = zh(t); say(t, key); SND.soft();
     ['a', 'b'].forEach(k => { const x = S.eels[k]; add(x, 'sleep', 40 + stars * 8); add(x, 'energy', 30 + stars * 8); add(x, 'mood', 6); });
-    e.love += st.n > 2 ? 1 : 0; careXP('sleep'); $('zz').style.display = 'block'; if (st.light) { st.light = false; cool(); }
+    e.love += st.n > 2 ? 1 : 0; careXP('sleep'); if (st.light) { st.light = false; cool(); } doze();
     startSleep(gNow(), false, stars); setTimeout(() => { say(BED_GUIDE[7], 'guide'); setTimeout(() => dreamRecap(() => { toast('晚安,明天早上見!', 2000); home(); }), 2200); }, 1600);
   };
   const nap = () => {   // 白天午睡:拉窗簾+蓋被約 10 秒,精神 +30、體力 +20
-    if (sleeping) return; if (!st.blanket) { toast(SLP_TXT.nap, 1800); say(SLP_TXT.nap, 'guide'); return; }
-    sleeping = true; $('cl').style.transform = $('cr').style.transform = 'none'; $('dark').style.opacity = .6; $('zz').style.display = 'block'; say(rand(SLEEP_LINES.sleepy), key);
+    if (sleeping) return; if (!st.pj) return needPj(); if (!st.blanket) { toast(SLP_TXT.nap, 1800); say(SLP_TXT.nap, 'guide'); return; }
+    sleeping = true; $('cl').style.transform = $('cr').style.transform = 'none'; $('dark').style.opacity = .6; doze(); say(rand(SLEEP_LINES.sleepy), key);
     setTimeout(() => { add(e, 'sleep', 30); add(e, 'energy', 20); save(); toast('午睡好舒服,精神變好了!', 2200); say(BED_GUIDE[10], 'guide'); setTimeout(() => home(), 2400); }, 10000);
   };
   const btns = [];
