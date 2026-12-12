@@ -262,7 +262,7 @@ function decorMode(room) {
   const del = btn('🗑 刪除', 0, 0, () => { if (!sel) return; const i = list.indexOf(sel); if (i >= 0) list.splice(i, 1); els.get(sel).remove(); els.delete(sel); sel = null; save(); SND.pop(); mark(); }, '');
   del.style.position = 'static'; del.style.fontSize = '22px'; del.style.padding = '0 16px'; bar.appendChild(del);
   // 底下的抽屜:每頁 7 件,用左右箭頭換頁(以後拿到的紀念品、節慶限定、毛線作品會越來越多)
-  const dr = document.createElement('div'); dr.id = 'dcdr'; dr.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:130px;background:rgba(255,247,214,.95);border-top:4px solid #e0c47a;display:flex;gap:10px;align-items:center;justify-content:center;z-index:5';
+  const dr = document.createElement('div'); dr.id = 'dcdr'; dr.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:130px;background:rgba(255,247,214,.55);border-top:4px solid #e0c47a;display:flex;gap:10px;align-items:center;justify-content:center;z-index:5';
   const fillDr = () => {
     const pages = Math.max(1, Math.ceil(all.length / PER)); pg = Math.min(pg, pages - 1);
     const arrow = (t, dl, off) => `<button class="btn" data-pg="${dl}" style="position:static;font-size:30px;padding:0 16px;${off ? 'visibility:hidden' : ''}">${t}</button>`;

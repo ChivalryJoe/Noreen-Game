@@ -14,6 +14,7 @@ const SLEEP_LINES = {
   storyEnd: ['好好聽的故事!', '謝謝你說故事給我聽!'], whyEnd: ['原來是這樣!', '哇,我又學到一件事了!'], jokeEnd: ['哈哈哈,好好笑!', '嘻嘻,太好笑了!'],
   goodnight: ['晚安,明天見!', '晚安,做個好夢!'], sleepy: ['我好想睡覺了……', '呼~好舒服喔!']
 };
+const SLP_IMG = { bed: 'home/bed.png', fan: 'home/fan.png', lamp: 'home/lamp.png', blanket: 'home/blanket.png' }, SLP_OK = {};
 function sleepRoom() {
   const e = S.eels[S.active], key = eelK();
   const night = inNight(), need = roomNeed(), st = { fan: false, ac: false, heat: false, light: true, blanket: false, n: 0, brush: false, toilet: false, pj: !!(S.sleep && S.sleep.saved) };
@@ -28,19 +29,27 @@ function sleepRoom() {
     </style>
     <div class="title" style="top:14px;left:180px;right:auto;width:440px;font-size:42px">${zh('睡覺時間')}</div>
     <div class="sl" id="fan" style="left:60px;top:200px;font-size:100px">🌀</div>
+    <img class="sl rimg" id="rf" src="img/home/fan.png" alt="" style="left:-10px;top:328px;width:280px;pointer-events:none">
+    <div class="sl" id="fblur" style="left:65px;top:366px;width:104px;height:104px;border-radius:50%;background:conic-gradient(rgba(200,235,255,.6),rgba(255,255,255,0) 25%,rgba(200,235,255,.6) 50%,rgba(255,255,255,0) 75%);animation:spinf .25s linear infinite;display:none;pointer-events:none"></div>
     <div class="sl" id="fanw" style="left:160px;top:225px;width:170px;height:120px;display:none;pointer-events:none"></div>
     <div class="sl" id="ac" style="left:770px;top:272px;width:240px;height:90px"></div>
     <div class="sl" id="acw" style="left:545px;top:352px;width:230px;height:120px;display:none;pointer-events:none"></div>
-    <div class="sl" style="left:300px;top:330px;width:430px;height:210px"><svg viewBox="0 0 430 210" width="430" height="210"><rect x="10" y="90" width="410" height="110" rx="26" fill="#a97b50"/><rect x="26" y="40" width="378" height="92" rx="40" fill="#fff8ec" stroke="#e6d6b8" stroke-width="4"/><rect x="26" y="130" width="378" height="30" fill="#8c6038"/></svg></div>
+    <img class="sl rimg rbedb" src="img/home/bed.png" alt="" style="left:260px;top:149px;width:520px;pointer-events:none">
+    <div class="sl dbed" style="left:300px;top:330px;width:430px;height:210px"><svg viewBox="0 0 430 210" width="430" height="210"><rect x="10" y="90" width="410" height="110" rx="26" fill="#a97b50"/><rect x="26" y="40" width="378" height="92" rx="40" fill="#fff8ec" stroke="#e6d6b8" stroke-width="4"/><rect x="26" y="130" width="378" height="30" fill="#8c6038"/></svg></div>
     <div class="eelw wiggle sl" id="bed" style="left:392px;top:215px;width:200px;height:250px;overflow:hidden">${eelSVG(S.active, e.outfit, 200)}</div>
     <div class="sl" id="qlt" style="left:312px;top:390px;width:400px;height:175px;display:none;transform-origin:50% 100%"><svg viewBox="0 0 400 175" width="400" height="175"><path d="M10 42Q60 22 120 36T240 30T390 40L396 152Q396 171 376 171L24 171Q4 171 4 152Z" fill="#ff9fc0" stroke="#d9668f" stroke-width="4" stroke-linejoin="round"/><path d="M10 42Q60 22 120 36T240 30T390 40L392 66Q300 80 200 70T8 68Z" fill="#ffd3e2" stroke="#d9668f" stroke-width="3" stroke-linejoin="round"/>${[[50, 110], [130, 140], [215, 105], [300, 142], [360, 108], [90, 90], [265, 92]].map(([x, y], i) => i % 2 ? `<text x="${x}" y="${y}" font-size="26" fill="#fff" text-anchor="middle" opacity=".9">♥</text>` : `<circle cx="${x}" cy="${y}" r="8" fill="#fff" opacity=".75"/>`).join('')}<path d="M22 158H378" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".85"/></svg></div>
+    <img class="sl rimg" id="qf" src="img/home/bed.png" alt="" style="left:260px;top:149px;width:520px;pointer-events:none">
+    <img class="sl rimg" id="fb" src="img/home/blanket.png" alt="" style="left:620px;top:385px;width:150px;pointer-events:none">
+    <img class="sl rimg" id="rl" src="img/home/lamp.png" alt="" style="left:205px;top:430px;width:170px;pointer-events:none">
     <div class="sl" id="zz" style="left:560px;top:260px;font-size:44px;display:none;animation:zz 2s infinite">💤</div>
     <div class="sl" id="dark" style="inset:0;background:rgba(8,12,48,.66);opacity:0;transition:opacity .9s ease;pointer-events:none;z-index:2"></div>
-    <div class="sl" id="nl" style="left:150px;top:300px;width:230px;height:260px;opacity:0;transition:opacity .9s ease .3s;pointer-events:none;z-index:3"><div style="position:absolute;left:-130px;top:-60px;width:480px;height:420px;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,206,120,.62),rgba(255,170,80,.22) 45%,transparent 70%);mix-blend-mode:screen;animation:nlg 3.2s ease-in-out infinite alternate"></div><svg viewBox="0 0 70 110" width="70" height="110" style="position:absolute;left:84px;top:140px"><ellipse cx="35" cy="102" rx="24" ry="7" fill="#8a6a46"/><rect x="31" y="62" width="8" height="40" rx="4" fill="#a98250"/><path d="M10 64 Q14 22 35 20 Q56 22 60 64Z" fill="#ffd26b" stroke="#e0a030" stroke-width="3"/><ellipse cx="35" cy="64" rx="25" ry="5" fill="#fff0b0"/></svg></div>
+    <div class="sl" id="nl" style="left:150px;top:300px;width:230px;height:260px;opacity:0;transition:opacity .9s ease .3s;pointer-events:none;z-index:3"><div style="position:absolute;left:-130px;top:-60px;width:480px;height:420px;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,206,120,.62),rgba(255,170,80,.22) 45%,transparent 70%);mix-blend-mode:screen;animation:nlg 3.2s ease-in-out infinite alternate"></div><svg class="nlsvg" viewBox="0 0 70 110" width="70" height="110" style="position:absolute;left:84px;top:140px"><ellipse cx="35" cy="102" rx="24" ry="7" fill="#8a6a46"/><rect x="31" y="62" width="8" height="40" rx="4" fill="#a98250"/><path d="M10 64 Q14 22 35 20 Q56 22 60 64Z" fill="#ffd26b" stroke="#e0a030" stroke-width="3"/><ellipse cx="35" cy="64" rx="25" ry="5" fill="#fff0b0"/></svg></div>
     <div class="sl" id="hb" style="left:0;top:${ZY_ON ? 90 : 78}px;width:1024px;height:56px;display:${night ? 'block' : 'none'};z-index:3"></div>
     <div class="sl" id="win" style="left:810px;top:90px;width:180px;height:160px;overflow:hidden;display:${night ? 'none' : 'block'}"><svg viewBox="0 0 180 160" width="180" height="160"><rect x="4" y="4" width="172" height="152" rx="10" fill="#bfe6ff" stroke="#a97b50" stroke-width="8"/><circle cx="130" cy="44" r="20" fill="#ffd93a"/><path d="M4 104H176M90 4V156" stroke="#a97b50" stroke-width="6"/></svg><div id="cl" style="position:absolute;left:4px;top:4px;width:86px;height:152px;background:#ff9fc0;border-right:4px solid #d9668f;transition:transform 1.5s;transform:translateX(-62px)"></div><div id="cr" style="position:absolute;left:90px;top:4px;width:86px;height:152px;background:#ff9fc0;border-left:4px solid #d9668f;transition:transform 1.5s;transform:translateX(62px)"></div></div>
     <div class="say sl" id="sm" style="left:230px;top:${ZY_ON ? 150 : 140}px;width:560px;text-align:center;font-size:26px;z-index:3;padding:0 18px">${zh('和' + e.name + '一起準備睡覺吧!')}</div>`);
-  upg(ROOMS.bed.bg, im => bgPut(sc, im));   // 背景用寫實臥室(和臥室房間同一張);載入失敗維持程式畫的夜景
+  upg(ROOMS.bed.bg, im => { bgPut(sc, im); sc.classList.add('rroom'); });   // 背景用寫實臥室(和臥室房間同一張,圓窗就是窗戶);載入失敗維持程式畫的夜景與窗戶
+  // 寫實床、電扇、檯燈、棉被:圖載入成功才在 sc 加 class(rbed/rfan/rlamp/rblanket),由 style.css 換掉程式畫的
+  Object.entries(SLP_IMG).forEach(([k, p]) => SLP_OK[k] ? sc.classList.add('r' + k) : upg(p, () => { SLP_OK[k] = 1; sc.classList.add('r' + k); }));
   const $ = id => sc.querySelector('#' + id);
   const FIT = { cool: ['fan', 'ac'], warm: ['heat'], none: [] }, WRONG = SLP_TXT.wrong;
   const devOn = (kind, lines, tip) => { if (FIT[need].includes(kind)) { react(lines, kind === 'fan' ? 10 : 8); setTimeout(() => { $('sm').innerHTML = zh(BED_GUIDE[tip]); say(BED_GUIDE[tip], 'guide'); }, 1800); } else react([WRONG[need]], 0); };
@@ -58,10 +67,11 @@ function sleepRoom() {
   const airFlow = () => breeze(-1, st.heat ? '#ffb066' : '#8fd0ff', st.heat ? '#fff0c8' : '#ffffff');
   let blOn = false;
   const blanketShow = () => {   // 蓋上棉被:從上面落下來蓋住,之後跟著呼吸輕輕起伏
-    const q = $('qlt'); if (st.blanket === blOn) return; blOn = st.blanket; q.style.display = blOn ? 'block' : 'none';
-    if (blOn) { q.style.animation = 'none'; void q.offsetWidth; q.style.animation = 'blin .55s cubic-bezier(.2,1.3,.4,1), breathe 4s ease-in-out .55s infinite alternate'; }
+    if (st.blanket === blOn) return; blOn = st.blanket; $('fb').style.display = blOn ? 'none' : 'block';   // 寫實版:摺好的棉被收起來,床上的棉被(#qf)蓋到鰻身上
+    [$('qlt'), $('qf')].forEach(q => { q.style.display = blOn ? 'block' : 'none';
+      if (blOn) { q.style.animation = 'none'; void q.offsetWidth; q.style.animation = 'blin .55s cubic-bezier(.2,1.3,.4,1), breathe 4s ease-in-out .55s infinite alternate'; } });
   };
-  const cool = () => { const d = $('fan'); d.style.animation = st.fan ? 'spinf .5s linear infinite' : 'none'; $('fanw').style.display = st.fan ? 'block' : 'none'; $('fanw').innerHTML = st.fan ? breeze(1, '#8fd0ff', '#ffffff') : '';
+  const cool = () => { const d = $('fan'); d.style.animation = st.fan ? 'spinf .5s linear infinite' : 'none'; $('fblur').style.display = st.fan ? 'block' : 'none'; $('fanw').style.display = st.fan ? 'block' : 'none'; $('fanw').innerHTML = st.fan ? breeze(1, '#8fd0ff', '#ffffff') : '';
     $('ac').innerHTML = airSVG(); $('acw').innerHTML = st.ac || st.heat ? airFlow() : ''; $('acw').style.display = st.ac || st.heat ? 'block' : 'none';
     $('fan').style.opacity = st.fan ? 1 : .55; $('dark').style.opacity = st.light ? 0 : 1; $('nl').style.opacity = st.light ? 0 : 1; chipsDraw(); blanketShow(); $('zz').style.display = !st.light && st.blanket ? 'block' : 'none'; };
   const B = [
