@@ -550,8 +550,19 @@ function eelSVG(kind, outfit, w = 200) {
     <ellipse cx="140" cy="131" rx="10" ry="6.5" fill="#ff9db1"/><path d="M110 138 Q126 150 146 138" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
   // 由外到內:白色貼紙邊 → 深色外框 → 身體
   const stk = `<g class="stk">${shape}</g>`, ol = `<g class="ol">${shape}</g>`;
-  return `<svg class="eel" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs>${stk}${ol}${art}${face}${typeof outfitSVG === 'function' ? outfitSVG(outfit) : ''}</svg>`;
+  // 新鰻圖(img/eels):穿睡衣用 _pajama(圖裡已有睡帽/眼罩,不疊衣服),其他用 _base 再把衣服移到新圖的位置。圖載入失敗(.noimg)就退回程式畫的貼紙鰻
+  const of = typeof outfitSVG === 'function', pj = of && outfitList(outfit).some(n => /睡衣$/.test(n));
+  const ofs = !of ? '' : pj ? `<g class="pjo">${outfitSVG(outfit)}</g>` : outfitSVG(outfit, EEL_FIT);
+  return `<svg class="eel eimg" viewBox="0 0 200 360" width="${w}" height="${w * 1.8}"><defs>${defs}</defs><g class="eold">${stk}${ol}${art}${face}</g>` +
+    `<image class="enew" href="img/eels/eel_${orange ? 'a' : 'b'}_${pj ? 'pajama' : 'base'}.png" x="-155" y="-45" width="512" height="512" onerror="this.parentNode.classList.add('noimg')"/>${ofs}</svg>`;
 }
+// 圖 1024 見方取 x310、y90 起縮一半放進 200×360;舊衣服座標(頭心 100,112、眼 122,106、脖子 100,160、身體 100,240)搬到新圖的頭、眼、脖子、身體
+const EEL_FIT = {
+  頭: 'translate(111 59) rotate(-22) scale(1.05) translate(-100 -80)',
+  臉: 'translate(120 77) rotate(-10) scale(1.1) translate(-122 -106)',
+  脖子: 'translate(70 168) rotate(22) scale(.9) translate(-100 -160)',
+  身體: 'translate(80 248) rotate(-15) scale(.9) translate(-100 -240)'
+};
 
 /* ===== 開始畫面 ===== */
 function start() {
@@ -621,7 +632,7 @@ function home(fresh, swap) {
     <div class="eelw small wiggle" id="ot" style="animation-delay:-1.3s;left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
     <div class="mound" id="mdo" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:690px;top:460px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
-    <div class="say" id="lvb" style="left:432px;top:536px;width:146px;box-sizing:border-box;text-align:center;font-size:24px;padding:0 10px;white-space:nowrap;cursor:pointer">LV.${lv(e)}</div>`);
+    <div class="say" id="lvb" style="left:0;right:14px;width:fit-content;margin:0 auto;top:536px;font-size:24px;padding:0 16px;white-space:nowrap;cursor:pointer">LV.${lv(e)} ${zh(e.name)}</div>`);
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   upgradeHome(sc);
   if (fresh || swap) {

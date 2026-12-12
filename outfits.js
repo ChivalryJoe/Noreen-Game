@@ -74,9 +74,10 @@ const OUTFIT_SLOTS = ['頭', '臉', '脖子', '身體'];
 const OUTFIT_VB = { 頭: '24 -10 150 130', 臉: '52 70 120 100', 脖子: '30 120 140 110', 身體: '10 150 180 200' };
 const OUTFIT_ORDER = ['身體', '脖子', '臉', '頭'];   // 畫的順序:先穿身體,最後戴帽子
 const outfitList = o => (Array.isArray(o) ? o : o ? [o] : []).filter(n => OUTFIT[n]);
-function outfitSVG(o) {
+// fit:各部位的 transform(新鰻圖的頭、臉、脖子、身體位置和舊貼紙鰻不同,見 game.js EEL_FIT)
+function outfitSVG(o, fit) {
   const l = outfitList(o);
-  return OUTFIT_ORDER.map(s => l.filter(n => OUTFIT[n][0] === s).map(n => OUTFIT[n][1]).join('')).join('');
+  return OUTFIT_ORDER.map(s => { const g = l.filter(n => OUTFIT[n][0] === s).map(n => OUTFIT[n][1]).join(''); return g && fit ? `<g class="ofs" transform="${fit[s]}">${g}</g>` : g; }).join('');
 }
 const OUTFIT_NAMES = Object.keys(OUTFIT);
 const OUTFIT_EXTRA = [];   // 不會在冒險掉落、要用別的方式取得的衣服(毛線工坊做的)

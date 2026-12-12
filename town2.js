@@ -9,10 +9,18 @@ SEAFOOD.forEach(k => { KIND[k] = 'sea';[PLANTS, ANIMALS].forEach(a => { const i 
 /* ---------- 小鎮頁籤 ---------- */
 const TOWN_TABS = [['farm', '🌾 農場'], ['ranch', '🐄 牧場'], ['factory', '🏭 工廠'], ['shop', '🏪 雜貨舖'], ['bank', '🏦 銀行']];
 const TOWN_FN = { farm: () => farm2(), ranch: () => ranch(), factory: () => factory(), shop: () => shopScreen(), bank: () => bankScreen() };
+// 頁籤列:一排(flex),各分頁自己放的「回家」搬到最右邊;開注音變寬就縮字到一排放得下。底框圖(ui-pill-badge)載入成功才換上
+let PILL_OK = 0;
 town = function (tab = 'farm') {
   TOWN_FN[tab]();
-  const sc = stage.firstChild, w = Math.min(150, Math.floor(830 / TOWN_TABS.length) - 4);
-  TOWN_TABS.forEach(([k, l], i) => { const b = put(sc, btn(l, 12 + i * (w + 4), 14, () => town(k), k === (tab === 'wool' ? 'factory' : tab) ? 'go' : '', w)); b.style.fontSize = '17px'; b.style.padding = '2px 2px'; b.style.whiteSpace = 'nowrap'; });
+  const sc = stage.firstChild, cur = tab === 'wool' ? 'factory' : tab;
+  const bar = sc.appendChild(Object.assign(document.createElement('div'), { className: 'ttabs' + (PILL_OK ? ' img' : '') }));
+  TOWN_TABS.forEach(([k, l]) => bar.appendChild(btn(ZY_ON ? l.replace(/^\S+\s+/u, '') : l, 0, 0, () => town(k), k === cur ? 'go' : '')));   // 開注音字變很寬:頁籤不放圖示
+  const hb = [...sc.querySelectorAll(':scope>.btn')].find(b => b.textContent.replace(/[ㄅ-ㄯˊˇˋ˙\s]/g, '').includes('回家'));
+  if (hb) { hb.classList.add('thome'); bar.appendChild(hb); }
+  const shrink = () => { for (let fs = parseFloat(bar.style.fontSize) || 20; fs > 15 && bar.scrollWidth > bar.clientWidth; fs--) bar.style.fontSize = (fs - 1) + 'px'; };
+  if (!PILL_OK) upg('ui/ui-pill-badge.png', () => { PILL_OK = 1; bar.classList.add('img'); shrink(); });   // 換上底框內距變大,再縮一次
+  shrink();
   const t = sc.querySelector('.title'); if (t) t.remove();   // 頁籤已經標出在哪裡,標題拿掉才不會擠
 };
 
@@ -28,7 +36,8 @@ const ZONE_OF = {};
 Object.keys(ZONE_SET).forEach(z => ZONE_SET[z].split(' ').forEach(k => ZONE_OF[k] = z));
 const zoneOf = k => ZONE_OF[k] || 'veg';
 const SCARECROW = `<svg viewBox="0 0 40 64" width="44" height="70"><path d="M20 24V62M3 34H37" stroke="#8a5a2a" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="17" r="8" fill="#f6dfaa" stroke="#8a5a2a" stroke-width="2"/><path d="M7 13H33L26 3H14Z" fill="#c8923a" stroke="#8a5a2a" stroke-width="1.6"/><circle cx="17" cy="17" r="1.4" fill="#333"/><circle cx="23" cy="17" r="1.4" fill="#333"/><path d="M13 36L20 28L27 36L25 52H15Z" fill="#e5473f" stroke="#8a5a2a" stroke-width="1.6"/></svg>`;
-const SPARROW_SAY = '麻雀愛吃穀物和種子,會偷吃田裡的作物。點牠把牠趕走,也可以請稻草人來幫忙';
+const FARM_IMG = { 'f-ban': 'ui/ui-banner.png', 'f-sign': 'ui/ui-wood-sign.png', 'f-pill': 'ui/ui-pill-badge.png', 'fp-paddy': 'town/farm/plot-water.png', 'fp-veg': 'town/farm/plot-veggie.png', 'fp-orch': 'town/farm/plot-fruit.png', 'fp-tea': 'town/farm/plot-tea.png' }, FARM_OK = {};
+const SPARROW_SAY ='麻雀愛吃穀物和種子,會偷吃田裡的作物。點牠把牠趕走,也可以請稻草人來幫忙';
 
 function farm2() {
   const C = GROW.farm, e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
@@ -38,29 +47,30 @@ function farm2() {
   while (data.plots.length < 8) data.plots.push(null);   // 舊存檔只有 6 格,補成 8 格
   if (!data.sc) { data.sc = {}; data.scN = data.scN == null ? 1 : data.scN; save(); }   // 稻草人:放著的田、手上還有幾個(第一次送 1 個)
   const ivl = () => C.base * waitMul(C.skill), now = () => Date.now();
-  const sc = screen(C.sky, `<div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh(C.hint)}${skLv(C.skill) ? ' ' + zh(C.skill + '讓等待縮短了 ' + pct(skLv(C.skill)) + '%') : ''}</div>
-    <div id="plots"></div><div id="sps"></div>
-    <div class="eelw wiggle" style="left:880px;top:260px;width:110px;height:160px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
-  const box = sc.querySelector('#plots'), PX = [18, 230, 442, 654], PY = [180, 392];
+  const pc = skLv(C.skill) ? `<div>🏅 ${zh(C.skill + '讓等待縮短了')}<b class="fpct">${pct(skLv(C.skill))}%</b></div>` : '';
+  const sc = screen(C.sky, `<div class="say fban${ZY_ON ? ' zy1' : ''}"><div>${zh(C.hint)}</div>${pc}</div>
+    <div id="plots" class="fgrid"></div><div id="sps"></div>
+    <div class="eelw wiggle" style="left:900px;top:200px;width:116px;height:200px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)">${eelSVG(S.active, e.outfit, 116)}</div>`);
+  // 夜晚農場背景、公告橫幅、四種田地、木牌、稻草人底框:圖載入成功才在 sc 加 class 換上(CSS),沒圖時是原本的色塊
+  upg('backgrounds/bg-night-farm.png', im => bgPut(sc, im));
+  Object.entries(FARM_IMG).forEach(([c, p]) => FARM_OK[c] ? sc.classList.add(c) : upg(p, () => { FARM_OK[c] = 1; sc.classList.add(c); }));
+  const box = sc.querySelector('#plots'), PX = [14, 236, 459, 681], PY = [198, 382];   // 各田左上角(麻雀用);和 style.css #plots 的格線一致
   function view(p, i) {
-    const Z = ZONES[i % 4], x = PX[i % 4], y = PY[Math.floor(i / 4)];
-    let top = svgIc(SEEDS).replace('<svg ', '<svg style="opacity:.55" '), label = zh('種東西'), sub = '', glow = '';
+    const Z = ZONES[i % 4];
+    let top = '', label = '', sub = '🌱 ' + zh('種東西'), st = '';
     if (p) {
       const wait = ivl() - (now() - p.last), thirsty = p.w < C.stages && wait <= 0;
-      top = growArt('farm', p.k, p.w >= C.stages ? 3 : p.w, 76); label = zh(p.k);
-      if (p.w >= C.stages) { sub = '🎉 ' + zh('點我收成'); glow = 'box-shadow:0 0 0 6px #ffe27a,0 0 24px #ffd54f;'; }
+      top = growArt('farm', p.k, p.w >= C.stages ? 3 : p.w, 58); label = `<div class="pname">${zh(p.k)}</div>`;
+      if (p.w >= C.stages) { sub = '🎉 ' + zh('點我收成'); st = ' ready'; }
       else sub = thirsty ? C.actIcon + ' ' + zh('點我' + C.act) : '⏳ ' + mmss(wait);
-      if (thirsty) glow = 'box-shadow:0 0 0 6px #7fd0f0;';
+      if (thirsty) st = ' thirsty';
     }
-    return `<div class="plot" data-i="${i}" style="position:absolute;left:${x}px;top:${y}px;width:208px;height:210px;cursor:pointer;text-align:center">
-      <div style="position:absolute;left:0;top:70px;width:208px;height:130px;border-radius:50%;${Z.g}box-sizing:border-box;${glow}"></div>
-      <div style="position:absolute;left:0;top:14px;width:208px;font-size:86px;line-height:1.2">${top}</div>
-      <div style="position:absolute;left:0;top:146px;width:208px;font-size:22px;color:#fff;text-shadow:0 2px 0 #3a3a18">${label}</div>
-      <div style="position:absolute;left:0;top:176px;width:208px;font-size:20px;color:#fff;text-shadow:0 2px 0 #3a3a18">${sub}</div></div>`;
+    return `<div class="plot z-${Z.id}${st}" data-i="${i}" style="grid-area:${1 + (i >> 2)}/${1 + i % 4}"><div class="pell" style="${Z.g}"></div><img class="pimg" src="img/${FARM_IMG['fp-' + Z.id]}" alt="">
+      <div class="pcrop">${top}</div>${label}<div class="pbtn">${sub}</div></div>`;
   }
   function zoneBar() {
-    return ZONES.map((Z, zi) => `<div style="position:absolute;left:${PX[zi]}px;top:608px;width:208px;text-align:center;font-size:24px;color:#fff;text-shadow:0 2px 0 #3a3a18">${Z.ic} ${zh(Z.n)}
-      <span class="scz" data-z="${Z.id}" style="display:inline-block;vertical-align:middle;margin-left:6px;cursor:pointer;background:rgba(255,255,255,.85);border-radius:12px;padding:0 6px;height:74px;${data.sc[Z.id] ? '' : 'opacity:.55;'}">${data.sc[Z.id] ? SCARECROW : '<span style="font-size:18px;color:#6b5a3a;line-height:74px">' + zh('稻草人') + (data.scN ? ' x' + data.scN : '') + '</span>'}</span></div>`).join('');
+    return ZONES.map((Z, zi) => `<div class="fsign" style="grid-area:3/${zi + 1}">${zh(Z.n)}</div>
+      <div class="scz${data.sc[Z.id] ? ' on' : data.scN ? '' : ' off'}" data-z="${Z.id}" style="grid-area:4/${zi + 1}">${data.sc[Z.id] ? SCARECROW : '🧑‍🌾 ' + zh('稻草人') + (data.scN ? ' x' + data.scN : '')}</div>`).join('');
   }
   function render() { box.innerHTML = data.plots.map(view).join('') + zoneBar(); }
   function picker(i) {

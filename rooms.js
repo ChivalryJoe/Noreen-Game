@@ -117,9 +117,10 @@ stage.addEventListener('click', ev => {
   else { const i = ev.target.closest('.rai'); if (i) myHome(NEED_ROOM[i.dataset.k]); else radarMenu(); }
 });
 function upgRings(sc) { if (!HOME_PHOTO) return; sc.querySelectorAll('.ring').forEach(r => upg('ui/' + RING_IMG[r.dataset.k] + '.png', im => { r.querySelector('span').innerHTML = imgT('ui/' + RING_IMG[r.dataset.k] + '.png', 'width:36px;height:36px'); })); }
-const HOME_PHOTO = false;   // 主畫面用 B 貼紙風(程式畫的背景、沙丘、圖示);寫實的背景/沙洞/按鈕圖先不載入。房間內部還沒有 B 版,暫時照用寫實圖
+const HOME_PHOTO = false;   // 主畫面的按鈕、圖示、太陽維持 B 貼紙風;背景與沙洞一律用寫實圖(upgradeHome)
 function upgradeHome(sc) {
   if (HOME_PHOTO) upgradeHomePhoto(sc);
+  burrowFit(sc); homeBg(sc);   // 背景和「佈置海底」同一張(依時段換),鰻從寫實沙洞探出頭
   homeData().decor.sea && placeDecor(sc, 'sea', false);
   setTimeout(() => { if (!sc.isConnected || !sc.querySelector('#lvb')) return; dirtTick(); if (!dirtGate()) spawnTrash(sc); }, 0);   // 等主畫面建完才檢查,才不會中途被打掃畫面換掉
 }
@@ -127,7 +128,6 @@ function upgradeHomePhoto(sc) {
   upgRings(sc);
   sc.querySelectorAll('.homebtns .btn').forEach(b => { const em = Object.keys(MAIN_IMG).find(k => b.textContent.includes(k)); if (em) upg('ui/' + MAIN_IMG[em] + '.png', () => { b.innerHTML = b.innerHTML.replace(em, imgT('ui/' + MAIN_IMG[em] + '.png', 'height:40px;vertical-align:middle')); }); });
   const xb = sc.querySelector('#xpb'); if (xb) { const f = xpLeft() / XP_CAP, n = f > .5 ? 'sun_full' : f > 0 ? 'sun_half' : 'sun_set'; upg('ui/' + n + '.png', () => { xb.innerHTML = xb.innerHTML.replace(/☀️|🌙/, imgT('ui/' + n + '.png', 'height:28px;vertical-align:middle')); }); }
-  burrowFit(sc); homeBg(sc);
 }
 
 /* ---------- 主畫面背景:依時間(早晨/白天/黃昏/夜晚)換海底背景;圖載入失敗就維持原本程式畫的草地 ---------- */
