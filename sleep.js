@@ -14,8 +14,9 @@ const PJ = { a: ['橘白條紋睡衣', '睡帽'], b: ['黑點睡衣', '眼罩'] 
 }
 // 會念出來的固定句子(旁白);tools/gen_b_voice.js 會把它們輸出成語音清單
 const SLP_TXT = {
-  wrong: { warm: '天氣冷冷的,不用開冷氣和電扇喔,蓋好棉被就暖暖的。', cool: '天氣好熱,不用開暖氣喔,開電風扇就涼快了。', none: '現在不冷也不熱,不用開喔,省電又健康。' },
-  hint: { cool: '現在天氣很熱,開電風扇或冷氣吧', warm: '現在天氣很冷,開暖氣、蓋好棉被吧', none: '現在不冷也不熱,什麼都不用開' },
+  wrong: { warm: '天氣冷冷的,不用開冷氣和電扇喔,蓋好棉被就暖暖的。', cool: '天氣好熱,不用開暖氣喔,開電風扇就涼快了。', none: '現在不冷也不熱,不用開喔,省電又健康。',
+    dry: '現在是梅雨季,空氣濕濕黏黏的,開冷氣的「除濕」最舒服喔。', warmDry: '天氣冷冷的,不用開除濕喔,開暖氣、蓋好棉被就暖暖的。', coolDry: '天氣好熱,開電風扇或冷氣會比較涼快喔。' },   // 開錯的時候:先找「室溫+Dry」(開的是除濕),沒有就用室溫那句
+  hint: { cool: '現在天氣很熱,開電風扇或冷氣吧', warm: '現在天氣很冷,開暖氣、蓋好棉被吧', none: '現在不冷也不熱,什麼都不用開', dry: '現在是梅雨季,開冷氣的除濕吧' },
   morn: ['早安!睡飽飽,今天特別有精神!', '早安!新的一天開始了!'], nap: '先蓋上棉被再午睡喔', pj: '我要先換上睡衣,才能睡覺喔!'
 };
 const MORN = {
@@ -31,9 +32,10 @@ const nightKey = t => gDay(new Date(t).getHours() < SLP.wake ? t - DAY_MS : t); 
 const nextWake = t => { const w = hourAt(t, SLP.wake); return w > t ? w : w + DAY_MS; };
 // 現在能不能哄睡:就寢前 2.5 小時到早上 6 點
 const inNight = (t = gNow()) => new Date(t).getHours() < SLP.wake || t >= hourAt(t, slp().bed) - SLP.open * 36e5;
-// 室溫:看季節和時間。cool 要涼(電扇或冷氣)、warm 要暖(暖氣)、none 什麼都不用開
+// 室溫:看季節和時間。cool 要涼(電扇或冷氣)、warm 要暖(暖氣)、dry 要除濕、none 什麼都不用開
 function roomNeed(t = gNow()) {
-  const d = new Date(t), m = d.getMonth() + 1, h = d.getHours();
+  const d = new Date(t), m = d.getMonth() + 1, h = d.getHours(), day = d.getDate();
+  if ((m === 5 && day >= 15) || (m === 6 && day <= 15)) return 'dry';   // 梅雨季:氣象署說約 5 月中下旬到 6 月中下旬,5 月中到 6 月中最容易下大雨
   if (m >= 6 && m <= 9) return 'cool';
   if (m === 12 || m <= 2) return 'warm';
   return [4, 5, 10].includes(m) && h >= 11 && h < 16 ? 'cool' : 'none';   // 春秋的午後有點熱
@@ -41,11 +43,13 @@ function roomNeed(t = gNow()) {
 const sleepBuff = () => (S.buff && S.buff.sleep && S.buff.day === gDay() ? 1 : 0);   // 睡飽飽的加成;闖關篇(adv.js)還沒接,先留給 C 階段
 
 /* ---------- 睡衣 ---------- */
-function wearPj() {
-  const Z = slp(); Z.saved = Z.saved || { a: outfitList(S.eels.a.outfit).slice(), b: outfitList(S.eels.b.outfit).slice() };
-  ['a', 'b'].forEach(k => { const own = Z.saved[k].find(n => /睡衣$/.test(n) && n !== PJ[k][0]); S.eels[k].outfit = own ? [own, PJ[k][1]] : PJ[k].slice(); });   // 穿著自己挑的睡衣(星空、雲朵)就穿牠
+const hasPj = k => outfitList(S.eels[k].outfit).some(n => /睡衣$/.test(n));   // 專屬睡衣或在衣帽間自己穿上的睡衣(星空、雲朵…)都算
+// 幫一隻(或兩隻)換睡衣;原本的衣服各自記在 Z.saved[k],醒來再換回去
+function wearPj(ks = ['a', 'b']) {
+  const Z = slp(); Z.saved = Z.saved || {};
+  [].concat(ks).forEach(k => { if (!Z.saved[k]) Z.saved[k] = outfitList(S.eels[k].outfit).slice(); const own = Z.saved[k].find(n => /睡衣$/.test(n) && n !== PJ[k][0]); S.eels[k].outfit = own ? [own, PJ[k][1]] : PJ[k].slice(); });   // 穿著自己挑的睡衣(星空、雲朵)就穿牠
 }
-function restorePj() { const Z = slp(); if (!Z.saved) return; ['a', 'b'].forEach(k => { S.eels[k].outfit = Z.saved[k]; }); Z.saved = null; }
+function restorePj() { const Z = slp(); if (!Z.saved) return; ['a', 'b'].forEach(k => { if (Z.saved[k]) S.eels[k].outfit = Z.saved[k]; }); Z.saved = null; }
 
 /* ---------- 睡著、醒來 ---------- */
 function startSleep(t0, couch, stars) {

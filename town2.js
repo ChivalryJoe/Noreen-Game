@@ -46,7 +46,7 @@ const zoneOf = k => ZONE_OF[k] || 'veg';
 const SCARECROW = `<svg viewBox="0 0 40 64" width="44" height="70"><path d="M20 24V62M3 34H37" stroke="#8a5a2a" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="17" r="8" fill="#f6dfaa" stroke="#8a5a2a" stroke-width="2"/><path d="M7 13H33L26 3H14Z" fill="#c8923a" stroke="#8a5a2a" stroke-width="1.6"/><circle cx="17" cy="17" r="1.4" fill="#333"/><circle cx="23" cy="17" r="1.4" fill="#333"/><path d="M13 36L20 28L27 36L25 52H15Z" fill="#e5473f" stroke="#8a5a2a" stroke-width="1.6"/></svg>`;
 const FARM_IMG = { 'f-ban': 'ui/ui-banner.png', 'f-sign': 'ui/ui-wood-sign.png', 'f-pill': 'ui/ui-pill-badge.png', 'fp-paddy': 'town/farm/plot-water.png', 'fp-veg': 'town/farm/plot-veggie.png', 'fp-orch': 'town/farm/plot-fruit.png', 'fp-tea': 'town/farm/plot-tea.png' }, FARM_OK = {};
 // 開機後先把常用的背景、家具、農場與睡覺的圖載好,第一次進去也不會先閃出程式畫的備援
-setTimeout(() => [...Object.values(ROOMS).map(r => r.bg), ...Object.values(FURN).flat().map(f => 'home/' + f[0] + '.png'), 'home/sand_burrow.png', 'backgrounds/bg-night-farm.png', ...Object.values(FARM_IMG), ...Object.values(SLP_IMG)].forEach(p => upg(p, () => { })), 1500);
+setTimeout(() => [...Object.values(ROOMS).map(r => r.bg), ...Object.values(FURN).flat().map(f => 'home/' + f[0] + '.png'), 'home/sand_burrow.png', 'backgrounds/bg-night-farm.png', ...Object.values(FARM_IMG), ...BED_ON.map(f => 'home/bedroom/' + f), 'home/bedroom/room_day.jpg'].forEach(p => upg(p, () => { })), 1500);
 const SPARROW_SAY ='麻雀愛吃穀物和種子,會偷吃田裡的作物。點牠把牠趕走,也可以請稻草人來幫忙';
 
 function farm2() {
@@ -60,9 +60,8 @@ function farm2() {
   const pc = skLv(C.skill) ? `<div>🏅 ${zh(C.skill + '讓等待縮短了')}<b class="fpct">${pct(skLv(C.skill))}%</b></div>` : '';
   const sc = screen(C.sky, `<div class="say fban${ZY_ON ? ' zy1' : ''}"><div>${zh(C.hint)}</div>${pc}</div>
     <div id="plots" class="fgrid"></div><div id="sps"></div>
-    <div class="eelw wiggle" style="left:900px;top:200px;width:116px;height:200px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)">${eelSVG(S.active, e.outfit, 116)}</div>`);
+    <div class="eelw wiggle" style="left:900px;top:200px;width:116px;height:200px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)">${eelSVG(S.active, e.outfit, 116)}</div>`, 'backgrounds/bg-night-farm.png');
   // 夜晚農場背景、公告橫幅、四種田地、木牌、稻草人底框:圖載入成功才在 sc 加 class 換上(CSS),沒圖時是原本的色塊
-  upg('backgrounds/bg-night-farm.png', im => bgPut(sc, im));
   Object.entries(FARM_IMG).forEach(([c, p]) => FARM_OK[c] ? sc.classList.add(c) : upg(p, () => { FARM_OK[c] = 1; sc.classList.add(c); }));
   const box = sc.querySelector('#plots'), PX = [14, 236, 459, 681], PY = [198, 382];   // 各田左上角(麻雀用);和 style.css #plots 的格線一致
   function view(p, i) {

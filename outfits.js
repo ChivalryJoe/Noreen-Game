@@ -84,7 +84,7 @@ const OUTFIT_EXTRA = [];   // 不會在冒險掉落、要用別的方式取得�
 
 // 換裝畫面:上面是穿上的樣子,下面分部位挑衣服(沒得到的衣服是灰色的問號)
 function outfitMenu(back = () => roomScreen('closet')) {
-  const e = S.eels[S.active];
+  let k = S.active, e = S.eels[k];   // 幫哪一隻換:預設是現在選的鰻,預覽左邊的兩個小圖可以切換
   e.outfit = outfitList(e.outfit).slice();
   let tab = '頭', q = '';
   const o = overlay('換裝', '', back, '↩ 返回');
@@ -99,12 +99,14 @@ function outfitMenu(back = () => roomScreen('closet')) {
     const ol0 = pb.querySelector('#ol'), keep = ol0 ? ol0.scrollTop : 0;
     const ALL = [...OUTFIT_NAMES, ...OUTFIT_EXTRA], have = S.outfits.filter(n => ALL.includes(n)).length;
     const names = ALL.filter(n => (q ? n.includes(q) : OUTFIT[n][0] === tab));
-    pb.innerHTML = `<div style="flex:none;display:flex;align-items:center;gap:20px"><div style="flex:none;width:130px;height:140px;overflow:hidden;background:#dff2ff;border-radius:24px;text-align:center">${eelSVG(S.active, e.outfit, 84)}</div>
+    const pick = ['a', 'b'].map(x => `<button class="btn" data-eel="${x}" style="position:static;display:block;width:62px;height:62px;padding:0;margin:0 0 8px;border-radius:50%;overflow:hidden;${x === k ? 'background:#ffe27a;box-shadow:0 0 0 4px #ffb028' : 'opacity:.5'}"><div style="width:40px;height:52px;margin:8px auto 0;overflow:hidden;pointer-events:none">${eelSVG(x, S.eels[x].outfit, 40)}</div></button>`).join('');
+    pb.innerHTML = `<div style="flex:none;display:flex;align-items:center;gap:14px"><div style="flex:none;padding:5px 4px 0">${pick}</div><div style="flex:none;width:130px;height:140px;overflow:hidden;background:#dff2ff;border-radius:24px;text-align:center">${eelSVG(k, e.outfit, 84)}</div>
       <div style="flex:1;min-width:0"><div class="row" style="background:#fff7d6;margin:4px 0;flex-wrap:wrap">${zh(e.name + ' 穿著:')}${e.outfit.length ? e.outfit.map(zh).join('、') : zh('什麼都沒穿')}</div>
       <div class="row" style="margin:4px 0;gap:8px;padding:4px 10px"><span style="white-space:nowrap">${zh('收集了')} ${have}/${ALL.length} ${zh('件')}</span><button class="btn" data-clear="1" style="white-space:nowrap;padding:0 12px;font-size:20px;flex:none;margin-left:8px">${zh('全部脫掉')}</button><span style="font-size:28px">🔍</span><input id="oq" value="${q}" style="font-size:22px;flex:1;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit;min-width:0"></div></div></div>
       <div style="flex:none;margin:8px 0">${OUTFIT_SLOTS.map(s => `<button class="btn" data-tab="${s}" style="position:static;padding:0 22px;margin-right:8px;font-size:24px;${!q && tab === s ? 'background:#ffd54f' : 'opacity:.8'}">${zh(s)}</button>`).join('')}</div>
       <div id="ol" style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden">${names.map(card).join('') || zh('沒有符合的衣服')}</div>`;      // 衣服清單自己一個捲動區:上面的預覽、搜尋、部位鈕固定不動,清單才有足夠的高度
     pb.querySelector('#ol').scrollTop = keep;
+    pb.querySelectorAll('[data-eel]').forEach(b => b.onclick = () => { if (b.dataset.eel === k) return; k = b.dataset.eel; e = S.eels[k]; e.outfit = outfitList(e.outfit).slice(); SND.pop(); render(); });
     pb.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; q = ''; render(); });
     pb.querySelector('[data-clear]').onclick = () => { e.outfit = []; save(); SND.pop(); render(); };
     const inp = pb.querySelector('#oq'); inp.oninput = () => { q = inp.value.trim(); render(); const i2 = pb.querySelector('#oq'); i2.focus(); i2.setSelectionRange(q.length, q.length); };

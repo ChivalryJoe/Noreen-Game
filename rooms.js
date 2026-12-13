@@ -3,7 +3,7 @@
 const ROOMS = {
   hall:   { n: '大廳',   ic: '🛋️', bg: 'home/room_hall.jpg' },
   kitchen:{ n: '廚房',   ic: '🍳', bg: 'home/room_kitchen.jpg' },
-  bed:    { n: '臥室',   ic: '🛏️', bg: 'home/room_bed.jpg' },
+  bed:    { n: '臥室',   ic: '🛏️', bg: 'home/bedroom/room_night.jpg' },   // 白天用 room_day.jpg(bedBg)
   bath:   { n: '浴室',   ic: '🛁', bg: 'home/room_bath.jpg' },
   closet: { n: '衣帽間', ic: '👕', bg: 'home/room_closet.jpg' },
   coll:   { n: '收藏室', ic: '📚', bg: 'home/room_collection.jpg' }
@@ -37,7 +37,8 @@ const BED_GUIDE = [
   '天氣熱的時候,開電風扇比開冷氣更省電喔。', '冷氣不要開太冷,二十六度左右最舒服。', '天氣冷的時候,蓋好棉被,身體就暖暖的。',
   '睡覺前先刷牙,牙齒才不會蛀掉。', '睡前上個廁所,晚上才不會被吵醒。', '換上專屬的睡衣,身體就知道該睡覺了。',
   '睡覺的時候關掉燈,眼睛和身體都能好好休息。', '好了,大家晚安,祝你有個好夢。', '早安!新的一天開始了。',
-  '睡飽飽的鰻,今天特別有精神!', '午睡一下下,下午會更有活力。', '花園鰻白天住在沙洞裡,只把身體探出來吃東西,有危險就縮回去。'
+  '睡飽飽的鰻,今天特別有精神!', '午睡一下下,下午會更有活力。', '花園鰻白天住在沙洞裡,只把身體探出來吃東西,有危險就縮回去。',
+  '除濕會把空氣裡的水氣收集起來,房間乾乾爽爽,衣服和棉被也比較不會發霉。'
 ];
 const CLEAN_GUIDE = {
   hall: '地板常常掃一掃,灰塵就不會讓人打噴嚏。', kitchen: '用完的碗盤要馬上洗,細菌才不會越來越多。', bed: '起床後把棉被摺好,房間看起來就很整齊。',
@@ -70,6 +71,10 @@ const imgT = (path, st) => `<img src="img/${path}" style="${st}" draggable="fals
 const imgE = (path, st, ic) => `<img src="img/${path}" style="${st}" draggable="false" onerror="this.outerHTML='${ic}'">`;      // 直接寫進 innerHTML 用:圖載不到就換回 Emoji
 // 房間固定家具圖 [檔名, left, top, 寬度](依圖裡物體的實際範圍量好,腳踩在地板線 y≈590;載入成功才放,沒有就維持空房)
 const FURN = { kitchen: [['fridge', -34, 191, 456]], bath: [['bathtub', 609, 214, 440]], closet: [['wardrobe', 83, 230, 400]] };
+// 臥室家具(img/home/bedroom,每張都是 1344×756 的透明整張圖,同一組的狀態圖位置對齊):[left, top, 整張圖的寬];睡覺場景(life2.js)和佈置模式共用
+const BEDRM = { ac: [640, 40, 380], fan: [520, 320, 560], table: [380, 345, 420], lamp: [440, 272, 341], bed: [-46, 90, 1000], fold: [570, 390, 270], flat: [62, 290, 541] };
+FURN.bed = [['ac_off', 'ac'], ['fan_off', 'fan'], ['table', 'table'], ['lamp_off', 'lamp'], ['bed', 'bed'], ['blanket_fold', 'fold']].map(([f, k]) => ['bedroom/' + f, ...BEDRM[k]]);
+const bedBg = () => 'home/bedroom/room_' + (inNight() ? 'night' : 'day') + '.jpg';   // 白天(會出現「午睡」的時段)窗外是藍天
 // 佈置家具的圖檔對照:沒列在這裡的用 home/decor_<id>.png;[路徑, 圖寬]
 const DECOR_IMG = { sh_mirror: ['home/mirror.png', 130] };
 function eelSay(sit, key = S.active) { const L = LINES[sit]; if (!L) return; const t = rand(L[key]); toast(t, 1500); say(t, key === 'a' ? 'eelA' : 'eelB'); }
@@ -122,7 +127,7 @@ function upgRings(sc) { if (!HOME_PHOTO) return; sc.querySelectorAll('.ring').fo
 const HOME_PHOTO = false;   // 主畫面的按鈕、圖示、太陽維持 B 貼紙風;背景與沙洞一律用寫實圖(upgradeHome)
 function upgradeHome(sc) {
   if (HOME_PHOTO) upgradeHomePhoto(sc);
-  burrowFit(sc); homeBg(sc);   // 背景和「佈置海底」同一張(依時段換),鰻從寫實沙洞探出頭
+  burrowFit(sc);   // 背景(和「佈置海底」同一張,依時段換)在 home() 的 screen 就放了;鰻從寫實沙洞探出頭
   homeData().decor.sea && placeDecor(sc, 'sea', false);
   setTimeout(() => { if (!sc.isConnected || !sc.querySelector('#lvb')) return; dirtTick(); if (!dirtGate()) spawnTrash(sc); }, 0);   // 等主畫面建完才檢查,才不會中途被打掃畫面換掉
 }
@@ -132,14 +137,8 @@ function upgradeHomePhoto(sc) {
   const xb = sc.querySelector('#xpb'); if (xb) { const f = xpLeft() / XP_CAP, n = f > .5 ? 'sun_full' : f > 0 ? 'sun_half' : 'sun_set'; upg('ui/' + n + '.png', () => { xb.innerHTML = xb.innerHTML.replace(/☀️|🌙/, imgT('ui/' + n + '.png', 'height:28px;vertical-align:middle')); }); }
 }
 
-/* ---------- 主畫面背景:依時間(早晨/白天/黃昏/夜晚)換海底背景;圖載入失敗就維持原本程式畫的草地 ---------- */
-// 背景圖換上去,同時拿掉程式畫的舊背景(SVG),舊圖才不會疊在後面、在重畫的瞬間閃出來
-function bgPut(sc, im) {
-  if (!sc.isConnected) return;
-  im.className = 'bgimg'; im.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:768px;pointer-events:none';
-  const old = sc.querySelector(':scope>.scene'); sc.insertBefore(im, sc.children[1] || null); if (old) old.remove();
-}
-function homeBg(sc) { upg('backgrounds/home_' + todPhase() + '.jpg', im => bgPut(sc, im)); }
+/* ---------- 主畫面背景:依時間(早晨/白天/黃昏/夜晚)換海底背景,當 screen() 的第 3 個參數;圖載入失敗就換回程式畫的草地 ---------- */
+const homeBg = () => 'backgrounds/home_' + todPhase() + '.jpg';
 /* ---------- 沙洞:立體沙洞圖(1024 見方)分兩層,鰻夾在中間。後層在鰻後面,前層在鰻前面並把洞口挖空,鰻就像從洞裡冒出來。
    洞心對齊鰻外框的底邊中央(外框底邊 = 洞心橫線);副角用同一張圖等比例縮小。圖載入失敗就維持原本程式畫的小沙丘。 ---------- */
 const BURROW = { hx: 503, hy: 420, rx: 78, ry: 36 };   // 洞口在圖上的中心與半徑(圖 1024×1024)
@@ -175,8 +174,7 @@ function dirtGate() {
   return false;      // 不會擋住主畫面
 }
 function cleanRoom(id, forced) {
-  const R = ROOMS[id], sc = screen('bg-home', `<div class="say" style="left:260px;top:14px;font-size:24px;padding:0 20px">🧹 ${zh('打掃' + R.n + ':點髒髒的地方')}</div>`);
-  upg(R.bg, im => bgPut(sc, im));
+  const R = ROOMS[id], sc = screen('bg-home', `<div class="say" style="left:260px;top:14px;font-size:24px;padding:0 20px">🧹 ${zh('打掃' + R.n + ':點髒髒的地方')}</div>`, R.bg);
   const N = 6; let left = N;
   for (let i = 0; i < N; i++) {
     const s = document.createElement('div'); s.textContent = '🟤'; let hp = S.shop && S.shop.own && S.shop.own.broom ? 2 : 3;   // 買了好掃把少打一下
@@ -291,7 +289,7 @@ function decorMode(room) {
 function myHome(room) {
   if (room) return roomScreen(room);
   dirtTick(); const H = homeData();
-  const sc = screen('bg-home', ''); homeBg(sc);   // 和主畫面同一張海底照片,進出不跳風格
+  const sc = screen('bg-home', '', homeBg());   // 和主畫面同一張海底照片,進出不跳風格
   Object.keys(ROOMS).forEach((id, i) => {
     const r = ROOMS[id], c = document.createElement('div'); c.className = 'card'; const dirty = DIRT_ON && (H.dirt[id] || 0) >= 50;
     c.style.cssText = `left:${60 + (i % 3) * 300}px;top:${130 + Math.floor(i / 3) * 210}px;width:260px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px`;
@@ -303,14 +301,15 @@ function myHome(room) {
   put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我的家'), style: 'left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px' }));
 }
 function roomScreen(id, noButtons) {
+  if (id === 'bed' && !noButtons) return sleepRoom();   // 臥室就是睡覺場景(life2.js);佈置模式才用這裡的空房+家具
   const R = ROOMS[id] || { n: '海底', ic: '🌊', bg: '' }, e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok]; dirtTick();
   const hall = id === 'hall', kit = id === 'kitchen', sea = id === 'sea', big = hall ? 'left:250px;top:190px' : sea ? 'left:380px;top:150px' : 'left:380px;top:190px';   // 房間裡整隻鰻站在地板上(尾巴約在 y585);海底從沙裡探出來,下緣淡出
-  const sc = screen('bg-home', ringsHTML(e) + `<div class="say" style="left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px">${R.ic} ${zh(R.n)}</div>
-    <div class="eelw wiggle" id="me" style="${big};width:250px;height:${sea ? 350 : 410}px;overflow:hidden${sea ? ";-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)" : ""}">${eelSVG(S.active, e.outfit, 250)}</div>
-    ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:307px;width:160px;height:262px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`);
-  if (R.bg) upg(R.bg, im => bgPut(sc, im)); else homeBg(sc);   // 海底佈置畫面用主畫面背景
+  // 家具和背景一起寫進畫面(擺在背景之後、鰻與按鈕之前),不會晚一拍才冒出來;圖載不到就拿掉,維持空房
+  const furn = (FURN[id] || []).map(([f, l, t, w]) => `<img src="img/home/${f}.png" alt="" draggable="false" decoding="sync" style="position:absolute;left:${l}px;top:${t}px;width:${w}px;pointer-events:none" onerror="this.remove()">`).join('');
+  const sc = screen('bg-home', furn + ringsHTML(e) + `<div class="say" style="left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px">${R.ic} ${zh(R.n)}</div>
+    ${id === 'bed' ? '' : `<div class="eelw wiggle" id="me" style="${big};width:250px;height:${sea ? 350 : 410}px;overflow:hidden${sea ? ";-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)" : ""}">${eelSVG(S.active, e.outfit, 250)}</div>`}
+    ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:307px;width:160px;height:262px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`, id === 'bed' ? bedBg() : R.bg || homeBg());   // 海底佈置畫面用主畫面背景;臥室佈置時鰻不站在房間裡
   upgRings(sc);
-  (FURN[id] || []).forEach(([f, l, t, w]) => upg('home/' + f + '.png', im => { im.style.cssText = `position:absolute;left:${l}px;top:${t}px;width:${w}px;pointer-events:none`; const b = sc.querySelector(':scope>.bgimg'); b ? b.after(im) : sc.insertBefore(im, sc.children[1] || null); }));      // 擺在背景之後、鰻與按鈕之前
   if (id !== 'sea') placeDecor(sc, id, false);
   if (noButtons) return sc;
   backBtn(sc, () => myHome());
@@ -321,7 +320,6 @@ function roomScreen(id, noButtons) {
   const need = f => () => { if (dirty >= 80) { toast('這間房很髒,先打掃一下吧!', 1800); say('這間房很髒,先打掃一下吧!', 'guide'); } else f(); };
   if (hall) hallRoom(sc, e, o, ok, A);
   if (kit) { A('🍱 拖曳餵食', need(() => feedDrag()), 'ok'); A('🍳 料理', need(() => cookMenu())); }
-  if (id === 'bed') A('😴 睡覺', need(() => sleepRoom()));
   if (id === 'bath') A('🛁 洗澡', need(() => bathTime()));
   if (id === 'closet') A('👕 換裝', need(() => outfitMenu()));
   if (id === 'coll') A('📚 書櫃', () => bookshelf());

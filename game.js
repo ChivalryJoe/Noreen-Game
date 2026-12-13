@@ -374,13 +374,15 @@ function midTitle(t) {
   });
   return t;
 }
-function screen(cls, html) {
+// bg:照片背景(img/ 底下的路徑)。有照片就不先畫程式畫的場景,直接放照片,換畫面時才不會先閃出舊背景;照片載不到再換回程式畫的
+function screen(cls, html, bg) {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
   explainEnd();      // 說明到一半離開:解除鎖定
   stage.className = 'plush';
-  stage.innerHTML = `<div class="scr ${cls}">${sceneSVG(cls)}${html}</div>`;
+  stage.innerHTML = `<div class="scr ${cls}">${bg ? `<img class="bgimg" src="img/${bg}" alt="" draggable="false" decoding="sync" onerror="bgFail(this)">` : sceneSVG(cls)}${html}</div>`;
   return stage.firstChild;
 }
+function bgFail(im) { const s = im.parentNode; if (s) im.outerHTML = sceneSVG(s.className); }
 // 按鈕開頭的表情符號換成 B 風格圖示(img/ui/*.svg);沒有對應圖示的照舊顯示表情符號
 const UI_ICON = { '🍙': 'rice', '😴': 'moon', '🎈': 'ball', '🍳': 'pan', '👕': 'shirt', '⭐': 'star', '🏡': 'home', '🏘': 'town', '🫧': 'bubble', '📖': 'book', '🎮': 'games', '🧭': 'compass', '⚙': 'gear', '✨': 'magic', '🏠': 'home', '💡': 'hint', '🔒': 'lock', '🗺': 'map', '❤': 'heart', '🔊': 'sound', '🎁': 'chest', '💪': 'energy', '😊': 'heart',
   '💧': 'water', '▶': 'play', '🔁': 'retry', '🔄': 'retry', '↺': 'retry', '✏': 'edit', '✅': 'done', '⏩': 'skip', '❓': 'help', '🔓': 'unlock', '🗑': 'trash',
@@ -654,7 +656,7 @@ function home(fresh, swap) {
     <div class="eelw small wiggle" id="ot" style="animation-delay:-1.3s;left:760px;top:290px;width:120px;height:160px;overflow:hidden">${eelSVG(ok, o.outfit, 120)}</div>
     <div class="mound" id="mdo" style="left:735px;top:385px"><svg width="170" height="90" viewBox="0 0 170 90"><ellipse cx="85" cy="62" rx="82" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="85" cy="56" rx="78" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="85" cy="48" rx="56" ry="15" fill="#fbe9bd"/></svg></div>
     <div class="say" style="left:690px;top:460px;width:260px;box-sizing:border-box;text-align:center;font-size:22px;padding:0 10px;white-space:nowrap">${zh(o.name)}</div>
-    <div class="say" id="lvb" style="left:0;right:14px;width:fit-content;margin:0 auto;top:536px;font-size:24px;padding:0 16px;white-space:nowrap;cursor:pointer">LV.${lv(e)} ${zh(e.name)}</div>`);
+    <div class="say" id="lvb" style="left:0;right:14px;width:fit-content;margin:0 auto;top:536px;font-size:24px;padding:0 16px;white-space:nowrap;cursor:pointer">LV.${lv(e)} ${zh(e.name)}</div>`, homeBg());
   const eelKey = S.active === 'a' ? 'eelA' : 'eelB';
   upgradeHome(sc);
   if (fresh || swap) {

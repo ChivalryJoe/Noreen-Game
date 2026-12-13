@@ -45,7 +45,7 @@ function festNote(kind, name) {
   cur.forEach(c => {
     const T = festTarget(c.f.id), r = festRec(c.f.id, c.y);
     if (kind === 'dish' && !r.dish && (!T.dish.length || T.dish.includes(name))) { r.dish = 1; toast('🍳 ' + c.f.n + ':節慶料理完成!'); }
-    if (kind === 'wear' && !r.wear) { const worn = Object.values(S.eels).some(e => outfitList(e.outfit).some(n => !T.wear.length || T.wear.includes(n))); if (worn && outfitList(S.eels[S.active].outfit).length) { r.wear = 1; toast('👗 ' + c.f.n + ':節慶服裝完成!'); } }
+    if (kind === 'wear' && !r.wear) { const worn = Object.values(S.eels).some(e => outfitList(e.outfit).some(n => !T.wear.length || T.wear.includes(n))); if (worn) { r.wear = 1; toast('👗 ' + c.f.n + ':節慶服裝完成!'); } }
     festCheckDone(c.f, c.y, c.per);
   });
   save();
