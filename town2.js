@@ -9,19 +9,20 @@ SEAFOOD.forEach(k => { KIND[k] = 'sea';[PLANTS, ANIMALS].forEach(a => { const i 
 /* ---------- 小鎮頁籤 ---------- */
 const TOWN_TABS = [['farm', '🌾 農場'], ['ranch', '🐄 牧場'], ['factory', '🏭 工廠'], ['shop', '🏪 雜貨舖'], ['bank', '🏦 銀行']];
 const TOWN_FN = { farm: () => farm2(), ranch: () => ranch(), factory: () => factory(), shop: () => shopScreen(), bank: () => bankScreen() };
-// 頁籤列:一排(flex),各分頁自己放的「回家」搬到最右邊;開注音變寬就縮字到一排放得下。底框圖(ui-pill-badge)載入成功才換上
+// 頁籤列:第二排一排(flex),右上角留給「返回」、下面是「說明」;開注音變寬就縮字到一排放得下。底框圖(ui-pill-badge)載入成功才換上
 let PILL_OK = 0;
 town = function (tab = 'farm') {
   TOWN_FN[tab]();
   const sc = stage.firstChild, cur = tab === 'wool' ? 'factory' : tab;
   const bar = sc.appendChild(Object.assign(document.createElement('div'), { className: 'ttabs' + (PILL_OK ? ' img' : '') }));
   TOWN_TABS.forEach(([k, l]) => bar.appendChild(btn(ZY_ON ? l.replace(/^\S+\s+/u, '') : l, 0, 0, () => town(k), k === cur ? 'go' : '')));   // 開注音字變很寬:頁籤不放圖示
-  const hb = [...sc.querySelectorAll(':scope>.btn')].find(b => b.textContent.replace(/[ㄅ-ㄯˊˇˋ˙\s]/g, '').includes('回家'));
-  if (hb) { hb.classList.add('thome'); bar.appendChild(hb); }
   const shrink = () => { for (let fs = parseFloat(bar.style.fontSize) || 20; fs > 15 && bar.scrollWidth > bar.clientWidth; fs--) bar.style.fontSize = (fs - 1) + 'px'; };
   if (!PILL_OK) upg('ui/ui-pill-badge.png', () => { PILL_OK = 1; bar.classList.add('img'); shrink(); });   // 換上底框內距變大,再縮一次
   shrink();
   const t = sc.querySelector('.title'); if (t) t.remove();   // 頁籤已經標出在哪裡,標題拿掉才不會擠
+  // 上方的說明欄收起來,改成「說明」鈕:點了跳出來,點任何地方就關掉
+  const info = sc.querySelector(':scope>.say');
+  if (info) { info.style.display = 'none'; const ib = put(sc, btn('❓ 說明', 0, 84, () => { const o = overlay('說明', info.innerHTML); o.classList.add('mgc'); o.onclick = () => o.remove(); }, '')); ib.style.left = 'auto'; ib.style.right = '14px'; }
 };
 
 /* ---------- 開心農場:水田、菜園、果園、茶園,作物只能種在對的田;麻雀來偷吃,稻草人幫忙 ---------- */
@@ -37,6 +38,8 @@ Object.keys(ZONE_SET).forEach(z => ZONE_SET[z].split(' ').forEach(k => ZONE_OF[k
 const zoneOf = k => ZONE_OF[k] || 'veg';
 const SCARECROW = `<svg viewBox="0 0 40 64" width="44" height="70"><path d="M20 24V62M3 34H37" stroke="#8a5a2a" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="17" r="8" fill="#f6dfaa" stroke="#8a5a2a" stroke-width="2"/><path d="M7 13H33L26 3H14Z" fill="#c8923a" stroke="#8a5a2a" stroke-width="1.6"/><circle cx="17" cy="17" r="1.4" fill="#333"/><circle cx="23" cy="17" r="1.4" fill="#333"/><path d="M13 36L20 28L27 36L25 52H15Z" fill="#e5473f" stroke="#8a5a2a" stroke-width="1.6"/></svg>`;
 const FARM_IMG = { 'f-ban': 'ui/ui-banner.png', 'f-sign': 'ui/ui-wood-sign.png', 'f-pill': 'ui/ui-pill-badge.png', 'fp-paddy': 'town/farm/plot-water.png', 'fp-veg': 'town/farm/plot-veggie.png', 'fp-orch': 'town/farm/plot-fruit.png', 'fp-tea': 'town/farm/plot-tea.png' }, FARM_OK = {};
+// 開機後先把常用的背景、家具、農場與睡覺的圖載好,第一次進去也不會先閃出程式畫的備援
+setTimeout(() => [...Object.values(ROOMS).map(r => r.bg), ...Object.values(FURN).flat().map(f => 'home/' + f[0] + '.png'), 'home/sand_burrow.png', 'backgrounds/bg-night-farm.png', ...Object.values(FARM_IMG), ...Object.values(SLP_IMG)].forEach(p => upg(p, () => { })), 1500);
 const SPARROW_SAY ='麻雀愛吃穀物和種子,會偷吃田裡的作物。點牠把牠趕走,也可以請稻草人來幫忙';
 
 function farm2() {
@@ -62,17 +65,23 @@ function farm2() {
       const wait = ivl() - (now() - p.last), thirsty = p.w < C.stages && wait <= 0;
       top = growArt('farm', p.k, p.w >= C.stages ? 3 : p.w, 58); label = `<div class="pname">${zh(p.k)}</div>`;
       if (p.w >= C.stages) { sub = '🎉 ' + zh('點我收成'); st = ' ready'; }
-      else sub = thirsty ? C.actIcon + ' ' + zh('點我' + C.act) : '⏳ ' + mmss(wait);
+      else sub = thirsty ? C.actIcon + ' ' + zh('點我' + C.act) : `⏳ <span class="cd" data-end="${p.last + ivl()}"></span>`;   // 倒數的字由 render 另外填,格子本身不用每秒重建
       if (thirsty) st = ' thirsty';
     }
     return `<div class="plot z-${Z.id}${st}" data-i="${i}" style="grid-area:${1 + (i >> 2)}/${1 + i % 4}"><div class="pell" style="${Z.g}"></div><img class="pimg" src="img/${FARM_IMG['fp-' + Z.id]}" alt="">
       <div class="pcrop">${top}</div>${label}<div class="pbtn">${sub}</div></div>`;
   }
   function zoneBar() {
-    return ZONES.map((Z, zi) => `<div class="fsign" style="grid-area:3/${zi + 1}">${zh(Z.n)}</div>
-      <div class="scz${data.sc[Z.id] ? ' on' : data.scN ? '' : ' off'}" data-z="${Z.id}" style="grid-area:4/${zi + 1}">${data.sc[Z.id] ? SCARECROW : '🧑‍🌾 ' + zh('稻草人') + (data.scN ? ' x' + data.scN : '')}</div>`).join('');
+    return ZONES.flatMap((Z, zi) => [`<div class="fsign" style="grid-area:3/${zi + 1}">${zh(Z.n)}</div>`,
+      `<div class="scz${data.sc[Z.id] ? ' on' : data.scN ? '' : ' off'}" data-z="${Z.id}" style="grid-area:4/${zi + 1}">${data.sc[Z.id] ? SCARECROW : '🧑‍🌾 ' + zh('稻草人') + (data.scN ? ' x' + data.scN : '')}</div>`]);
   }
-  function render() { box.innerHTML = data.plots.map(view).join('') + zoneBar(); }
+  // 只換掉內容有變的格子:木牌、稻草人、長大中的田不再每秒整片重建(iPad 上會一直閃);倒數只改 .cd 的字
+  function render() {
+    const h = data.plots.map(view).concat(zoneBar());
+    if (box.children.length !== h.length) { box.innerHTML = h.join(''); [...box.children].forEach((c, i) => { c._h = h[i]; }); }
+    else h.forEach((x, i) => { const c = box.children[i]; if (c._h !== x) { c.outerHTML = x; box.children[i]._h = x; } });
+    box.querySelectorAll('.cd').forEach(s => { s.textContent = mmss(s.dataset.end - now()); });
+  }
   function picker(i) {
     const Z = ZONES[i % 4], sd = S.seed || {}, items = [...new Set(Object.keys(S.inv).concat(Object.keys(sd)))].filter(k => ((S.inv[k] || 0) > 0 || (sd[k] || 0) > 0) && C.ok(k));      // 市場買的種子(S.seed)也能種
     const rows = items.map(k => { const okz = zoneOf(k) === Z.id; return `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)}${(S.inv[k] || 0) > 0 ? ' x' + S.inv[k] : ''}${(sd[k] || 0) > 0 ? ' 🌱' + zh('種子') + ' x' + sd[k] : ''}${okz ? `<button class="btn" data-k="${k}">${zh('種')}</button>` : `<button class="btn" data-w="${k}" style="opacity:.5">${zh('要種在' + ZONES.find(z => z.id === zoneOf(k)).n)}</button>`}</div>`; }).join('');
@@ -129,7 +138,7 @@ function farm2() {
       sp.t = setTimeout(() => { const p = data.plots[i]; if (p) { p.last += 30000; save(); } toast('麻雀偷吃了一點,要多等一下'); SND.soft(); sparrowGo(); render(); }, 10000);
     }
   }
-  put(sc, btn('🏠 回家', 850, 12, () => home(), 'go'));
+  backBtn(sc, () => home());
   render();
   const iv = setInterval(() => { render(); sparrowTick(); }, 1000);
   cleanup = () => { clearInterval(iv); if (sp) clearTimeout(sp.t); };
@@ -171,7 +180,7 @@ function shopScreen() {
     <div id="shw" style="position:absolute;left:380px;top:230px;font-size:34px;color:#6b4a1a">${zh('口袋裡有')} ${money(wallet().twd, 'twd')}</div>`);
   put(sc, btn('🛒 買東西', 380, 320, () => shopBuy(), 'go', 260));
   put(sc, btn('💰 賣食材', 380, 420, () => shopSell(), '', 260));
-  put(sc, btn('🏠 回家', 850, 12, () => home(), 'go'));
+  backBtn(sc, () => home());
   say('歡迎光臨雜貨舖!', key);
 }
 function shopWallet() { const w = document.getElementById('shw'); if (w) w.innerHTML = zh('口袋裡有') + ' ' + money(wallet().twd, 'twd'); }
@@ -221,5 +230,5 @@ function bankScreen() {
     <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('銀行可以存錢、換日圓、借一點錢。')}</div>
     <div style="position:absolute;left:60px;top:200px;font-size:230px;line-height:1">🏦</div>`);
   put(sc, btn('🏦 進銀行', 380, 300, () => bankMenu(), 'go', 260));
-  put(sc, btn('🏠 回家', 850, 12, () => home(), 'go'));
+  backBtn(sc, () => home());
 }

@@ -63,7 +63,9 @@ function foodCat(n) {
 }
 
 /* ---------- 共用:圖片換上去(失敗就維持備援)、拖曳 ---------- */
-function upg(path, ok) { const im = new Image(); im.onload = () => ok(im); im.src = 'img/' + path; }
+// 載入過的圖留在 UPG(不讓快取被清掉);再用到就同步換上,畫面不會先閃出程式畫的備援
+const UPG = {};
+function upg(path, ok) { const im = new Image(); im.decoding = 'sync'; im.src = 'img/' + path; if (UPG[path] && im.complete) return ok(im); im.onload = () => { UPG[path] = im; ok(im); }; }
 const imgT = (path, st) => `<img src="img/${path}" style="${st}" draggable="false">`;
 const imgE = (path, st, ic) => `<img src="img/${path}" style="${st}" draggable="false" onerror="this.outerHTML='${ic}'">`;      // 直接寫進 innerHTML 用:圖載不到就換回 Emoji
 // 房間固定家具圖 [檔名, left, top, 寬度](依圖裡物體的實際範圍量好,腳踩在地板線 y≈590;載入成功才放,沒有就維持空房)
@@ -179,7 +181,7 @@ function cleanRoom(id, forced) {
     s.onpointerdown = () => { SND.pop(); hp--; s.style.opacity = hp / 3; s.style.transform = 'scale(' + (0.6 + hp * .13) + ')'; if (hp <= 0) { s.textContent = '✨'; s.style.opacity = 1; s.style.transform = 'none'; s.onpointerdown = null; setTimeout(() => s.remove(), 500); if (--left === 0) doneClean(id); } };
     sc.appendChild(s);
   }
-  if (!forced) put(sc, btn('⬅ 先不打掃', 20, 14, () => myHome(id), ''));
+  if (!forced) backBtn(sc, () => roomScreen(id));
 }
 function doneClean(id) {
   homeData().dirt[id] = 0; homeData().warned = 0; Object.values(S.eels).forEach(e => add(e, 'mood', 8)); earn(10, 'twd', '打掃'); SND.ok(); save();
@@ -284,15 +286,15 @@ function decorMode(room) {
 function myHome(room) {
   if (room) return roomScreen(room);
   dirtTick(); const H = homeData();
-  const sc = screen('bg-home', '');
+  const sc = screen('bg-home', ''); homeBg(sc);   // 和主畫面同一張海底照片,進出不跳風格
   Object.keys(ROOMS).forEach((id, i) => {
     const r = ROOMS[id], c = document.createElement('div'); c.className = 'card'; const dirty = (H.dirt[id] || 0) >= 50;
     c.style.cssText = `left:${60 + (i % 3) * 300}px;top:${130 + Math.floor(i / 3) * 210}px;width:260px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px`;
     c.innerHTML = `<div style="font-size:64px">${r.ic}${dirty ? '<span style="font-size:30px">🟤</span>' : ''}</div><div>${zh(r.n)}</div>`;
     c.onclick = () => { SND.pop(); roomScreen(id); }; sc.appendChild(c);
   });
-  put(sc, btn('🏠 回主畫面', 20, 14, () => home(), ''));
-  put(sc, btn('🌊 佈置海底', 700, 14, () => decorMode('sea'), ''));
+  backBtn(sc, () => home());
+  put(sc, btn('🌊 佈置海底', 20, 14, () => decorMode('sea'), ''));
   put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我的家'), style: 'left:380px;top:14px;font-size:26px;padding:0 20px' }));
 }
 function roomScreen(id, noButtons) {
@@ -306,7 +308,7 @@ function roomScreen(id, noButtons) {
   (FURN[id] || []).forEach(([f, l, t, w]) => upg('home/' + f + '.png', im => { im.style.cssText = `position:absolute;left:${l}px;top:${t}px;width:${w}px;pointer-events:none`; const b = sc.querySelector(':scope>.bgimg'); b ? b.after(im) : sc.insertBefore(im, sc.children[1] || null); }));      // 擺在背景之後、鰻與按鈕之前
   if (id !== 'sea') placeDecor(sc, id, false);
   if (noButtons) return sc;
-  put(sc, btn('⬅ 我的家', 20, 14, () => myHome(), ''));
+  backBtn(sc, () => myHome());
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
   const A = (l, f, c = '') => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); return b; };
   const dirty = (homeData().dirt[id] || 0);
@@ -372,7 +374,7 @@ function feedDrag() {
     dr.querySelectorAll('[data-i]').forEach(c => c.onpointerdown = ev => { const it = list[c.dataset.i]; dragGhost(ev, ico(it.n), t => { if (t && t.closest && t.closest('#me')) eat(it); }); });
   };
   draw();
-  put(sc, btn('⬅ 廚房', 20, 14, () => roomScreen('kitchen'), ''));
+  backBtn(sc, () => roomScreen('kitchen'));
 }
 
 /* ---------- 收藏室書櫃 ---------- */
@@ -384,8 +386,8 @@ function bookshelf() {
     b.innerHTML = `<div style="font-size:72px">📕</div>${zh(n)}`; b.onclick = () => { SND.pop(); fn(); };
     upg('home/' + img + '.png', () => { b.firstChild.innerHTML = imgT('home/' + img + '.png', 'width:110px'); }); sc.appendChild(b);
   });
-  put(sc, btn('⬅ 收藏室', 20, 14, () => roomScreen('coll'), ''));
-  put(sc, btn('📄 今日一頁', 780, 14, () => todayPage(), 'ok'));
+  backBtn(sc, () => roomScreen('coll'));
+  put(sc, btn('📄 今日一頁', 20, 14, () => todayPage(), 'ok'));
 }
 /* ---------- 鰻資訊面板:補上兩隻鰻狀態和技能入口 ---------- */
 const _eelInfo = eelInfo;

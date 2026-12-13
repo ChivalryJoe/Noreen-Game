@@ -83,11 +83,12 @@ const OUTFIT_NAMES = Object.keys(OUTFIT);
 const OUTFIT_EXTRA = [];   // 不會在冒險掉落、要用別的方式取得的衣服(毛線工坊做的)
 
 // 換裝畫面:上面是穿上的樣子,下面分部位挑衣服(沒得到的衣服是灰色的問號)
-function outfitMenu() {
+function outfitMenu(back = () => roomScreen('closet')) {
   const e = S.eels[S.active];
   e.outfit = outfitList(e.outfit).slice();
   let tab = '頭', q = '';
-  const o = overlay('換裝', '', () => home(), '回主畫面');
+  const o = overlay('換裝', '', back, '↩ 返回');
+  const cb = o.querySelector('.pf .btn'); o.appendChild(cb); cb.style.cssText += ';position:absolute;left:auto;right:14px;top:14px;z-index:6';   // 返回一律在畫面右上角
   const pb = o.querySelector('.pb'); pb.style.cssText = 'display:flex;flex-direction:column;overflow:hidden'; o.querySelector('.panel').classList.add('wide');
   function card(n) {
     const own = S.outfits.includes(n), worn = e.outfit.includes(n), sl = OUTFIT[n][0];

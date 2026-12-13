@@ -44,7 +44,7 @@ function port2() {
   const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#bfe8f5,#8fd0e8 45%,#4aa0c8)"></div>
     <div class="say" id="pmsg" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh(PORT_SAY)}</div>
     <div id="plots"></div>`);
-  const box = sc.querySelector('#plots'), PX = [18, 230, 442, 654], PY = [190, 400], msg = t => { sc.querySelector('#pmsg').innerHTML = zh(t); say(t, key); };
+  const box = sc.querySelector('#plots'), PX = [18, 230, 442, 654], PY = [190, 400], msg = t => { sc.querySelector('#pmsg').innerHTML = zh(t); toast(t, 2600); say(t, key); };   // 上方說明欄收進「說明」鈕了,動作的回饋改用提示框
   const W = weatherNow(); sc.querySelector('#pmsg').innerHTML = zh('今天:' + wxTxt(W) + '。' + PORT_SAY);
   function view(p, i) {
     const t = FT[i % 4], T = FARM_T[t], x = PX[i % 4], y = PY[Math.floor(i / 4)];
@@ -123,7 +123,7 @@ function port2() {
     S.inv['鹽'] = (S.inv['鹽'] || 0) + 2; D.salt = null; save(); SND.ok(); toast('收到 2 份鹽!'); msg('鹽田靠太陽和風把海水曬乾,留下白白的鹽'); labels();
   }
   function portBook() { overlay('📖 漁港', FT.map(t => portKnowHtml(t)).join('')); }
-  put(sc, btn('🏠 回家', 850, 12, () => home(), 'go'));
+  backBtn(sc, () => home());
   render(); labels();
   const iv = setInterval(() => { render(); labels(); }, 1000); cleanup = () => clearInterval(iv);
   say(first ? '歡迎來到漁港!送你一組苗,放進養殖場試試看吧' : '歡迎來到漁港!', key);

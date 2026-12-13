@@ -198,7 +198,7 @@ function mgHall(page) {
     c.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); };
     sc.querySelector('#mgh').appendChild(c);
   });
-  put(sc, btn('🏠 回主畫面', 20, 16, () => home(), ''));
+  backBtn(sc, () => home());
   if (pg > 0) put(sc, btn('◀ 上一頁', 102, 636, () => mgHall(pg - 1), ''));
   put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: pg + 1 + ' / ' + pages, style: 'left:462px;top:640px;font-size:24px;padding:0 20px' }));
   if (pg < pages - 1) put(sc, btn('下一頁 ▶', 0, 636, () => mgHall(pg + 1), 'go')).style.cssText += ';left:auto;right:102px';
@@ -249,7 +249,7 @@ const mgStars = (g, n) => { const b = mgBest(g, n); return b ? (typeof b === 'nu
 function mgList(g, page) {
   const st = mgState(); st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N), T = MG_TABS.find(t => t[0] === g);
   const pages = Math.ceil(N / MG_PAGE), pg = Math.min(pages - 1, page != null ? page : Math.floor((cur - 1) / MG_PAGE));
-  const sc = screen('bg-home', `<div class="title" style="top:96px;left:20px;right:20px;white-space:nowrap;font-size:34px">${gameIcon(g, 40)} ${zh(T[2])} · ${zh(N + ' 關')}</div><div id="mgt" style="position:absolute;left:20px;top:10px;width:984px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px"></div>
+  const sc = screen('bg-home', `<div class="title" style="top:96px;left:20px;right:20px;white-space:nowrap;font-size:34px">${gameIcon(g, 40)} ${zh(T[2])} · ${zh(N + ' 關')}</div><div id="mgt" style="position:absolute;left:20px;top:10px;width:770px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px"></div>
     <div class="mgf"><div class="mgft"></div><div class="mgfb"><div id="mgl"></div></div></div>`);
   fitTitle(sc.querySelector('.title'));
   const ft = sc.querySelector('.mgft');
@@ -276,7 +276,6 @@ function mgList(g, page) {
     if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };
     box.appendChild(c);
   }
-  put(sc, btn('↩ 全部小遊戲', 20, 640, () => mgHall(), ''));
-  put(sc, btn('🏠 回主畫面', 0, 640, () => home(), '')).style.cssText += ';left:auto;right:20px';
+  backBtn(sc, () => mgHall());
   say(T[2] + ',點數字就能玩那一關,黃色是下一關', 'guide');
 }

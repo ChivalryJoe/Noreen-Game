@@ -171,7 +171,7 @@ function factory() {
     S.inv[p.k] = (S.inv[p.k] || 0) + FACTORY_YIELD; data.slots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
     toast(`做好了!得到 ${FACTORY_YIELD} 個${p.k}`, 2200); say(`做好了,得到${FACTORY_YIELD}個${p.k}`, key);
   };
-  put(sc, btn('🏠 回家', 840, 12, () => home(), 'go'));
+  backBtn(sc, () => home());
   render();
   const iv = setInterval(render, 1000);
   cleanup = () => clearInterval(iv);

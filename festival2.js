@@ -69,7 +69,7 @@ function festTasks(f, opt = {}) {
       `<div class="row" style="${rr.badge ? 'background:#fff3c4' : ''}"><span style="font-size:40px">${rr.badge ? '🏅' : '⬜'}</span><div>${zh(rr.badge ? f.n + '徽章拿到了!' : '三件事都做完,就能得到徽章')}${rr.deco ? '<br><small>' + zh('另外得到限定裝飾「' + f.e + '」') + '</small>' : ''}</div></div>`;
     o.querySelector('#ft1').onclick = () => { const x = festRec(f.id, y); say(tx.intro + tx.how, 'guide'); if (!x.story) { x.story = 1; festCheckDone(f, y, per); save(); setTimeout(draw, 200); } };
     o.querySelector('#ft2').onclick = () => { o.remove(); cookMenu(); };
-    o.querySelector('#ft3').onclick = () => { o.remove(); outfitMenu(); };
+    o.querySelector('#ft3').onclick = () => { o.remove(); outfitMenu(() => home()); };
   }
   draw(); return o;
 }

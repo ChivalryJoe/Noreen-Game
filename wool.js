@@ -78,7 +78,7 @@ function woolShop() {
     say('先取出羊毛。羊毛是綿羊身上剪下來的', key); next();
   }
   put(sc, btn('🏭 食品加工', 748, 580, () => town('factory'), 'ok', 230));
-  put(sc, btn('🏠 回家', 850, 12, () => home(), 'go'));
+  backBtn(sc, () => town('factory'));
   draw(); say('歡迎來到毛線工坊!送你三團羊毛,圍巾和毛線帽的圖樣也給你了', key);
 }
 TOWN_TABS.forEach(t => { if (t[0] === 'factory') t[1] = '🏭 加工坊'; });

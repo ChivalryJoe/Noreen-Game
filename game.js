@@ -403,6 +403,8 @@ function put(parent, el) {
   });
   return el;
 }
+// 回上一頁:每一頁都叫「返回」、放右上角(和設定鈕一樣貼齊右邊,注音變寬也不超出)
+function backBtn(sc, fn) { const b = put(sc, btn('↩ 返回', 0, 14, fn, 'go')); b.style.left = 'auto'; b.style.right = '14px'; b.style.zIndex = 6; return b; }
 function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const o = document.createElement('div'); o.className = 'overlay';
   // 三區骨架:標題 / .pb 唯一會捲動的內容區 / .pf 底部按鈕列(其他按鈕用 o.querySelector('.pf').prepend 放進去)

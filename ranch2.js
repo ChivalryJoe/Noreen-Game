@@ -107,7 +107,7 @@ function ranch2() {
   put(sc, btn('🛒 小動物攤', 660, 400, () => animalStall(), 'ok', 300));
   put(sc, btn('🥚 孵蛋器', 660, 470, () => incubator(), '', 300));
   put(sc, btn('📖 牧場動物', 660, 540, () => ranchBook(), '', 300));
-  put(sc, btn('🏠 回家', 850, 12, () => home(), 'go'));
+  backBtn(sc, () => home());
   say(msgs.length ? msgs.join(' ') : r.fresh ? '歡迎來到快樂牧場!送你兩隻母雞和一些小米,每天餵牠們吃東西吧' : '歡迎來到快樂牧場!', key);
   if (msgs.length) toast(msgs[0], 3000);
   if (r.fresh) { delete r.fresh; save(); }
@@ -166,7 +166,8 @@ function penScene(p) {
     else if (S_.wool && d - (a.woolD == null ? -99 : a.woolD) >= 2) { a.woolReady = 1; a.pd = d; }
   }
   // 上面按鈕列
-  const bs = [['⬅ 牧場', () => ranch2(), 'go'], ['🧹 清欄舍', () => clean(), ''], ['🧺 收成', () => harvest(p, draw, msg), ''], ['💞 配對', () => pair(p, draw, msg), ''], ['⬆ 擴充', () => upgradePen(p, draw, msg), ''], ['🛒 小動物', () => animalStall(p, draw), '']];
+  backBtn(sc, () => town('ranch'));
+  const bs = [['🧹 清欄舍', () => clean(), ''], ['🧺 收成', () => harvest(p, draw, msg), ''], ['💞 配對', () => pair(p, draw, msg), ''], ['⬆ 擴充', () => upgradePen(p, draw, msg), ''], ['🛒 小動物', () => animalStall(p, draw), '']];
   bs.forEach(([l, f, c], i) => { const b = put(sc, btn(l, 12 + i * 142, 14, f, c, 138)); b.style.fontSize = '17px'; b.style.padding = '2px 2px'; b.style.whiteSpace = 'nowrap'; });
   function clean() {
     if (pd().clean === gd()) { toast('今天已經打掃乾淨了'); return; }
