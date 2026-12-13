@@ -155,10 +155,10 @@ function playMenu() {
 function playMini(g, loc) {
   const T = { maze: GAME_NAMES.maze, stars: GAME_NAMES.stars, quiz: '知識問答' };
   RES.loc = null; RES.g = null; ZAP.until = 0; BONUS.n = 0; ADV.mg = true; ADV.g = g; perfStart();   // 玩耍也不帶夥伴
-  const sc = screen('bg-game', `<div class="title" style="top:16px;left:100px;right:auto;width:620px;white-space:nowrap;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
-  fitTitle(sc.querySelector('.title'));   // 夾在 🏠 和 💡 中間
+  const sc = screen('bg-game', `<div class="title" style="top:16px;white-space:nowrap;font-size:30px">${zh('玩耍·' + T[g] + (loc ? '·' + loc.n : ''))}</div><div id="play"></div>`);
   put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
-  let H; put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint && !FRZ.on) explainRun(() => H.hint()); }, 'go'));
+  let H; const hb = put(sc, btn('💡 提示', 0, 12, () => { if (H && H.hint && !FRZ.on) explainRun(() => H.hint()); }, 'go')); hb.style.left = 'auto'; hb.style.right = '14px';
+  midTitle(sc.querySelector('.title'));   // 正中央,左右讓出 🏠 和 💡
   explainRun(() => { H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null, advSpecs(g).map(s => Object.assign({}, s, { T: 0 }))); });   // 玩耍的接星星:時間自己選;開場說明念完才開始
   cleanup = () => H && H.stop && H.stop();
 }

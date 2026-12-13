@@ -192,11 +192,12 @@ function shopScreen() {
 }
 function shopWallet() { const w = document.getElementById('shw'); if (w) w.innerHTML = zh('口袋裡有') + ' ' + money(wallet().twd, 'twd'); }
 function shopBuy(cat = '全部') {
-  const cats = ['全部', ...new Set(SHOP.map(i => i.cat))];
+  const LIST = SHOP.filter(i => DIRT_ON || i.cat !== '清潔');   // 打掃關閉時,清潔用品先下架(已買的照樣保留)
+  const cats = ['全部', ...new Set(LIST.map(i => i.cat))];
   const o = overlay('🛒 買東西', `<div id="shc" style="margin-bottom:8px"></div><div id="shr"></div>`);
   function draw() {
     o.querySelector('#shc').innerHTML = cats.map(c => `<button class="btn" data-c="${c}" style="position:static;margin:0 6px 6px 0;font-size:20px;padding:2px 12px;${c === cat ? 'background:#ffd54f' : ''}">${zh(c)}</button>`).join('');
-    o.querySelector('#shr').innerHTML = SHOP.filter(i => cat === '全部' || i.cat === cat).map(i => {
+    o.querySelector('#shr').innerHTML = LIST.filter(i => cat === '全部' || i.cat === cat).map(i => {
       const have = shopOwn()[i.id] || 0, done = i.tool && have;
       return `<div class="row"><span style="font-size:40px">${i.ic}</span><div style="flex:1;min-width:0">${zh(i.n)} <small style="color:#8a6a2a">${zh(i.cat)}</small><br><small>${zh(i.k)}</small></div>${have && !i.tool ? `<small>${zh('有 ' + have)}</small>` : ''}<button class="btn" data-b="${i.id}" ${done ? 'disabled style="opacity:.4"' : ''}>${done ? zh('有了') : zh(i.p + ' 元')}</button></div>`;
     }).join('');

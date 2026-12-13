@@ -221,9 +221,9 @@ function editCard(key) {
 function scenePostcard(loc, done, init, onLeave) {
   const make = SCENES[loc.scene]; if (!make) { done && done(); return; }
   const art = make();
-  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px;${onLeave ? 'left:270px;right:10px;' : ''}white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;
-  const play = sc.querySelector('#play'); fitTitle(sc.querySelector('.title'));
+  const play = sc.querySelector('#play'); midTitle(sc.querySelector('.title'));
   const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
     <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${loc.e}</text></g>
@@ -247,9 +247,9 @@ function stickerColor(f, done) {
 }
 function postcard(f, done, init, onLeave) {
   const F = FRIENDS[f], art = FRIEND_ART[f], bg = BG_ART[FRIEND_BG[f]], legacy = !!(init && init.legacy), stk = (S.stickers || {})[f];
-  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px;${onLeave ? 'left:270px;right:10px;' : ''}white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
+  const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;   // 編輯舊明信片時,可以不存檔就離開
-  const play = sc.querySelector('#play'); fitTitle(sc.querySelector('.title'));
+  const play = sc.querySelector('#play'); midTitle(sc.querySelector('.title'));
   const T = 'translate(160 62) scale(1.4)';
   const regs = legacy ? bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`])) : bg.regs;   // 新版:正中央不放朋友,朋友變成右上角的郵票貼紙
   const sb = stk && stkBB(stk), ss = sb && Math.min(64 / sb[2], 80 / sb[3]);   // 還沒有這個朋友的貼紙(舊明信片)就不量

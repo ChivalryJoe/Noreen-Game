@@ -160,12 +160,15 @@ function burrowFit(sc) {
   }));
 }
 /* ---------- 打掃:遊玩時間讓房間變髒;只提醒、不擋主畫面(有點髒提醒一次、很髒再提醒一次,打掃完重新算) ---------- */
+const DIRT_ON = false;   // 打掃先關閉(髒度存檔保留):不變髒、不提醒、沒有打掃鈕、不擋房間功能、商店不賣清潔用品。要開放改成 true
 function dirtTick() {
+  if (!DIRT_ON) return;
   const H = homeData(), now = gNow(), dt = Math.min(30, Math.max(0, (now - (H.dirtT || now)) / 6e4)); H.dirtT = now;
   Object.keys(ROOMS).forEach(r => { H.dirt[r] = Math.min(100, (H.dirt[r] || 0) + dt * 0.8); });
 }
 function dirtyMax() { const H = homeData(); return Object.keys(ROOMS).sort((a, b) => (H.dirt[b] || 0) - (H.dirt[a] || 0))[0]; }
 function dirtGate() {
+  if (!DIRT_ON) return false;
   const H = homeData(), r = dirtyMax(), d = H.dirt[r] || 0, w = H.warned || 0;
   if (d >= 100 && w < 2) { H.warned = 2; toast('🧹 ' + ROOMS[r].n + '好髒了,有空去打掃吧!', 2600); }
   else if (d >= 50 && !w) { H.warned = 1; toast('🧹 ' + ROOMS[r].n + '有點髒了,有空打掃一下喔', 2200); }
@@ -290,19 +293,19 @@ function myHome(room) {
   dirtTick(); const H = homeData();
   const sc = screen('bg-home', ''); homeBg(sc);   // 和主畫面同一張海底照片,進出不跳風格
   Object.keys(ROOMS).forEach((id, i) => {
-    const r = ROOMS[id], c = document.createElement('div'); c.className = 'card'; const dirty = (H.dirt[id] || 0) >= 50;
+    const r = ROOMS[id], c = document.createElement('div'); c.className = 'card'; const dirty = DIRT_ON && (H.dirt[id] || 0) >= 50;
     c.style.cssText = `left:${60 + (i % 3) * 300}px;top:${130 + Math.floor(i / 3) * 210}px;width:260px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px`;
     c.innerHTML = `<div style="font-size:64px">${r.ic}${dirty ? '<span style="font-size:30px">🟤</span>' : ''}</div><div>${zh(r.n)}</div>`;
     c.onclick = () => { SND.pop(); roomScreen(id); }; sc.appendChild(c);
   });
   backBtn(sc, () => home());
   put(sc, btn('🌊 佈置海底', 20, 14, () => decorMode('sea'), ''));
-  put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我的家'), style: 'left:380px;top:14px;font-size:26px;padding:0 20px' }));
+  put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我的家'), style: 'left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px' }));
 }
 function roomScreen(id, noButtons) {
   const R = ROOMS[id] || { n: '海底', ic: '🌊', bg: '' }, e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok]; dirtTick();
   const hall = id === 'hall', kit = id === 'kitchen', sea = id === 'sea', big = hall ? 'left:250px;top:190px' : sea ? 'left:380px;top:150px' : 'left:380px;top:190px';   // 房間裡整隻鰻站在地板上(尾巴約在 y585);海底從沙裡探出來,下緣淡出
-  const sc = screen('bg-home', ringsHTML(e) + `<div class="say" style="left:380px;top:14px;font-size:26px;padding:0 20px">${R.ic} ${zh(R.n)}</div>
+  const sc = screen('bg-home', ringsHTML(e) + `<div class="say" style="left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px">${R.ic} ${zh(R.n)}</div>
     <div class="eelw wiggle" id="me" style="${big};width:250px;height:${sea ? 350 : 410}px;overflow:hidden${sea ? ";-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)" : ""}">${eelSVG(S.active, e.outfit, 250)}</div>
     ${hall ? `<div class="eelw small wiggle" id="ot" style="left:620px;top:307px;width:160px;height:262px;overflow:hidden;animation-delay:-1s">${eelSVG(ok, o.outfit, 160)}</div><div id="ball" style="position:absolute;left:520px;top:440px;font-size:44px;z-index:3;transition:all .6s">⚽</div>` : ''}`);
   if (R.bg) upg(R.bg, im => bgPut(sc, im)); else homeBg(sc);   // 海底佈置畫面用主畫面背景
@@ -313,8 +316,8 @@ function roomScreen(id, noButtons) {
   backBtn(sc, () => myHome());
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns' }));
   const A = (l, f, c = '') => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); return b; };
-  const dirty = (homeData().dirt[id] || 0);
-  A('🧹 打掃', () => cleanRoom(id)); A('🎨 佈置', () => decorMode(id));
+  const dirty = DIRT_ON ? (homeData().dirt[id] || 0) : 0;
+  if (DIRT_ON) A('🧹 打掃', () => cleanRoom(id)); A('🎨 佈置', () => decorMode(id));
   const need = f => () => { if (dirty >= 80) { toast('這間房很髒,先打掃一下吧!', 1800); say('這間房很髒,先打掃一下吧!', 'guide'); } else f(); };
   if (hall) hallRoom(sc, e, o, ok, A);
   if (kit) { A('🍱 拖曳餵食', need(() => feedDrag()), 'ok'); A('🍳 料理', need(() => cookMenu())); }
@@ -354,7 +357,7 @@ function feedDrag() {
     if (e.hunger >= 98) { SND.soft(); toast('我吃飽了!', 1400); return say('我吃飽了,謝謝你!', key === 'a' ? 'eelA' : 'eelB'); }
     const c = it.dish ? '料理' : foodCat(it.n);
     if (it.dish) { dishEat(it.n); S.dishes[it.n]--; add(e, 'hunger', 40); add(e, 'mood', DISH_MOOD[lastDishGrade]); e.love += 2; } else if (it.inv) { S.inv[it.n]--; add(e, 'hunger', 12); add(e, 'mood', 2); } else add(e, 'hunger', it.hun);
-    const H = homeData(); H.ate.push(c); H.ate = H.ate.slice(-6); add(e, 'clean', -2); H.dirt.kitchen = Math.min(100, (H.dirt.kitchen || 0) + 3);
+    const H = homeData(); H.ate.push(c); H.ate = H.ate.slice(-6); add(e, 'clean', -2); if (DIRT_ON) H.dirt.kitchen = Math.min(100, (H.dirt.kitchen || 0) + 3);
     const last3 = H.ate.slice(-3);
     if (last3.length === 3 && last3.every(x => x === '甜點')) eelSay('veg', key); else {
       const mix = new Set(H.ate).size >= 4; add(e, 'mood', mix ? 8 : 3);

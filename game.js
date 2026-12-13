@@ -366,6 +366,14 @@ function fitTitle(el, min = 20) {
   });
   return el;
 }
+// 標題放在畫面正中央:左右各讓出頂端按鈕(和同行夥伴)佔掉比較寬的那一邊,放不下就縮字
+function midTitle(t) {
+  requestAnimationFrame(() => {
+    let m = 0; t.parentElement.querySelectorAll(':scope>.btn,:scope>.compbud').forEach(b => { if (b.offsetTop > 40 || !b.offsetWidth) return; const l = b.offsetLeft; m = Math.max(m, l < 512 ? l + b.offsetWidth : 1024 - l); });
+    t.style.maxWidth = 1024 - 2 * (m + 8) + 'px'; fitTitle(t);
+  });
+  return t;
+}
 function screen(cls, html) {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
   explainEnd();      // 說明到一半離開:解除鎖定
@@ -892,17 +900,16 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   ADV.g = g; perfStart();   // ADV.g:buff() 依「現在玩的遊戲」查技能效果表
   RES.loc = opt.key || loc.id; RES.g = g;
   ZAP.until = 0; ZAP.uses = 3;
-  const ttl = opt.title || loc.n + '·' + (T[g] || '');   // 標題夾在 🏠(和 📋)與 💡 之間,字多就縮小
-  const sc = screen('bg-game', `<div class="title" style="top:16px;left:100px;right:auto;width:620px;white-space:nowrap;font-size:30px">${zh(ttl)}</div><div id="play"></div>`);
+  const ttl = opt.title || loc.n + '·' + (T[g] || '');   // 標題在正中央(左右讓出 🏠📋 與 📖💡),字多就縮小
+  const sc = screen('bg-game', `<div class="title" style="top:16px;white-space:nowrap;font-size:30px">${zh(ttl)}</div><div id="play"></div>`);
   put(sc, btn('🏠', 14, 14, opt.back || (() => map()), '', 70));
   const t = sc.querySelector('.title');
-  if (opt.extra) { const x = put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], '')), l = 110 + x.offsetWidth; t.style.left = l + 'px'; t.style.width = 720 - l + 'px'; }   // 📋 加了注音比較寬,標題接在它右邊
-  if (opt.L) t.style.width = Math.max(200, 580 - parseInt(t.style.left)) + 'px'; fitTitle(t);      // 小遊戲頁右邊多一顆「關卡說明」
+  if (opt.extra) put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], ''));
   const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
-  put(sc, btn('💡 提示', 780, 12, () => { if (H && H.hint && !FRZ.on) { PERF.hint++; explainRun(() => H.hint()); } }, 'go'));
+  const hb = put(sc, btn('💡 提示', 0, 12, () => { if (H && H.hint && !FRZ.on) { PERF.hint++; explainRun(() => H.hint()); } }, 'go')); hb.style.left = 'auto'; hb.style.right = '14px';
   if (g === 'bridge' && hasSkill('雷魔法')) {
-    const z = put(sc, btn('⚡ 雷魔法 x3', opt.L ? 590 : 560, opt.L ? 84 : 12, () => {
+    const z = put(sc, btn('⚡ 雷魔法 x3', 590, 84, () => {
       if (ZAP.uses <= 0) { toast('雷魔法用完了'); return; }
       ZAP.uses--; ZAP.until = vnow() + 4000; SND.ok(); toast('劈哩啪啦!蜜蜂暈暈的停下來了'); z.innerHTML = iconLabel('⚡ 雷魔法 x' + ZAP.uses);
     }, 'ok'));
@@ -915,13 +922,14 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
   if (first) { if (MS) { MS.seen[g] = 1; save(); } overlay(ttl, nw + starGoalHtml(g, L[0]), go, '▶ 開始!'); if (nw) say(L[0].t); } else go();
   if (opt.L) {      // 角落「關卡說明」:隨時看這一關的新東西和星星條件;有新東西還沒看過就亮紅點閃爍,看過一次就消失
-    const hk = g + ':' + (opt.key || ''), seenH = () => (MS.hint = MS.hint || {})[hk], lb = put(sc, btn('📖 關卡說明', 596, 12, () => {
+    const hk = g + ':' + (opt.key || ''), seenH = () => (MS.hint = MS.hint || {})[hk], lb = put(sc, btn('📖', hb.offsetLeft - 78, 12, () => {   // 小圓鈕放在 💡 左邊,標題才能置中
       if (FRZ.on) return;
       lb.classList.remove('newhint'); if (nw && !seenH()) { MS.hint[hk] = 1; save(); }
       explainBegin(); overlay(ttl, nw + starGoalHtml(g, L[0]), () => explainEnd(), '知道了');      // 看說明時遊戲暫停
-    }, ''));
-    lb.style.fontSize = '20px'; if (nw && !seenH()) lb.classList.add('newhint');
+    }, '', 70));
+    lb.setAttribute('aria-label', '關卡說明'); if (nw && !seenH()) lb.classList.add('newhint');
   }
+  midTitle(t);
   const stop0 = () => H && H.stop && H.stop();
   cleanup = stop0;
 }
