@@ -168,7 +168,8 @@ function penScene(p) {
   // 上面按鈕列
   backBtn(sc, () => town('ranch'));
   const bs = [['🧹 清欄舍', () => clean(), ''], ['🧺 收成', () => harvest(p, draw, msg), ''], ['💞 配對', () => pair(p, draw, msg), ''], ['⬆ 擴充', () => upgradePen(p, draw, msg), ''], ['🛒 小動物', () => animalStall(p, draw), '']];
-  bs.forEach(([l, f, c], i) => { const b = put(sc, btn(l, 12 + i * 142, 14, f, c, 138)); b.style.fontSize = '17px'; b.style.padding = '2px 2px'; b.style.whiteSpace = 'nowrap'; });
+  const row = put(sc, Object.assign(document.createElement('div'), { style: 'position:absolute;left:12px;right:130px;top:14px;display:flex;gap:6px' }));   // 一排、寬度跟著字,開注音也不會超出按鈕
+  bs.forEach(([l, f, c]) => { const b = btn(l, 0, 0, f, c); b.style.cssText += ';position:static;font-size:17px;padding:2px 8px'; row.appendChild(b); });
   function clean() {
     if (pd().clean === gd()) { toast('今天已經打掃乾淨了'); return; }
     const n = 3, o = document.createElement('div'); let left = n;

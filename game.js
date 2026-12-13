@@ -279,13 +279,13 @@ function vvDebug(v) {
   }
   f.style.transform = stage.style.transform;
   const r = x => Math.round(x * 10) / 10, sr = stage.getBoundingClientRect(), z = document.getElementById('vvzy');
-  // 注音量測:符號字級應該是 15px(20px 的 .56 倍比 15 小,取 15);符號、聲調、字的方框互相不能重疊
+  // 注音量測:符號字級應該是 10px(20px 的 .33 倍比 10 小,取 10);符號、聲調、字的方框互相不能重疊
   const sy = z.querySelector('.sy'), boxes = [...z.querySelectorAll('.c,.sy,.tn,.nd')].map(e => e.getBoundingClientRect());
   let ov = 0; boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5) ov++; }));
   d.firstChild.textContent = `vv ${v ? `${r(v.width)}×${r(v.height)} offset ${r(v.offsetLeft)},${r(v.offsetTop)} scale ${r(v.scale)}` : '—'}\n` +
     `inner ${innerWidth}×${innerHeight} client ${document.documentElement.clientWidth}×${document.documentElement.clientHeight} scroll ${r(scrollX)},${r(scrollY)}\n` +
     `vp ${vp.style.width} ${vp.style.height} SC ${window.SC.toFixed(3)} stage ${r(sr.left)},${r(sr.top)}→${r(sr.right)},${r(sr.bottom)}`;
-  d.lastChild.textContent = `注音字級 ${getComputedStyle(sy).fontSize}(應 15px) 重疊 ${ov}(應 0) textAdjust ${getComputedStyle(document.documentElement).webkitTextSizeAdjust || '—'}`;
+  d.lastChild.textContent = `注音字級 ${getComputedStyle(sy).fontSize}(應 10px) 重疊 ${ov}(應 0) textAdjust ${getComputedStyle(document.documentElement).webkitTextSizeAdjust || '—'}`;
 }
 // 視窗變化:合併到下一格量一次(數字沒變就什麼都不做)
 let fitRaf = 0;
@@ -404,7 +404,7 @@ function put(parent, el) {
   return el;
 }
 // 回上一頁:每一頁都叫「返回」、放右上角(和設定鈕一樣貼齊右邊,注音變寬也不超出)
-function backBtn(sc, fn) { const b = put(sc, btn('↩ 返回', 0, 14, fn, 'go')); b.style.left = 'auto'; b.style.right = '14px'; b.style.zIndex = 6; return b; }
+function backBtn(sc, fn) { const b = put(sc, btn('↩ 返回', 0, 14, fn, 'go bk')); b.style.left = 'auto'; b.style.right = '14px'; b.style.zIndex = 6; return b; }
 function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
   const o = document.createElement('div'); o.className = 'overlay';
   // 三區骨架:標題 / .pb 唯一會捲動的內容區 / .pf 底部按鈕列(其他按鈕用 o.querySelector('.pf').prepend 放進去)

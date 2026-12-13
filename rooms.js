@@ -195,14 +195,16 @@ function spawnTrash(sc) {
   T.n++; save();
   const it = rand(TRASH), el = document.createElement('div');
   el.textContent = it.ic; el.style.cssText = `position:absolute;left:${120 + Math.random() * 120}px;top:${520 + Math.random() * 40}px;font-size:52px;cursor:pointer;z-index:4;animation:wig 2s infinite`;
-  el.onclick = () => trashGame(it); sc.appendChild(el);
+  el.onclick = () => trashGame(it, el); sc.appendChild(el);
 }
-function trashGame(it) {
+function trashGame(it, el) {
+  let done = 0;   // 答對一次就好:主畫面上的垃圾馬上拿掉,視窗關掉前再拖也不會重複加錢
   const o = overlay('撿垃圾', `<div style="text-align:center;font-size:24px">${zh('把「' + it.n + '」拖到正確的回收桶')}</div><div id="tg" class="drag" style="font-size:110px;text-align:center;touch-action:none;cursor:grab">${it.ic}</div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${Object.keys(BINS).map(k => `<div data-bin="${k}" style="width:190px;padding:18px 6px;border:4px dashed #b99;border-radius:18px;text-align:center;font-size:24px;background:#fff7d6">🗑️<br>${zh(BINS[k])}</div>`).join('')}</div>`);
   o.querySelector('#tg').onpointerdown = e => dragGhost(e, it.ic, t => {
     const b = t && t.closest && t.closest('[data-bin]'); if (!b) return;
-    if (b.dataset.bin === it.b) { earn(5, 'twd', '撿垃圾'); S.home.trashN = (S.home.trashN || 0) + 1; SND.ok(); save(); toast('答對了!+5 元', 1500); say(it.k, 'guide'); eelSay('trash'); setTimeout(() => { o.remove(); }, 2600); }
+    if (done) return;
+    if (b.dataset.bin === it.b) { done = 1; if (el) el.remove(); earn(5, 'twd', '撿垃圾'); S.home.trashN = (S.home.trashN || 0) + 1; SND.ok(); save(); toast('答對了!+5 元', 1500); say(it.k, 'guide'); eelSay('trash'); setTimeout(() => { o.remove(); }, 2600); }
     else { SND.soft(); toast('再想想,這個應該放哪個桶?', 1500); }
   });
 }
@@ -380,11 +382,12 @@ function feedDrag() {
 /* ---------- 收藏室書櫃 ---------- */
 function bookshelf() {
   const BK = [['旅遊書', '#e8604c', 'book_travel', travelBook], ['動植物圖鑑', '#5fc36b', 'book_animals', collection], ['要小心的生物', '#d9a21c', 'book_danger', pestBook], ['料理書', '#f08a4b', 'book_cooking', collection], ['節慶書', '#c46ad8', 'book_festival', festBook], ['我的作品集', '#4b8fe8', 'book_works', collection]];
-  const sc = roomScreen('coll', true);
+  const sc = roomScreen('coll', true); sc.querySelector('#me').remove();   // 書櫃這頁不放鰻(會擋在卡片後面)
   BK.forEach(([n, col, img, fn], i) => {
-    const b = document.createElement('div'); b.className = 'card'; b.style.cssText = `left:${60 + (i % 3) * 300}px;top:${150 + Math.floor(i / 3) * 250}px;width:240px;height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;background:${col}33`;
-    b.innerHTML = `<div style="font-size:72px">📕</div>${zh(n)}`; b.onclick = () => { SND.pop(); fn(); };
-    upg('home/' + img + '.png', () => { b.firstChild.innerHTML = imgT('home/' + img + '.png', 'width:110px'); }); sc.appendChild(b);
+    // 不透明卡片:上面書本圖、下面書名(書名用 div 包起來,不然 flex 會把每個字排成一欄變直排)
+    const b = document.createElement('div'); b.className = 'card'; b.style.cssText = `left:${100 + (i % 3) * 290}px;top:${120 + Math.floor(i / 3) * 290}px;width:250px;height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:24px;line-height:1.4;background:rgba(255,251,232,.92);border-color:${col}`;
+    b.innerHTML = `<div style="height:140px;font-size:96px;line-height:140px">📕</div><div style="padding:0 8px;text-wrap:balance">${zh(n)}</div>`; b.onclick = () => { SND.pop(); fn(); };
+    upg('home/' + img + '.png', () => { b.firstChild.innerHTML = imgT('home/' + img + '.png', 'height:140px;vertical-align:top'); }); sc.appendChild(b);
   });
   backBtn(sc, () => roomScreen('coll'));
   put(sc, btn('📄 今日一頁', 20, 14, () => todayPage(), 'ok'));

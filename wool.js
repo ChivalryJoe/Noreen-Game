@@ -52,8 +52,8 @@ function woolShop() {
     sc.querySelector('#wsum').innerHTML = '🧶 ' + zh('羊毛') + ' x' + (S.wool || 0);
     sc.querySelector('#wcards').innerHTML = WOOLS.map((w, i) => {
       const has = W.pats.includes(w.id), made = W.made[w.id] || 0, own = w.t === 'wear' && S.outfits.includes(w.fit), enough = (S.wool || 0) >= w.c;
-      return `<div class="wc" data-id="${w.id}" style="position:absolute;left:${18 + (i % 4) * 242}px;top:${196 + Math.floor(i / 4) * 170}px;width:230px;height:158px;background:${has ? '#fff' : '#e8e0e4'};border:4px solid ${has && enough ? '#ff8aa8' : '#d8c0c8'};border-radius:18px;text-align:center;cursor:pointer;box-sizing:border-box;padding-top:6px">
-        <div style="font-size:54px;line-height:1.1;${has ? '' : 'filter:grayscale(1);opacity:.5'}">${has ? w.ic : '❓'}</div><div style="font-size:20px">${zh(has ? w.n : '圖樣還沒拿到')}</div>
+      return `<div class="wc" data-id="${w.id}" style="position:absolute;left:${18 + (i % 4) * 242}px;top:${196 + Math.floor(i / 4) * 176}px;width:230px;height:170px;background:${has ? '#fff' : '#e8e0e4'};border:4px solid ${has && enough ? '#ff8aa8' : '#d8c0c8'};border-radius:18px;text-align:center;cursor:pointer;box-sizing:border-box;padding-top:6px;line-height:1.3">
+        <div style="font-size:${has ? 44 : 32}px;line-height:1.1;${has ? '' : 'filter:grayscale(1);opacity:.5'}">${has ? w.ic : '❓'}</div><div style="font-size:20px">${zh(has ? w.n : '圖樣還沒拿到')}</div>
         <div style="font-size:18px;color:#8a3a5a">${has ? '🧶 ' + w.c + ' ' + (w.t === 'wear' ? zh(own ? '已經有了' : '可穿') : zh('做了 ' + made + ' 個')) : zh('冬天節慶、寒冷景點')}</div></div>`;
     }).join('');
   };
@@ -77,13 +77,13 @@ function woolShop() {
     }
     say('先取出羊毛。羊毛是綿羊身上剪下來的', key); next();
   }
-  put(sc, btn('🏭 食品加工', 748, 580, () => town('factory'), 'ok', 230));
+  put(sc, btn('🏭 食品加工', 748, 580, () => town('factory'), 'ok'));   // 寬度跟著字,開注音不會超出按鈕(put 會把超出右邊的推回來)
   backBtn(sc, () => town('factory'));
   draw(); say('歡迎來到毛線工坊!送你三團羊毛,圍巾和毛線帽的圖樣也給你了', key);
 }
 TOWN_TABS.forEach(t => { if (t[0] === 'factory') t[1] = '🏭 加工坊'; });
 const _ff = TOWN_FN.factory;
-TOWN_FN.factory = () => { _ff(); put(stage.firstChild, btn('🧶 毛線工坊', 800, 480, () => town('wool'), 'ok', 210)); };
+TOWN_FN.factory = () => { _ff(); put(stage.firstChild, btn('🧶 毛線工坊', 800, 600, () => town('wool'), 'ok')); };
 TOWN_FN.wool = () => woolShop();
 delete FACTORY['鹽']; KIND['鹽'] = 'sea';   // 鹽改在漁港的鹽田曬,加工坊不再做
 COLL_EXTRA['毛線製品'] = (q, has) => WOOLS.filter(w => has(w.n) && wd().pats.includes(w.id)).map(w => `<div style="margin:6px 0">${w.ic} <b>${zh(w.n)}</b> ${zh('做了 ' + (wd().made[w.id] || 0) + ' 個')}<div>${zh(w.k)}</div></div>`).join('');

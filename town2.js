@@ -20,9 +20,16 @@ town = function (tab = 'farm') {
   if (!PILL_OK) upg('ui/ui-pill-badge.png', () => { PILL_OK = 1; bar.classList.add('img'); shrink(); });   // 換上底框內距變大,再縮一次
   shrink();
   const t = sc.querySelector('.title'); if (t) t.remove();   // 頁籤已經標出在哪裡,標題拿掉才不會擠
-  // 上方的說明欄收起來,改成「說明」鈕:點了跳出來,點任何地方就關掉
+  // 上方的說明欄收起來,改成「說明」鈕:點了在鈕下方跳出小對話框,點任何地方就關掉(透明的一層接住這一下,不會點到底下的東西)
   const info = sc.querySelector(':scope>.say');
-  if (info) { info.style.display = 'none'; const ib = put(sc, btn('❓ 說明', 0, 84, () => { const o = overlay('說明', info.innerHTML); o.classList.add('mgc'); o.onclick = () => o.remove(); }, '')); ib.style.left = 'auto'; ib.style.right = '14px'; }
+  if (info) {
+    info.style.display = 'none';
+    const ib = put(sc, btn('❓ 說明', 0, 64, () => {
+      const x = sc.appendChild(Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;z-index:20', onclick: () => x.remove() }));
+      x.appendChild(Object.assign(document.createElement('div'), { className: 'say tinfo', innerHTML: info.innerHTML }));
+    }, 'bk'));
+    ib.style.left = 'auto'; ib.style.right = '14px';
+  }
 };
 
 /* ---------- 開心農場:水田、菜園、果園、茶園,作物只能種在對的田;麻雀來偷吃,稻草人幫忙 ---------- */

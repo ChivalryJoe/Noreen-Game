@@ -44,26 +44,25 @@ function port2() {
   const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#bfe8f5,#8fd0e8 45%,#4aa0c8)"></div>
     <div class="say" id="pmsg" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh(PORT_SAY)}</div>
     <div id="plots"></div>`);
-  const box = sc.querySelector('#plots'), PX = [18, 230, 442, 654], PY = [190, 400], msg = t => { sc.querySelector('#pmsg').innerHTML = zh(t); toast(t, 2600); say(t, key); };   // 上方說明欄收進「說明」鈕了,動作的回饋改用提示框
+  const box = sc.querySelector('#plots'), PX = [18, 262, 506, 750], PY = [190, 400], msg = t => { sc.querySelector('#pmsg').innerHTML = zh(t); toast(t, 2600); say(t, key); };   // 上方說明欄收進「說明」鈕了,動作的回饋改用提示框
   const W = weatherNow(); sc.querySelector('#pmsg').innerHTML = zh('今天:' + wxTxt(W) + '。' + PORT_SAY);
   function view(p, i) {
     const t = FT[i % 4], T = FARM_T[t], x = PX[i % 4], y = PY[Math.floor(i / 4)];
-    let top = `<span style="opacity:.5">${T.em}</span>`, label = zh('空位'), sub = '➕ ' + zh('點我放苗'), glow = '';
+    let top = `<span style="opacity:.5">${T.em}</span>`, label = zh(T.n), sub = '➕ ' + zh('點我放苗'), glow = '';
     if (p) {
       const wait = IVL - (now() - p.last), ripe = p.w >= 3;
-      top = `<span style="font-size:${[40, 58, 76, 90][Math.min(p.w, 3)]}px">${p.w ? T.em : '🌱'}</span>`; label = zh(T.n);
+      top = `<span style="font-size:${[40, 52, 64, 72][Math.min(p.w, 3)]}px">${p.w ? T.em : '🌱'}</span>`; label = zh(T.n);
       if (ripe) { sub = '🎉 ' + zh('點我收成'); glow = 'box-shadow:0 0 0 6px #ffe27a,0 0 24px #ffd54f;'; }
       else if (wait > 0) sub = '⏳ ' + mmss(wait);
       else { const [ai, at] = T.acts[p.w].split(' '); sub = ai + ' ' + zh('點我' + at); glow = 'box-shadow:0 0 0 6px #7fd0f0;'; }
       if (t === 'shrimp' && !ripe) label += ` <span style="color:${waterOf(p, d)[2]};text-shadow:0 0 0 #000;font-size:26px">●</span>`;
     }
-    return `<div class="plot" data-i="${i}" style="position:absolute;left:${x}px;top:${y}px;width:208px;height:200px;cursor:pointer;text-align:center">
-      <div style="position:absolute;left:0;top:60px;width:208px;height:120px;border-radius:24px;${T.g}box-sizing:border-box;${glow}"></div>
-      <div style="position:absolute;left:0;top:30px;width:208px;line-height:1.3">${top}</div>
-      <div style="position:absolute;left:0;top:130px;width:208px;font-size:22px;color:#fff;text-shadow:0 2px 0 #1a4a66">${label}</div>
-      <div style="position:absolute;left:0;top:158px;width:208px;font-size:19px;color:#fff;text-shadow:0 2px 0 #1a4a66">${sub}</div></div>`;
+    return `<div class="plot" data-i="${i}" style="position:absolute;left:${x}px;top:${y}px;width:236px;height:214px;cursor:pointer;text-align:center">
+      <div style="position:absolute;left:0;top:60px;width:236px;height:140px;border-radius:24px;${T.g}box-sizing:border-box;${glow}"></div>
+      <div style="position:absolute;left:0;top:30px;width:236px;line-height:1.3">${top}</div>
+      <div style="position:absolute;left:4px;right:4px;top:120px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;text-shadow:0 2px 0 #1a4a66;line-height:1.3"><div style="font-size:20px">${label}</div><div style="font-size:17px">${sub}</div></div></div>`;   // 名稱和提示由上往下排,開注音變高也不會疊在一起
   }
-  function render() { box.innerHTML = D.slots.map(view).join('') + FT.map((t, c) => `<div style="position:absolute;left:${PX[c]}px;top:604px;width:208px;text-align:center;font-size:22px;color:#fff;text-shadow:0 2px 0 #1a4a66">${FARM_T[t].em} ${zh(FARM_T[t].n)}</div>`).join(''); }
+  function render() { box.innerHTML = D.slots.map(view).join(''); }   // 區名已經寫在空格裡,底下不再另列一排(會被按鈕蓋住)
   function plant(i) {
     const t = FT[i % 4], T = FARM_T[t];
     if (!(D.seed[T.seed] > 0)) { SND.soft(); msg(T.seed + '用完了,到「育苗場」買。真實的養殖場也是向育苗場買苗的'); return; }
@@ -100,7 +99,9 @@ function port2() {
   // 下面的設施:育苗場、漁船、鹽田、圖鑑
   function boatTxt() { const b = D.boat; return b ? (now() >= b.back ? '🚢 ' + zh('收網!') : '🚢 ' + mmss(b.back - now())) : '🚢 ' + zh('出海捕魷魚'); }
   function saltTxt() { const s = D.salt; return s ? (now() >= s.t ? '🧂 ' + zh('收鹽!') : '🧂 ' + mmss(s.t - now())) : '🧂 ' + zh('鹽田曬鹽'); }
-  const bShop = put(sc, btn('🛒 育苗場', 18, 660, () => seedShop(), 'ok', 200)), bBoat = put(sc, btn('', 230, 660, () => boat(), '', 270)), bSalt = put(sc, btn('', 512, 660, () => salt(), '', 250)), bBook = put(sc, btn('📖 圖鑑', 776, 660, () => portBook(), '', 200));
+  const fb = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', style: 'top:640px' }));   // 按鈕依字數自己決定寬度,字不會被切
+  const A = (l, f, c = '') => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; fb.appendChild(b); return b; };
+  const bShop = A('🛒 育苗場', () => seedShop(), 'ok'), bBoat = A('', () => boat()), bSalt = A('', () => salt()), bBook = A('📖 圖鑑', () => portBook());
   function labels() { bBoat.innerHTML = boatTxt(); bSalt.innerHTML = saltTxt(); }
   function seedShop() {
     const o = overlay('🛒 育苗場', `<div style="margin-bottom:6px;color:#8a6a2a">${zh('真實的養殖場也是向育苗場買苗,再照顧到長大。')}</div><div id="sd"></div>`);
