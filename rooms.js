@@ -354,7 +354,7 @@ function feedDrag() {
   const eat = it => {
     if (e.hunger >= 98) { SND.soft(); toast('我吃飽了!', 1400); return say('我吃飽了,謝謝你!', key === 'a' ? 'eelA' : 'eelB'); }
     const c = it.dish ? '料理' : foodCat(it.n);
-    if (it.dish) { dishEat(it.n); S.dishes[it.n]--; add(e, 'hunger', 40); add(e, 'mood', DISH_MOOD[lastDishGrade]); e.love += 2; } else if (it.inv) { S.inv[it.n]--; add(e, 'hunger', 12); add(e, 'mood', 2); } else add(e, 'hunger', it.hun);
+    if (it.dish) { dishEat(it.n); S.dishes[it.n]--; add(e, 'hunger', 40); add(e, 'mood', DISH_MOOD[lastDishGrade]); e.love += 2; } else if (it.inv) { invAdd(it.n, -1); add(e, 'hunger', 12); add(e, 'mood', 2); } else add(e, 'hunger', it.hun);
     const H = homeData(); H.ate.push(c); H.ate = H.ate.slice(-6); add(e, 'clean', -2); if (DIRT_ON) H.dirt.kitchen = Math.min(100, (H.dirt.kitchen || 0) + 3);
     const last3 = H.ate.slice(-3);
     if (last3.length === 3 && last3.every(x => x === '甜點')) eelSay('veg', key); else {

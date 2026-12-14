@@ -236,6 +236,10 @@ const NEEDS = { hunger: '我肚子餓了', thirst: '我口渴了', sleep: '我�
 
 /* ===== 存檔 ===== */
 let S = null;
+/** 庫存增減(食材、收成)。
+ * @param {string} k 物品名稱
+ * @param {number} [n] 正數加、負數扣;不檢查夠不夠,呼叫前自己確認 */
+const invAdd = (k, n = 1) => { S.inv[k] = (S.inv[k] || 0) + n; };
 const lvl = () => 1;   // 難度設定已刪除(改版 A):一律用「普通」的數值,關卡依個人進度出
 const mkEel = n => ({ name: n, mood: 80, hunger: 80, thirst: 80, sleep: 80, energy: 80, clean: 80, love: 0, exp: 0, skills: [], sklv: {}, outfit: null });
 const lv = () => gLv();   // 等級兩隻共用(growth.js)
@@ -825,7 +829,7 @@ function cookMenu() {
     o.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cookFilter = b.dataset.f; draw(); });
     o.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
       const R = RECIPES[b.dataset.r]; if (!canMake(R)) return;
-      Object.keys(R.need).forEach(k => S.inv[k] -= R.need[k]);
+      Object.keys(R.need).forEach(k => invAdd(k, -R.need[k]));
       const n = 1 + skLv('點心達人');
       S.dishes[R.n] = (S.dishes[R.n] || 0) + n; const cx = xpOnce('dish:' + b.dataset.r, XP_VAL.dish, 'dish'); save(); o.remove();
       if (cx.got) setTimeout(() => toast('第一次做出' + R.n + '!經驗 +' + cx.got, 2200), 2500);
@@ -950,8 +954,8 @@ function reward(loc, first, ex = {}) {
   const stars = ex.J ? ex.J.s : 1;
   if (ex.J) got.push(starTxt(stars) + ' ' + stars + ' 顆星');
   const nLoot = 1 + stars + (BONUS.n || 0); BONUS.n = 0;      // 星越多食材越多
-  for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; S.inv[it] = (S.inv[it] || 0) + 1; got.push('🥕' + it); }
-  (ex.items || []).forEach(it => { S.inv[it] = (S.inv[it] || 0) + 1; got.push('🌟' + it); });
+  for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; invAdd(it); got.push('🥕' + it); }
+  (ex.items || []).forEach(it => { invAdd(it); got.push('🌟' + it); });
   if (ex.outfit) { const o2 = OUTFIT_NAMES.filter(x => !S.outfits.includes(x)); if (o2.length) { const x = rand(o2); S.outfits.push(x); got.push('👕限定配件:' + x); } }
   const un = loc.recipes.filter(r => !S.recipes.includes(r));
   if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); (S.recipeSrc = S.recipeSrc || {})[un[0]] = loc.n; got.push('📜食譜:' + RECIPES[un[0]].n); }

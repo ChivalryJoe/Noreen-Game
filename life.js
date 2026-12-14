@@ -37,7 +37,7 @@ function dailyCheck() {
   const streak = S.daily && S.daily.date === y ? S.daily.streak + 1 : 1;
   S.daily = { date: key, streak };
   const pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), got = [];
-  for (let i = 0; i < 2; i++) { const it = rand(lack.length ? lack : pool); S.inv[it] = (S.inv[it] || 0) + 1; got.push(ico(it) + it); }
+  for (let i = 0; i < 2; i++) { const it = rand(lack.length ? lack : pool); invAdd(it); got.push(ico(it) + it); }
   const sp = specialToday(); let extra = '';
   const fes = sp.filter(x => x.fest).map(x => x.fest); fes.forEach(x => festRecord(x.f, x.day));   // 放假的節慶:記進收藏
   const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
@@ -165,7 +165,7 @@ function playMini(g, loc) {
 function miniReward(g) {
   const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), n = g === 'stars' ? Math.max(1, BONUS.n) : 1, got = [];
   BONUS.n = 0;
-  for (let i = 0; i < n; i++) { const it = rand(lack.length ? lack : pool); S.inv[it] = (S.inv[it] || 0) + 1; got.push(ico(it) + it); }
+  for (let i = 0; i < n; i++) { const it = rand(lack.length ? lack : pool); invAdd(it); got.push(ico(it) + it); }
   add(e, 'mood', 15); add(e, 'energy', -5); e.love += 1; save();
   overlay('玩得好開心!', `<div class="row">${zh(e.name + '的心情變好了')} 😊</div>` + got.map(x => `<div class="row">${zh(x)}</div>`).join(''), () => playMenu(), '再玩一次');
   SND.ok(); say('玩得好開心!', S.active === 'a' ? 'eelA' : 'eelB');
@@ -211,7 +211,7 @@ function mgPlay(g, n) {
     // 共用結算外框(小遊戲頁):評級 → 最高紀錄 → 獎勵;沒有夥伴技能、沒有稀有事件
     const J = Object.assign(judgeStars(g, res), { g }), R = recordStars(st.best[g] = st.best[g] || {}, n, J);
     const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), its = [];
-    for (let i = 0; i < J.s; i++) { const it = rand(lack.length ? lack : pool); its.push(it); S.inv[it] = (S.inv[it] || 0) + 1; }      // 星越多食材越多
+    for (let i = 0; i < J.s; i++) { const it = rand(lack.length ? lack : pool); its.push(it); invAdd(it); }      // 星越多食材越多
     // 第一次拿到的每一顆星:經驗 + 零用錢(小遊戲頁的關卡用台幣)
     const k = R.newStars.length, x = k ? gainXP(k * XP_VAL.star, 'star') : { got: 0, ups: [] }, cash = k ? earn(k * 5, 'twd', '小遊戲星星') : 0;
     add(e, 'mood', 5); save();
