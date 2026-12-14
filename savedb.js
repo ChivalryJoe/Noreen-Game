@@ -135,9 +135,11 @@ function S_write(d) {
     const n = JSON.parse(localStorage.getItem('eel_names') || '[]');
     if (!n.includes(d.name)) { n.push(d.name); localStorage.setItem('eel_names', JSON.stringify(n)); }
   } catch (e) { saveWarn('存檔失敗了(裝置空間可能滿了)!請家長到「設定 → 存檔保險箱」匯出存檔。'); return; }
-  if (art && !ART.fail) { const sg = artSig(art); if (sg !== ART.sig) artPut(d.name, art).then(() => { ART.sig = sg; }).catch(() => saveWarn('明信片的圖存不進去!請家長到「設定 → 存檔保險箱」匯出存檔。')); }
+  if (art) { const sg = artSig(art); if (sg !== ART.sig) (ART.fail ? artMerge(d.name, art) : artPut(d.name, art)).then(() => { ART.sig = sg; }).catch(() => saveWarn('明信片的圖存不進去!請家長到「設定 → 存檔保險箱」匯出存檔。')); }
   if (lsUsed() > LS_LIMIT * .8) saveWarn('存檔空間快滿了,請家長到「設定 → 存檔保險箱」匯出存檔,並刪掉不用的存檔。');
 }
+// 開機時讀不到圖:手上的 art 缺舊圖,不能整筆蓋掉,要先讀到舊的再合併寫回(這次遊玩一直用合併)
+const artMerge = (name, art) => artGet(name).then(old => artPut(name, { cards: Object.assign({}, old && old.cards, art.cards), stickers: Object.assign({}, old && old.stickers, art.stickers) }));
 function lsUsed() { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } return n; }
 function saveWarn(msg) {
   if (Date.now() - _warned < 60000) return; _warned = Date.now();      // 一分鐘內只提醒一次
@@ -150,7 +152,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && _sa
 async function exportData(name) {      // 主存檔字串 + 圖片,一起打包
   if (S && S.name === name) saveNow();
   const main = localStorage.getItem('eel_' + name); if (!main) throw new Error('沒有這個存檔');
-  const art = await artGet(name).catch(() => null);
+  const art = await artGet(name);      // 讀不到就讓匯出失敗,不能做出沒有圖的備份檔
   let adv = null; try { adv = localStorage.getItem('eeladv.save.v1'); } catch (e) { }      // 闖關篇的存檔一起打包(70)
   return { app: 'garden-eel-save', fmt: 1, name, ver: JSON.parse(main).ver || 1, savedAt: Date.now(), main, art: art || null, adv };
 }
@@ -164,9 +166,9 @@ function checkImport(o) {      // 匯入前檢查:不合格就丟錯,不寫入�
 const saveSummary = d => ({ lv: d.lv || Math.max(...Object.values(d.eels).map(e => 1 + Math.floor((e.exp || 0) / 2))), stamps: (d.stamps || []).length, friends: (d.friends || []).length, cards: Object.keys(d.cards || {}).length, t: d.t || 0 });
 async function writeSave(name, main, art, adv) {      // 覆蓋前先備份目前的;寫完由 loadSave 依版本遷移
   const cur = localStorage.getItem('eel_' + name);
-  if (cur) { let v = 'bad'; try { v = JSON.parse(cur).ver || 1; } catch (e) { } await backupPut(name, v, cur, await artGet(name).catch(() => null)); }
+  if (cur) { let v = 'bad'; try { v = JSON.parse(cur).ver || 1; } catch (e) { } await backupPut(name, v, cur, await artGet(name)); }      // 現有的圖讀不到就不覆蓋
   const d = JSON.parse(main); d.name = name;
-  if (d.ver >= ART_VER) await artPut(name, art || { cards: {}, stickers: {} });      // ver 4 起的圖只在 art 裡;沒有就存空的(清單在,會顯示需還原)
+  if (d.ver >= ART_VER && art) await artPut(name, art);      // ver 4 起的圖只在 art 裡;備份沒帶圖就保留現有的,不清掉
   localStorage.setItem('eel_' + name, JSON.stringify(d));
   const n = JSON.parse(localStorage.getItem('eel_names') || '[]'); if (!n.includes(name)) { n.push(name); localStorage.setItem('eel_names', JSON.stringify(n)); }
   if (typeof adv === 'string' && adv) {      // 闖關篇存檔:原本的先留一份再覆蓋
@@ -236,13 +238,14 @@ async function vaultImport(text) {
   let curD = null; try { curD = JSON.parse(cur); } catch (e) { }
   const ov = overlay('匯入存檔', `<div class="row">${zh('這台 iPad 已經有「' + name + '」的存檔。要怎麼做?')}</div>${curD ? sumRow('目前的', curD) : ''}${sumRow('要匯入的', d)}
     <div style="text-align:center;margin-top:10px">${vaultBtn('io', '覆蓋(目前的會先備份)')}${vaultBtn('in', '另存新名字')}</div>`);
-  ov.querySelector('#io').onclick = async () => { ov.remove(); await writeSave(name, o.main, o.art, o.adv); vaultDone(name, '覆蓋好了,原本的已備份'); };
+  ov.querySelector('#io').onclick = async () => { ov.remove(); try { await writeSave(name, o.main, o.art, o.adv); } catch (e) { return vaultFail(e); } vaultDone(name, '覆蓋好了,原本的已備份'); };
   ov.querySelector('#in').onclick = async () => {
     const nn = ((typeof askText === 'function' ? await askText('新的名字', name + '2') : prompt('新的名字', name + '2')) || '').trim().slice(0, 8);
     if (!nn) return; if (localStorage.getItem('eel_' + nn)) { toast('這個名字已經有存檔了,換一個'); return; }
-    ov.remove(); await writeSave(nn, o.main, o.art, o.adv); vaultDone(nn, '另存成「' + nn + '」了');
+    ov.remove(); try { await writeSave(nn, o.main, o.art, o.adv); } catch (e) { return vaultFail(e); } vaultDone(nn, '另存成「' + nn + '」了');
   };
 }
+const vaultFail = e => toast('沒有完成:' + (e && e.message || e), 5000);
 async function vaultRestore(name) {
   const list = (await backupList(name).catch(() => [])).filter(b => b.ver !== 'bad');
   if (!list.length) { toast('「' + name + '」還沒有備份'); return; }
@@ -251,7 +254,7 @@ async function vaultRestore(name) {
   ov.querySelectorAll('[data-i]').forEach(r => r.onclick = async () => {
     const b = list[+r.dataset.i]; if (!confirm('確定要還原到 ' + new Date(b.t).toLocaleString() + ' 的備份嗎?')) return;
     if (S && S.name === name) saveNow();
-    ov.remove(); await writeSave(name, b.main, b.art); vaultDone(name, '還原好了!');
+    ov.remove(); try { await writeSave(name, b.main, b.art); } catch (e) { return vaultFail(e); } vaultDone(name, '還原好了!');
   });
 }
 async function vaultDone(name, msg) {
