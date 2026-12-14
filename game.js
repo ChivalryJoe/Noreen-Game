@@ -747,8 +747,8 @@ function settings() {
   refreshVoices();
   const opt = sel => '<option value="">自動(推薦)</option>' + VOICES.map(v => `<option value="${v.name}" ${v.name === sel ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('');
   const body = `
-    <div class="row">🟠 ${zh('橘白條紋鰻')}<input id="na" class="ti" value="${S.eels.a.name}" maxlength="6"></div>
-    <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${S.eels.b.name}" maxlength="6"></div>
+    <div class="row">🟠 ${zh('橘白條紋鰻')}<input id="na" class="ti" value="${String(S.eels.a.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" maxlength="6"></div>
+    <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${String(S.eels.b.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" maxlength="6"></div>
     <div class="row">🎂 ${zh('生日')}<input id="bm" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="12" placeholder="月" value="${S.settings.bm || ''}">${zh('月')}<input id="bd" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="31" placeholder="日" value="${S.settings.bd || ''}">${zh('日')}</div>
     <div class="row">🔤 ${zh('注音')}<button class="btn" id="zt">${zh(ZY_ON ? '開' : '關')}</button></div>
     <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
