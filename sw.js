@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v123';
+const VERSION = 'eel-v124';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'growth.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'sleep.js',
@@ -26,7 +26,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('eel-audio').then(ca => ca.match(e.request).then(m => m && m.ok ? m : fetch(e.request).then(r => { if (r.status === 200) ca.put(e.request, r.clone()); return r; }))));
     return;
   }
-  // 朋友、景點、節慶、鰻、家具、農場、背景的圖(數量多,用到才下載):存在 eel-art,改版時不會被清掉,離線也看得到;有網路時照樣拿最新的
-  const box = /\/img\/(friends|places|fest|eels|home|town|backgrounds)\//.test(e.request.url) ? 'eel-art' : VERSION;
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const c = r.clone(); if (r.ok) caches.open(box).then(ch => ch.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+  // 朋友、景點、節慶、鰻、家具、農場、背景的圖(大又多,用到才下載):存在 eel-art,改版時不會被清掉;存過的直接顯示(不用等網路),背景再抓新的,下次看到就是新圖
+  const art = /\/img\/(friends|places|fest|eels|home|town|backgrounds)\//.test(e.request.url) ? 'eel-art' : null;
+  const net = () => fetch(e.request, { cache: 'no-cache' }).then(r => { const c = r.clone(); if (r.ok) caches.open(art || VERSION).then(ch => ch.put(e.request, c)); return r; });
+  if (!art) return e.respondWith(net().catch(() => caches.match(e.request)));
+  e.respondWith(caches.match(e.request).then(m => { if (!m) return net(); e.waitUntil(net().catch(() => { })); return m; }));
 });
