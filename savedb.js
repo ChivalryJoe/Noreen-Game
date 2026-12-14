@@ -5,12 +5,90 @@
 const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VER:從這一版起,明信片與貼紙的圖放在 IndexedDB。shortcut: iPad Safari localStorage 約 5 MB(UTF-16 ≈ 250 萬字),用字數估用量;換平台時改用實測值
 
 // 全部欄位與預設值(只補 undefined,不動 null:農場/牧場/工廠是 null 代表「第一次進去要送禮」)
-// mg:小遊戲頁 { tab 上次的頁籤, next{遊戲:下一關}, best{遊戲:{關:{g 評級, sc 分數}}} };lastExport:家長上次手動匯出的時間
+// 新增存檔欄位要同時登記在這裡和下面的 @typedef(t_golden.mjs 會檢查);null = 各模組第一次用到時才建立
+/**
+ * 存檔 S。「日期字串」是 gDay() 的 'YYYY-MM-DD',「時間」是毫秒。
+ * @typedef {Object} SaveData
+ * --- 建立存檔時給、不在 SAVE_SCHEMA 的 ---
+ * @property {string} name                  存檔名字
+ * @property {number} ver                   存檔版本(SAVE_VER)
+ * @property {number} t                     上次存檔時間
+ * @property {{a:Eel, b:Eel}} eels          兩隻鰻
+ * --- 基本 ---
+ * @property {'a'|'b'} active               目前照顧哪一隻
+ * @property {string} style                 畫風('plush')
+ * @property {{mute?:boolean, zy?:boolean, rh?:number}} settings   靜音、注音、節奏遊戲拍子校正(毫秒)
+ * --- 背包與收藏 ---
+ * @property {Object<string,number>} inv    食材 → 數量
+ * @property {string[]} recipes             學會的料理 id
+ * @property {Object<string,string>} recipeSrc  料理 id → 在哪裡學到的
+ * @property {Object<string,number>} dishes 料理名 → 份數
+ * @property {string[]} outfits             擁有的衣服
+ * @property {string[]} stamps              紀念章(景點 id)
+ * @property {string[]} friends             朋友 id
+ * @property {Object<string,Object>} cards      明信片 id → 資料(圖 svg/st 存在 IndexedDB)
+ * @property {Object<string,Object>} stickers   貼紙 id → 資料(圖 svg 存在 IndexedDB)
+ * --- 進度 ---
+ * @property {Object<string,string[]>} played   景點 id → 玩過的遊戲
+ * @property {Object<string,number>} prog       景點 id → 完成幾種
+ * @property {{loc:string, g:string, d:*}|null} resume   玩到一半的關卡
+ * @property {Object} best                  景點 id → 遊戲 → {s 星數, sc 分數}
+ * @property {Object<string,number>} mastery    技能熟練次數
+ * @property {Object<string,number>} rare       稀有朋友 → 遇到的時間
+ * @property {string|null} comp             同行夥伴('' = 不帶)
+ * @property {{tab:string, next:Object, best:Object, seen?:Object, hint?:Object}} mg   小遊戲頁:上次頁籤、各遊戲下一關、每關最高紀錄、看過的說明
+ * @property {number} bee                   舊虎頭蜂進度(ver 7 之前)
+ * @property {number} shards                舊魔法碎片(ver 6 換成錢)
+ * @property {Object} festivals             節慶 id → {dates, days}
+ * --- 等級、錢、時間 ---
+ * @property {number} lv
+ * @property {number} xp
+ * @property {{d:string, n:number, by:Object}|null} xpDay   今天拿到的經驗
+ * @property {Object<string,1>} xpOnce      只給一次經驗的事
+ * @property {{twd:number, jpy:number}} wallet
+ * @property {Object|null} bank             {bal, frac, fixed[], loan, debt, log[], last, goal, j 日圓帳戶}
+ * @property {{max:number}} clock           看過的最晚時間(防調時鐘)
+ * @property {{date:string, streak:number}|null} daily   每日禮物
+ * @property {number} bkAsked               問過備份資料夾了沒
+ * @property {number} lastExport            家長上次手動匯出的時間
+ * --- 房間與小鎮 ---
+ * @property {Object} home                  {dirt, decor, trash, ate[], burrowTip}
+ * @property {Object|null} farm             {plots[], sc 稻草人位置, scN 手上幾個}
+ * @property {Object|null} ranch            舊版牧場(搬進 ranch2 後是 null)
+ * @property {Object|null} factory          {slots[]}
+ * --- 各模組第一次用到才建立 ---
+ * @property {Object|null} sleep            {bed 就寢幾點, night, on, couch, stars, t0, wake, last, morn, saved}
+ * @property {{day:string, sleep:1}|null} buff   睡得好的當天加成
+ * @property {Object<string,1>|null} pests  看過的「要小心的生物」
+ * @property {Object|null} port             漁港 {slots[], seed, know, boat, salt, nid, fresh}
+ * @property {Object|null} ranch2           牧場 {animals[], eggs[], inc[], up, pd, know, nid, tip}
+ * @property {number|null} wool             羊毛
+ * @property {{pats:string[], made:Object, tip:number}|null} wooly   毛線工坊
+ * @property {{own?:Object}|null} shop      雜貨舖買過的東西
+ * @property {Object<string,number>|null} seed    市場買的種子
+ * @property {Object<string,1>|null} mkGot  拿過市場贈品的關卡
+ * @property {Object<string,number[]>|null} dq    料理名 → 每份的好吃程度
+ * @property {Object<string,1>|null} made   做過的料理名
+ * @property {Object<string,1>|null} eraBadge   時光隧道徽章
+ * @property {{rec:Object, deco:Array}|null} fest2   節慶任務紀錄
+ * @property {1|null} compSet               選過要不要帶夥伴了
+ */
+/**
+ * @typedef {Object} Eel
+ * @property {string} name
+ * @property {number} mood @property {number} hunger @property {number} thirst @property {number} sleep @property {number} energy @property {number} clean   狀態 0~100
+ * @property {number} love
+ * @property {number} exp                    舊版經驗(ver 6 起改用共用的 lv/xp)
+ * @property {string[]} skills
+ * @property {Object<string,number>} sklv    技能 → 等級
+ * @property {string|string[]|null} outfit
+ */
 const SAVE_SCHEMA = () => ({
   style: 'plush', active: 'a', inv: {}, recipes: [], dishes: {}, outfits: [], stamps: [], friends: [], cards: {}, stickers: {},
   played: {}, settings: { mute: false }, prog: {}, shards: 0, resume: null, farm: null, ranch: null, factory: null, daily: null,
   recipeSrc: {}, festivals: {}, best: {}, comp: null, rare: {}, mastery: {}, mg: { tab: 'diff', next: {}, best: {} }, bee: 0, lastExport: 0,
-  lv: 1, xp: 0, xpDay: null, xpOnce: {}, wallet: { twd: 0, jpy: 0 }, bank: null, clock: { max: 0 }, bkAsked: 0, home: {}   // ver 6:共用等級與經驗、錢包、銀行、時間保護(growth.js)
+  lv: 1, xp: 0, xpDay: null, xpOnce: {}, wallet: { twd: 0, jpy: 0 }, bank: null, clock: { max: 0 }, bkAsked: 0, home: {},   // ver 6:共用等級與經驗、錢包、銀行、時間保護(growth.js)
+  sleep: null, buff: null, pests: null, port: null, ranch2: null, wool: null, wooly: null, shop: null, seed: null, mkGot: null, dq: null, made: null, eraBadge: null, fest2: null, compSet: null
 });
 const SAVE_MIGRATIONS = {
   2: d => { d.resume = d.resume || null; d.shards = d.shards || 0; },
