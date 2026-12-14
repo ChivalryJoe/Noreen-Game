@@ -9,8 +9,8 @@ const p2 = n => String(n).padStart(2, '0');
 function gNow() {
   const n = Date.now(); if (!S) return n;
   S.clock = S.clock || { max: 0 };
-  if (n > S.clock.max) S.clock.max = n;
-  return Math.max(n, S.clock.max);
+  if (n > S.clock.max || S.clock.max > n + 2 * DAY_MS) S.clock.max = n;      // 超前 2 天以上:是時鐘調錯又調回來,拉回現在,每日功能才不會卡住
+  return S.clock.max;
 }
 const gDay = (t = gNow()) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
 const dayNum = k => Math.round(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / DAY_MS);
@@ -154,19 +154,23 @@ function bankAccrue() {
     if (to > from) {
       let sum = 0;
       for (let d = from; d < to && d < from + 3650; d++) {
-        A.frac += A.bal * BANK_RATE;
+        // 借錢不能賺利息:到期前和欠款時都不算;過了到期日才結算的,台幣先扣掉要還的錢
+        const held = B.debt > 0 || (B.loan && d < dayNum(B.loan.due)) ? 0 : B.loan && c === 'twd' ? Math.max(0, A.bal - B.loan.owe) : A.bal;
+        A.frac += held * BANK_RATE;
         const pay = Math.min(cap, Math.floor(A.frac)); A.frac = Math.min(A.frac - pay, 1); A.bal += pay; sum += pay;
       }
       if (sum > 0) { pbook('活期利息', sum, (to - from) + ' 天', 0, c); ev.push('銀行' + jp + '活期存款的利息 +' + money(sum, c)); }
     }
     A.fixed = A.fixed.filter(f => {
+      const latest = numDay(to + FIXED_DAYS); if (f.due > latest) f.due = latest;      // 時鐘調快時存的定期
       if (dayNum(today) < dayNum(f.due)) return true;
       const it = Math.min(cap * FIXED_DAYS, Math.round(f.amt * FIXED_RATE));
       A.bal += f.amt + it; pbook('定期到期', f.amt + it, '本金 ' + f.amt + ' + 利息 ' + it, 0, c); ev.push(jp + '定期存款到期了,本金加利息 ' + money(f.amt + it, c) + ' 放進活期');
       return false;
     });
   }
-  if (to > from) B.last = today;
+  B.last = today;      // 時鐘調快時結算過的,也拉回今天
+  if (B.loan && B.loan.due > numDay(to + LOAN_DAYS)) B.loan.due = numDay(to + LOAN_DAYS);
   if (B.loan && dayNum(today) >= dayNum(B.loan.due)) {
     let owe = B.loan.owe; const W = wallet();
     const a = Math.min(owe, B.bal); B.bal -= a; owe -= a;
@@ -294,6 +298,7 @@ function bankMenu(tab = 'acct', cur = 'twd') {      // cur:存提款頁與存摺
         `<div class="row" id="lcalc" style="font-size:22px;background:#e8f6ff"></div>` +
         `<div style="font-size:20px;line-height:1.7">${zh('借錢 7 天內要還,而且要多付一點「利息」,先想好怎麼還再借喔!')}</div>`;
     }
+    body += `<div class="row" style="display:block;font-size:20px;background:#fff7d6">${zh('💡 借的錢還沒還清以前,活期存款不會有利息。')}</div>`;
   } else {
     const sav = bankSaved(), tot = W.twd + sav - owe, jsav = bankSaved('jpy'), jtot = W.jpy + jsav;
     body += curRow('💵 台幣金流', '💴 日圓金流');
@@ -387,7 +392,7 @@ function awayShow(days, ev, cb) {
 }
 
 /* ---------- 自動備份檔(67):電腦 Chrome/Edge 存到家長選的資料夾;iPad 用匯出 ---------- */
-const BK = { h: null, ok: false, last: 0, asked: false, iv: null, busy: false };
+const BK = { h: null, ok: false, last: 0, base: 0, asked: false, iv: null, busy: false };
 const BK_DIR_TIP = '請在 D 槽或雲端硬碟新建專屬資料夾,不要直接選桌面或下載資料夾(會被瀏覽器擋下)';
 const bkSupported = () => typeof window.showDirectoryPicker === 'function';
 const bkFile = () => 'noreen-autosave-' + S.name + '.json';
@@ -420,7 +425,7 @@ async function bkRotate(dir, name, cur) {
   if (b1) await writeFile(dir, base + '.bak2.json', b1.text);
   await writeFile(dir, base + '.bak1.json', cur);
 }
-const bkSum = o => { try { const d = JSON.parse(o.main); return { lv: d.lv || saveSummary(d).lv, t: o.savedAt || d.t || 0 }; } catch (e) { return { lv: 0, t: 0 }; } };
+const bkSum = o => { try { const d = JSON.parse(o.main); return { lv: d.lv || saveSummary(d).lv, t: d.t || o.savedAt || 0 }; } catch (e) { return { lv: 0, t: 0 }; } };
 // 寫備份檔;資料夾裡那份比較新或等級比較高(別台裝置存的)時,先問要用哪一份
 async function bkWrite(force) {
   if (!BK.h || !BK.ok || !S || BK.busy) return; BK.busy = true;
@@ -428,12 +433,12 @@ async function bkWrite(force) {
     const name = bkFile(), cur = await readJSONFile(BK.h, name), data = await exportData(S.name), text = JSON.stringify(data);
     if (cur) {
       let o = null; try { o = JSON.parse(cur.text); } catch (e) { }
-      const mine = { lv: S.lv || 1, t: S.t || 0 }, theirs = o ? bkSum(o) : null;
+      const mine = { lv: S.lv || 1 }, theirs = o ? bkSum(o) : null;      // 時間比的是「上次這台玩到哪」(BK.base),不是現在:一開遊戲就會存檔
       const foreign = o && o.savedAt && o.savedAt !== BK.last;      // 不是這台這次寫的
-      if (!force && theirs && foreign && (theirs.t > mine.t || theirs.lv > mine.lv)) { BK.busy = false; return bkConflict(o, data); }
+      if (!force && theirs && foreign && (theirs.t > BK.base || theirs.lv > mine.lv)) { BK.busy = false; return bkConflict(o, data); }
       await bkRotate(BK.h, name, cur.text);
     }
-    await writeFile(BK.h, name, text); BK.last = data.savedAt;
+    await writeFile(BK.h, name, text); BK.last = data.savedAt; BK.base = JSON.parse(data.main).t || 0;
   } catch (e) { console.warn('備份檔寫不進去', e); }
   BK.busy = false;
 }
@@ -444,7 +449,7 @@ function bkConflict(theirs, mine) {
     <div style="text-align:center;margin-top:10px">${vaultBtn('bkm', '用這台的(資料夾那份會改名保留)')}${vaultBtn('bkt', '用資料夾裡的')}</div>`, null, '先不要');
   ov.classList.add('bkc');
   ov.querySelector('#bkm').onclick = () => { ov.remove(); bkWrite(true); };
-  ov.querySelector('#bkt').onclick = async () => { ov.remove(); saveNow(); await writeSave(S.name, theirs.main, theirs.art, theirs.adv); BK.last = theirs.savedAt; vaultDone(S.name, '改用資料夾裡的存檔了,這台原本的已經備份'); };
+  ov.querySelector('#bkt').onclick = async () => { ov.remove(); saveNow(); try { await writeSave(S.name, theirs.main, theirs.art, theirs.adv); } catch (e) { return vaultFail(e); } BK.last = theirs.savedAt; vaultDone(S.name, '改用資料夾裡的存檔了,這台原本的已經備份'); };
 }
 async function bkPick() {
   if (!bkSupported()) return;

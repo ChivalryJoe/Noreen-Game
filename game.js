@@ -606,7 +606,7 @@ function start() {
     if (!name) { SND.bad(); toast('請先輸入名字'); return; }
     loadSave(name).then(old => {
       if (old && old.corrupt) { SND.bad(); const ov = overlay('存檔讀不出來', `<div class="row">${zh('「' + name + '」的存檔讀不出來,沒有被刪掉。家長可以按住下面的按鈕 2 秒,從備份還原。')}</div><div style="text-align:center">${vaultBtn('vr', '♻️ 從備份還原')}</div>`); longPress(ov.querySelector('#vr'), () => vaultRestore(name)); return; }
-      if (old) { S = old; home(true); } else pick(name);
+      if (old) { S = old; BK.base = old.t || 0; home(true); } else pick(name);
     });
   }, 'big go'));
   if (list.length) {
