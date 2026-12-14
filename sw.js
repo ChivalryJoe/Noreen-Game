@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v122';
+const VERSION = 'eel-v123';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'growth.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'sleep.js',
@@ -23,10 +23,10 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   if (e.request.url.includes('/audio/') && !e.request.url.endsWith('index.json')) {      // 配音檔:有存過就直接用,沒有再下載並存起來
-    e.respondWith(caches.open('eel-audio').then(ca => ca.match(e.request).then(m => m || fetch(e.request).then(r => { ca.put(e.request, r.clone()); return r; }))));
+    e.respondWith(caches.open('eel-audio').then(ca => ca.match(e.request).then(m => m && m.ok ? m : fetch(e.request).then(r => { if (r.status === 200) ca.put(e.request, r.clone()); return r; }))));
     return;
   }
-  // 朋友、景點、節慶的圖(數量多,用到才下載):存在 eel-art,改版時不會被清掉,離線也看得到;有網路時照樣拿最新的
-  const box = /\/img\/(friends|places|fest)\//.test(e.request.url) ? 'eel-art' : VERSION;
+  // 朋友、景點、節慶、鰻、家具、農場、背景的圖(數量多,用到才下載):存在 eel-art,改版時不會被清掉,離線也看得到;有網路時照樣拿最新的
+  const box = /\/img\/(friends|places|fest|eels|home|town|backgrounds)\//.test(e.request.url) ? 'eel-art' : VERSION;
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const c = r.clone(); if (r.ok) caches.open(box).then(ch => ch.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
 });
