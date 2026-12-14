@@ -134,7 +134,7 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   const xy = i => [ox + (i % L.w) * cs, oy + Math.floor(i / L.w) * cs];
   const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + zh('步數') + ' ' + hist.length + '　' + zh('目標') + ' ≤ ' + Math.round(Ls[si].par * buff('par', 1)); };
   function load() {
-    cancelAsk(); const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; hints = 0; tipAt = -1;
+    cancelAsk(); const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; mv.length = 0; hints = 0; tipAt = -1;
     cs = Math.min(70, Math.floor(700 / L.w), Math.floor(540 / L.h)); ox = (740 - L.w * cs) / 2; oy = (560 - L.h * cs) / 2;
     const deadSet = buff('dead', 0) ? new Set(SKB.dead(L)) : new Set(), col = ['', '#7e57c2', '#00897b', '#ef6c00'];
     let h = '';
