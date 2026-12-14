@@ -384,6 +384,15 @@ function awayDecay(hrs) {
   const h = Math.min(AWAY_BAD_H, Math.max(0, hrs));
   ['a', 'b'].forEach(k => { const e = S.eels[k]; ['hunger', 'thirst', 'sleep', 'energy', 'clean'].forEach(s => { if (e[s] == null) return; const floor = Math.min(e[s], 30); e[s] = Math.max(floor, e[s] - Math.round(h * 6)); }); });
 }
+/** 回到遊戲時的結算。離開多久(現實時間):壞的最多算 3 天、狀態最低 30;銀行照真實天數結算。
+ * @returns {?{days: number, ev: string[]}} 離開不到 24 小時回傳 null */
+function awaySettle() {
+  const now = gNow(), hrs = Math.max(0, (now - (S.t || now)) / 36e5), ev = bankAccrue();
+  awayDecay(hrs); S.t = now; save();
+  if (hrs < 24) return null;
+  if (['a', 'b'].some(k => ['hunger', 'thirst', 'clean'].some(x => S.eels[k][x] < 40))) ev.push('兩隻鰻肚子有點餓、身上有點髒,快來照顧牠們吧!');
+  return { days: Math.floor(hrs / 24), ev };
+}
 function awayShow(days, ev, cb) {
   const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
   const msg = '好想你!你 ' + days + ' 天沒來了。';

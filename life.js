@@ -31,8 +31,10 @@ function greeting(e) {
 
 /* ---------- 每日禮物(每天第一次進遊戲) ---------- */
 const allLoot = () => [...new Set(LOCS.flatMap(l => l.loot))];
-function dailyCheck() {
-  const key = gDay(); if (S.daily && S.daily.date === key) return;      // 用時間保護後的日期(時鐘往回調不會再拿一次)
+/** 每日禮物結算:連續天數、食材、衣服、節慶收藏、零用錢。
+ * @returns {?{sp: object[], fes: object[], streak: number, extra: string, got: string[]}} 今天領過了回傳 null */
+function dailySettle() {
+  const key = gDay(); if (S.daily && S.daily.date === key) return null;      // 用時間保護後的日期(時鐘往回調不會再拿一次)
   const y = numDay(dayNum(key) - 1);
   const streak = S.daily && S.daily.date === y ? S.daily.streak + 1 : 1;
   S.daily = { date: key, streak };
@@ -45,6 +47,11 @@ function dailyCheck() {
   if (streak % 7 === 0) { earn(20, 'twd', '連續來玩'); got.push('💰零用錢 20 元'); extra = '連續來玩 ' + streak + ' 天,好棒!'; }
   if (sp.length) { earn(10, 'twd', '特別的日子'); got.push('💰零用錢 10 元'); }
   save();
+  return { sp, fes, streak, extra, got };
+}
+function dailyCheck() {
+  const gift = dailySettle(); if (!gift) return;
+  const { sp, fes, streak, extra, got } = gift;
   const d = new Date();
   const body = `<div class="row" style="background:#fff7d6">${zh('今天是' + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WEEK[d.getDay()])}</div>` +
     sp.filter(x => !x.fest).map(x => `<div class="row" style="background:#ffe0ec">🎉 ${zh(x.t)}</div>`).join('') +
@@ -204,17 +211,24 @@ function mgHall(page) {
   if (pg < pages - 1) put(sc, btn('下一頁 ▶', 0, 636, () => mgHall(pg + 1), 'go')).style.cssText += ';left:auto;right:102px';
   say('想玩哪一個小遊戲?', 'guide');
 }
+/** 小遊戲頁的過關結算:評級 → 最高紀錄 → 食材、經驗、零用錢。
+ * @returns {{J: object, R: object, its: string[], x: {got: number, ups: number[]}, cash: number}} */
+function mgSettle(g, n, res) {
+  const st = mgState(); st.next[g] = Math.max(st.next[g] || 1, n + 1);
+  // 共用結算外框(小遊戲頁):評級 → 最高紀錄 → 獎勵;沒有夥伴技能、沒有稀有事件
+  const J = Object.assign(judgeStars(g, res), { g }), R = recordStars(st.best[g] = st.best[g] || {}, n, J);
+  const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), its = [];
+  for (let i = 0; i < J.s; i++) { const it = rand(lack.length ? lack : pool); its.push(it); invAdd(it); }      // 星越多食材越多
+  // 第一次拿到的每一顆星:經驗 + 零用錢(小遊戲頁的關卡用台幣)
+  const k = R.newStars.length, x = k ? gainXP(k * XP_VAL.star, 'star') : { got: 0, ups: [] }, cash = k ? earn(k * 5, 'twd', '小遊戲星星') : 0;
+  add(e, 'mood', 5); save();
+  return { J, R, its, x, cash };
+}
 function mgPlay(g, n) {
   const loc = mgLoc(g, n), T = MG_TABS.find(t => t[0] === g), st = mgState(); st.tab = g; BONUS.n = 0; ADV.mg = true;   // 小遊戲頁不帶同行夥伴
   playGame(loc, g, res => {
-    clearResume(); st.next[g] = Math.max(st.next[g] || 1, n + 1);
-    // 共用結算外框(小遊戲頁):評級 → 最高紀錄 → 獎勵;沒有夥伴技能、沒有稀有事件
-    const J = Object.assign(judgeStars(g, res), { g }), R = recordStars(st.best[g] = st.best[g] || {}, n, J);
-    const e = S.eels[S.active], pool = allLoot(), lack = pool.filter(k => !(S.inv[k] > 0)), its = [];
-    for (let i = 0; i < J.s; i++) { const it = rand(lack.length ? lack : pool); its.push(it); invAdd(it); }      // 星越多食材越多
-    // 第一次拿到的每一顆星:經驗 + 零用錢(小遊戲頁的關卡用台幣)
-    const k = R.newStars.length, x = k ? gainXP(k * XP_VAL.star, 'star') : { got: 0, ups: [] }, cash = k ? earn(k * 5, 'twd', '小遊戲星星') : 0;
-    add(e, 'mood', 5); save();
+    clearResume();
+    const { J, R, its, x, cash } = mgSettle(g, n, res);
     mgCard(g, n, J, R, its, x, cash);      // 獎勵上面已經入帳,直接出唯一一張結算卡
     SND.ok(); setTimeout(() => SND.ok(), 400);
   }, { key: 'mg' + g + n, title: `${T[2]}·第${n}關`, back: () => home(), extra: ['📋 關卡', () => mgList(g)], L: [mgSpec(g, n)] });

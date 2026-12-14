@@ -640,15 +640,7 @@ let calledAt = 0;
 function home(fresh, swap) {
   setMute(S.settings && S.settings.mute); ZY_ON = !!(S.settings && S.settings.zy === true);   // 沒設定過就是關
   let away = null;
-  if (fresh) {      // 離開多久(現實時間):壞的最多算 3 天、狀態最低 30;銀行照真實天數結算(growth.js)
-    const now = gNow(), hrs = Math.max(0, (now - (S.t || now)) / 36e5), ev = bankAccrue();
-    awayDecay(hrs); S.t = now; save();
-    if (hrs >= 24) {
-      if (['a', 'b'].some(k => ['hunger', 'thirst', 'clean'].some(x => S.eels[k][x] < 40))) ev.push('兩隻鰻肚子有點餓、身上有點髒,快來照顧牠們吧!');
-      away = { days: Math.floor(hrs / 24), ev };
-    }
-    bkInit();
-  }
+  if (fresh) { away = awaySettle(); bkInit(); }
   const e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok];
   const bars = ringsHTML(e);
   const sc = screen('bg-home', `
@@ -949,7 +941,9 @@ function pickLoot(loc, taken) {
   const wanted = lack.filter(k => loc.recipes.some(r => RECIPES[r].need[k]));
   return rand(wanted.length ? wanted : lack.length ? lack : loc.loot);
 }
-function reward(loc, first, ex = {}) {
+/** 過關結算:只改存檔(食材、配件、食譜、錢、經驗、鰻、紀念章),不畫畫面。
+ * @returns {{got: string[], notes: string[]}} got:拿到的東西;notes:要特別標出來的訊息(紀念章、升級) */
+function rewardSettle(loc, first, ex) {
   const got = [], taken = {};
   const stars = ex.J ? ex.J.s : 1;
   if (ex.J) got.push(starTxt(stars) + ' ' + stars + ' 顆星');
@@ -982,7 +976,11 @@ function reward(loc, first, ex = {}) {
   let stampMsg = '';
   if ((S.played[loc.id] || []).length >= STAMP_NEED && !S.stamps.includes(loc.id)) { S.stamps.push(loc.id); stampMsg = '🏅得到' + loc.n + '紀念章!'; }
   save();
-  const o = overlay('過關了!🎉', got.map(g => `<div class="row">${zh(g)}</div>`).join('') + [stampMsg, ...ups].filter(Boolean).map(g => `<div class="row" style="background:#fff0b3">${zh(g)}</div>`).join(''), () => meet(loc));
+  return { got, notes: [stampMsg, ...ups].filter(Boolean) };
+}
+function reward(loc, first, ex = {}) {
+  const { got, notes } = rewardSettle(loc, first, ex);
+  overlay('過關了!🎉', got.map(g => `<div class="row">${zh(g)}</div>`).join('') + notes.map(g => `<div class="row" style="background:#fff0b3">${zh(g)}</div>`).join(''), () => meet(loc));
   SND.ok(); say('過關了!' + got.join(','));
 }
 function meet(loc) {
