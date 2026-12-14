@@ -125,12 +125,16 @@ MGL.sokoban = [
 GAMES.sokoban = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [];
   let L, s, hist, hints = 0, dead = false, cs, ox, oy, els, tipAt = -1;
+  // 走偏標準解才要現場算:Worker 裡算到 30 萬個盤面;退回主執行緒只算 6 萬,不會卡太久。30 萬在 iPad 上可能要好幾秒,所以等 10 秒
+  const SW = solverWorker('SKB', SKB, [], { wait: 10000, fallback: (L, s) => SKB.solve(L, s, 6e4) });
+  let asking = false, slow = 0;      // asking:按了提示還在算,先不能推;退一步、重來、離開會立刻取消
+  const cancelAsk = () => { SW.cancel(); asking = false; clearTimeout(slow); };
   play.innerHTML = `<div class="say" id="skt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div><div id="skb" style="position:absolute;left:0;top:60px;width:740px;height:560px;touch-action:none"></div>`;
   const bar = play.querySelector('#skt'), board = play.querySelector('#skb');
   const xy = i => [ox + (i % L.w) * cs, oy + Math.floor(i / L.w) * cs];
   const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + zh('步數') + ' ' + hist.length + '　' + zh('目標') + ' ≤ ' + Math.round(Ls[si].par * buff('par', 1)); };
   function load() {
-    const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; hints = 0; tipAt = -1;
+    cancelAsk(); const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; hints = 0; tipAt = -1;
     cs = Math.min(70, Math.floor(700 / L.w), Math.floor(540 / L.h)); ox = (740 - L.w * cs) / 2; oy = (560 - L.h * cs) / 2;
     const deadSet = buff('dead', 0) ? new Set(SKB.dead(L)) : new Set(), col = ['', '#7e57c2', '#00897b', '#ef6c00'];
     let h = '';
@@ -157,7 +161,7 @@ GAMES.sokoban = (play, done, loc, Ls) => {
     s.b.forEach((i, k) => { put1(els.b[k], i, anim ? .12 * Math.max(1, anim) : 0); const g = SKB.fit(L, k, i); els.b[k].style.filter = g ? 'drop-shadow(0 0 8px #ffd54f) brightness(1.08)' : ''; });
   }
   function go(d) {
-    if (dead) return; const t = SKB.move(L, s, d);
+    if (dead || asking) return; const t = SKB.move(L, s, d);
     if (!t) { SND.soft(); return; }
     hist.push(s); const moved = t.path ? t.path.length - 1 : 0; s = { p: t.p, b: t.b };
     SND.pop(); draw(moved || 1); info();
@@ -171,9 +175,19 @@ GAMES.sokoban = (play, done, loc, Ls) => {
     setTimeout(() => { if (si >= Ls.length) done({ sc: scs.reduce((a, b) => a + b, 0) / scs.length }); else { saveResume({ si, scs }); dead = false; load(); } }, 2600);
   }
   function hint(free) {
-    const sp = Ls[si];      // 照著標準解走的時候直接給下一步;走了別的路就現場算(算太久就請小朋友退一步)
-    let d = sp.sol && sp.sol.startsWith(movesSoFar()) ? sp.sol[hist.length] : null;
-    if (!d) { const sol = SKB.solve(L, s, 6e4); d = sol && sol[0]; }
+    if (asking) return;
+    const sp = Ls[si];      // 照著標準解走的時候直接給下一步;走了別的路就現場算(算不出來就請小朋友退一步)
+    if (sp.sol && sp.sol.startsWith(movesSoFar()) && sp.sol[hist.length]) return showHint(sp.sol[hist.length], free);
+    const at = s;      // 自動提示(free)不鎖操作:小朋友一動,答案就作廢
+    if (!free) { asking = true; slow = setTimeout(() => toast('讓我想一想…'), 600); }
+    SW.ask(L, at, 3e5).then(sol => {
+      if (!free) { asking = false; clearTimeout(slow); }
+      if (dead || s !== at || document.querySelector('#stage .overlay')) return;      // 正在看說明就不插話
+      const show = () => showHint(sol && sol[0], free);
+      if (free) show(); else explainRun(show);      // 等答案的時候「說明中」可能已經解除,重新鎖住到念完
+    });
+  }
+  function showHint(d, free) {
     if (!d) { toast('這樣好像推不出來了,按「↶ 退一步」或「↺ 重來」'); say('好像推不出來了,退一步或重來試試'); return; }
     if (!free) hints++;
     const b = pad[d]; b.style.boxShadow = '0 0 0 6px #ffd54f'; vTimeout(() => { b.style.boxShadow = ''; }, 1600);      // 遊戲時間:說明念完後還亮著
@@ -181,8 +195,8 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   }
   const mv = []; const movesSoFar = () => mv.join('');
   const go2 = d => { const n = hist.length; go(d); if (hist.length > n) mv.push(d); };
-  const undo = () => { if (dead || !hist.length) return; s = hist.pop(); mv.pop(); SND.pop(); syncEls(); info(); };
-  const restart = () => { if (dead) return; s = L.start; hist = []; mv.length = 0; syncEls(); info(); };
+  const undo = () => { cancelAsk(); if (dead || !hist.length) return; s = hist.pop(); mv.pop(); SND.pop(); syncEls(); info(); };
+  const restart = () => { cancelAsk(); if (dead) return; s = L.start; hist = []; mv.length = 0; syncEls(); info(); };
   function syncEls() { draw(0); }
   // 方向鍵、滑動、畫面上的十字鍵
   const kd = e => { const d = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R' }[e.key]; if (d) { e.preventDefault(); go2(d); } };
@@ -192,8 +206,8 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   board.onpointerup = e => { if (!sw) return; const dx = (e.clientX - sw[0]) / (window.SC || 1), dy = (e.clientY - sw[1]) / (window.SC || 1); sw = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; go2(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); };
   const pad = {}, P = { U: ['⬆️', 845, 250], L: ['⬅️', 770, 325], R: ['➡️', 920, 325], D: ['⬇️', 845, 400] };
   Object.keys(P).forEach(d => { const b = put(play, btn(P[d][0], P[d][1], P[d][2], () => go2(d), '', 76)); b.style.height = '72px'; b.style.padding = '0'; b.style.fontSize = '34px'; b.onclick = () => go2(d); pad[d] = b; });
-  [['↶ 退一步', 500, undo], ['↺ 重來', 575, () => { if (!dead && hist.length) restartAsk(restart); }]].forEach(([l, y, f]) => { const b = put(play, btn(l, 760, y, f, '', 244)); b.style.fontSize = '26px'; b.style.padding = '0 10px'; });
+  [['↶ 退一步', 500, undo], ['↺ 重來', 575, () => { cancelAsk(); if (!dead && hist.length) restartAsk(restart); }]].forEach(([l, y, f]) => { const b = put(play, btn(l, 760, y, f, '', 244)); b.style.fontSize = '26px'; b.style.padding = '0 10px'; });
   load(); say('幫寄居蟹搬家!把牠推到發光的新殼,殼的大小要剛好喔。只能推、不能拉。可以用十字鍵、方向鍵,或在海底滑一下');
   window.__soko = { get L() { return L; }, get s() { return s; }, go: go2, undo, restart, get moves() { return hist.length; } };
-  return { stop() { dead = true; window.removeEventListener('keydown', kd); }, hint: () => hint(false) };
+  return { stop() { dead = true; clearTimeout(slow); asking = false; SW.stop(); window.removeEventListener('keydown', kd); }, hint: () => hint(false) };
 };
