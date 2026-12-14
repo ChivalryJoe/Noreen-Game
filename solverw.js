@@ -2,8 +2,9 @@
 /* ===== 求解器 Worker:把純資料物件(PK…)的函式原始碼組成 Blob Worker,求解器只需要保留一份 =====
    通訊 {id, args} → {id, r} 或 {id, err};只傳純資料。一次只算一個:新的要求進來或 cancel() 就把舊的 Worker 關掉。
    沒有 Worker、建立失敗、出錯、太久沒回覆:無聲退回主執行緒同步算,這次遊玩不再開 Worker。 */
-let SOLVERW_OFF = false;
+let SOLVERW_OFF = false, SOLVERW_OK = false;      // OK:這次遊玩真的收到過 Worker 的答案
 const SOLVERW_WAIT = 3000;
+const solverState = () => SOLVERW_OFF ? 'Fallback(退回主執行緒)' : SOLVERW_OK ? 'Worker' : '尚未使用(玩停車場走一步或按提示)';      // ?debug 顯示用
 function solverWorker(name, obj, skip = []) {
   const src = 'const ' + name + '={' + Object.entries(obj).filter(([k]) => !skip.includes(k)).map(([k, v]) => k + ':' + (typeof v === 'function' ? String(v) : JSON.stringify(v))).join(',\n') +
     '};onmessage=e=>{const{id,args}=e.data;try{postMessage({id,r:' + name + '.solve(...args)})}catch(x){postMessage({id,err:String(x)})}}';
@@ -24,7 +25,7 @@ function solverWorker(name, obj, skip = []) {
           if (!w) {
             url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
             w = new Worker(url);
-            w.onmessage = e => { if (!job || e.data.id !== job.id) return; if (e.data.err) fail(); else done(job, e.data.r); };
+            w.onmessage = e => { if (!job || e.data.id !== job.id) return; if (e.data.err) return fail(); SOLVERW_OK = true; done(job, e.data.r); };
             w.onerror = e => { e.preventDefault(); fail(); };
             w.onmessageerror = () => fail();
           }

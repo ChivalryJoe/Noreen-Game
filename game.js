@@ -284,7 +284,8 @@ function vvDebug(v) {
   let ov = 0; boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5) ov++; }));
   d.firstChild.textContent = `vv ${v ? `${r(v.width)}×${r(v.height)} offset ${r(v.offsetLeft)},${r(v.offsetTop)} scale ${r(v.scale)}` : '—'}\n` +
     `inner ${innerWidth}×${innerHeight} client ${document.documentElement.clientWidth}×${document.documentElement.clientHeight} scroll ${r(scrollX)},${r(scrollY)}\n` +
-    `vp ${vp.style.width} ${vp.style.height} SC ${window.SC.toFixed(3)} stage ${r(sr.left)},${r(sr.top)}→${r(sr.right)},${r(sr.bottom)}`;
+    `vp ${vp.style.width} ${vp.style.height} SC ${window.SC.toFixed(3)} stage ${r(sr.left)},${r(sr.top)}→${r(sr.right)},${r(sr.bottom)}\n` +
+    `求解器:${typeof solverState === 'function' ? solverState() : '—'}`;
   d.lastChild.textContent = `注音字級 ${getComputedStyle(sy).fontSize}(應 10px) 重疊 ${ov}(應 0) textAdjust ${getComputedStyle(document.documentElement).webkitTextSizeAdjust || '—'}`;
 }
 // 視窗變化:合併到下一格量一次(數字沒變就什麼都不做)
