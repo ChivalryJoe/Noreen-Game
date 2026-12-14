@@ -60,7 +60,7 @@ function growArt(cfgKey, k, stage, px) {
 function growPlace(cfgKey) {
   const C = GROW[cfgKey], e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
   let first = false;
-  if (!S[C.save]) { S[C.save] = { plots: Array(6).fill(null) }; Object.keys(C.first).forEach(k => S.inv[k] = (S.inv[k] || 0) + C.first[k]); save(); first = true; }
+  if (!S[C.save]) { S[C.save] = { plots: Array(6).fill(null) }; Object.keys(C.first).forEach(k => invAdd(k, C.first[k])); save(); first = true; }
   const data = S[C.save], ivl = () => C.base * waitMul(C.skill);
   const sc = screen(C.sky, `<div class="title" style="top:14px;font-size:50px">${zh(C.title)}</div>
     <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh(C.hint)}${skLv(C.skill) ? ' ' + zh(C.skill + '讓等待縮短了 ' + pct(skLv(C.skill)) + '%') : ''}</div>
@@ -93,7 +93,7 @@ function growPlace(cfgKey) {
     const o = overlay(C.pick, items.length ? items.map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span>${zh(k)} x${S.inv[k]}<button class="btn" data-k="${k}">${zh(C.verb)}</button></div>`).join('') : `<div>${zh(C.empty)}</div>`);
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k; if (!(S.inv[k] > 0) || data.plots[i]) return;
-      S.inv[k]--; data.plots[i] = { k, w: 0, last: now() - ivl(), t: now() }; save(); SND.pop(); o.remove(); render();
+      invAdd(k, -1); data.plots[i] = { k, w: 0, last: now() - ivl(), t: now() }; save(); SND.pop(); o.remove(); render();
       toast(C.start(k)); say(C.startSay(k), key);
     });
   }
@@ -102,7 +102,7 @@ function growPlace(cfgKey) {
     if (!p) { picker(i); return; }
     if (p.w >= C.stages) {
       const n = 3 + (Math.random() < .25 ? 1 : 0);
-      S.inv[p.k] = (S.inv[p.k] || 0) + n; data.plots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
+      invAdd(p.k, n); data.plots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
       toast(`收成了!得到 ${n} 個${p.k}`, 2200); say(`收成了,得到${n}個${p.k}`, key); return;
     }
     const wait = ivl() - (now() - p.last);
@@ -127,7 +127,7 @@ const FAC_MACH = `<svg class="ic" viewBox="0 0 64 64" style="font-size:150px">
 function factory() {
   const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
   let first = false;
-  if (!S.factory) { S.factory = { slots: [null, null, null] }; S.inv['小麥'] = (S.inv['小麥'] || 0) + 2; save(); first = true; }
+  if (!S.factory) { S.factory = { slots: [null, null, null] }; invAdd('小麥', 2); save(); first = true; }
   const data = S.factory, now = () => Date.now(), durOf = k => FACTORY[k].sec * 1000 * waitMul('工廠達人');
   const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#cfd8e3,#e7ecf2 60%,#b8c2cf);"></div>
     <div class="title" style="top:14px;font-size:50px">${zh('快樂工廠')}</div>
@@ -158,7 +158,7 @@ function factory() {
     const o = overlay('做什麼?', rows);
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k, F = FACTORY[k]; if (data.slots[i] || !Object.keys(F.need).every(r => (S.inv[r] || 0) >= F.need[r])) return;
-      Object.keys(F.need).forEach(r => S.inv[r] -= F.need[r]);
+      Object.keys(F.need).forEach(r => invAdd(r, -F.need[r]));
       data.slots[i] = { k, t: now() }; save(); SND.pop(); o.remove(); render();
       toast('機器開始做' + k + '了!'); say('機器開始做' + k + '了', key); typeof machineAnim === 'function' && machineAnim(k);
     });
@@ -168,7 +168,7 @@ function factory() {
     if (!p) { picker(i); return; }
     const wait = durOf(p.k) - (now() - p.t);
     if (wait > 0) { SND.soft(); toast('還在做,' + mmss(wait) + ' 後再來'); return; }
-    S.inv[p.k] = (S.inv[p.k] || 0) + FACTORY_YIELD; data.slots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
+    invAdd(p.k, FACTORY_YIELD); data.slots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
     toast(`做好了!得到 ${FACTORY_YIELD} 個${p.k}`, 2200); say(`做好了,得到${FACTORY_YIELD}個${p.k}`, key);
   };
   backBtn(sc, () => home());

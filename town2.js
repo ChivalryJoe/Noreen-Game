@@ -55,7 +55,7 @@ const SPARROW_SAY ='麻雀愛吃穀物和種子,會偷吃田裡的作物。點�
 function farm2() {
   const C = GROW.farm, e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
   let first = false;
-  if (!S.farm) { S.farm = { plots: Array(8).fill(null) }; Object.keys(C.first).forEach(k => S.inv[k] = (S.inv[k] || 0) + C.first[k]); first = true; }
+  if (!S.farm) { S.farm = { plots: Array(8).fill(null) }; Object.keys(C.first).forEach(k => invAdd(k, C.first[k])); first = true; }
   const data = S.farm;
   while (data.plots.length < 8) data.plots.push(null);   // 舊存檔只有 6 格,補成 8 格
   if (!data.sc) { data.sc = {}; data.scN = data.scN == null ? 1 : data.scN; save(); }   // 稻草人:放著的田、手上還有幾個(第一次送 1 個)
@@ -98,7 +98,7 @@ function farm2() {
     o.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const Z2 = ZONES.find(z => z.id === zoneOf(b.dataset.w)); SND.soft(); say(b.dataset.w + '要種在' + Z2.n + '。' + Z2.why, 'guide'); });
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k; if (!(S.inv[k] > 0 || (S.seed && S.seed[k] > 0)) || data.plots[i]) return;
-      if (S.seed && S.seed[k] > 0) S.seed[k]--; else S.inv[k]--; data.plots[i] = { k, w: 0, last: now() - ivl(), t: now() }; save(); SND.pop(); o.remove(); render();
+      if (S.seed && S.seed[k] > 0) S.seed[k]--; else invAdd(k, -1); data.plots[i] = { k, w: 0, last: now() - ivl(), t: now() }; save(); SND.pop(); o.remove(); render();
       toast(C.start(k)); say(C.startSay(k), key);
     });
   }
@@ -115,7 +115,7 @@ function farm2() {
     if (!p) { picker(i); return; }
     if (p.w >= C.stages) {
       const n = 3 + (Math.random() < .25 ? 1 : 0);
-      S.inv[p.k] = (S.inv[p.k] || 0) + n; data.plots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
+      invAdd(p.k, n); data.plots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
       toast(`收成了!得到 ${n} 個${p.k}`, 2200); say(`收成了,得到${n}個${p.k}`, key); return;
     }
     const wait = ivl() - (now() - p.last);
@@ -227,7 +227,7 @@ function shopSell() {
     o.querySelector('#ssl').innerHTML = ks.length ? ks.map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span><div style="flex:1">${zh(k)} x${S.inv[k]} <small style="color:#8a6a2a">${zh('一個 ' + sellPrice(k) + ' 元')}</small></div><button class="btn" data-s="${k}" data-n="1">${zh('賣 1 個')}</button>${S.inv[k] > 1 ? `<button class="btn" data-s="${k}" data-n="${S.inv[k] - 1}">${zh('留 1 個,其他賣')}</button>` : ''}</div>`).join('') : `<div>${zh('沒有可以賣的食材,到農場、牧場收成吧!')}</div>`;
     o.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
       const k = b.dataset.s, n = Math.min(+b.dataset.n, S.inv[k] || 0); if (n <= 0) return;
-      S.inv[k] -= n; if (!S.inv[k]) delete S.inv[k];
+      invAdd(k, -n); if (!S.inv[k]) delete S.inv[k];
       const net = earn(n * sellPrice(k), 'twd', '賣' + k); save(); SND.ok(); toast(`賣了 ${n} 個${k},得到 ${n * sellPrice(k)} 元` + (net < n * sellPrice(k) ? '(先還銀行)' : '')); draw(); shopWallet();
     });
   }

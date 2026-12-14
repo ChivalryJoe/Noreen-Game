@@ -48,9 +48,9 @@ function R2() {
   if (!S.ranch2) {
     const d = gd(); S.ranch2 = { animals: [], eggs: [], inc: [], up: {}, pd: {}, know: {}, nid: 1, tip: {} };
     for (let i = 0; i < 2; i++) S.ranch2.animals.push({ id: S.ranch2.nid++, sp: 'chicken', sx: 'f', born: d - 3, love: 0, cd: d, rev: 1 });
-    S.inv['小米'] = (S.inv['小米'] || 0) + 3;
+    invAdd('小米', 3);
     if (S.ranch && S.ranch.plots) {   // 舊版牧場:長好的直接收成,還沒長好的把原本放進去的東西還給你
-      let n = 0; S.ranch.plots.forEach(p => { if (p) { S.inv[p.k] = (S.inv[p.k] || 0) + (p.w >= 3 ? 3 : 1); n++; } }); S.ranch = null;
+      let n = 0; S.ranch.plots.forEach(p => { if (p) { invAdd(p.k, p.w >= 3 ? 3 : 1); n++; } }); S.ranch = null;
       if (n) setTimeout(() => toast('牧場改版了!舊牧場裡的 ' + n + ' 份東西已經放回背包', 3200), 800);
     }
     S.ranch2.fresh = 1; save();
@@ -148,7 +148,7 @@ function penScene(p) {
       const k = f.dataset.k; if (!as().length) { msg('這裡還沒有動物'); return; }
       if (!feedList(p).includes(k)) { SND.soft(); f.classList.add('shake'); setTimeout(() => f.classList.remove('shake'), 400); msg(`${k}不是牠們吃的!${P.eat}`); return; }
       if (pd().fed === gd()) { toast('今天已經餵飽了'); msg('今天已經餵飽了,明天再來吧'); return; }
-      S.inv[k]--; if (!S.inv[k]) delete S.inv[k]; pd().fed = gd(); SND.ok();
+      invAdd(k, -1); if (!S.inv[k]) delete S.inv[k]; pd().fed = gd(); SND.ok();
       as().forEach(a => { loveAdd(a, 5); produce(a); });
       careXP('feed'); save(); msg(`${k}倒進飼料槽了,大家吃得好開心`); draw();
     }));
@@ -208,7 +208,7 @@ function sellAsk(a, o, redraw, msg) {
 function marketAsk(a, o, redraw, msg) {
   const S_ = SPS[a.sp], [item, n] = S_.meat;
   const c = overlay('送去市場', `<div style="font-size:60px;text-align:center">${S_.em} ➜ 🏪</div><div>${zh('長大的' + S_.n + '送到市場,可以換回 ' + n + ' 份' + item + '。我們吃的肉來自農場動物,要珍惜食物。')}</div>`, null, '再想想');
-  const y = btn('送去市場', 0, 0, () => { removeAnimal(a); S.inv[item] = (S.inv[item] || 0) + n; save(); SND.ok(); c.remove(); o.remove(); toast(`換回 ${n} 份${item}`); redraw(); msg('我們吃的肉來自農場動物,要珍惜食物'); }, 'ok'); c.querySelector('.pf').prepend(y);
+  const y = btn('送去市場', 0, 0, () => { removeAnimal(a); invAdd(item, n); save(); SND.ok(); c.remove(); o.remove(); toast(`換回 ${n} 份${item}`); redraw(); msg('我們吃的肉來自農場動物,要珍惜食物'); }, 'ok'); c.querySelector('.pf').prepend(y);
 }
 
 /* ---------- 收成:蛋、牛奶羊奶、羊毛 ---------- */
@@ -226,7 +226,7 @@ function harvest(p, redraw, msg) {
     if (hint.length) o.querySelector('#hv').insertAdjacentHTML('beforeend', `<div style="margin-top:8px;color:#8a6a2a">${zh('要有同種的公的和母的都成為好朋友,蛋才孵得出來。')}</div>`);
     o.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
       const x = r.eggs[+b.dataset.e]; if (!x) return;
-      if (b.dataset.m === 'food') { r.eggs.splice(+b.dataset.e, 1); S.inv[SPS[x.sp].egg.item] = (S.inv[SPS[x.sp].egg.item] || 0) + 1; SND.ok(); toast('收了一顆' + SPS[x.sp].egg.item); }
+      if (b.dataset.m === 'food') { r.eggs.splice(+b.dataset.e, 1); invAdd(SPS[x.sp].egg.item); SND.ok(); toast('收了一顆' + SPS[x.sp].egg.item); }
       else {
         if (r.inc.length >= 2) { toast('孵蛋器已經滿了'); return; }
         if (usedOf(p) >= capOf(p)) { SND.soft(); toast('欄舍太擠了'); say('欄舍太擠,動物會不舒服,孵出來也沒地方住', 'guide'); return; }
@@ -238,7 +238,7 @@ function harvest(p, redraw, msg) {
     });
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const a = r.animals.find(z => z.id === +b.dataset.k); if (!a) return;
-      if (b.dataset.t === 'milk') { const it = SPS[a.sp].milk; S.inv[it] = (S.inv[it] || 0) + a.stock; toast(`擠到 ${a.stock} 瓶${it}`); a.stock = 0; }
+      if (b.dataset.t === 'milk') { const it = SPS[a.sp].milk; invAdd(it, a.stock); toast(`擠到 ${a.stock} 瓶${it}`); a.stock = 0; }
       else { S.wool = (S.wool || 0) + 1; a.woolReady = 0; a.woolD = gd(); toast('剪到一團羊毛!'); }
       SND.ok(); save(); draw(); redraw();
     });

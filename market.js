@@ -240,7 +240,7 @@ GAMES.calc = (play, done, loc, Ls) => {
   function grant() {      // 第一次過這一關:種子送到開心農場、買魚送蔥
     if (!S) return; S.mkGot = S.mkGot || {}; if (S.mkGot[L.i]) return; S.mkGot[L.i] = 1; const got = [];
     Object.keys(L.gift || {}).forEach(k => { S.seed = S.seed || {}; S.seed[k] = (S.seed[k] || 0) + L.gift[k]; got.push('🌱' + k + '種子 ' + L.gift[k] + ' 包,送到開心農場了。種到收成才能當食材喔!'); });
-    if (L.tx.some((t, ti) => /fish$/.test(t.st) && Object.keys(cart[ti]).some(k => MK.IT[k] && MK.IT[k].u === 'w' && cart[ti][k] >= 300))) { S.inv['蔥'] = (S.inv['蔥'] || 0) + 1; got.push('🧅 買魚,老闆送了一把蔥!'); }
+    if (L.tx.some((t, ti) => /fish$/.test(t.st) && Object.keys(cart[ti]).some(k => MK.IT[k] && MK.IT[k].u === 'w' && cart[ti][k] >= 300))) { invAdd('蔥'); got.push('🧅 買魚,老闆送了一把蔥!'); }
     if (got.length) { save(); vTimeout(() => { toast(got.join(' '), 6000); say(got.join('')); }, 2500); }
   }
   stage();

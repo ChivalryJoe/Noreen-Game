@@ -85,7 +85,7 @@ function port2() {
   }
   function harvestSlot(i) {
     const p = D.slots[i], t = FT[i % 4], T = FARM_T[t], n = 3 + (Math.random() < .25 ? 1 : 0);
-    S.inv[T.out] = (S.inv[T.out] || 0) + n; D.slots[i] = null; add(e, 'mood', 3); SND.ok();
+    invAdd(T.out, n); D.slots[i] = null; add(e, 'mood', 3); SND.ok();
     const k = D.know[t] || 0; if (k < 3) { D.know[t] = k + 1; setTimeout(() => { toast('📖 漁港小知識'); say(T.know[k], 'guide'); }, 900); }
     save(); render(); toast(`收成了!得到 ${n} 個${T.out}`, 2200);
   }
@@ -115,13 +115,13 @@ function port2() {
     const b = D.boat;
     if (!b) { const night = todPhase() === 'night'; D.boat = { back: now() + IVL, night }; save(); msg(night ? '漁船夜裡開著大燈出海了!魷魚會被燈光吸引,收穫比較多' : '漁船出海了!白天也能捕魚,不過魷魚晚上比較多'); labels(); return; }
     if (now() < b.back) { SND.soft(); toast('漁船還沒回來'); return; }
-    const n = 2 + (b.night ? 2 : 0) + (Math.random() < .3 ? 1 : 0); S.inv['魷魚'] = (S.inv['魷魚'] || 0) + n; D.boat = null; save(); SND.ok(); toast(`漁船回來了!捕到 ${n} 隻魷魚`, 2400); msg('魷魚晚上會被燈光吸引,漁船在夜裡開著大燈捕魷魚'); labels();
+    const n = 2 + (b.night ? 2 : 0) + (Math.random() < .3 ? 1 : 0); invAdd('魷魚', n); D.boat = null; save(); SND.ok(); toast(`漁船回來了!捕到 ${n} 隻魷魚`, 2400); msg('魷魚晚上會被燈光吸引,漁船在夜裡開著大燈捕魷魚'); labels();
   }
   function salt() {
     const s = D.salt;
     if (!s) { if (W.typhoon) { SND.soft(); msg('颱風天下雨又起風,不能曬鹽'); return; } D.salt = { t: now() + IVL }; save(); msg('把海水引進鹽田,讓太陽慢慢曬乾'); labels(); return; }
     if (now() < s.t) { SND.soft(); toast('還在曬'); return; }
-    S.inv['鹽'] = (S.inv['鹽'] || 0) + 2; D.salt = null; save(); SND.ok(); toast('收到 2 份鹽!'); msg('鹽田靠太陽和風把海水曬乾,留下白白的鹽'); labels();
+    invAdd('鹽', 2); D.salt = null; save(); SND.ok(); toast('收到 2 份鹽!'); msg('鹽田靠太陽和風把海水曬乾,留下白白的鹽'); labels();
   }
   function portBook() { overlay('📖 漁港', FT.map(t => portKnowHtml(t)).join('')); }
   backBtn(sc, () => home());
