@@ -110,6 +110,8 @@ STAR_RULES.parking = ['過關', '步數不超過最少步數的 1.5 倍', '用�
 GAMES.parking = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? Math.min(RS.si || 0, Ls.length - 1) : 0, stopped = false, steps = RS ? RS.steps || 0 : 0, minSum = RS ? RS.minSum || 0 : 0, viol = RS ? RS.viol || 0 : 0, busy = false, fin = false;
   let L, CH, st, hist = [], sel = -1, cs, ox, oy, vEls = [], markers = [], steps0 = 0, gEls = [];
+  const SW = solverWorker('PK', PK, ['LV']); let asking = false;      // asking:提示還在算,車子先不能動;上一步、重來、離開會立刻取消
+  const cancelAsk = () => { SW.cancel(); asking = false; };
   const im = eelImage(56), eelSrc = im.src;
   if (!document.getElementById('pkcss')) document.head.insertAdjacentHTML('beforeend', `<style id="pkcss">
     .pkv{position:absolute;box-sizing:border-box;border:3px solid rgba(0,0,0,.35);border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:left .3s ease,top .3s ease,opacity .5s;z-index:5;user-select:none;touch-action:manipulation;overflow:hidden}
@@ -118,7 +120,7 @@ GAMES.parking = (play, done, loc, Ls) => {
     .pkm.no{background:rgba(229,57,53,.85)}.pkm.hint{background:#43a047}@keyframes pkp{50%{transform:scale(1.15)}}
     .pkg{position:absolute;box-sizing:border-box;z-index:3;display:flex;align-items:center;justify-content:center}</style>`);
   function stage() {
-    L = Ls[si] || PK.LV[0]; CH = PK.CH[L.ch]; st = PK.init(L); hist = []; sel = -1; busy = false; fin = false; steps0 = steps; L.P = L.P || PK.period(L);
+    cancelAsk(); L = Ls[si] || PK.LV[0]; CH = PK.CH[L.ch]; st = PK.init(L); hist = []; sel = -1; busy = false; fin = false; steps0 = steps; L.P = L.P || PK.period(L);
     cs = Math.min(78, Math.floor(480 / L.H), Math.floor(540 / L.W)); ox = 56; oy = 160;
     play.innerHTML = `<div class="say" style="left:62px;top:0;width:900px;text-align:center;font-size:24px;box-sizing:border-box;padding:0 20px">${Ls.length > 1 ? zh('第' + (si + 1) + '輪') + ' ' : ''}${CH.e} ${zh(CH.n + ':' + L.t)}</div><div id="pkh" class="say" style="left:62px;top:60px;width:900px;text-align:center;font-size:24px;box-sizing:border-box;padding:0 20px"></div>
       <div id="pkside" class="say" style="left:640px;top:150px;width:360px;font-size:22px;box-sizing:border-box;padding:12px 18px;line-height:1.7"></div><div id="pkbd"></div><div id="pkbar"></div>`;
@@ -153,7 +155,7 @@ GAMES.parking = (play, done, loc, Ls) => {
       (L.v.some(v => v.pr) ? `<div>🚨 ${zh('要先讓鳴笛的車走')}</div>` : '') + `<div style="font-size:18px">${zh('點一台車,再點亮亮的圓圈')}</div>`;
     document.getElementById('pkh').innerHTML = `🚗 ${zh('第 ' + (steps - steps0) + ' 步')}  ·  ${zh('最少 ' + L.min + ' 步')}`;
   }
-  function pickVehicle(i) { if (busy || fin) return; sel = sel === i ? -1 : i; SND.pop(); render(); }
+  function pickVehicle(i) { if (busy || fin || asking) return; sel = sel === i ? -1 : i; SND.pop(); render(); }
   function showMarkers() {
     const bd = document.getElementById('pkbd'), mv = PK.moves(L, st).filter(m => m.i === sel), bl = PK.blockedMoves(L, st, sel), v = L.v[sel], n = PK.KIND[v.k][2], p = st.pos[sel], x0 = p % L.W, y0 = Math.floor(p / L.W);
     const spot = m => { // 圓圈放在車頭會到的那一格(開出去的放在棋盤外)
@@ -164,15 +166,21 @@ GAMES.parking = (play, done, loc, Ls) => {
   }
   function violate(why) { viol++; perfMiss(); SND.soft(); const t = PK.WHY[why] || '現在不能走。'; toast(t, 4200); say(t); }
   function go(m) {
-    if (busy || fin) return; busy = true; hist.push({ st, steps }); st = PK.apply(L, st, m); steps++; sel = -1; SND.pop(); render();
+    if (busy || fin || asking) return; busy = true; hist.push({ st, steps }); st = PK.apply(L, st, m); steps++; sel = -1; SND.pop(); render();
     vTimeout(() => {
       if (stopped) return; busy = false; render();
       if (PK.done(L, st)) { win(); return; }
-      if (!PK.solve(L, st, 80000)) { const t = '這樣走不通了,按「上一步」或「重來」,換個方法試試'; toast(t, 3600); say(t); }
+      const at = st;      // 不擋操作:回覆時盤面還是這一個,才說走不通
+      SW.ask(L, at, 80000).then(p => { if (p || stopped || fin || st !== at) return; const t = '這樣走不通了,按「上一步」或「重來」,換個方法試試'; toast(t, 3600); say(t); });
     }, 380);
   }
-  function undo() { if (busy || fin) return; const h = hist.pop(); if (!h) { toast('還沒有走任何一步'); return; } st = h.st; steps = h.steps; sel = -1; SND.pop(); render(); }
-  function restart() { if (busy || fin) return; if (hist.length) steps = hist[0].steps; hist = []; st = PK.init(L); sel = -1; SND.pop(); render(true); }
+  function undo() { if (busy || fin) return; cancelAsk(); const h = hist.pop(); if (!h) { toast('還沒有走任何一步'); return; } st = h.st; steps = h.steps; sel = -1; SND.pop(); render(); }
+  function restart() { if (busy || fin) return; cancelAsk(); if (hist.length) steps = hist[0].steps; hist = []; st = PK.init(L); sel = -1; SND.pop(); render(true); }
+  function showHint(p) {
+    if (!p) { const t = '這樣走不通了,按「上一步」或「重來」試試'; toast(t, 3200); say(t); return; }
+    const m = p[0], v = L.v[m.i], K = PK.KIND[v.k]; sel = m.i; render(); vEls[m.i].classList.add('hint');
+    const t = m.exit ? '讓' + K[1] + '開出去!' : '把' + K[1] + (v.o === 'h' ? (m.dir > 0 ? '往右' : '往左') : (m.dir > 0 ? '往下' : '往上')) + '開 ' + m.n + ' 格'; toast(t, 3600); say(t);
+  }
   function win() {
     fin = true; SND.ok(); const used = steps - steps0; minSum += L.min; render();
     const msg = '鰻家的車平安開出去了!' + (used === L.min ? '剛好是最少步數!' : '最少只要 ' + L.min + ' 步。'); toast(msg, 4800); say(msg.replace('最少只要 ' + L.min + ' 步。', '還可以再少幾步喔。'));
@@ -186,11 +194,14 @@ GAMES.parking = (play, done, loc, Ls) => {
   stage();
   window.__pk = { get L() { return L; }, get st() { return st; }, get steps() { return steps - steps0; }, get fin() { return fin; }, get viol() { return viol; }, pick: pickVehicle, go, undo, solve: () => PK.solve(L, st, 80000), get sel() { return sel; }, markers: () => markers.length };
   return {
-    stop() { stopped = true; },
+    stop() { stopped = true; asking = false; SW.stop(); },
     hint() {
-      if (fin || busy) return; const p = PK.solve(L, st, 80000); if (!p) { const t = '這樣走不通了,按「上一步」或「重來」試試'; toast(t, 3200); say(t); return; }
-      const m = p[0], v = L.v[m.i], K = PK.KIND[v.k]; sel = m.i; render(); vEls[m.i].classList.add('hint');
-      const t = m.exit ? '讓' + K[1] + '開出去!' : '把' + K[1] + (v.o === 'h' ? (m.dir > 0 ? '往右' : '往左') : (m.dir > 0 ? '往下' : '往上')) + '開 ' + m.n + ' 格'; toast(t, 3600); say(t);
+      if (fin || busy || asking) return; asking = true; const at = st;
+      SW.ask(L, at, 80000).then(p => {
+        asking = false;
+        if (stopped || fin || st !== at || document.querySelector('#stage .overlay')) return;      // 正在看關卡說明就不插話
+        explainRun(() => showHint(p));      // 等答案的時候「說明中」可能已經解除,重新鎖住到念完
+      });
     }
   };
 };
