@@ -48,7 +48,7 @@ GAMES.bridge = (play, done, loc, Ls) => {
   cv.onpointerdown = e => {
     if (phase !== 'draw' || pid !== null) return;
     pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { }
-    cur = []; g0 = drawn.length; rp = null; dry = false; feed(pos(e));
+    ghost = 0; cur = []; g0 = drawn.length; rp = null; dry = false; feed(pos(e));      // 開始畫線,提示虛線就收起來
   };
   function feed(p) {      // 原始手指位置 → 沿路每 SPACING 取樣
     lr = p; if (!rp) { rp = p; take(p); return; }
@@ -136,8 +136,9 @@ GAMES.bridge = (play, done, loc, Ls) => {
     W.strokes.forEach(st => { const P = HN.strokePts(st); st.sg.forEach((q, i) => { if (!q.alive) return; const d = 1 - Math.max(0, q.hp) / (L.hp || 6); g.strokeStyle = d > .02 ? `rgb(${Math.round(123 - d * 50)},${Math.round(74 - d * 30)},${Math.round(31 - d * 10)})` : '#7b4a1f'; g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[i + 1][0], P[i + 1][1]); g.stroke(); }); });
     if (bad && now - bad.t < 450) { const a = 1 - (now - bad.t) / 450, r = 11; g.strokeStyle = 'rgba(220,40,40,' + a + ')'; g.lineWidth = 5; g.beginPath(); g.moveTo(bad.x - r, bad.y - r); g.lineTo(bad.x + r, bad.y + r); g.moveTo(bad.x + r, bad.y - r); g.lineTo(bad.x - r, bad.y + r); g.stroke(); g.lineWidth = HN.LW * 2; }      // 不能畫的地方閃紅色 ✕
     if (cur && cur.length) { g.strokeStyle = '#7b4a1f'; g.beginPath(); g.moveTo(cur[0][0], cur[0][1]); cur.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }
-    if (ghost > now && L.ref) { g.strokeStyle = 'rgba(255,152,0,.85)'; g.lineWidth = 7; g.setLineDash([10, 8]); (L.refC = L.refC || HN.clean(L, L.ref).lines).forEach(pl => {      // 提示畫的是真正畫得出來的樣子(切掉地形裡、禁畫區的部分)
-       g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }); g.setLineDash([]); }
+    if (ghost && L.ref) (L.refC = L.refC || HN.clean(L, L.ref).lines).forEach(pl => {      // 提示:金色虛線(深色描邊,哪一章的背景都看得到),起點一個圓點;畫的是真正畫得出來的樣子
+      g.setLineDash([12, 9]); [['rgba(90,55,0,.45)', 11], ['rgba(255,210,0,.9)', 7]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
+      g.setLineDash([]); g.fillStyle = 'rgba(255,210,0,.95)'; g.strokeStyle = 'rgba(90,55,0,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(pl[0][0], pl[0][1], 9, 0, 7); g.fill(); g.stroke(); });
     const ew = 36, eh = 64, near = W.wasps.some(b => b.alive && Math.hypot(b.x - L.ex, b.y - L.ey + 32) < 150);
     if (imgReady(eelIm)) g.drawImage(eelIm, L.ex - ew / 2, L.ey - eh, ew, eh); else miniEel(g, L.ex, L.ey, eh);
     g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if (now < sad) g.fillText('😢', L.ex, L.ey - eh - 6); else if (near && phase === 'run') g.fillText('😨', L.ex, L.ey - eh - 6);
@@ -163,14 +164,14 @@ GAMES.bridge = (play, done, loc, Ls) => {
     render(now); if (!stopped) raf = vRAF(loop);
   };
   put(play, btn('🐝 放虎頭蜂', 420, 600, start, 'go'));
-  put(play, btn('↺ 重試', 780, 600, () => { if (phase === 'won') return; if (cur) { cur = null; pid = null; rp = lr = null; } reset(false); say('重新來一次,把線畫好再放虎頭蜂。'); }, ''));      // 任何時候都能按:蜂收回去、畫的線全部清掉,回到還沒開始的樣子
+  put(play, btn('↺ 重試', 780, 600, () => { if (phase === 'won') return; if (cur) { cur = null; pid = null; rp = lr = null; } ghost = 0; reset(false); say('重新來一次,把線畫好再放虎頭蜂。'); }, ''));      // 任何時候都能按:蜂收回去、畫的線全部清掉,回到還沒開始的樣子
   put(play, btn('↶ 上一步', 190, 600, () => { if (phase === 'draw' && drawn.length && !cur) { const n = gs.pop() || 1; drawn.splice(-n).forEach(pl => { ink = Math.min(L.ink, ink + hnLen(pl)); }); build(); showInk(); } }, ''));
   reset(false); raf = vRAF(loop);
   const intro = L.i === 0 ? CH.know : '';
   say(CH.n + ',' + L.t + '。' + (L.goal ? hnGoal(L) + '。' : '') + L.hint + (intro ? intro : ''));
-  window.__hn = { L, get W() { return W; }, get phase() { return phase; }, get drawn() { return drawn; }, get fails() { return fails; }, start, addLine: pl => { drawn.push(pl); gs.push(1); build(); }, reset };
+  window.__hn = { L, get W() { return W; }, get phase() { return phase; }, get drawn() { return drawn; }, get fails() { return fails; }, get ghost() { return ghost; }, start, addLine: pl => { drawn.push(pl); gs.push(1); build(); }, reset };
   return {
     stop() { stopped = true; vCAF(raf); },
-    hint() { ghost = vnow() + 3500; say(L.hint); toast(L.hint, 3500); }
+    hint() { ghost = 1; say(L.hint); toast(L.hint, 3500); }      // 虛線一直顯示,到開始畫線或按重試才收起來
   };
 };

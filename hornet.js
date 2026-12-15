@@ -7,7 +7,9 @@
    - 固定時間步長 1/60 秒、固定亂數種子:同一台裝置上,同樣的線一定得到同樣的結果。
    座標一律用像素(畫面 1024×540,y 往下);丟給物理引擎時才換成公尺(HN.PX 像素 = 1 公尺)。 */
 const HN = {
-  W: 1024, H: 540, CS: 16, DT: 1 / 60, SP: 118, WALL_R: 11, HOLE_R: 20, SPACING: 6, SEG: 16, LW: 5, FE: 95, FH: 64,
+  // SP:蜂飛的速度(像素/秒,原本 118 → ×1.7)。每一步最多飛 (SP×1.3 嚇跑 + 22 擺動 + 230 風) / 60 ≈ 8.5 像素,
+  // 遠小於蜂穿過一條線要走的 2×(LW+WR)=28 像素,所以 1/60 秒一步不會穿牆(tools/hn_check.js 每關都量一次)
+  W: 1024, H: 540, CS: 16, DT: 1 / 60, SP: 200, WALL_R: 11, HOLE_R: 20, SPACING: 6, SEG: 16, LW: 5, FE: 95, FH: 64,
   PX: 30,       // 1 公尺 = 30 像素
   G: 750,       // 重力(像素/秒²)
   PUSH: 10,     // 一隻蜂推東西的最大力氣(牛頓)
@@ -20,8 +22,10 @@ const HN = {
   RD: 2.5,      // 石頭的密度
   RR: .15,     // 石頭的彈性
   RG: 4 / 3,    // 石頭的重力倍數(和最初的引擎一樣是 1000 像素/秒²,石頭掉落的路線才會和關卡設計的一樣)
-  STK: .35,     // 蜂被擋住、卡在小鰻上方幾秒,就開始往旁邊爬
-  SLT: 2.5,     // 往旁邊爬幾秒
+  STK: .5,      // 蜂被擋住、幾乎不動幾秒,就開始沿著擋住牠的東西往旁邊繞
+  SLT: 1,       // 第一次往旁邊繞幾秒(第二次換另一邊,繞兩倍久)
+  CHW: 2.5,     // 兩邊都繞不過去,就留在原地啃幾秒再繞
+  SPR: .3,      // 多隻蜂分散:離小鰻還遠時,一隻偏上、一隻偏下(偏多少)
   WF: .3,       // 風吹線的力道(畫在風裡的線會被吹走)
   LE: 1         // 1 = 線碰得到小鰻(線碰到小鰻就輸);0 = 線穿過小鰻
 };
@@ -228,7 +232,7 @@ HN.step = W => {
   // 蜂窩放蜂(依時間一隻一隻放;蜂窩被打擾會多飛出一批)
   W.hives.forEach((h, hi) => {
     while (h.q.length && h.q[0] <= W.t) {
-      h.q.shift(); const w = { hi, ph: W.R() * 6.28, alive: true, age: 0, lc: 0, los: false, mode: 'free', x: h.x + (W.R() - .5) * 20, y: h.y + (W.R() - .5) * 18 };
+      h.q.shift(); const w = { hi, ph: W.R() * 6.28, alive: true, age: 0, lc: 0, los: false, mode: 'free', sd: W.wasps.length % 2 ? 1 : -1, stk: 0, sl: 0, n: 0, hold: 0, x: h.x + (W.R() - .5) * 20, y: h.y + (W.R() - .5) * 18 };
       w.b = W.pw.createBody({ type: 'dynamic', position: hnV(w.x, w.y), gravityScale: 0, fixedRotation: true, linearDamping: .3 });
       w.b.createFixture(Object.assign({ shape: new planck.Circle(HN.WR / P) }, hnFx('WASP', { t: 'wasp', w }, { density: .5, friction: .1, restitution: .2 })));
       W.wasps.push(w);
@@ -273,16 +277,18 @@ HN.step = W => {
         if (w.los && !own) { dx = ecx - w.x; dy = ecy - w.y; }
         else { let nx = hnNext(F.d1, w.x, w.y);
           if (nx[2] >= 9999) { nx = hnNext(F.d2, w.x, w.y); w.mode = 'frus'; }      // 找不到路:照地形直直衝,被線擋住就推、就啃
-          dx = nx[0] - w.x; dy = nx[1] - w.y; if (Math.hypot(dx, dy) < 2) { dx = ecx - w.x; dy = ecy - w.y; }
-          // 被擋住的蜂會沿著邊緣找縫:卡在小鰻上方不動的,先往旁邊、往下爬,爬到地上再從側面推(所以沒靠著東西的屋頂會被推開)
-          if (w.mode === 'frus') {
-            const v = w.b.getLinearVelocity(), up = w.y < E[1] - 12 && Math.abs(w.x - ecx) < 170; w.stk = Math.hypot(v.x, v.y) * P < 30 ? (w.stk || 0) + dt : Math.max(0, (w.stk || 0) - dt * .5);
-            if (w.sl > 0) w.sl -= dt;
-            else if (w.stk > HN.STK && up) { w.sl = HN.SLT; w.stk = 0; w.sd = Math.sign(w.x - ecx) || (W.R() < .5 ? -1 : 1); if (HN.terDist(L, w.x + w.sd * 24, w.y + 10) < 12) w.sd = -w.sd; }
-            if (w.sl > 0 && up) { dx = w.sd; dy = .8; }
-          } }
+          dx = nx[0] - w.x; dy = nx[1] - w.y; if (Math.hypot(dx, dy) < 2) { dx = ecx - w.x; dy = ecy - w.y; } }
+        // 分散包夾:離小鰻還遠時,一隻偏上(左)、一隻偏下(右)飛,從不同方向圍過來;偏的那一邊是牆就不偏
+        if (Math.hypot(w.x - ecx, w.y - ecy) > 160) { const m0 = Math.hypot(dx, dy) || 1, px = -dy / m0 * w.sd, py = dx / m0 * w.sd;
+          if (!hnBlockedAt(W, w.x + px * 24, w.y + py * 24)) { dx = dx / m0 + px * HN.SPR; dy = dy / m0 + py * HN.SPR; } }
       }
       const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+      // 受阻繞路:幾乎不動超過 STK 秒,就貼著擋住牠的東西往旁邊滑(還是輕輕頂著,滑到缺口就鑽過去)。
+      // 第 1 次往 sd 那邊滑 SLT 秒,第 2 次換另一邊滑 2×SLT 秒(滑回來再過頭),兩邊都不通就留在原地啃 CHW 秒,再重來
+      if (w.hold > 0) w.hold -= dt;
+      else { w.stk = hnSpeed(w.b) < HN.SP * .25 ? w.stk + dt : Math.max(0, w.stk - dt * .5);
+        if (w.stk > HN.STK) { w.stk = 0; w.n++; const k = w.n % 3, s = k === 1 ? w.sd : -w.sd; w.sl = HN.SLT * k; w.tx = -dy * s; w.ty = dx * s; if (!k) w.hold = HN.CHW; } }      // 滑的方向在開始時定好,滑的途中不會轉回去
+      if (w.sl > 0) { w.sl -= dt; dx = w.tx + dx * .35; dy = w.ty + dy * .35; }
     }
     const wig = Math.sin(W.t / 190 + w.ph) * 22;
     let vx = dx * sp - dy * wig, vy = dy * sp + dx * wig;

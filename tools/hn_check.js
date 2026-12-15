@@ -18,6 +18,8 @@ const ctx = vm.createContext({ Math, console });
 for (const f of ['vendor/planck.min.js', 'hornet.js', 'hornet_lv.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 vm.runInContext('this.HN = HN;', ctx);
 const HN = ctx.HN, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q');
+// 防穿牆:量每一步蜂最多飛幾像素,超過 LW+WR(蜂穿過一條線要走的一半)就算錯
+let maxStep = 0; const step0 = HN.step; HN.step = W => { step0(W); W.wasps.forEach(w => { if (w.b) { const v = w.b.getLinearVelocity(); maxStep = Math.max(maxStep, Math.hypot(v.x, v.y) * HN.PX * HN.DT); } }); };
 const pick = new Set(); args.filter(a => /^\d/.test(a)).forEach(a => { const [x, y] = a.split('-').map(Number); for (let n = x; n <= (y || x); n++) pick.add(n); });
 const shake = (lines, k) => { const R = HN.rnd(1000 + k); return lines.map(pl => { const sx = (R() - .5) * 8, sy = (R() - .5) * 8; return pl.map(p => [p[0] + sx + (R() - .5) * 6, p[1] + sy + (R() - .5) * 6]); }); };
 const st = r => ({ t: r.t, near: r.near, ink: r.ink, strokes: r.strokes, kills: r.kills, squash: r.squash, alarms: r.alarms, holes: r.holes, trapped: r.trapped, total: r.total });
@@ -59,5 +61,6 @@ HN.LV.forEach((L, k) => {
     if (L.cref) console.log('   創意:', fmt(cr)); fl.forEach((r, i) => console.log('   錯誤' + (i + 1) + ':', fmt(r))); out.forEach(([nm, r]) => console.log('   ' + nm + ':', fmt(r)));
   }
 });
-console.log(`共 ${n} 關,有問題 ${bad} 關;耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
-process.exit(bad ? 1 : 0);
+const tun = maxStep >= HN.LW + HN.WR;
+console.log(`共 ${n} 關,有問題 ${bad} 關;蜂每步最多飛 ${maxStep.toFixed(1)} 像素(上限 ${HN.LW + HN.WR})${tun ? ' ✗ 可能穿牆' : ' ✓'};耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
+process.exit(bad || tun ? 1 : 0);
