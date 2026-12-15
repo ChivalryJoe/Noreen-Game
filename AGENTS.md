@@ -64,7 +64,7 @@
 | 構圖 | 單一主體置中，佔畫面寬或高的 80–90%，四周留白；可以有貼身的一小塊地面（例如水筆仔腳下的泥灘），不畫背景場景 | 滿版風景，見下面的保留區 |
 | 線稿區塊數 | 10–30 | 25–60 |
 
-> **鐵律（單一完整主體原則）**：動植物與文物圖鑑一律只畫「單一隻／單一株完整獨立的個體」置中呈現；即使參考照片出現漁獲堆（如三點蟹）、成群動物、植物叢生、人手抓握或雜亂背景，也嚴禁畫出成堆、重疊群體、人手或背景物件。
+> **鐵律（單一完整主體原則）**：朋友（動植物）與要小心的生物一律只畫「單一隻／單一株完整獨立的個體」置中呈現；即使參考照片出現漁獲堆（如三點蟹）、成群動物、植物叢生、人手抓握或雜亂背景，也嚴禁畫出成堆、重疊群體、人手或背景物件。
 
 - **全部**：圖上不能有文字、字母、數字、注音、國旗、商標、浮水印、簽名。
 - **交接一律交 PNG**（明信片也是）。放進遊戲時，專案那邊會再轉成 JPG 或 WebP。
@@ -131,7 +131,7 @@
 **線稿（動植物朋友）**
 
 ```
-Children's colouring-book line art of [英文名或學名], drawn as a cute storybook character in the spirit of the attached eel references, but with real anatomy. It must clearly show these real identifying features: [辨識特徵]. Pure black (#000000) outlines on pure white (#FFFFFF) only: no grey, no shading, no hatching, no texture, no fills. Uniform rounded lines about 7 px thick. Every shape fully closed with no gaps. About 10 to 30 large, finger-sized areas; merge tiny details. Single subject centred, filling about 85% of the 1024x1024 frame, plain white background. No text, letters or numbers.
+Children's colouring-book line art of [英文名或學名], drawn as a cute storybook character in the spirit of the attached eel references, but with real anatomy. It must clearly show these real identifying features: [辨識特徵]. Pure black (#000000) outlines on pure white (#FFFFFF) only: no grey, no shading, no hatching, no texture, no fills. Uniform rounded lines about 7 px thick. Every shape fully closed with no gaps. About 10 to 30 large, finger-sized areas; merge tiny details. Single subject centred (no piles, groups, hands or background objects), filling about 85% of the 1024x1024 frame, plain white background. No text, letters or numbers.
 ```
 
 **要小心的生物**：用上面那段，把 `drawn as a cute storybook character ... but with real anatomy` 換成 `with realistic proportions: no big cute eyes, no blush, no smile, not scary`。
