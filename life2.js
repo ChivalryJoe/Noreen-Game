@@ -15,7 +15,7 @@ const SLEEP_LINES = {
   goodnight: ['晚安,明天見!', '晚安,做個好夢!'], sleepy: ['我好想睡覺了……', '呼~好舒服喔!']
 };
 const BED_ON = ['ac_cool.png', 'ac_heat.png', 'ac_dry.png', 'fan2_low.png', 'fan2_high.png', 'wardrobe_open.png', 'lamp_on.png', 'bed_blanket.png', 'blanket_flat.png'];   // 點了才出現的狀態圖,開機時預載(town2.js)
-const BED_EEL = { a: [172, 325, 200], b: [327, 310, 195] };   // 兩隻鰻在床上的 left、top、露出來的高度(下緣淡進沙床);橘在左、白在右
+const BED_EEL = { a: [283, 350, 200], b: [405, 325, 195] };   // 兩隻鰻在床上的 left、top、露出來的高度(下緣淡進沙床);橘在左、白在右
 // 蓋好的棉被只留棉被那一塊(床的其他部分和 bed.png 一樣),蓋住鰻的下半身;座標是 bed_blanket.png 原圖(1344×756)上的點
 const QUILT_CLIP = 'polygon(' + [[60, 560], [208, 522], [220, 500], [270, 472], [360, 453], [445, 446], [485, 457], [505, 440], [540, 420], [600, 408], [660, 420], [720, 435], [780, 455], [812, 475], [828, 510], [880, 522], [880, 756], [60, 756]].map(([x, y]) => (x / 13.44).toFixed(2) + '% ' + (y / 7.56).toFixed(2) + '%').join(',') + ')';
 function sleepRoom() {
@@ -40,7 +40,7 @@ function sleepRoom() {
     ${L('bed_blanket.png', 'bed', '', '', hide + `-webkit-clip-path:${QUILT_CLIP};clip-path:${QUILT_CLIP}`).replace('<img', '<img id="qf"')}
     ${L('blanket_flat.png', 'flat', '', '', hide).replace('<img', '<img id="qflat"')}
     ${L('blanket_fold.png', 'fold').replace('<img', '<img id="fb"')}
-    ${hit('hac', 698, 61, 265, 125, '❄️')}${hit('hfan', 760, 345, 190, 260, '🌀')}${hit('hbed', 172, 345, 490, 320, '🛏️')}${hit('hwd', 470, 265, 180, 185, '👕')}${hit('hlamp', 60, 387, 120, 140, '🐚')}${hit('hfold', 396, 487, 220, 100, '🧺')}
+    ${hit('hac', 698, 61, 265, 125, '❄️')}${hit('hfan', 760, 345, 190, 260, '🌀')}${hit('hbed', 172, 345, 490, 320, '🛏️')}${hit('hwd', 470, 265, 180, 185, '👕')}${hit('hlamp', 60, 387, 120, 140, '🐚')}${hit('hfold', 380, 489, 220, 100, '🧺')}
     <div class="sl" id="dark" style="inset:0;background:rgba(8,12,48,.66);opacity:0;transition:opacity .9s ease;pointer-events:none;z-index:5"></div>
     ${L('lamp_on.png', 'lamp', '', '', hide + 'z-index:6;transition:opacity .9s ease .3s').replace('<img', '<img id="lon"')}
     <div class="sl" id="zz" style="left:352px;top:275px;font-size:44px;display:none;z-index:6;animation:zz 2s infinite">💤</div>

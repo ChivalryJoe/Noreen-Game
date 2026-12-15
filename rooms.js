@@ -71,7 +71,7 @@ const imgE = (path, st, ic) => `<img src="img/${path}" style="${st}" draggable="
 // 房間固定家具圖 [檔名, left, top, 寬度](依圖裡物體的實際範圍量好,腳踩在地板線 y≈590;載入成功才放,沒有就維持空房)
 const FURN = { kitchen: [['fridge', -34, 191, 456]], bath: [['bathtub', 609, 214, 440]] };
 // 臥室家具(img/home/bedroom,每張都是 1344×756 的透明整張圖,同一組的狀態圖位置對齊):[left, top, 整張圖的寬];睡覺場景(life2.js)和佈置模式共用
-const BEDRM = { ac: [640, 40, 380], wd: [374, 177, 306], fan: [752, 335, 216], fanBig: [464, 321, 560], table: [-109, 432, 420], lamp: [-49, 359, 341], bed: [108, 204, 882], fold: [372, 392, 258], flat: [203, 380, 477] };   // 風扇圖自帶插座:位置要讓它蓋住背景畫的插座(941,552)
+const BEDRM = { ac: [640, 40, 380], wd: [374, 177, 306], fan: [752, 335, 216], fanBig: [464, 321, 560], table: [-109, 432, 420], lamp: [-49, 359, 341], bed: [108, 204, 882], fold: [356, 394, 258], flat: [203, 380, 477] };   // 風扇圖自帶插座:位置要讓它蓋住背景畫的插座(941,552)
 FURN.bed = [['ac_off', 'ac'], ['wardrobe_closed', 'wd'], ['fan2_off', 'fan'], ['table', 'table'], ['lamp_off', 'lamp'], ['bed', 'bed'], ['blanket_fold', 'fold']].map(([f, k]) => ['bedroom/' + f, ...BEDRM[k]]);
 const bedBg = () => 'home/bedroom/room_' + (inNight() ? 'night' : 'day') + '.jpg';   // 白天(會出現「午睡」的時段)窗外是藍天
 // 佈置家具的圖檔對照:沒列在這裡的用 home/decor_<id>.png;[路徑, 圖寬]
