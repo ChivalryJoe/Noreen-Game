@@ -83,7 +83,7 @@ const OUTFIT_NAMES = Object.keys(OUTFIT);
 const OUTFIT_EXTRA = [];   // 不會在冒險掉落、要用別的方式取得的衣服(毛線工坊做的)
 
 // 換裝畫面:上面是穿上的樣子,下面分部位挑衣服(沒得到的衣服是灰色的問號)
-function outfitMenu(back = () => roomScreen('closet')) {
+function outfitMenu(back = () => roomScreen('bed')) {
   let k = S.active, e = S.eels[k];   // 幫哪一隻換:預設是現在選的鰻,預覽左邊的兩個小圖可以切換
   e.outfit = outfitList(e.outfit).slice();
   let tab = '頭', q = '';

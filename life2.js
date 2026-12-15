@@ -14,13 +14,13 @@ const SLEEP_LINES = {
   storyEnd: ['好好聽的故事!', '謝謝你說故事給我聽!'], whyEnd: ['原來是這樣!', '哇,我又學到一件事了!'], jokeEnd: ['哈哈哈,好好笑!', '嘻嘻,太好笑了!'],
   goodnight: ['晚安,明天見!', '晚安,做個好夢!'], sleepy: ['我好想睡覺了……', '呼~好舒服喔!']
 };
-const BED_ON = ['ac_cool.png', 'ac_heat.png', 'ac_dry.png', 'fan_low.png', 'fan_high.png', 'lamp_on.png', 'bed_blanket.png', 'blanket_flat.png'];   // 點了才出現的狀態圖,開機時預載(town2.js)
+const BED_ON = ['ac_cool.png', 'ac_heat.png', 'ac_dry.png', 'fan2_low.png', 'fan2_mid.png', 'fan2_high.png', 'wardrobe_open.png', 'lamp_on.png', 'bed_blanket.png', 'blanket_flat.png'];   // 點了才出現的狀態圖,開機時預載(town2.js)
 const BED_EEL = { a: [150, 250, 200], b: [305, 235, 195] };   // 兩隻鰻在床上的 left、top、露出來的高度(下緣淡進沙床);橘在左、白在右
 // 蓋好的棉被只留棉被那一塊(床的其他部分和 bed.png 一樣),蓋住鰻的下半身;座標是 bed_blanket.png 原圖(1344×756)上的點
 const QUILT_CLIP = 'polygon(' + [[60, 560], [208, 522], [220, 500], [270, 472], [360, 453], [445, 446], [485, 457], [505, 440], [540, 420], [600, 408], [660, 420], [720, 435], [780, 455], [812, 475], [828, 510], [880, 522], [880, 756], [60, 756]].map(([x, y]) => (x / 13.44).toFixed(2) + '% ' + (y / 7.56).toFixed(2) + '%').join(',') + ')';
 function sleepRoom() {
   const e = S.eels[S.active], key = eelK(), night = inNight(), need = roomNeed();
-  const st = { fan: 0, ac: '', light: true, blanket: false, n: 0, brush: {}, toilet: {}, pj: { a: hasPj('a'), b: hasPj('b') } };   // fan:0 關、1 弱、2 強;ac:'' 關、cool、heat、dry
+  const st = { fan: 0, ac: '', light: true, blanket: false, n: 0, brush: {}, toilet: {}, pj: { a: hasPj('a'), b: hasPj('b') } };   // fan:0 關、1 小、2 中、3 大;ac:'' 關、cool、heat、dry
   // 家具圖:同一組狀態圖疊在一起,只換 opacity。任何一張載不到,就在點的地方顯示表情符號(.bnoimg)
   const L = (f, k, v = '', cls = '', more = '') => { const [l, t, w] = BEDRM[k]; return `<img class="sl ${cls}" src="img/home/bedroom/${f}" alt="" draggable="false" decoding="sync"${v ? ` data-v="${v}"` : ''} style="left:${l}px;top:${t}px;width:${w}px;pointer-events:none;transition:opacity .3s;${more}" onerror="this.parentNode.classList.add('bnoimg');this.remove()">`; };
   const hide = 'opacity:0;';
@@ -30,15 +30,16 @@ function sleepRoom() {
       @keyframes zz{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(-70px) scale(1.4);opacity:0}}
       @keyframes qdrop{0%{opacity:0;transform:translateY(-90px) scale(1.04)}25%{opacity:1}70%{opacity:1;transform:none}100%{opacity:0;transform:none}}</style>
     ${L('ac_off.png', 'ac', 'off', 'bac')}${['cool', 'heat', 'dry'].map(m => L('ac_' + m + '.png', 'ac', m, 'bac', hide)).join('')}
-    ${L('fan_off.png', 'fan', 'off', 'bfan')}${['low', 'high'].map(m => L('fan_' + m + '.png', 'fan', m, 'bfan', hide)).join('')}
+    ${L('wardrobe_closed.png', 'wd', 'closed', 'bwd')}${L('wardrobe_open.png', 'wd', 'open', 'bwd', hide)}
+    ${L('fan2_off.png', 'fan', 'off', 'bfan')}${['low', 'mid'].map(m => L('fan2_' + m + '.png', 'fan', m, 'bfan', hide)).join('')}${L('fan2_high.png', 'fanBig', 'high', 'bfan', hide)}
     ${L('table.png', 'table')}${L('lamp_off.png', 'lamp')}
-    <div class="sl" id="clk" style="left:548px;top:236px;width:88px;height:56px;white-space:nowrap;box-sizing:border-box;border-radius:14px;background:#fff8ec;border:3px solid #a97b50;text-align:center;font-size:13px;line-height:1.3;cursor:pointer;z-index:4">⏰${zh('就寢')}<div style="margin:1px 5px 0;border-radius:6px;background:#26313c;color:#7fd4ff;font:700 17px/1.35 monospace">${slp().bed}:00</div></div>
+    <div class="sl" id="clk" style="left:692px;top:237px;width:88px;height:56px;white-space:nowrap;box-sizing:border-box;border-radius:14px;background:#fff8ec;border:3px solid #a97b50;text-align:center;font-size:13px;line-height:1.3;cursor:pointer;z-index:4">⏰${zh('就寢')}<div style="margin:1px 5px 0;border-radius:6px;background:#26313c;color:#7fd4ff;font:700 17px/1.35 monospace">${slp().bed}:00</div></div>
     ${L('bed.png', 'bed')}
     ${['a', 'b'].map(k => { const [l, t, h] = BED_EEL[k]; return `<div class="eelw wiggle" id="e${k}" style="left:${l}px;top:${t}px;width:170px;height:${h}px;overflow:hidden;pointer-events:none;animation-delay:${k === 'b' ? -1.4 : 0}s;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)">${eelSVG(k, S.eels[k].outfit, 170)}</div>`; }).join('')}
     ${L('bed_blanket.png', 'bed', '', '', hide + `-webkit-clip-path:${QUILT_CLIP};clip-path:${QUILT_CLIP}`).replace('<img', '<img id="qf"')}
     ${L('blanket_flat.png', 'flat', '', '', hide).replace('<img', '<img id="qflat"')}
     ${L('blanket_fold.png', 'fold').replace('<img', '<img id="fb"')}
-    ${hit('hac', 698, 61, 265, 125, '❄️')}${hit('hfan', 835, 345, 130, 270, '🌀')}${hit('hlamp', 555, 300, 110, 130, '🐚')}${hit('hbed', 20, 250, 560, 360, '🛏️')}${hit('hfold', 591, 489, 230, 105, '🧺')}
+    ${hit('hac', 698, 61, 265, 125, '❄️')}${hit('hfan', 820, 345, 170, 250, '🌀')}${hit('hbed', 150, 270, 490, 330, '🛏️')}${hit('hwd', 470, 220, 180, 185, '👕')}${hit('hlamp', 30, 327, 120, 140, '🐚')}${hit('hfold', 374, 412, 220, 100, '🧺')}
     <div class="sl" id="dark" style="inset:0;background:rgba(8,12,48,.66);opacity:0;transition:opacity .9s ease;pointer-events:none;z-index:5"></div>
     ${L('lamp_on.png', 'lamp', '', '', hide + 'z-index:6;transition:opacity .9s ease .3s').replace('<img', '<img id="lon"')}
     <div class="sl" id="zz" style="left:330px;top:200px;font-size:44px;display:none;z-index:6;animation:zz 2s infinite">💤</div>
@@ -65,13 +66,13 @@ function sleepRoom() {
     if (q) { q.style.transition = blOn ? 'opacity .25s ease .45s' : 'opacity .25s'; q.style.opacity = blOn ? 1 : 0; }
   };
   const draw = () => {
-    show('.bac', st.ac || 'off'); show('.bfan', ['off', 'low', 'high'][st.fan]);
+    show('.bac', st.ac || 'off'); show('.bfan', ['off', 'low', 'mid', 'high'][st.fan]);
     $('dark').style.opacity = st.light ? 0 : 1; const lo = $('lon'); if (lo) lo.style.opacity = st.light ? 0 : 1;
     chipsDraw(); blanketShow(); $('zz').style.display = !st.light && st.blanket && !sleeping ? 'block' : 'none';
   };
-  // 直接點房間裡的東西:電扇(弱 → 強 → 關)、冷氣(冷氣 → 暖氣 → 除濕 → 關)、貝殼燈、床(蓋棉被)。電扇和冷氣一次只開一個
+  // 直接點房間裡的東西:電扇(小 → 中 → 大 → 關)、冷氣(冷氣 → 暖氣 → 除濕 → 關)、貝殼燈、床(蓋棉被)。電扇和冷氣一次只開一個
   const AC_SEQ = ['', 'cool', 'heat', 'dry'], AC_LINES = { cool: SLEEP_LINES.acOn, heat: SLEEP_LINES.heatOn, dry: SLEEP_LINES.dryOn };
-  const fanT = () => { st.fan = (st.fan + 1) % 3; if (st.fan) st.ac = ''; draw(); st.fan ? devOn('fan', st.fan === 2 ? SLEEP_LINES.fanHigh : SLEEP_LINES.fanOn) : react(SLEEP_LINES.fanOff, 0); };
+  const fanT = () => { st.fan = (st.fan + 1) % 4; if (st.fan) st.ac = ''; draw(); st.fan ? devOn('fan', st.fan > 1 ? SLEEP_LINES.fanHigh : SLEEP_LINES.fanOn) : react(SLEEP_LINES.fanOff, 0); };
   const acT = () => { st.ac = AC_SEQ[(AC_SEQ.indexOf(st.ac) + 1) % AC_SEQ.length]; if (st.ac) st.fan = 0; draw(); st.ac ? devOn(st.ac, AC_LINES[st.ac]) : react(SLEEP_LINES.acOff, 0); };
   const lightT = () => { st.light = !st.light; draw(); react(st.light ? SLEEP_LINES.lightOn : SLEEP_LINES.lightOff); if (!st.light) yawn(); };
   const blanketT = () => { st.blanket = !st.blanket; draw(); react(st.blanket ? SLEEP_LINES.blanketOn : SLEEP_LINES.blanketOff, st.blanket ? 8 : 0); if (st.blanket) yawn(); };
@@ -109,6 +110,10 @@ function sleepRoom() {
     () => { const t = SLP_TXT.hint[need]; toast(t, 2200); say(t, 'guide'); glow(FIT[need].map(k => sc.querySelector(k === 'fan' ? '.bfan' : '.bac'))); },
     lightT, blanketT];
   let sleeping = false;
+  const closetT = () => {   // 衣櫃:打開櫃門再跳換裝;關掉後只換鰻的圖,睡前進度不重來
+    if (sleeping) return; show('.bwd', 'open');
+    setTimeout(() => sc.isConnected && outfitMenu(() => { show('.bwd', 'closed'); ['a', 'b'].forEach(k => { st.pj[k] = hasPj(k); $('e' + k).innerHTML = eelSVG(k, S.eels[k].outfit, 170); }); draw(); }), 450);
+  };
   const pjOk = () => st.pj.a && st.pj.b;
   const goodNight = () => {   // 晚安基礎:精神 +40、體力 +30、心情 +6;每顆星(含室溫選對)各 +8。哄睡後兩隻鰻一起睡到早上
     if (sleeping) return; if (!pjOk()) return needPj(); sleeping = true;
@@ -122,11 +127,11 @@ function sleepRoom() {
     sleeping = true; $('dark').style.opacity = .6; doze(); say(rand(SLEEP_LINES.sleepy), key);
     setTimeout(() => { ['a', 'b'].forEach(k => { add(S.eels[k], 'sleep', 30); add(S.eels[k], 'energy', 20); }); save(); toast('午睡好舒服,精神變好了!', 2200); say(BED_GUIDE[10], 'guide'); setTimeout(() => home(), 2400); }, 10000);
   };
-  [['hfan', fanT], ['hac', acT], ['hlamp', lightT], ['hbed', blanketT], ['hfold', blanketT]].forEach(([id, f]) => { $(id).onclick = () => { SND.pop(); f(); }; });
+  [['hfan', fanT], ['hac', acT], ['hlamp', lightT], ['hbed', blanketT], ['hfold', blanketT], ['hwd', closetT]].forEach(([id, f]) => { $(id).onclick = () => { SND.pop(); f(); }; });
   $('clk').onclick = () => { SND.pop(); S.sleep.bed = S.sleep.bed >= 22 ? 19 : S.sleep.bed + 1; save(); $('clk').lastElementChild.textContent = S.sleep.bed + ':00'; toast('⏰ 就寢時間改成 ' + S.sleep.bed + ':00', 1600); };   // 鬧鐘:就寢時間 19~22 點輪流(睡前進度不重來)
   // 最下排:床邊故事、晚安(白天是午睡)、佈置
   [['📖 床邊故事', bedtime, ''], [night ? '🌛 說晚安' : '😪 午睡', () => night ? goodNight() : nap(), 'go'], ['🎨 佈置', () => decorMode('bed'), '']].forEach(([l, f, c], i) => { put(sc, btn(l, 77 + i * 300, 670, f, c, 270)).style.zIndex = 7; });
-  draw(); glow([...sc.querySelectorAll('.bac,.bfan'), $('clk'), sc.querySelector('.sl[src$="lamp_off.png"]'), sc.querySelector('.sl[src$="/bed.png"]')]);
+  draw(); glow([...sc.querySelectorAll('.bac,.bfan'), $('clk'), sc.querySelector('.sl[src$="lamp_off.png"]'), sc.querySelector('.sl[src$="/bed.png"]'), sc.querySelector('.bwd')]);
   backBtn(sc, () => myHome()).style.zIndex = 8;
   say(rand(SLEEP_LINES.sleepy), key);
   return sc;

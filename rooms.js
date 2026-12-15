@@ -5,7 +5,6 @@ const ROOMS = {
   kitchen:{ n: '廚房',   ic: '🍳', bg: 'home/room_kitchen.jpg' },
   bed:    { n: '臥室',   ic: '🛏️', bg: 'home/bedroom/room_night.jpg' },   // 白天用 room_day.jpg(bedBg)
   bath:   { n: '浴室',   ic: '🛁', bg: 'home/room_bath.jpg' },
-  closet: { n: '衣帽間', ic: '👕', bg: 'home/room_closet.jpg' },
   coll:   { n: '收藏室', ic: '📚', bg: 'home/room_collection.jpg' }
 };
 const NEED_ROOM = { mood: 'hall', hunger: 'kitchen', thirst: 'kitchen', sleep: 'bed', energy: 'bed', clean: 'bath' };
@@ -70,10 +69,10 @@ function upg(path, ok) { const im = new Image(); im.decoding = 'sync'; im.src = 
 const imgT = (path, st) => `<img src="img/${path}" style="${st}" draggable="false">`;
 const imgE = (path, st, ic) => `<img src="img/${path}" style="${st}" draggable="false" onerror="this.outerHTML='${ic}'">`;      // 直接寫進 innerHTML 用:圖載不到就換回 Emoji
 // 房間固定家具圖 [檔名, left, top, 寬度](依圖裡物體的實際範圍量好,腳踩在地板線 y≈590;載入成功才放,沒有就維持空房)
-const FURN = { kitchen: [['fridge', -34, 191, 456]], bath: [['bathtub', 609, 214, 440]], closet: [['wardrobe', 83, 230, 400]] };
+const FURN = { kitchen: [['fridge', -34, 191, 456]], bath: [['bathtub', 609, 214, 440]] };
 // 臥室家具(img/home/bedroom,每張都是 1344×756 的透明整張圖,同一組的狀態圖位置對齊):[left, top, 整張圖的寬];睡覺場景(life2.js)和佈置模式共用
-const BEDRM = { ac: [640, 40, 380], fan: [520, 320, 560], table: [380, 345, 420], lamp: [440, 272, 341], bed: [-46, 90, 1000], fold: [570, 390, 270], flat: [62, 290, 541] };
-FURN.bed = [['ac_off', 'ac'], ['fan_off', 'fan'], ['table', 'table'], ['lamp_off', 'lamp'], ['bed', 'bed'], ['blanket_fold', 'fold']].map(([f, k]) => ['bedroom/' + f, ...BEDRM[k]]);
+const BEDRM = { ac: [640, 40, 380], wd: [374, 132, 306], fan: [802, 331, 216], fanBig: [512, 317, 560], table: [-131, 372, 420], lamp: [-71, 299, 341], bed: [86, 129, 882], fold: [350, 317, 258], flat: [181, 305, 477] };
+FURN.bed = [['ac_off', 'ac'], ['wardrobe_closed', 'wd'], ['fan2_off', 'fan'], ['table', 'table'], ['lamp_off', 'lamp'], ['bed', 'bed'], ['blanket_fold', 'fold']].map(([f, k]) => ['bedroom/' + f, ...BEDRM[k]]);
 const bedBg = () => 'home/bedroom/room_' + (inNight() ? 'night' : 'day') + '.jpg';   // 白天(會出現「午睡」的時段)窗外是藍天
 // 佈置家具的圖檔對照:沒列在這裡的用 home/decor_<id>.png;[路徑, 圖寬]
 const DECOR_IMG = { sh_mirror: ['home/mirror.png', 130] };
@@ -292,7 +291,7 @@ function myHome(room) {
   const sc = screen('bg-home', '', homeBg());   // 和主畫面同一張海底照片,進出不跳風格
   Object.keys(ROOMS).forEach((id, i) => {
     const r = ROOMS[id], c = document.createElement('div'); c.className = 'card'; const dirty = DIRT_ON && (H.dirt[id] || 0) >= 50;
-    c.style.cssText = `left:${60 + (i % 3) * 300}px;top:${130 + Math.floor(i / 3) * 210}px;width:260px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px`;
+    c.style.cssText = `left:${(i < 3 ? 60 : 210) + (i % 3) * 300}px;top:${130 + Math.floor(i / 3) * 210}px;width:260px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px`;
     c.innerHTML = `<div style="font-size:64px">${r.ic}${dirty ? '<span style="font-size:30px">🟤</span>' : ''}</div><div>${zh(r.n)}</div>`;
     c.onclick = () => { SND.pop(); roomScreen(id); }; sc.appendChild(c);
   });
@@ -321,7 +320,6 @@ function roomScreen(id, noButtons) {
   if (hall) hallRoom(sc, e, o, ok, A);
   if (kit) { A('🍱 拖曳餵食', need(() => feedDrag()), 'ok'); A('🍳 料理', need(() => cookMenu())); }
   if (id === 'bath') A('🛁 洗澡', need(() => bathTime()));
-  if (id === 'closet') A('👕 換裝', need(() => outfitMenu()));
   if (id === 'coll') A('📚 書櫃', () => bookshelf());
   if (!hall && !kit) {}
   return sc;
