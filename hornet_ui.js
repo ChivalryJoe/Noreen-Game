@@ -3,7 +3,7 @@
    用手指畫線保護小鰻 → 按「放虎頭蜂」→ 達成目標就過關(撐到時間結束 / 用石頭壓扁幾隻 / 全部抓進誘捕瓶)。
    全物理:畫的線都受重力,會掉、會倒、會被蜂推、會被風吹,要靠形狀卡在牆和地面之間才撐得住;蜂會啃線;石頭、竹籃、紙箱也會動。線碰到小鰻就輸;滾石的石架是斜坡,石頭一開始就滾。輸了會說出原因(HN.cause)。 */
 MGL.bridge = HN.LV.map((l, k) => ({ hn: k, t: HN.CH[l.ch].n + '·' + l.t + '。' + l.hint }));
-STAR_RULES.bridge = sp => ['過關', '墨水用不到一半', '創意星:' + ((sp && HN.LV[sp.hn] ? HN.LV[sp.hn] : HN.LV[0]).cs.t)];
+STAR_RULES.bridge = sp => ['保護小鰻,過關', '第一次放虎頭蜂就過關', '創意星:' + ((sp && HN.LV[sp.hn] ? HN.LV[sp.hn] : HN.LV[0]).cs.t)];
 const HN_TELL = {
   hole: '虎頭蜂會咬碎木頭纖維來做蜂窩,所以牆也被咬破了!',
   alarm: '蜂窩被打擾了!蜂窩會放出警戒費洛蒙,叫同伴一起飛出來攻擊。不要去碰蜂窩!',
@@ -97,10 +97,10 @@ GAMES.bridge = (play, done, loc, Ls) => {
   }
   function win() {
     phase = 'won'; SND.ok();
-    const used = W.ink, st = { t: W.t, near: !!W.near, ink: used, strokes: drawn.length, kills: W.kills, squash: W.squash, alarms: W.alarms, holes: W.holes, trapped: W.trapped, total: W.wasps.length }, creative = !!L.cs.f(st, L), thrift = used <= L.ink * .5 + 1e-6;
+    const used = W.ink, st = { t: W.t, near: !!W.near, ink: used, strokes: drawn.length, kills: W.kills, squash: W.squash, alarms: W.alarms, holes: W.holes, trapped: W.trapped, total: W.wasps.length }, creative = !!L.cs.f(st, L), first = PERF.miss === 0;      // 第 2 顆星:這一局沒輸過(PERF.miss 會算進再生護盾)
     const ok = L.goal === 'squash' ? '壓扁 ' + L.need + ' 隻了!' : L.goal === 'trap' ? '全部抓到了!' : '撐住了!', msg = ok + (creative ? '過關,還拿到了創意星!' : '過關!還有別的過法喔,看看創意星的挑戰');
     toast(msg, 2600); say(msg);
-    setTimeout(() => !stopped && done({ ok: [thrift, creative], rules: STAR_RULES.bridge(Ls[0]), st }), 1600);
+    setTimeout(() => !stopped && done({ ok: [first, creative], rules: STAR_RULES.bridge(Ls[0]), st }), 1600);
   }
   function drawWasp(x, y, t, dead) {
     g.save(); g.translate(x, y); const f = Math.sin(t / 30) * .5 + .5;

@@ -6,8 +6,8 @@
 // 每一關要:
 //   1. 什麼都不畫一定輸。
 //   2. 參考解(ref)原樣和 4 種「手抖」版本(每個點偏 ±3 像素、整筆偏 ±4 像素)全都過關,而且 ref 沒有被禁畫區切掉。
-//   3. ref 墨水不超過一半(拿得到「墨水用不到一半」那顆星)。
-//   4. 創意解(cref,沒有就用 ref)拿得到創意星。
+//   3. 三顆星都拿得到:第 1、2 顆(過關、第一次放蜂就過關)= ref 第一次就過;第 3 顆 = 創意解(cref,沒有就用 ref)拿得到創意星。星星不看墨水。
+//   4. 每一關的提示文字(hint)要說 ref 虛線的畫法:這一項看不出來,改 ref 時要人工對一下。
 //   5. 關卡要教的「錯誤畫法」(fail)一定要輸。
 // 另外列出(只供參考,不算錯):
 //   包法:不看關卡、直接把小鰻包起來的幾種形狀(屋頂、ㄇ字、半圓、大半圓、兩層屋頂)有哪些也能過。
@@ -40,7 +40,6 @@ HN.LV.forEach((L, k) => {
   if (!r0.win) flags.push('參考解輸:' + r0.why);
   const vl = vs.filter(r => !r.win).length; if (vl) flags.push(`手抖版輸 ${vl}/4`);
   const pct = r0.ink / L.ink;
-  if (pct > .5 + 1e-6) flags.push(`參考解墨水 ${Math.round(pct * 100)}%(超過一半,拿不到省墨水星)`);
   const cr = L.cref ? HN.sim(L, L.cref) : r0;
   if (!(cr.win && L.cs.f(st(cr), L))) flags.push('創意星沒拿到(' + L.cs.t + ')');
   const fl = (L.fail || []).map(f => HN.sim(L, f)), fw = fl.filter(r => r.win).length; if (fw) flags.push(`錯誤畫法竟然過了 ${fw}/${fl.length}`);
