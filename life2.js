@@ -45,8 +45,7 @@ function sleepRoom() {
     ${L('lamp_on.png', 'lamp', '', '', hide + 'z-index:6;transition:opacity .9s ease .3s').replace('<img', '<img id="lon"')}
     <div class="sl" id="zz" style="left:352px;top:275px;font-size:44px;display:none;z-index:6;animation:zz 2s infinite">💤</div>
     <div class="say" style="left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px;z-index:7">🛏️ ${zh('臥室')}</div>
-    <div class="sl" id="hb" style="left:0;top:560px;width:1024px;height:52px;z-index:7;opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity .25s,transform .25s,visibility .25s"></div>
-    <button class="btn sl" id="hbt" style="left:0;right:0;margin:0 auto;width:fit-content;top:620px;padding:0 20px;min-height:0;height:42px;font-size:20px;line-height:1.2;white-space:nowrap;z-index:7"></button>
+    <div class="sl" id="hb" style="left:0;top:614px;width:1024px;height:52px;z-index:7;opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity .25s,transform .25s,visibility .25s"></div>
     <div class="say sl" id="sm" style="left:24px;top:${ZY_ON ? 100 : 96}px;width:660px;box-sizing:border-box;text-align:center;font-size:24px;z-index:7;padding:0 18px;text-wrap:balance">${zh('點一點房間裡的東西,準備睡覺吧!')}</div>`, bedBg());
   placeDecor(sc, 'bed', false);
   const $ = id => sc.querySelector('#' + id), eels = () => [$('ea'), $('eb')];
@@ -97,7 +96,7 @@ function sleepRoom() {
   const count = n => {
     const up = done !== null && n > done; done = n; capDraw(); if (!up) return;
     $('hbt').animate([{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.2)', filter: 'drop-shadow(0 0 10px #ffd23a)' }, { transform: 'none' }], { duration: 600, iterations: 2 });
-    const s = document.createElement('div'); s.textContent = '⭐'; s.style.cssText = 'position:absolute;left:497px;top:600px;font-size:34px;z-index:8;pointer-events:none'; sc.appendChild(s);
+    const s = document.createElement('div'); s.textContent = '⭐'; s.style.cssText = 'position:absolute;left:123px;top:650px;font-size:34px;z-index:8;pointer-events:none'; sc.appendChild(s);
     s.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-90px) scale(1.8) rotate(180deg)', opacity: 0 }], 900).onfinish = () => s.remove();
   };
   const chipsDraw = () => { const h = habits(); count(h.filter(Boolean).length); $('hb').innerHTML = HB.map(([ic, n, x], i) => `<div data-h="${i}" style="position:absolute;left:${22 + i * 165}px;top:0;width:155px;height:52px;box-sizing:border-box;border-radius:16px;background:${h[i] ? 'rgba(255,226,122,.96)' : 'rgba(255,255,255,.92)'};border:2px solid ${h[i] ? '#ffb028' : 'rgba(201,180,138,.7)'};font-size:${ZY_ON ? 17 : 20}px;line-height:46px;text-align:center;cursor:pointer;white-space:nowrap">${ZY_ON ? '' : ic}${h[i] ? '⭐' : '☆'} ${zh(n)}${x ? mini('b', st[x].b, 0) + mini('a', st[x].a, 1) : ''}</div>`).join(''); $('hb').querySelectorAll('[data-h]').forEach(c => { c.onclick = () => { SND.pop(); HA[c.dataset.h](); }; }); };
@@ -140,11 +139,10 @@ function sleepRoom() {
     setTimeout(() => { ['a', 'b'].forEach(k => { add(S.eels[k], 'sleep', 30); add(S.eels[k], 'energy', 20); }); save(); toast('午睡好舒服,精神變好了!', 2200); say(BED_GUIDE[10], 'guide'); setTimeout(() => home(), 2400); }, 10000);
   };
   [['hfan', fanT], ['hac', acT], ['hlamp', lightT], ['hbed', blanketT], ['hfold', blanketT], ['hwd', closetT]].forEach(([id, f]) => { $(id).onclick = () => { SND.pop(); f(); }; });
-  $('hbt').onclick = () => { SND.pop(); listShow(!open); };
   sc.addEventListener('pointerdown', ev => { if (open && !ev.target.closest('#hb,#hbt,.bhit,#clk,.btn,.overlay')) listShow(false); });   // 點空白處收起
   $('clk').onclick = () => { SND.pop(); S.sleep.bed = S.sleep.bed >= 22 ? 19 : S.sleep.bed + 1; save(); $('clk').lastElementChild.textContent = S.sleep.bed + ':00'; toast('⏰ 就寢時間改成 ' + S.sleep.bed + ':00', 1600); };   // 鬧鐘:就寢時間 19~22 點輪流(睡前進度不重來)
-  // 最下排:床邊故事、晚安(白天是午睡)、佈置
-  [['📖 床邊故事', bedtime, ''], [night ? '🌛 說晚安' : '😪 午睡', () => night ? goodNight() : nap(), 'go'], ['🎨 佈置', () => decorMode('bed'), '']].forEach(([l, f, c], i) => { put(sc, btn(l, 77 + i * 300, 670, f, c, 270)).style.zIndex = 7; });
+  // 最下排四顆同樣式:睡前清單、床邊故事、晚安(白天是午睡)、佈置
+  [['', () => listShow(!open), ''], ['📖 床邊故事', bedtime, ''], [night ? '🌛 說晚安' : '😪 午睡', () => night ? goodNight() : nap(), 'go'], ['🎨 佈置', () => decorMode('bed'), '']].forEach(([l, f, c], i) => { const x = put(sc, btn(l, 24 + i * 248, 670, f, c, 232)); x.style.cssText += ';height:56px;padding:0;font-size:20px;line-height:1.2;z-index:7'; if (!i) x.id = 'hbt'; });
   draw(); glow([...sc.querySelectorAll('.bac,.bfan'), $('clk'), sc.querySelector('.sl[src$="lamp_off.png"]'), sc.querySelector('.sl[src$="/bed.png"]'), sc.querySelector('.bwd')]);
   backBtn(sc, () => myHome()).style.zIndex = 8;
   say(rand(SLEEP_LINES.sleepy), key);
