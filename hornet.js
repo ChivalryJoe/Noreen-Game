@@ -176,7 +176,7 @@ function hnSplit(W, st) {
   W.pw.destroyBody(b); W.strokes.splice(W.strokes.indexOf(st), 1);
   runs.forEach(({ i0, i1 }) => {
     const ns = hnStrokeBody(W, st.lp.slice(i0, i1 + 2), px, py, a, st.sg.slice(i0, i1 + 1)), nc = ns.b.getWorldCenter();
-    ns.b.setLinearVelocity({ x: v0.x - w * (nc.y - c.y), y: v0.y + w * (nc.x - c.x) }); ns.b.setAngularVelocity(w); ns.m0 = st.m0; ns.m1 = st.m1; ns.wind = st.wind; if (st.c0) ns.c0 = hnCen(ns); W.strokes.push(ns);
+    ns.b.setLinearVelocity({ x: v0.x - w * (nc.y - c.y), y: v0.y + w * (nc.x - c.x) }); ns.b.setAngularVelocity(w); ns.m0 = st.m0; ns.m1 = st.m1; ns.wind = st.wind; ns.bt = st.bt; ns.bm = st.bm; if (st.c0) ns.c0 = hnCen(ns); W.strokes.push(ns);
   });
   W._s = null; W.dirty = true;
 }
@@ -217,19 +217,22 @@ HN.world = (L, lines) => {
     const rp = HN.resample(pl), x0 = rp[0][0], y0 = rp[0][1];
     W.strokes.push(hnStrokeBody(W, rp.map(p => [p[0] - x0, p[1] - y0]), x0, y0, 0, rp.slice(1).map(() => ({ hp: L.hp || 6, alive: true, n: 0 }))));
   });
+  HN.EX.world(W);
   return W;
 };
 const hnCell = (x, y) => [Math.max(0, Math.min(HN.cols - 1, Math.floor(x / HN.CS))), Math.max(0, Math.min(HN.rows - 1, Math.floor(y / HN.CS)))];
 
+// 從格子 e0 出發的距離場(blk(j) = 這格走不過去)
+HN.bfs = (e0, blk) => {
+  const d = new Int16Array(HN.cols * HN.rows).fill(9999), q = [e0[1] * HN.cols + e0[0]]; d[q[0]] = 0;
+  for (let i = 0; i < q.length; i++) { const k = q[i], r = Math.floor(k / HN.cols), c = k % HN.cols;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c + dc, rr = r + dr; if (cc < 0 || rr < 0 || cc >= HN.cols || rr >= HN.rows) continue; const j = rr * HN.cols + cc; if (d[j] !== 9999 || blk(j)) continue; d[j] = d[k] + 1; q.push(j); } }
+  return d;
+};
 /* ---------- 距離場:蜂照著它找路。地形只算一次(d2);線、石頭、物件會動,每 0.1 秒重算(d1、誘捕瓶 db) ---------- */
 HN.field = W => {
   const L = W.L, C = HN.CS, n = HN.cols * HN.rows, ec = hnCell(L.ex, L.ey - 30), clr = a => { for (let r = ec[1] - 2; r <= ec[1] + 2; r++) for (let c = ec[0] - 2; c <= ec[0] + 2; c++) if (r >= 0 && c >= 0 && r < HN.rows && c < HN.cols) a[r * HN.cols + c] = 0; };
-  const bfsFrom = (e0, blk) => {
-    const d = new Int16Array(n).fill(9999), q = [e0[1] * HN.cols + e0[0]]; d[q[0]] = 0;
-    for (let i = 0; i < q.length; i++) { const k = q[i], r = Math.floor(k / HN.cols), c = k % HN.cols;
-      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c + dc, rr = r + dr; if (cc < 0 || rr < 0 || cc >= HN.cols || rr >= HN.rows) continue; const j = rr * HN.cols + cc; if (d[j] !== 9999 || blk(j)) continue; d[j] = d[k] + 1; q.push(j); } }
-    return d;
-  };
+  const bfsFrom = HN.bfs;
   if (!W.F0) {
     const sol = new Uint8Array(n);
     for (let r = 0; r < HN.rows; r++) for (let c = 0; c < HN.cols; c++) if (HN.terDist(L, c * C + C / 2, r * C + C / 2) < C / 2 + 8) sol[r * HN.cols + c] = 1;
@@ -290,14 +293,17 @@ HN.step = W => {
   // 風也會吹線:畫在風裡的線會被吹走(有風的窗口,蜂本來就飛不過去,不用擋)
   if (L.winds) segs.forEach(g => { const mx = (g.ax + g.bx) / 2, my = (g.ay + g.by) / 2, l = Math.hypot(g.bx - g.ax, g.by - g.ay) / P;
     L.winds.forEach(z => { if (mx > z.x && mx < z.x + z.w && my > z.y && my < z.y + z.h) { g.st.b.applyForce({ x: z.vx / P * l * HN.WF, y: z.vy / P * l * HN.WF }, { x: mx / P, y: my / P }, true); g.st.wind = 1; } }); });
+  HN.EX.pre(W);
   // 虎頭蜂:算出想飛的速度,用力氣去追(被擋住時,這股力氣就推在擋住牠的東西上)
   W.wasps.forEach(w => {
     if (!w.alive) return; w.age += dt;
     if (W.stun) { w.b.setLinearVelocity({ x: 0, y: 0 }); return; }      // 雷魔法:蜂暈暈的停下來
     let dx, dy, sp = HN.SP; w.mode = 'free';
+    const xa = HN.EX.wasp(W, w); if (xa === true) return;      // 進階篇:被抓住、濕答答……這一步不飛
     const sm = W.smoke.find(c => Math.hypot(w.x - c.x, w.y - c.y) < c.r + 6);      // 蜂怕煙:碰到煙就嚇得逃開一陣子
     if (sm) { const d = Math.hypot(w.x - sm.x, w.y - sm.y) || 1; if (!w.fr) { w.fr = 1; W.feared++; } w.fear = HN.FEAR; w.fx = (w.x - sm.x) / d; w.fy = (w.y - sm.y) / d; }
     if (w.fear > 0) { w.fear -= dt; dx = w.fx; dy = w.fy; sp = HN.SP * 1.3; }
+    else if (xa) { dx = xa[0]; dy = xa[1]; }      // 進階篇的誘餌(氣球、蜂箱、豬籠草、熟果)
     else {
       // 糖水誘捕瓶:比小鰻更近(走得到)的瓶子,蜂就飛過去,掉進瓶子裡
       let bt = null; if (W.baits.length) { const [c0, r0] = hnCell(w.x, w.y), j0 = r0 * HN.cols + c0, dE = F.d1[j0];
@@ -379,9 +385,10 @@ HN.step = W => {
   W.wasps.forEach(w => {
     if (!w.alive) return;
     const rk = W.rocks.find(r => !r.dead && r.sp > 70 && Math.hypot(w.x - r.x, w.y - r.y) < r.r + 22);      // 和最初的引擎一樣:石頭周圍 22 像素內的蜂都算壓到
-    if (rk) { w.alive = false; W.kills++; W.puffs.push([w.x, w.y, W.t]); return; }
-    for (const g of HN.segs(W)) if (g.st.sp > 170 && HN.segPt(w.x, w.y, g.ax, g.ay, g.bx, g.by)[0] < HN.LW + HN.WR + 3) { w.alive = false; W.squash++; W.puffs.push([w.x, w.y, W.t]); return; }
+    if (rk) { w.alive = false; w.kb = rk; W.kills++; W.puffs.push([w.x, w.y, W.t]); return; }
+    for (const g of HN.segs(W)) if (g.st.sp > 170 && HN.segPt(w.x, w.y, g.ax, g.ay, g.bx, g.by)[0] < HN.LW + HN.WR + 3) { w.alive = false; w.kb = g.st; W.squash++; W.puffs.push([w.x, w.y, W.t]); return; }
   });
+  HN.EX.post(W);
   W.wasps.forEach(w => { if (!w.alive && w.b) { W.pw.destroyBody(w.b); w.b = null; } });
   if (W.puffs.length > 40) W.puffs = W.puffs.slice(-40);
   // 過關條件:撐到時間到(預設)/ 壓扁 need 隻(squash)/ 全部抓進誘捕瓶(trap)。蜂都出來了也都沒了,就提早算結果
@@ -400,6 +407,7 @@ HN.cause = W => {
   if (W.tHole) return 'hole';
   return S.some(s => (s.m0 || 0) > 90) ? 'fall' : 'gap';
 };
+HN.EX = { world() {}, pre() {}, wasp() {}, post() {} };      // hornet_ex.js 會換掉
 let SNDHN = null; HN.onSound = f => { SNDHN = f; };
 
 /* ---------- 一口氣模擬(自動驗證用)---------- */

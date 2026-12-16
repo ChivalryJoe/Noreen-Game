@@ -10,7 +10,7 @@ const ADV_R = { quiz: 1, photo: 1, foodchain: 1, cooking: 1, run: 1, stars: 1, b
 const ADV_PICK = {};      // 這一場出門冒險挑到的最後一關(過關後同步進遊戲廳進度)
 function advSpecs(g) {
   if (g === 'bridge') {      // 虎頭蜂來了:出門冒險依進度出下一關;全部過了就挑還沒拿滿星的關
-    const A = MGL.bridge || [], nx = typeof mgNext === 'function' && S ? mgNext(g) : 1; let k = nx - 1;
+    const A = (MGL.bridge || []).filter((_, j) => typeof mgGate !== 'function' || !S || mgGate(g, j + 1) === true), nx = typeof mgNext === 'function' && S ? Math.min(mgNext(g), A.length + 1) : 1; let k = nx - 1;      // 進階篇還沒解鎖:只從前面的關挑
     if (nx > A.length) { const low = A.map((_, j) => j).filter(j => !(mgBest(g, j + 1) && mgBest(g, j + 1).s >= 3)); k = low.length ? rand(low) : Math.floor(Math.random() * A.length); }
     ADV_PICK[g] = k + 1; return [A[k] || {}];
   }

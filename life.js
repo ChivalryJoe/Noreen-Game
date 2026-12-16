@@ -186,6 +186,7 @@ const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab
 const mgN = g => MGL[g] ? MGL[g].length : MG_N;      // 每個小遊戲的關卡數(levels.js)
 const mgSpec = (g, n) => (MGL[g] || [])[n - 1] || {};
 const mgNext = g => Math.min(mgN(g) + 1, mgState().next[g] || 1);   // 舊存檔的進度超過關卡數 = 全部破關(存檔裡的數字不改)
+const mgGate = (g, n) => MG_GATE[g] ? MG_GATE[g](n) : true;      // true 或鎖住的原因
 const mgBest = (g, n) => (mgState().best[g] || {})[n] || null;
 // 遊戲圖示:img/games 有 B 風格圖的用圖;還沒有圖的新遊戲用 GAME_EMOJI(emini.js)
 const GAME_SVG = new Set('all,bridge,bubble,calc,colorzzle,cooking,diff,ferry,foodchain,lights,maze,memory,photo,quiz,run,simon,slide,sokoban,stars'.split(','));
@@ -250,7 +251,7 @@ function mgCard(g, n, J, R, its, x, cash) {
   const cf = document.createElement('div'); cf.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none'; o.prepend(cf); confetti(cf, 40);
   const pf = o.querySelector('.pf'), go = (f) => () => { o.remove(); f(); };
   pf.prepend(btn('🔄 再玩一次', 0, 0, go(() => mgPlay(g, n)), ''));
-  if (!last) pf.append(btn('▶ 下一關', 0, 0, go(() => mgPlay(g, n + 1)), 'go'));
+  if (!last && mgGate(g, n + 1) === true) pf.append(btn('▶ 下一關', 0, 0, go(() => mgPlay(g, n + 1)), 'go'));
   // 三個按鈕排同一排:加了注音放不下就把字縮小,不折行、不切字
   requestAnimationFrame(() => {
     const pb = o.querySelector('.pb'); if (pb.scrollHeight > pb.clientHeight + 2) o.classList.add('tight');      // 內容太多:縮小一號,絕不捲動
@@ -283,11 +284,12 @@ function mgList(g, page) {
   });
   const box = sc.querySelector('#mgl');
   for (let n = pg * MG_PAGE + 1; n <= Math.min(N, (pg + 1) * MG_PAGE); n++) {
-    const c = document.createElement('div'), ok = n < nx, now = n === cur && nx <= N, lock = n > nx;
+    const c = document.createElement('div'), gm = mgGate(g, n), ok = n < nx, now = n === cur && nx <= N && gm === true, lock = n > nx || gm !== true;
     c.className = 'mgcell' + (now ? ' now' : ok ? ' ok' : '') + (lock ? ' lock' : '');
     const s = ok && mgStars(g, n);      // 過關的格子顯示最高星數(舊存檔沒有星數就打勾)
     c.innerHTML = `<div style="font-size:40px;line-height:1.1">${n}</div><div style="font-size:${now ? 34 : 22}px">${s ? sbadge(s) : ok ? '✓' : lock ? uiImg('lock', 'bi') : gameIcon(g, 34)}</div>`;
     if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };
+    else if (gm !== true) c.onclick = () => { SND.pop(); toast(gm, 4200); say(gm); };      // 被關卡鎖住:說還差什麼
     box.appendChild(c);
   }
   backBtn(sc, () => mgHall());

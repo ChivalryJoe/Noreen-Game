@@ -4,6 +4,14 @@
    全物理:畫的線都受重力,會掉、會倒、會被蜂推、會被風吹,要靠形狀卡在牆和地面之間才撐得住;蜂會啃線;石頭、竹籃、紙箱也會動。線碰到小鰻就輸;滾石的石架是斜坡,石頭一開始就滾。輸了會說出原因(HN.cause)。 */
 MGL.bridge = HN.LV.map((l, k) => ({ hn: k, t: HN.CH[l.ch].n + '·' + l.t + '。' + l.intro }));      // 目標卡只說這一關的新東西(開場說明),畫法要按 💡 才說
 STAR_RULES.bridge = sp => ['保護小鰻,過關', '第一次放虎頭蜂就過關', '創意星:' + ((sp && HN.LV[sp.hn] ? HN.LV[sp.hn] : HN.LV[0]).cs.t)];
+// 進階篇(第 49 關以後)的鎖:基礎篇 48 關都過關,而且基礎篇的星星合計 120 顆以上。回傳 true 或還差什麼
+HN.BASE = 48; HN.GATE = 120;
+MG_GATE.bridge = n => {
+  if (n <= HN.BASE) return true;
+  let st = 0; for (let i = 1; i <= HN.BASE; i++) st += mgStars('bridge', i);
+  const lv = Math.max(0, HN.BASE - (mgNext('bridge') - 1)), sv = Math.max(0, HN.GATE - st);
+  return !lv && !sv ? true : '基礎篇 48 關全部過關、集滿 120 顆星,就會打開進階篇。現在還差 ' + [lv && lv + ' 關', sv && sv + ' 顆星'].filter(Boolean).join('、') + '!';
+};
 const HN_TELL = {
   hole: '虎頭蜂會咬碎木頭纖維來做蜂窩,所以畫的線也被咬破了!',
   alarm: '蜂窩被打擾了!蜂窩會放出警戒費洛蒙,叫同伴一起飛出來攻擊。不要去碰蜂窩!',
@@ -13,8 +21,51 @@ const HN_TELL = {
   wind: '風很大的時候,小昆蟲飛不穩,會被吹回去。',
   nodraw: '紅色 ✕ 的地方不能畫:紅色虛線圈裡、地形裡面、太靠近別條線。線會沿著邊緣走,手指不要放開就好。',
   dry: '墨水用完了!可以按「↶ 上一步」收回一條線再畫。',
-  fall: '畫的線有重量,會掉下來、會倒、蜂也推得動!讓線卡在牆和地面之間,才撐得住。'
+  fall: '畫的線有重量,會掉下來、會倒、蜂也推得動!讓線卡在牆和地面之間,才撐得住。',
+  hang: '線碰到吊著的石頭,石頭就盪過去了!盪得快的石頭會壓到虎頭蜂。',
+  bounce: '彈簧菇很有彈性,東西掉在菇傘上,會被彈得高高的!',
+  branch: '線碰到枯樹枝,樹枝就掉下來了。樹枝很重,砸到虎頭蜂也會壓扁牠。',
+  quake: '虎頭蜂對震動很敏感!東西重重掉在蜂窩附近,蜂窩就會發出警戒。',
+  pop: '黑色氣球被咬破了!虎頭蜂會攻擊黑色的東西,所以到野外要穿淺色的衣服和帽子。',
+  wet: '下雨了!被雨打濕的虎頭蜂掉到地上,要等晒乾才能再飛。遇到虎頭蜂不要拿水去噴牠喔。',
+  heat: '東方蜂一起圍住虎頭蜂,振動翅膀的肌肉發熱,做成大約 46 度的熱球!',
+  hawk: '東方蜂鷹飛去挖蜂窩了!牠最愛吃蜂窩裡的幼蟲和蛹,臉上有像鱗片一樣的硬羽毛。',
+  pit: '豬籠草會分泌花蜜吸引昆蟲,裡面很滑,昆蟲滑進去就很難爬出來。',
+  web: '人面蜘蛛的網又大又黏,虎頭蜂撞上去就被黏住了。',
+  eat: '熟透掉在地上的果子,虎頭蜂也愛吃。秋天在果樹下要特別小心!'
 };
+// 第一次發生就說明一次(進階篇的機關)
+const HN_TRIG = [['hang', W => W.rocks.some(r => r.hang && !r.held)], ['bounce', W => W.bn > 0], ['branch', W => W.objs.some(o => o.hold && !o.held)], ['quake', W => W.quake > 0],
+  ['pop', W => W.pop > 0], ['wet', W => W.wet > 0], ['heat', W => W.hboxes && W.hboxes.some(b => b.n > 0)], ['hawk', W => W.hawk && W.hawk.fly], ['pit', W => W.pits && W.pits.some(q => q.in.length)], ['web', W => W.webN > 0], ['eat', W => W.eatN > 0]];
+// 進階篇的機關怎麼畫(圖檔還沒做,先用 canvas 和 emoji):lay 0 = 地形類(畫在蜂和物件後面),lay 1 = 最上面
+function hnDrawEx(g, W, L, now, lay) {
+  const txt = (t, x, y, s) => { g.font = s + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  const box = (x, y, w, h, f, s) => { g.fillStyle = f; g.fillRect(x, y, w, h); g.strokeStyle = s; g.lineWidth = 3; g.strokeRect(x, y, w, h); };
+  const line = (x0, y0, x1, y1, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+  if (!lay) {
+    if (L.quake) W.hives.forEach(h => { g.strokeStyle = 'rgba(150,80,30,.28)'; g.lineWidth = 3; for (let k = 0; k < 2; k++) { g.setLineDash([10, 10]); g.beginPath(); g.arc(h.x, h.y, HN.QR - k * 14 + Math.sin(now / 400 + k) * 3, 0, 7); g.stroke(); } g.setLineDash([]); });      // 震動感應圈:淡淡的波紋
+    (L.hawk ? L.hawk.trees : []).forEach(([x, y]) => { box(x - 12, y, 24, 450 - y, '#8a5a2b', '#5e3c1a'); g.fillStyle = '#5fae4e'; g.beginPath(); g.arc(x, y - 10, 46, 0, 7); g.fill(); g.strokeStyle = '#3f7d33'; g.lineWidth = 3; g.stroke(); });
+    (L.saws || []).forEach(s => { g.fillStyle = '#9b9ba5'; g.strokeStyle = '#5c5c66'; g.lineWidth = 3; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - 22, 450); g.lineTo(s.x + 22, 450); g.closePath(); g.fill(); g.stroke(); });
+    (L.shrooms || []).forEach(m => { box(m.x - 9, m.y + 20, 18, 450 - m.y - 20, '#f3e6c8', '#b9a47a'); g.fillStyle = '#e8453c'; g.strokeStyle = '#9c2a22'; g.lineWidth = 3; g.beginPath(); g.ellipse(m.x, m.y + 22, m.w / 2, 22, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; [-.28, 0, .28].forEach((f, i) => { g.beginPath(); g.arc(m.x + f * m.w, m.y + 10 + (i % 2) * 5, 5, 0, 7); g.fill(); }); });
+    (W.hboxes || []).forEach(b => { box(b.x - 28, b.y - 46, 56, 46, '#e9c46a', '#9a7428'); g.fillStyle = '#5a3a12'; g.beginPath(); g.arc(b.x + b.side * 20, b.y - 14, 6, 0, 7); g.fill(); txt('🐝', b.x - b.side * 6, b.y - 26, 22); g.fillStyle = '#5a3a12'; g.font = '16px sans-serif'; g.fillText(b.n + '/' + b.cap, b.x, b.y - 58); });
+    (W.webs || []).forEach(z => { const cx = z.x + z.w / 2, cy = z.y + z.h / 2, R = Math.min(z.w, z.h) / 2; g.strokeStyle = z.broken ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.85)'; g.lineWidth = 1.5;
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, f = z.broken && k % 2 ? .4 : 1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * z.w / 2 * f, cy + Math.sin(a) * z.h / 2 * f); g.stroke(); }
+      if (!z.broken) for (let q = 1; q <= 3; q++) { g.beginPath(); for (let k = 0; k <= 8; k++) { const a = k * Math.PI / 4, x = cx + Math.cos(a) * z.w / 2 * q / 3.4, y = cy + Math.sin(a) * z.h / 2 * q / 3.4; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+      txt('🕷️', cx, cy, Math.min(30, R)); });
+    (L.rains || []).forEach(z => { if (hnRain(W, z)) { g.strokeStyle = 'rgba(70,130,220,.55)'; g.lineWidth = 2; for (let i = 0; i < z.w / 18; i++) { const x = z.x + 9 + i * 18, y = 120 + ((now / 2.2 + i * 47) % 330); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y + 14); g.stroke(); } } });
+    W.rocks.forEach(r => { if (r.hang && !r.dead) { line(r.hang.x, r.hang.y, r.x, r.y, '#6b4a22', 3); g.fillStyle = '#6b4a22'; g.beginPath(); g.arc(r.hang.x, r.hang.y, 6, 0, 7); g.fill(); } });      // 吊石頭的繩子
+    (W.balloons || []).forEach(b => { if (!b.pop) line(b.ax, b.ay, b.x, b.y + b.r, '#555', 2); });
+    return;
+  }
+  (W.balloons || []).forEach(b => { if (b.pop) return; g.fillStyle = '#222'; g.beginPath(); g.ellipse(b.x, b.y, b.r, b.r * 1.15, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(b.x - 8, b.y - 10, 6, 0, 7); g.fill(); });
+  (W.fruits || []).forEach(f => { if (f.held) line(f.x, f.y - f.r, f.x, f.y - f.r - 10, '#5e3c1a', 3); g.save(); g.translate(f.x, f.y); g.rotate(f.a); txt('🍎', 0, 2, f.r * 2.2); g.restore(); });
+  (W.pits || []).forEach(q => { const gr = g.createLinearGradient(q.x - 22, 0, q.x + 22, 0); gr.addColorStop(0, '#5b8f2e'); gr.addColorStop(.5, '#9ccc65'); gr.addColorStop(1, '#5b8f2e'); g.fillStyle = gr; g.fillRect(q.x - 22, q.y - 80, 44, 80); g.strokeStyle = '#33691e'; g.lineWidth = 3; g.strokeRect(q.x - 22, q.y - 80, 44, 80);
+    g.fillStyle = '#7b1f3a'; g.beginPath(); g.ellipse(q.x, q.y - 80, 22, 7, 0, 0, 7); g.fill(); g.stroke(); const n = q.in.filter(w => w.alive).length; if (n) { g.fillStyle = '#fff'; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.fillText('🐝×' + n, q.x, q.y - 40); } });
+  (L.rains || []).forEach(z => { g.globalAlpha = hnRain(W, z) ? 1 : .55; for (let x = z.x + 30; x < z.x + z.w; x += 60) txt('☁️', x, 108, 44); g.globalAlpha = 1; });
+  W.wasps.forEach(w => { if (!w.alive) return; if (w.wet > 0) txt('💧', w.x + 10, w.y - 16, 16); if (w.ball > 0) { g.fillStyle = 'rgba(255,170,0,.55)'; g.beginPath(); g.arc(w.x, w.y, 22, 0, 7); g.fill(); } if (w.eat > 0) txt('😋', w.x, w.y - 18, 16); });
+  if (W.hawk) txt('🦅', W.hawk.x, W.hawk.y, 40);
+  (W.qfx || []).forEach(([x, y, t]) => { const a = (W.t - t) / 900; if (a < 1) { g.strokeStyle = 'rgba(150,80,30,' + (1 - a) + ')'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y + 10, 20 + a * 90, 6 + a * 20, 0, 0, 7); g.stroke(); } });      // 落地的震波
+}
 // 這一關的目標(開場說一次,畫面上一直顯示)
 const hnGoal = L => L.goal === 'squash' ? '目標:讓石頭壓扁 ' + L.need + ' 隻虎頭蜂' : L.goal === 'trap' ? '目標:把虎頭蜂全部抓進瓶子' : '目標:保護小鰻,撐到時間結束';
 // 輸了告訴孩子為什麼(原因由 HN.cause 判斷)
@@ -28,7 +79,8 @@ const hnWhy = (W, L) => {
     wind: '線被風吹走了!讓線卡在牆和地面之間,風就吹不走。',
     hole: '線被咬破了!虎頭蜂太多、啃太久,想辦法讓牠們少一點。',
     fall: '線掉下去了!線有重量,要放在地面上、或卡在兩邊的牆之間。',
-    gap: '虎頭蜂從縫縫鑽進去了!看看牠是從哪裡飛進去的。'
+    gap: '虎頭蜂從縫縫鑽進去了!看看牠是從哪裡飛進去的。',
+    branch: '哎呀,樹枝砸到小鰻了!'
   })[HN.cause(W)] || '哎呀,被虎頭蜂叮到了!';
 };
 GAMES.bridge = (play, done, loc, Ls) => {
@@ -91,7 +143,7 @@ GAMES.bridge = (play, done, loc, Ls) => {
     g.fillStyle = '#e8630a'; g.beginPath(); g.arc(-13, 0, 6, 0, 7); g.fill(); g.fillStyle = '#2b1c10'; g.beginPath(); g.arc(-15, -2, 1.8, 0, 7); g.fill();
     g.strokeStyle = '#2b1c10'; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 0); g.lineTo(21, 2); g.stroke(); g.restore();
   }
-  const emo = { basket: '🧺', box: '📦', branch: '🪵' };
+  const emo = { basket: '🧺', box: '📦', branch: '🪵', saw: '', tarp: '' }, ocol = { basket: '#d9a86a', box: '#c8a06a', saw: '#f08a3c', tarp: '#f4f4ee' };
   function render(now) {
     const bg = CH.bg; g.clearRect(0, 0, BW, BH); const sky = g.createLinearGradient(0, 0, 0, BH); sky.addColorStop(0, bg[0]); sky.addColorStop(1, bg[1]); g.fillStyle = sky; g.fillRect(0, 0, BW, BH);
     (L.winds || []).forEach(z => {      // 風區:淡藍色,葉子順著風向飄
@@ -110,7 +162,8 @@ GAMES.bridge = (play, done, loc, Ls) => {
     W.baits.forEach(b => { g.font = '40px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🍯', b.x, b.y); g.font = '18px sans-serif'; g.fillStyle = '#5a3a12'; g.fillText(b.n + '/' + b.cap, b.x, b.y + 30); });
     W.hives.forEach(h => { g.fillStyle = '#e2a73c'; g.beginPath(); g.ellipse(h.x, h.y, 34, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#a8741f'; g.lineWidth = 4; [-12, 0, 12].forEach(o => { g.beginPath(); g.ellipse(h.x, h.y + o, 32 - Math.abs(o), 6, 0, 0, 7); g.stroke(); }); g.fillStyle = '#5a3a12'; g.beginPath(); g.arc(h.x, h.y + 14, 8, 0, 7); g.fill();
       if (h.cool > 0) { g.strokeStyle = 'rgba(220,40,40,' + Math.min(1, h.cool / 3) + ')'; g.lineWidth = 4; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(h.x, h.y, 40 + ((now / 20 + k * 22) % 66), 0, 7); g.stroke(); } } });
-    W.objs.forEach(o => { g.save(); g.translate(o.x, o.y); g.rotate(o.a); g.fillStyle = o.k === 'basket' ? '#d9a86a' : o.k === 'box' ? '#c8a06a' : '#8a5a2b'; g.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); g.strokeStyle = '#6b4a22'; g.lineWidth = 3; g.strokeRect(-o.w / 2, -o.h / 2, o.w, o.h); g.font = Math.min(o.w, o.h) * .8 + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emo[o.k] || '📦', 0, 2); g.restore(); });
+    hnDrawEx(g, W, L, now, 0);
+    W.objs.forEach(o => { g.save(); g.translate(o.x + (o.held && o.shk != null ? Math.sin(now / 30) * 3 : 0), o.y); g.rotate(o.a); g.fillStyle = ocol[o.k] || '#8a5a2b'; g.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); g.strokeStyle = '#6b4a22'; g.lineWidth = 3; g.strokeRect(-o.w / 2, -o.h / 2, o.w, o.h); g.font = Math.min(o.w, o.h) * .8 + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.k in emo ? emo[o.k] : '📦', 0, 2); g.restore(); });
     W.smoke.forEach(c => { const gr = g.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.r); const a = Math.max(0, .5 * (1 - c.age / c.life)); gr.addColorStop(0, 'rgba(120,120,130,' + a + ')'); gr.addColorStop(1, 'rgba(120,120,130,0)'); g.fillStyle = gr; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fill(); });
     W.rocks.forEach(r => { if (r.dead) return; g.save(); g.translate(r.x, r.y); g.rotate(r.a); const gr = g.createRadialGradient(-r.r / 3, -r.r / 3, 2, 0, 0, r.r); gr.addColorStop(0, '#b9b9c2'); gr.addColorStop(1, '#6f6f7a'); g.fillStyle = gr; g.strokeStyle = '#4b4b55'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r.r, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(r.r * .3, r.r * .2, r.r * .22, 0, 7); g.fill(); g.restore(); });
     // 牆:被啃過的地方顏色變深,破洞就斷開
@@ -125,6 +178,7 @@ GAMES.bridge = (play, done, loc, Ls) => {
     if (imgReady(eelIm)) g.drawImage(eelIm, L.ex - ew / 2, L.ey - eh, ew, eh); else miniEel(g, L.ex, L.ey, eh);
     g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if (now < sad) g.fillText('😢', L.ex, L.ey - eh - 6); else if (near && phase === 'run') g.fillText('😨', L.ex, L.ey - eh - 6);
     W.wasps.forEach(b => { if (b.alive) drawWasp(b.x, b.y + (phase === 'draw' ? Math.sin(now / 200 + b.ph) * 3 : 0), now); });
+    hnDrawEx(g, W, L, now, 1);
     if (phase === 'draw') W.hives.forEach(h => { g.font = '20px serif'; g.textAlign = 'center'; g.fillStyle = '#5a3a12'; g.fillText(h.n ? '× ' + h.n : '💤', h.x, h.y - 40); });
     g.font = '30px serif'; g.textBaseline = 'middle'; W.puffs.forEach(p => { const a = (W.t - p[2]) / 600; if (a < 1) { g.globalAlpha = 1 - a; g.fillText('💥', p[0], p[1] - a * 20); g.globalAlpha = 1; } });
     g.font = '20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3a12';      // 目標與進度(時間條下面)
@@ -138,7 +192,7 @@ GAMES.bridge = (play, done, loc, Ls) => {
       acc += Math.min(50, now - last); last = now; W.stun = typeof zapped === 'function' && zapped() ? 1 : 0;
       while (acc >= 1000 / 60 && phase === 'run') {
         acc -= 1000 / 60; const nh = W.holes, nk = W.alarms, mv = W.objs.reduce((a, o) => a + o.moved, 0); HN.step(W);
-        if (W.alarms > nk) tell('alarm'); if (W.smoke.length) tell('smoke'); if (W.trapped) tell('bait'); if (W.objs.reduce((a, o) => a + o.moved, 0) > mv + 6) tell('push');
+        if (W.alarms > nk) tell('alarm'); if (W.smoke.length) tell('smoke'); if (W.trapped) tell('bait'); if (W.objs.reduce((a, o) => a + o.moved, 0) > mv + 6) tell('push'); HN_TRIG.forEach(([k, f]) => { if (!told.has(k) && f(W)) tell(k); });
         if (!told.has('wind') && (L.winds || []).length && W.wasps.some(w => w.alive && L.winds.some(z => w.x > z.x && w.x < z.x + z.w && w.y > z.y && w.y < z.y + z.h))) tell('wind');
         if (W.lost) { lose(); break; } else if (W.won) { win(); break; }
       }
