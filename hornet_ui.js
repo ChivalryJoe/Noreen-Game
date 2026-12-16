@@ -2,10 +2,10 @@
 /* ===== 虎頭蜂來了!畫面與操作(核心在 hornet.js,關卡在 hornet_lv.js)=====
    用手指畫線保護小鰻 → 按「放虎頭蜂」→ 達成目標就過關(撐到時間結束 / 用石頭壓扁幾隻 / 全部抓進誘捕瓶)。
    全物理:畫的線都受重力,會掉、會倒、會被蜂推、會被風吹,要靠形狀卡在牆和地面之間才撐得住;蜂會啃線;石頭、竹籃、紙箱也會動。線碰到小鰻就輸;滾石的石架是斜坡,石頭一開始就滾。輸了會說出原因(HN.cause)。 */
-MGL.bridge = HN.LV.map((l, k) => ({ hn: k, t: HN.CH[l.ch].n + '·' + l.t + '。' + l.hint }));
+MGL.bridge = HN.LV.map((l, k) => ({ hn: k, t: HN.CH[l.ch].n + '·' + l.t + '。' + l.intro }));      // 目標卡只說這一關的新東西(開場說明),畫法要按 💡 才說
 STAR_RULES.bridge = sp => ['保護小鰻,過關', '第一次放虎頭蜂就過關', '創意星:' + ((sp && HN.LV[sp.hn] ? HN.LV[sp.hn] : HN.LV[0]).cs.t)];
 const HN_TELL = {
-  hole: '虎頭蜂會咬碎木頭纖維來做蜂窩,所以牆也被咬破了!',
+  hole: '虎頭蜂會咬碎木頭纖維來做蜂窩,所以畫的線也被咬破了!',
   alarm: '蜂窩被打擾了!蜂窩會放出警戒費洛蒙,叫同伴一起飛出來攻擊。不要去碰蜂窩!',
   smoke: '虎頭蜂怕煙,碰到煙就會飛走。煙會往上飄,碰到線會順著線滑。不過煙飄進蜂窩,蜂窩會緊張。',
   bait: '虎頭蜂聞到糖水,就飛進誘捕瓶裡出不來了。果農就是這樣保護果園的。',
@@ -42,47 +42,29 @@ GAMES.bridge = (play, done, loc, Ls) => {
   function showInk() { const n = Math.max(0, Math.round(ink / L.ink * 12)); document.getElementById('inkbar').innerHTML = zh(CH.e + ' ' + CH.n + ' · ' + (L.i + 1) + '/' + HN.LV.filter(x => x.ch === L.ch).length) + '  ' + zh('墨水') + ' ' + '▮'.repeat(n) + '<span style="opacity:.25">' + '▮'.repeat(12 - n) + '</span>'; }
   function build() { W = HN.world(L, drawn); W.lines = drawn; }
   function reset(keep) { phase = 'draw'; if (!keep) { drawn = []; gs = []; ink = L.ink; } build(); showInk(); }
-  // 畫線:只認第一根手指(手掌、第二根手指碰到不會打斷);手指移動很快時沿路每 SPACING 補點,和 HN.clean 的規則一樣
-  // 經過不能畫的地方,線沿著邊緣滑過去(不會斷),手指位置閃紅色 ✕;墨水用完畫到剛好用完的地方為止。一次手勢畫出的幾段線,復原時一起收回
-  let pid = null, rp = null, lr = null, g0 = 0, gs = [], bad = null, dry = false;
+  // 畫線:只認第一根手指(手掌、第二根手指碰到不會打斷)。取樣、沿邊緣滑、墨水用完的規則在 HN.tracer(hornet.js,hn_check 也用同一個)
+  // 經過不能畫的地方,手指位置閃紅色 ✕。一次手勢畫出的幾段線,復原時一起收回
+  let pid = null, tr = null, g0 = 0, gs = [], bad = null;
   cv.onpointerdown = e => {
     if (phase !== 'draw' || pid !== null) return;
     pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { }
-    ghost = 0; cur = []; g0 = drawn.length; rp = null; dry = false; feed(pos(e));      // 開始畫線,提示虛線就收起來
+    ghost = 0; g0 = drawn.length; tr = HN.tracer(L, drawn, ink); cur = tr.cur; feed(pos(e));      // 開始畫線,提示虛線就收起來
   };
-  function feed(p) {      // 原始手指位置 → 沿路每 SPACING 取樣
-    lr = p; if (!rp) { rp = p; take(p); return; }
-    const S = HN.SPACING, d = Math.hypot(p[0] - rp[0], p[1] - rp[1]), n = Math.floor(d / S); if (!n) return;
-    const ux = (p[0] - rp[0]) / d, uy = (p[1] - rp[1]) / d;
-    for (let k = 1; k <= n; k++) take([rp[0] + ux * S * k, rp[1] + uy * S * k]);
-    rp = [rp[0] + ux * S * n, rp[1] + uy * S * n];
-  }
-  function take(p0) {      // 手指位置 → 線往那裡走;路上碰到不能畫的地方,就沿著邊緣滑過去,手指沒放開線就不會斷
-    if (dry) return;
-    const p = HN.snap(L, p0[0], p0[1]), ok = !HN.cut(L, drawn, p[0], p[1]);
-    if (!ok) { bad = { x: p0[0], y: p0[1], t: vnow() }; tell('nodraw'); }
-    let q = cur[cur.length - 1];
-    if (!q) { if (ok) put1(p); return; }      // 從不能畫的地方開始按:等手指移到可以畫的地方才開始
-    for (let it = 0; it < 120 && !dry; it++) {
-      if (ok && Math.hypot(p[0] - q[0], p[1] - q[1]) <= HN.SPACING * 1.5) { put1(p); return; }
-      const c = HN.edge(L, drawn, q, p); if (!c) return; put1(c); q = c;
-    }
-  }
-  function put1(p) {
-    const q = cur[cur.length - 1];
-    if (q) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < 1) return;
-      if (ink < d) { const f = ink / d; if (f > .2) cur.push([q[0] + (p[0] - q[0]) * f, q[1] + (p[1] - q[1]) * f]); ink = 0; dry = true; tell('dry'); showInk(); return; }
-      ink -= d; }
-    cur.push(p); showInk();
+  function feed(p) { tr.feed(p); after(); }
+  function after() {      // tracer 剛剛碰到不能畫的地方 / 剛好用完墨水:閃 ✕、說明一次
+    ink = tr.ink;
+    if (tr.bad) { bad = { x: tr.bad[0], y: tr.bad[1], t: vnow() }; tr.bad = null; tell('nodraw'); }
+    if (tr.dryNow) { tr.dryNow = false; tell('dry'); }
+    showInk();
   }
   cv.onpointermove = e => {
     if (e.pointerId !== pid || !cur || phase !== 'draw') return;
     const es = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (es.length ? es : [e]).forEach(ev => feed(pos(ev)));
   };
   function endStroke() {
-    if (cur) { if (lr && rp && Math.hypot(lr[0] - rp[0], lr[1] - rp[1]) > 1) take(lr);      // 補上手指最後的位置
+    if (cur) { tr.end(); after();
       if (cur.length > 1) drawn.push(cur); else if (cur.length === 1 && drawn.length === g0) drawn.push([cur[0], [cur[0][0] + 1, cur[0][1]]]); }      // 只點一下也算一個小點
-    cur = null; pid = null; rp = lr = null;
+    cur = null; pid = null; tr = null;
     if (drawn.length > g0) { gs.push(drawn.length - g0); build(); }
   }
   cv.onpointerup = cv.onpointercancel = e => { if (e.pointerId === pid) endStroke(); };
@@ -97,7 +79,7 @@ GAMES.bridge = (play, done, loc, Ls) => {
   }
   function win() {
     phase = 'won'; SND.ok();
-    const used = W.ink, st = { t: W.t, near: !!W.near, ink: used, strokes: drawn.length, kills: W.kills, squash: W.squash, alarms: W.alarms, holes: W.holes, trapped: W.trapped, total: W.wasps.length }, creative = !!L.cs.f(st, L), first = PERF.miss === 0;      // 第 2 顆星:這一局沒輸過(PERF.miss 會算進再生護盾)
+    const st = HN.stats(W, { ink: W.ink, lines: drawn }), creative = !!L.cs.f(st, L), first = PERF.miss === 0;      // 第 2 顆星:這一局沒輸過(PERF.miss 會算進再生護盾)
     const ok = L.goal === 'squash' ? '壓扁 ' + L.need + ' 隻了!' : L.goal === 'trap' ? '全部抓到了!' : '撐住了!', msg = ok + (creative ? '過關,還拿到了創意星!' : '過關!還有別的過法喔,看看創意星的挑戰');
     toast(msg, 2600); say(msg);
     setTimeout(() => !stopped && done({ ok: [first, creative], rules: STAR_RULES.bridge(Ls[0]), st }), 1600);
@@ -164,14 +146,17 @@ GAMES.bridge = (play, done, loc, Ls) => {
     render(now); if (!stopped) raf = vRAF(loop);
   };
   put(play, btn('🐝 放虎頭蜂', 420, 600, start, 'go'));
-  put(play, btn('↺ 重試', 780, 600, () => { if (phase === 'won') return; if (cur) { cur = null; pid = null; rp = lr = null; } ghost = 0; reset(false); say('重新來一次,把線畫好再放虎頭蜂。'); }, ''));      // 任何時候都能按:蜂收回去、畫的線全部清掉,回到還沒開始的樣子
+  put(play, btn('↺ 重試', 780, 600, () => { if (phase === 'won') return; if (cur) { cur = null; pid = null; tr = null; } ghost = 0; reset(false); say('重新來一次,把線畫好再放虎頭蜂。'); }, ''));      // 任何時候都能按:蜂收回去、畫的線全部清掉,回到還沒開始的樣子
   put(play, btn('↶ 上一步', 190, 600, () => { if (phase === 'draw' && drawn.length && !cur) { const n = gs.pop() || 1; drawn.splice(-n).forEach(pl => { ink = Math.min(L.ink, ink + hnLen(pl)); }); build(); showInk(); } }, ''));
   reset(false); raf = vRAF(loop);
-  const intro = L.i === 0 ? CH.know : '';
-  say(CH.n + ',' + L.t + '。' + (L.goal ? hnGoal(L) + '。' : '') + L.hint + (intro ? intro : ''));
+  const know = L.i === 0 ? CH.know : '';      // 每章第一關多說一段知識
+  say(CH.n + ',' + L.t + '。' + (L.goal ? hnGoal(L) + '。' : '') + L.intro + know);
+  let hc = 0;      // 💡 按第幾次:單數次 = 提示虛線和畫法,雙數次 = 創意星的方向(只有文字)
   window.__hn = { L, get W() { return W; }, get phase() { return phase; }, get drawn() { return drawn; }, get fails() { return fails; }, get ghost() { return ghost; }, start, addLine: pl => { drawn.push(pl); gs.push(1); build(); }, reset };
   return {
     stop() { stopped = true; vCAF(raf); },
-    hint() { ghost = 1; say(L.hint); toast(L.hint, 3500); }      // 虛線一直顯示,到開始畫線或按重試才收起來
+    hint() {      // 虛線一直顯示,到開始畫線或按重試才收起來
+      const t = ++hc % 2 ? (ghost = 1, L.hint) : '創意星:' + L.cs.t + '。' + L.idea; say(t); toast(t, 4200);
+    }
   };
 };

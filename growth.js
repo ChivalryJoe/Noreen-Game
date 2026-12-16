@@ -76,7 +76,7 @@ const starTxt = s => '⭐'.repeat(s) + '☆'.repeat(3 - s);
 const sbadge = b => { const s = typeof b === 'number' ? b : b && b.s; return s ? `<span style="font-size:22px;letter-spacing:1px;white-space:nowrap">${starTxt(s)}</span>` : ''; };
 // 開始前的目標卡內容
 function starGoalHtml(g, sp) {
-  return starRules(g, sp).map((t, i) => `<div class="row" style="font-size:24px">${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
+  return starRules(g, sp).map((t, i) => `<div class="row" style="font-size:24px"><span style="white-space:nowrap">${'⭐'.repeat(i + 1)}</span><span>${zh(t)}</span></div>`).join('') +
     `<div class="row" style="font-size:19px;background:#fff7d6">${zh('用了提示,這一關最多 2 顆星喔。')}</div>` +
     `<div class="row" style="font-size:19px;background:#e8f6ff">↺ ${zh(RESTART_TIP)}</div>`;
 }
