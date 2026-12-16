@@ -55,7 +55,7 @@ const hnReach = (d, x, y) => { const [c, r] = hnCell(x, y); return d ? d[r * HN.
 const hnRain = (W, z) => { const t = W.t / 1000 - (z.t0 || 0), p = z.on + z.off; return t >= 0 && t % p < z.on; };
 // 誘餌的目標點要在空中(貼著地形的格子在距離場裡走不到):蜂箱門口旁邊、豬籠草籠口上方
 const hnBoxIn = b => [b.x + b.side * 56, b.y - 40];
-const hnHid = (W, L) => W.objs.some(o => o.k === 'tarp' && Math.abs(o.a) < .6 && Math.abs(o.x - L.ex) < o.w / 2 - 8 && o.y > L.ey - 64 - 80 && o.y < L.ey - 62);      // 防風布蓋在小鰻頭上
+const hnHid = (W, e) => W.objs.some(o => o.k === 'tarp' && Math.abs(o.a) < .6 && Math.abs(o.x - e.x) < o.w / 2 - 8 && o.y > e.y - 64 - 80 && o.y < e.y - 62);      // 防風布蓋在小鰻頭上
 
 HN.EX = {
   world(W) {
@@ -106,7 +106,7 @@ HN.EX = {
       const blk = j => F.sol[j] || F.obj[j] || F.wal[j], bf = (x, y) => HN.bfs(hnCell(x, y), blk);
       W.xd = { bal: W.balloons.map(b => b.pop ? null : bf(b.x, b.y)), box: W.hboxes.map(b => bf(...hnBoxIn(b))), pit: W.pits.map(q => bf(q.x, q.my)), fruit: W.fruits.map(f => f.ok ? bf(f.x, f.y) : null), home: W.dig ? bf(W.hives[W.hawk.hive].x, W.hives[W.hawk.hive].y) : null };
     }
-    W.hid = L.tarps && hnHid(W, L);
+    if (L.tarps) { W.hidE = HN.eels(L).map(e => hnHid(W, e)); W.hid = W.hidE.every(Boolean); }      // 每隻花園鰻都被蓋住,蜂才會找不到
     // 東方蜂鷹:飛向蜂窩,路上碰到的蜂都被趕走;挖到蜂窩以後,蜂窩不再放蜂,外面的蜂飛回去保護蜂窩
     const k = W.hawk;
     if (k && k.fly && !W.dig) {
@@ -128,7 +128,7 @@ HN.EX = {
     for (const z of L.rains || []) if (hnRain(W, z) && w.x > z.x && w.x < z.x + z.w && w.y > 90) { w.wet = HN.WET; w.b.setGravityScale(1); if (!w.wt) { w.wt = 1; W.wet++; } return true; }
     // 蜘蛛網:撞上就黏住,一張網最多 4 隻,網破了就全部飛走
     for (const z of W.webs) if (!z.broken && z.n < HN.WEB && w.x > z.x && w.x < z.x + z.w && w.y > z.y && w.y < z.y + z.h) { w.web = z; z.ws.push(w); z.n++; if (!w.wst) { w.wst = 1; W.webN++; } hnStop(w); return true; }
-    const X = W.xd, ecx = L.ex, ecy = L.ey - 30;
+    const X = W.xd, [ecx, ecy] = HN.eelT(W, w.x, w.y);
     // 蜂鷹挖到蜂窩:那個蜂窩的蜂飛回去
     if (W.dig && w.hi === W.hawk.hive) { const h = W.hives[w.hi]; if (Math.hypot(w.x - h.x, w.y - h.y) < 30) { w.alive = false; W.homeN++; return true; } return hnGo(W, w, h.x, h.y, X.home); }
     // 豬籠草:聞得到(180 像素內)、飛得到,就飛去籠口,碰到就滑進去
@@ -177,7 +177,7 @@ HN.EX = {
     W.objs.forEach(o => {
       if (o.k !== 'branch' || o.held || o.sp < 70) return;
       W.wasps.forEach(w => { if (w.alive && hnInBox(o, w.x, w.y, HN.WR + 6)) { w.kb = o; hnKill(W, w, 'branchKill'); } });
-      const E = HN.eelRect(L); if (o.sp > 45 && hnCorners(o).concat([[o.x, o.y]]).some(p => HN.circleRect(p[0], p[1], E)[0] < 4)) W.lost = W.lost || 'branch';
+      if (o.sp > 45 && hnCorners(o).concat([[o.x, o.y]]).some(p => HN.eelRects(L).some(E => HN.circleRect(p[0], p[1], E)[0] < 4))) W.lost = W.lost || 'branch';
     });
     // 壓死蜂的是誰:吊著的石頭、彈簧菇彈起來的東西(2 秒內)
     W.wasps.forEach(w => { if (w.alive || !w.kb || w.kd) return; w.kd = 1; if (w.kb.hang) W.hangKill++; if (w.kb.bm && W.t - w.kb.bt < 2000) W.bounceKill++; });

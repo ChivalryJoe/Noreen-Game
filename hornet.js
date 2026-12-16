@@ -40,9 +40,13 @@ HN.polyDist = (x, y, P) => { if (HN.inPoly(x, y, P)) return 0; let d = 1e9; for 
 HN.sol = L => [...(L.solids || []), ...(L.smokers || []).map(m => [m.x - 16, m.y - 14, 32, 28])];
 HN.terDist = (L, x, y) => { let d = 1e9; HN.sol(L).forEach(s => { d = Math.min(d, HN.circleRect(x, y, s)[0]); }); (L.polys || []).forEach(P => { d = Math.min(d, HN.polyDist(x, y, P)); }); return d; };
 HN.eelRect = L => [L.ex - 18, L.ey - 64, 36, 64];
+HN.eels = L => L.eels || [{ x: L.ex, y: L.ey }];      // 自訂關卡可以有 1~3 隻花園鰻;一般關卡只有 L.ex、L.ey 這一隻
+HN.eelRects = L => HN.eels(L).map(e => [e.x - 18, e.y - 64, 36, 64]);
+HN.eelT = (W, x, y) => { const es = HN.eels(W.L); if (es.length === 1) return [es[0].x, es[0].y - 30];      // 蜂要去找的那隻:最近、沒被防風布蓋住的
+  let b = es[0], bd = Infinity; es.forEach((e, i) => { const d = Math.hypot(x - e.x, y - e.y + 30) + (W.hidE && W.hidE[i] ? 1e6 : 0); if (d < bd) { bd = d; b = e; } }); return [b.x, b.y - 30]; };
 
 /* ---------- 能不能畫:禁畫區(小鰻、蜂窩、石頭周圍、關卡指定)、地形裡面、物件上面、和別筆線重疊 ---------- */
-HN.zones = L => [[L.ex, L.ey - 32, HN.FE], ...(L.hives || []).map(h => [h.x, h.y, HN.FH]), ...(L.rocks || []).map(r => [r.x, r.y, r.r + 10]), ...(L.forbid || [])];
+HN.zones = L => [...HN.eels(L).map(e => [e.x, e.y - 32, HN.FE]), ...(L.hives || []).map(h => [h.x, h.y, HN.FH]), ...(L.rocks || []).map(r => [r.x, r.y, r.r + 10]), ...(L.forbid || [])];
 HN.inZone = (L, x, y) => HN.zones(L).some(z => Math.hypot(x - z[0], y - z[1]) < z[2]);
 // 太貼近地形的點(還在地形外面)往外推到剛好畫得出來的距離:沿著地面畫線,線就躺在地上,不會被切斷
 HN.snap = (L, x, y) => {
@@ -196,7 +200,7 @@ HN.world = (L, lines) => {
   (L.polys || []).forEach(poly => ter.createFixture(Object.assign({ shape: new planck.Polygon(poly.map(p => hnV(p[0], p[1]))) }, hnFx('TER', { t: 'ter' }, tf))));
   [[-60, -300, 60, HN.H + 600], [HN.W, -300, 60, HN.H + 600], [-60, -60, HN.W + 120, 60]].forEach(s => ter.createFixture(Object.assign({ shape: new planck.Box(s[2] / 2 / P, s[3] / 2 / P, hnV(s[0] + s[2] / 2, s[1] + s[3] / 2), 0) }, hnFx('TER', { t: 'ter' }, tf))));
   // 小鰻(固定的方塊:線可以靠在牠身上,石頭砸到就輸)
-  const E = HN.eelRect(L), eb = pw.createBody(); eb.createFixture(Object.assign({ shape: new planck.Box(E[2] / 2 / P, E[3] / 2 / P, hnV(E[0] + E[2] / 2, E[1] + E[3] / 2), 0) }, hnFx('EEL', { t: 'eel' }, { friction: .8 })));
+  const eb = pw.createBody(); HN.eelRects(L).forEach(E => eb.createFixture(Object.assign({ shape: new planck.Box(E[2] / 2 / P, E[3] / 2 / P, hnV(E[0] + E[2] / 2, E[1] + E[3] / 2), 0) }, hnFx('EEL', { t: 'eel' }, { friction: .8 }))));
   // 蜂窩(固定;蜂穿得過去,線和石頭撞得到)
   W.hives.forEach(h => { const hb = pw.createBody({ position: hnV(h.x, h.y) }); hb.createFixture(Object.assign({ shape: new planck.Circle(28 / P) }, hnFx('HIVE', { t: 'hive', h }, { friction: .6 }))); });
   // 石頭:放在斜的石架上(關卡檔把石架變成斜坡),一開始就因為重力自己滾下去;平地上的石頭不會自己動
@@ -224,14 +228,14 @@ const hnCell = (x, y) => [Math.max(0, Math.min(HN.cols - 1, Math.floor(x / HN.CS
 
 // 從格子 e0 出發的距離場(blk(j) = 這格走不過去)
 HN.bfs = (e0, blk) => {
-  const d = new Int16Array(HN.cols * HN.rows).fill(9999), q = [e0[1] * HN.cols + e0[0]]; d[q[0]] = 0;
+  const d = new Int16Array(HN.cols * HN.rows).fill(9999), q = (Array.isArray(e0[0]) ? e0 : [e0]).map(e => e[1] * HN.cols + e[0]); q.forEach(j => { d[j] = 0; });      // e0 可以是好幾格(好幾隻花園鰻)
   for (let i = 0; i < q.length; i++) { const k = q[i], r = Math.floor(k / HN.cols), c = k % HN.cols;
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c + dc, rr = r + dr; if (cc < 0 || rr < 0 || cc >= HN.cols || rr >= HN.rows) continue; const j = rr * HN.cols + cc; if (d[j] !== 9999 || blk(j)) continue; d[j] = d[k] + 1; q.push(j); } }
   return d;
 };
 /* ---------- 距離場:蜂照著它找路。地形只算一次(d2);線、石頭、物件會動,每 0.1 秒重算(d1、誘捕瓶 db) ---------- */
 HN.field = W => {
-  const L = W.L, C = HN.CS, n = HN.cols * HN.rows, ec = hnCell(L.ex, L.ey - 30), clr = a => { for (let r = ec[1] - 2; r <= ec[1] + 2; r++) for (let c = ec[0] - 2; c <= ec[0] + 2; c++) if (r >= 0 && c >= 0 && r < HN.rows && c < HN.cols) a[r * HN.cols + c] = 0; };
+  const L = W.L, C = HN.CS, n = HN.cols * HN.rows, ec = HN.eels(L).map(e => hnCell(e.x, e.y - 30)), clr = a => ec.forEach(([c0, r0]) => { for (let r = r0 - 2; r <= r0 + 2; r++) for (let c = c0 - 2; c <= c0 + 2; c++) if (r >= 0 && c >= 0 && r < HN.rows && c < HN.cols) a[r * HN.cols + c] = 0; });
   const bfsFrom = HN.bfs;
   if (!W.F0) {
     const sol = new Uint8Array(n);
@@ -266,7 +270,7 @@ HN.step = W => {
   const L = W.L, dt = HN.DT, P = HN.PX; if (W.lost || W.won) return;
   W.t += dt * 1000; W.tick++;
   if (W.dirty || W.tick - W.fT >= 6) HN.field(W);
-  const F = W.F, ecx = L.ex, ecy = L.ey - 30, E = HN.eelRect(L);
+  const F = W.F, ER = HN.eelRects(L);
   // 蜂窩放蜂(依時間一隻一隻放;蜂窩被打擾會多飛出一批)
   W.hives.forEach((h, hi) => {
     while (h.q.length && h.q[0] <= W.t) {
@@ -298,7 +302,7 @@ HN.step = W => {
   W.wasps.forEach(w => {
     if (!w.alive) return; w.age += dt;
     if (W.stun) { w.b.setLinearVelocity({ x: 0, y: 0 }); return; }      // 雷魔法:蜂暈暈的停下來
-    let dx, dy, sp = HN.SP; w.mode = 'free';
+    let dx, dy, sp = HN.SP; w.mode = 'free'; const [ecx, ecy] = HN.eelT(W, w.x, w.y);
     const xa = HN.EX.wasp(W, w); if (xa === true) return;      // 進階篇:被抓住、濕答答……這一步不飛
     const sm = W.smoke.find(c => Math.hypot(w.x - c.x, w.y - c.y) < c.r + 6);      // 蜂怕煙:碰到煙就嚇得逃開一陣子
     if (sm) { const d = Math.hypot(w.x - sm.x, w.y - sm.y) || 1; if (!w.fr) { w.fr = 1; W.feared++; } w.fear = HN.FEAR; w.fx = (w.x - sm.x) / d; w.fy = (w.y - sm.y) / d; }
@@ -379,8 +383,8 @@ HN.step = W => {
   }
   cut.forEach(st => hnSplit(W, st));
   // 叮到小鰻:真的碰到才算(中間隔著線就不算);靠近小鰻 150 像素以內記下來
-  if (!W.near && W.wasps.some(w => w.alive && Math.hypot(w.x - L.ex, w.y - L.ey + 32) < 150)) W.near = 1;
-  W.wasps.forEach(w => { if (w.alive && HN.circleRect(w.x, w.y, E)[0] <= HN.WR + 1) W.lost = W.lost || 'sting'; });
+  if (!W.near && W.wasps.some(w => w.alive && HN.eels(L).some(e => Math.hypot(w.x - e.x, w.y - e.y + 32) < 150))) W.near = 1;
+  W.wasps.forEach(w => { if (w.alive && ER.some(E => HN.circleRect(w.x, w.y, E)[0] <= HN.WR + 1)) W.lost = W.lost || 'sting'; });
   // 滾得快的石頭、掉得快的線會壓扁蜂
   W.wasps.forEach(w => {
     if (!w.alive) return;

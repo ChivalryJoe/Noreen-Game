@@ -293,5 +293,6 @@ function mgList(g, page) {
     box.appendChild(c);
   }
   backBtn(sc, () => mgHall());
+  if (MG_EXTRA[g]) MG_EXTRA[g](sc);
   say(T[2] + ',點數字就能玩那一關,黃色是下一關', 'guide');
 }

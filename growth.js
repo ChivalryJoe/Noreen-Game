@@ -55,7 +55,8 @@ function careXP(kind) { return xpOnce('care:' + kind + ':' + gDay(), XP_VAL[kind
 // 步數謎題類:第 2、3 顆看步數;其他遊戲看失誤次數。用了提示最多 2 顆星。各遊戲的專屬條件在 E 階段加進 STAR_RULES。
 const STEP_GAMES = new Set(['foodchain', 'sokoban', 'slide', 'lights', 'ferry', 'maze', 'colorzzle']);
 const STAR_RULES = {};
-const MG_GATE = {};      // 關卡鎖:MG_GATE[g](n) 回傳 true = 可以玩,字串 = 鎖住的原因(例如虎頭蜂進階篇)
+const MG_GATE = {};
+const MG_EXTRA = {};      // 小遊戲關卡表多放的按鈕:MG_EXTRA[遊戲](畫面)(虎頭蜂的「🛠 自訂關卡」在 hornet_edit.js)      // 關卡鎖:MG_GATE[g](n) 回傳 true = 可以玩,字串 = 鎖住的原因(例如虎頭蜂進階篇)
 function starRules(g, sp) {
   if (STAR_RULES[g]) return typeof STAR_RULES[g] === 'function' ? STAR_RULES[g](sp) : STAR_RULES[g];      // 函式 = 條件依關卡不同(虎頭蜂的創意星)
   return STEP_GAMES.has(g) ? ['過關', '步數不超過目標的 1.5 倍', '用目標步數過關'] : ['過關', '失誤不超過 2 次', '零失誤'];

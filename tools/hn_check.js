@@ -16,7 +16,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ Math, console });
-for (const f of ['vendor/planck.min.js', 'hornet.js', 'hornet_ex.js', 'hornet_lv.js']) if (fs.existsSync(path.join(root, f))) vm.runInContext(rd(f), ctx, { filename: f });
+for (const f of ['vendor/planck.min.js', 'hornet.js', 'hornet_ex.js', 'hornet_lv.js', 'hornet_edit.js']) if (fs.existsSync(path.join(root, f))) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.HN = HN; this.CSX = CSX;', ctx);
 const HN = ctx.HN, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q');
 // 防穿牆:量每一步蜂最多飛幾像素,超過 LW+WR(蜂穿過一條線要走的一半)就算錯
@@ -77,7 +77,7 @@ const Zmap = {};
 (function () { let cur = null; for (const ch of ZSTR) { const c = ch.codePointAt(0); if ((c >= 0x3100 && c <= 0x312f) || 'ˊˇˋ˙'.includes(ch)) { if (cur) Zmap[cur] += ch; } else { cur = ch; Zmap[cur] = ''; } } })();
 this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的 ZSTR 解析一樣
   for (const f of ['zhuyin2.js', 'zhuyin3.js', 'zhuyin4.js']) vm.runInContext(rd(f), z, { filename: f });
-  const ui = rd('hornet_ui.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''), txt = [ui];
+  const ui = ['hornet_ui.js', 'hornet_edit.js'].map(f => rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')).join('\n'), txt = [ui];
   HN.CH.forEach(c => txt.push(c.n, c.know || '')); HN.LV.forEach(L => txt.push(L.t, L.intro || '', L.hint || '', L.idea || '', L.cs.t));
   const miss = new Map(); txt.join('\n').replace(/[㐀-鿿]/g, c => { if (!z.Zmap[c]) miss.set(c, (miss.get(c) || 0) + 1); return c; });
   return [...miss.keys()];
@@ -127,6 +127,18 @@ HN.LV.forEach((L, k) => {
     fl.forEach((r, i) => console.log('   錯誤' + (i + 1) + ':', fmt(r))); out.forEach(([nm, r]) => r && console.log('   ' + nm + ':', fmt(r)));
   }
 });
+// 自訂關卡自我檢查:每種機關都放、2 隻花園鰻、震動和費洛蒙都開,HN.fromDesign 做得出關卡、HN.sim 跑得完;每種創意星條件也都做得出來
+try {
+  const it = (k, x, y, o) => Object.assign({ k, x, y }, o || {}), D = { name: '', T: 12, ink: 1, bg: 11, quake: true, phero: true, cs: 'eat', n: 2, items: [
+    it('eel', 832, 416), it('eel', 544, 288), it('hive', 160, 224, { v: 5 }), it('hive', 960, 192, { v: 4 }), it('wall', 512, 320, { w: 64, h: 130 }), it('basket', 320, 416), it('box', 704, 384),
+    it('rock', 384, 160, { v: 1 }), it('wind', 192, 320, { w: 128, h: 96, v: '→' }), it('smoker', 96, 384, { v: '↗' }), it('bait', 992, 384, { v: 3 }), it('hang', 640, 256, { v: -1 }), it('saw', 256, 416, { v: 1 }),
+    it('shroom', 448, 416), it('branch', 736, 192), it('balloon', 608, 160, { v: 6 }), it('tarp', 832, 192), it('rain', 704, 128), it('hbox', 896, 416, { v: 3 }), it('tree', 128, 224), it('pit', 960, 448),
+    it('web', 256, 128, { w: 96, h: 128 }), it('fruit', 480, 160)] };
+  const L = vm.runInContext('HN.fromDesign', ctx)(D, 3), r = HN.sim(L, [[[700, 300], [760, 300]]]), chk = vm.runInContext('HN.myCheck', ctx)(D), cs = Object.keys(vm.runInContext('HN_CS', ctx));
+  const csBad = cs.filter(k => { const L2 = vm.runInContext('HN.fromDesign', ctx)(Object.assign({}, D, { cs: k }), 3); return !L2.cs || L2.cs.k !== k || typeof L2.cs.f(r, L2) !== 'boolean'; });
+  if (HN.eels(L).length !== 2 || !(r.t > 0) || csBad.length) { bad++; console.log('✗ 自訂關卡自我檢查:', HN.eels(L).length, '隻花園鰻,模擬', r.t, '毫秒', csBad.length ? '條件做不出來:' + csBad : ''); }
+  else console.log('自訂關卡自我檢查 ✓(' + D.items.length + ' 個機關、2 隻花園鰻,模擬 ' + (r.t / 1000).toFixed(1) + ' 秒' + (r.win ? '過關' : '輸:' + r.why) + ';檢查:' + (chk.join('、') || '沒問題') + ')');
+} catch (e) { bad++; console.log('✗ 自訂關卡自我檢查出錯:', e.message); }
 const zm = zhuyinMissing(); if (zm.length) { bad++; console.log('✗ 注音缺字(補進 zhuyin4.js):' + zm.join('')); }
 const tun = maxStep >= HN.LW + HN.WR;
 console.log(`共 ${n} 關,有問題 ${bad} 項;蜂每步最多飛 ${maxStep.toFixed(1)} 像素(上限 ${HN.LW + HN.WR})${tun ? ' ✗ 可能穿牆' : ' ✓'};注音${zm.length ? '缺 ' + zm.length + ' 字 ✗' : ' ✓'};耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
