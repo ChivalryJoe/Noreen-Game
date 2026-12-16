@@ -4,3 +4,4 @@ node_modules/
 tools/.venv/
 tools/fonts/
 CLAUDE.md
+.scratch/
