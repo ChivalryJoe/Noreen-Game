@@ -18,6 +18,7 @@ HN.WEB = 4;         // 一張蜘蛛網最多黏幾隻
 HN.EAT = 3;         // 蜂停下來吃熟果幾秒(每隻只吃一次)
 HN.FRUIT = 170;     // 熟果的味道飄多遠
 HN.SHAKE = 1.2;
+HN.HBR = 140;       // 東方蜂蜂箱:飛到這麼近的虎頭蜂才會被吸引過去
 HN.VMAX = 600;      // 蜂被撞飛時的速度上限(像素/秒;一步 10 像素,比線和蜂的厚度小)     // 枯樹枝被線碰到,搖幾秒才掉下來
 
 /* ---------- 固定的機關 → 地形 ---------- */
@@ -52,13 +53,15 @@ const hnStop = w => { w.b.setLinearVelocity({ x: 0, y: 0 }); };
 const hnGo = (W, w, x, y, d) => { if (HN.los(W, w.x, w.y, x, y) || !d) return [x - w.x, y - w.y]; const n = hnNext(d, w.x, w.y); return [n[0] - w.x, n[1] - w.y]; };
 const hnReach = (d, x, y) => { const [c, r] = hnCell(x, y); return d ? d[r * HN.cols + c] : 9999; };
 const hnRain = (W, z) => { const t = W.t / 1000 - (z.t0 || 0), p = z.on + z.off; return t >= 0 && t % p < z.on; };
+// 誘餌的目標點要在空中(貼著地形的格子在距離場裡走不到):蜂箱門口旁邊、豬籠草籠口上方
+const hnBoxIn = b => [b.x + b.side * 56, b.y - 40];
 const hnHid = (W, L) => W.objs.some(o => o.k === 'tarp' && Math.abs(o.a) < .6 && Math.abs(o.x - L.ex) < o.w / 2 - 8 && o.y > L.ey - 64 - 80 && o.y < L.ey - 62);      // 防風布蓋在小鰻頭上
 
 HN.EX = {
   world(W) {
     const L = W.L, P = HN.PX, pw = W.pw;
     Object.assign(W, { hangKill: 0, bounceKill: 0, branchKill: 0, quake: 0, qfx: [], pop: 0, wet: 0, heat: 0, hawkKill: 0, dig: 0, homeN: 0, webN: 0, eatN: 0, xd: {},
-      balloons: [], hboxes: (L.hboxes || []).map(b => Object.assign({ n: 0, cap: 4, side: -1 }, b)), pits: (L.pits || []).map(q => ({ x: q.x, y: q.y, my: q.y - 90, in: [] })),
+      balloons: [], hboxes: (L.hboxes || []).map(b => Object.assign({ n: 0, cap: 4, side: -1 }, b)), pits: (L.pits || []).map(q => ({ x: q.x, y: q.y, my: q.y - 110, in: [] })),
       webs: (L.webs || []).map(z => Object.assign({ ws: [], n: 0, broken: 0 }, z)), fruits: [], hawk: L.hawk ? { at: L.hawk.at || 0, hive: L.hawk.hive || 0, fly: 0, x: L.hawk.trees[L.hawk.at || 0][0], y: L.hawk.trees[L.hawk.at || 0][1] - 30 } : null });
     // 蹺蹺板:板子繞著支點轉(可以轉的角度有上限,像真的蹺蹺板碰到地面)
     (L.saws || []).forEach(s => {
@@ -75,8 +78,6 @@ HN.EX = {
       pw.createJoint(new planck.DistanceJoint({ frequencyHz: 0, dampingRatio: 0 }, pw.createBody({ position: hnV(h.x, h.y) }), b, hnV(h.x, h.y), hnV(rx, ry)));
       W.rocks.push(r);
     });
-    // 卡在樹上的樹枝(objs 裡 hold: 1):固定不動,畫的線碰到才掉下來
-    W.objs.forEach(o => { if (o.hold) { o.held = 1; o.b.setType('static'); } });
     // 黑色氣球:綁在地上,往上飄;蜂會先去咬它,咬破就沒用了
     (L.balloons || []).forEach(q => {
       const b = pw.createBody({ type: 'dynamic', position: hnV(q.x, q.y), gravityScale: -.4, linearDamping: 1.5, angularDamping: 1 }), bl = { b, x: q.x, y: q.y, r: 24, hp: q.hp || 2, ax: q.x, ay: q.ay || 450 };
@@ -86,7 +87,7 @@ HN.EX = {
     });
     // 淺色防風布:很輕的白布板(放在 objs 裡,蜂推得動、會擋路)
     (L.tarps || []).forEach(t => {
-      const b = pw.createBody({ type: 'dynamic', position: hnV(t.x, t.y), angularDamping: .3 }), o = { k: 'tarp', b, x: t.x, y: t.y, w: t.w, h: 8, a: 0, moved: 0, x0: t.x };
+      const b = pw.createBody({ type: 'dynamic', position: hnV(t.x, t.y), angularDamping: .3 }), o = { k: 'tarp', b, x: t.x, y: t.y, w: t.w, h: 8, a: 0, moved: 0, x0: t.x, hold: t.hold };
       b.createFixture(Object.assign({ shape: new planck.Box(t.w / 2 / P, 4 / P) }, hnFx('OBJ', { t: 'obj', o }, { density: .25, friction: .9, restitution: .02 })));
       W.objs.push(o);
     });
@@ -96,12 +97,14 @@ HN.EX = {
       b.createFixture(Object.assign({ shape: new planck.Circle(f.r / P) }, hnFx('OBJ', { t: 'fruit', f }, { density: 1, friction: .6, restitution: .3 })));
       W.fruits.push(f);
     });
+    // 卡在樹上的樹枝、晾著的防風布(hold: 1):固定不動,畫的線碰到,搖一搖才掉下來
+    W.objs.forEach(o => { if (o.hold) { o.held = 1; o.b.setType('static'); } });
   },
   pre(W) {
     const L = W.L, dt = HN.DT, F = W.F;
     if (W.fT === W.tick) {      // 距離場剛重算:誘餌(氣球、蜂箱、豬籠草、熟果、回家的蜂窩)也重算
       const blk = j => F.sol[j] || F.obj[j] || F.wal[j], bf = (x, y) => HN.bfs(hnCell(x, y), blk);
-      W.xd = { bal: W.balloons.map(b => b.pop ? null : bf(b.x, b.y)), box: W.hboxes.map(b => bf(b.x + b.side * 36, b.y - 14)), pit: W.pits.map(q => bf(q.x, q.my)), fruit: W.fruits.map(f => f.ok ? bf(f.x, f.y) : null), home: W.dig ? bf(W.hives[W.hawk.hive].x, W.hives[W.hawk.hive].y) : null };
+      W.xd = { bal: W.balloons.map(b => b.pop ? null : bf(b.x, b.y)), box: W.hboxes.map(b => bf(...hnBoxIn(b))), pit: W.pits.map(q => bf(q.x, q.my)), fruit: W.fruits.map(f => f.ok ? bf(f.x, f.y) : null), home: W.dig ? bf(W.hives[W.hawk.hive].x, W.hives[W.hawk.hive].y) : null };
     }
     W.hid = L.tarps && hnHid(W, L);
     // 東方蜂鷹:飛向蜂窩,路上碰到的蜂都被趕走;挖到蜂窩以後,蜂窩不再放蜂,外面的蜂飛回去保護蜂窩
@@ -132,7 +135,8 @@ HN.EX = {
     let best = null; const pick = (x, y, d, f) => { const v = hnReach(d, w.x, w.y); if (v < 9999 && (!best || v < best.v)) best = { x, y, d, v, f }; };
     if (!(w.nop > 0)) W.pits.forEach((q, i) => { if (Math.hypot(w.x - q.x, w.y - q.my) < HN.SCENT) pick(q.x, q.my, X.pit && X.pit[i], () => { w.inPit = i; q.in.push(w); w.x = q.x; w.y = q.y - 40; w.b.setPosition(hnV(w.x, w.y)); w.b.setLinearVelocity({ x: 0, y: 0 }); w.b.setActive(false); }); });
     if (!best && !w.ate) W.fruits.forEach((f, i) => { if (f.ok && Math.hypot(w.x - f.x, w.y - f.y) < HN.FRUIT) pick(f.x, f.y - f.r, X.fruit && X.fruit[i], () => { w.eat = HN.EAT; if (!w.et) { w.et = 1; W.eatN++; } }); });
-    if (!best) { const dE = hnReach(W.F.d1, w.x, w.y); W.hboxes.forEach((b, i) => { const ex = b.x + b.side * 36, ey = b.y - 14, v = hnReach(X.box && X.box[i], w.x, w.y); if (b.n < b.cap && v < dE) pick(ex, ey, X.box && X.box[i], () => { b.n++; w.ball = HN.BALL; }); }); }
+    if (!best) { const dE = hnReach(W.F.d2, w.x, w.y);      // 比的是「不管畫的線」到小鰻的距離:把小鰻包起來不會讓蜂箱變得比較近
+      W.hboxes.forEach((b, i) => { const [ex, ey] = hnBoxIn(b), v = hnReach(X.box && X.box[i], w.x, w.y); if (b.n < b.cap && v < dE && Math.hypot(w.x - ex, w.y - ey) < HN.HBR) pick(ex, ey, X.box && X.box[i], () => { b.n++; w.ball = HN.BALL; }); }); }
     if (!best) W.balloons.forEach((b, i) => { if (!b.pop) pick(b.x, b.y, X.bal && X.bal[i], null); });
     if (best) { if (best.f && Math.hypot(w.x - best.x, w.y - best.y) < 26) { best.f(); hnStop(w); return true; } return hnGo(W, w, best.x, best.y, best.d); }
     // 防風布蓋住小鰻:沒飛到很近就看不到小鰻,繞著自己的蜂窩巡邏
@@ -153,8 +157,8 @@ HN.EX = {
     const k = W.hawk; if (k && !k.fly) { const [tx, ty] = L.hawk.trees[k.at]; if (hnTouch(W, st => HN.strokePts(st).some(p => Math.hypot(p[0] - tx, p[1] - ty + 10) < 46 || HN.circleRect(p[0], p[1], [tx - 12, ty, 24, 450 - ty])[0] < HN.TOUCH))) k.fly = 1; }
     // 豬籠草:裡面有 2 隻以上就會擠,偶爾逃出 1 隻(籠口上面有線擋住就逃不掉)
     W.pits.forEach(q => { q.in = q.in.filter(w => w.alive); if (q.in.length < 2 || W.R() >= HN.ESC * dt) return;
-      if (W.strokes.some(st => hnStDist(st, q.x, q.my - 16) < 30)) return;
-      const w = q.in.shift(); w.inPit = null; w.nop = 2.5; w.x = q.x; w.y = q.my - 14; w.b.setActive(true); w.b.setPosition(hnV(w.x, w.y)); w.b.setLinearVelocity({ x: 0, y: -300 / P }); W.pitEsc = (W.pitEsc || 0) + 1; });
+      if (W.strokes.some(st => hnStDist(st, q.x, q.y - 100) < 30)) return;      // 籠口上方有線擋住
+      const w = q.in.shift(); w.inPit = null; w.nop = 2.5; w.x = q.x; w.y = q.my; w.b.setActive(true); w.b.setPosition(hnV(w.x, w.y)); w.b.setLinearVelocity({ x: 0, y: -300 / P }); W.pitEsc = (W.pitEsc || 0) + 1; });
     // 蜘蛛網:又重又快的線、石頭砸到就破,黏住的蜂全部飛走
     W.webs.forEach(z => { if (z.broken) return; const inZ = (x, y, m) => x > z.x - m && x < z.x + z.w + m && y > z.y - m && y < z.y + z.h + m;
       if (W.strokes.some(st => st.sp > 170 && HN.strokePts(st).some(p => inZ(p[0], p[1], HN.LW))) || W.rocks.some(r => !r.dead && !r.held && r.sp > 70 && inZ(r.x, r.y, r.r))) { z.broken = 1; z.ws.forEach(w => { w.web = null; }); z.ws = []; } });

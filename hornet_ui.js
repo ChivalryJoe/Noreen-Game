@@ -32,7 +32,7 @@ const HN_TELL = {
   hawk: '東方蜂鷹飛去挖蜂窩了!牠最愛吃蜂窩裡的幼蟲和蛹,臉上有像鱗片一樣的硬羽毛。',
   pit: '豬籠草會分泌花蜜吸引昆蟲,裡面很滑,昆蟲滑進去就很難爬出來。',
   web: '人面蜘蛛的網又大又黏,虎頭蜂撞上去就被黏住了。',
-  eat: '熟透掉在地上的果子,虎頭蜂也愛吃。秋天在果樹下要特別小心!'
+  eat: '虎頭蜂也會吃熟透的水果,像龍眼和荔枝。夏天和秋天虎頭蜂最多,在果樹下要特別小心!'
 };
 // 第一次發生就說明一次(進階篇的機關)
 const HN_TRIG = [['hang', W => W.rocks.some(r => r.hang && !r.held)], ['bounce', W => W.bn > 0], ['branch', W => W.objs.some(o => o.hold && !o.held)], ['quake', W => W.quake > 0],
@@ -55,6 +55,7 @@ function hnDrawEx(g, W, L, now, lay) {
     (L.rains || []).forEach(z => { if (hnRain(W, z)) { g.strokeStyle = 'rgba(70,130,220,.55)'; g.lineWidth = 2; for (let i = 0; i < z.w / 18; i++) { const x = z.x + 9 + i * 18, y = 120 + ((now / 2.2 + i * 47) % 330); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y + 14); g.stroke(); } } });
     W.rocks.forEach(r => { if (r.hang && !r.dead) { line(r.hang.x, r.hang.y, r.x, r.y, '#6b4a22', 3); g.fillStyle = '#6b4a22'; g.beginPath(); g.arc(r.hang.x, r.hang.y, 6, 0, 7); g.fill(); } });      // 吊石頭的繩子
     (W.balloons || []).forEach(b => { if (!b.pop) line(b.ax, b.ay, b.x, b.y + b.r, '#555', 2); });
+    W.objs.forEach(o => { if (o.k === 'tarp' && o.held) [-1, 1].forEach(s => line(o.x + s * (o.w / 2 - 6), o.y, o.x + s * (o.w / 2 - 6), 90, '#9a8a6a', 2)); });      // 晾著的防風布:兩條繩子綁在上面
     return;
   }
   (W.balloons || []).forEach(b => { if (b.pop) return; g.fillStyle = '#222'; g.beginPath(); g.ellipse(b.x, b.y, b.r, b.r * 1.15, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(b.x - 8, b.y - 10, 6, 0, 7); g.fill(); });
