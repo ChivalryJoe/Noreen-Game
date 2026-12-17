@@ -82,7 +82,7 @@ function sleepBlock() {
   const n = S.eels[S.active].name; toast('😪 ' + n + MORN.block[0], 2400); SND.soft(); setTimeout(() => say(MORN.block[1], 'guide'), 400);
   return true;
 }
-[['feedDrag'], ['bathTime'], ['outfitMenu'], ['hallRoom']].forEach(([n]) => { const f = window[n]; window[n] = function (...a) { return sleepBlock() ? undefined : f.apply(this, a); }; });
+[['feedDrag'], ['bathRoom'], ['outfitMenu'], ['hallRoom']].forEach(([n]) => { const f = window[n]; window[n] = function (...a) { return sleepBlock() ? undefined : f.apply(this, a); }; });
 { const f = sleepRoom; sleepRoom = function () { if (S.sleep && S.sleep.on) { if (confirm(S.eels[S.active].name + '睡得正香,要叫醒牠們嗎?')) { sleepSettle(); if (S.sleep.on) wakeUp(true); home(); } return; } return f(); }; }
 {
   const f = home;

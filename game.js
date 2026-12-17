@@ -693,13 +693,6 @@ function home(fresh, swap) {
   cleanup = () => { clearTimeout(t); clearInterval(iv); };
   if (fresh) setTimeout(() => { if (!document.getElementById('clk')) return; const go = () => { dailyCheck(); setTimeout(bkFirstAsk, 400); }; if (away) awayShow(away.days, away.ev, go); else go(); }, 900);
 }
-// 洗澡(暫時放在主畫面;B 階段搬進浴室)
-function bathTime() {
-  const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
-  if (e.clean >= 95) { SND.soft(); toast('我已經很乾淨了!'); say('我已經很乾淨了!', key); return; }
-  add(e, 'clean', 50); add(e, 'mood', 5); SND.ok(); save();
-  const w = '洗得香香的,好舒服!'; toast('🛁 ' + w, 1600); say(w, key); setTimeout(() => home(), 1200);
-}
 // 鰻資訊面板(15):經驗來源、今日剩餘經驗、下一級解鎖什麼、技能;數字給家長看
 function eelInfo() {
   const T = xpToday(), need = xpNeed(gLv());

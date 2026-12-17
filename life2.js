@@ -21,7 +21,7 @@ const QUILT_CLIP = 'polygon(' + [[60, 560], [208, 522], [220, 500], [270, 472], 
 function sleepRoom() {
   const e = S.eels[S.active], key = eelK(), night = inNight(), need = roomNeed();
   const SHADOW = 'filter:drop-shadow(0 10px 7px rgba(90,50,20,.4));';
-  const st = { fan: 0, ac: '', light: true, blanket: false, n: 0, brush: {}, toilet: {}, pj: { a: hasPj('a'), b: hasPj('b') } };   // fan:0 關、1 小、2 大;ac:'' 關、cool、heat、dry
+  const hb = habitOf(), st = { fan: 0, ac: '', light: true, blanket: false, n: 0, brush: hb.brush, toilet: hb.toilet, pj: { a: hasPj('a'), b: hasPj('b') } };   // fan:0 關、1 小、2 大;ac:'' 關、cool、heat、dry;brush、toilet 是今晚在浴室做的紀錄(bath.js)
   // 家具圖:同一組狀態圖疊在一起,只換 opacity。任何一張載不到,就在點的地方顯示表情符號(.bnoimg)
   const L = (f, k, v = '', cls = '', more = '') => { const [l, t, w] = BEDRM[k]; return `<img class="sl ${cls}" src="img/home/bedroom/${f}" alt="" draggable="false" decoding="sync"${v ? ` data-v="${v}"` : ''} style="left:${l}px;top:${t}px;width:${w}px;pointer-events:none;transition:opacity .3s;${more}" onerror="this.parentNode.classList.add('bnoimg');this.remove()">`; };
   const hide = 'opacity:0;';
@@ -100,24 +100,9 @@ function sleepRoom() {
     s.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-90px) scale(1.8) rotate(180deg)', opacity: 0 }], 900).onfinish = () => s.remove();
   };
   const chipsDraw = () => { const h = habits(); count(h.filter(Boolean).length); $('hb').innerHTML = HB.map(([ic, n, x], i) => `<div data-h="${i}" style="position:absolute;left:${22 + i * 165}px;top:0;width:155px;height:52px;box-sizing:border-box;border-radius:16px;background:${h[i] ? 'rgba(255,226,122,.96)' : 'rgba(255,255,255,.92)'};border:2px solid ${h[i] ? '#ffb028' : 'rgba(201,180,138,.7)'};font-size:${ZY_ON ? 17 : 20}px;line-height:46px;text-align:center;cursor:pointer;white-space:nowrap">${ZY_ON ? '' : ic}${h[i] ? '⭐' : '☆'} ${zh(n)}${x ? mini('b', st[x].b, 0) + mini('a', st[x].a, 1) : ''}</div>`).join(''); $('hb').querySelectorAll('[data-h]').forEach(c => { c.onclick = () => { SND.pop(); HA[c.dataset.h](); }; }); };
-  const DONE = { brush: '兩隻都刷過牙了!', toilet: '兩隻都上過廁所了!', pj: '兩隻都換好睡衣了!' }, ASK = { brush: '幫誰刷牙?', toilet: '誰要上廁所?', pj: '幫誰換睡衣?' };
-  const pickEel = (x, fn) => {   // 兩隻都還沒做:點小鰻選一隻;只剩一隻就直接做那隻
-    const left = ['a', 'b'].filter(k => !st[x][k]);
-    if (!left.length) return toast(DONE[x], 1200);
-    if (left.length === 1) return fn(left[0]);
-    const o = overlay(ASK[x], ''), pb = o.querySelector('.pb'); pb.style.cssText += ';display:flex;justify-content:center;gap:40px';
-    left.forEach(k => { const b = document.createElement('button'); b.className = 'btn'; b.style.cssText = 'position:static;width:180px;height:230px;padding:0;border-radius:30px;overflow:hidden'; b.innerHTML = `<div style="width:120px;height:200px;margin:14px auto 0;overflow:hidden;pointer-events:none">${eelSVG(k, S.eels[k].outfit, 120)}</div>`; b.onclick = () => { SND.pop(); o.remove(); fn(k); }; pb.appendChild(b); });
-  };
-  const brushGame = k => {
-    const o = document.createElement('div'); o.className = 'overlay'; o.style.cssText = 'z-index:30;background:rgba(210,240,255,.97)';
-    o.innerHTML = `<div class="title" style="top:30px;font-size:46px">🪥 ${zh('刷牙時間')}</div><div class="say" style="left:162px;top:130px;width:700px;box-sizing:border-box;font-size:30px;text-align:center">${zh('用手指在牙齒上左右刷一刷')}</div><div id="mt" style="position:absolute;left:312px;top:220px;width:400px;height:290px;touch-action:none;user-select:none"><div style="width:230px;height:290px;margin:0 auto;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)">${eelSVG(k, S.eels[k].outfit, 230)}</div></div><div style="position:absolute;left:312px;top:530px;width:400px;height:20px;border-radius:10px;background:#fff"><div id="bp" style="height:100%;width:0;border-radius:10px;background:#5fc36b"></div></div>`;
-    sc.appendChild(o); let d = 0, px = null; const mt = o.querySelector('#mt');
-    mt.onpointermove = ev => { if (px != null) d += Math.abs(ev.clientX - px); px = ev.clientX; o.querySelector('#bp').style.width = Math.min(100, d / 8) + '%'; if (d >= 800) { mt.onpointermove = null; st.brush[k] = 1; SND.ok(); o.remove(); toast('🪥 ' + S.eels[k].name + '刷得乾乾淨淨!', 1600); say(BED_GUIDE[3], 'guide'); draw(); } };
-    put(o, btn('不刷了', 420, 620, () => o.remove(), ''));
-  };
-  const toilet = k => { st.toilet[k] = 1; SND.ok(); toast('🚽 ' + S.eels[k].name + '上好廁所了,記得洗手!', 1800); say(BED_GUIDE[4], 'guide'); draw(); };
+  const pickPj = () => { const left = ['a', 'b'].filter(k => !st.pj[k]); if (!left.length) return toast('兩隻都換好睡衣了!', 1200); eelPick('幫誰換睡衣?', left, pjOn); };   // 兩隻都還沒換:點小鰻選一隻;只剩一隻就直接換
   const pjOn = k => { wearPj(k); st.pj[k] = true; $('e' + k).innerHTML = eelSVG(k, S.eels[k].outfit, 170); save(); SND.ok(); toast('👘 ' + S.eels[k].name + '換上專屬睡衣!', 1800); say(BED_GUIDE[5], 'guide'); draw(); };
-  const HA = [() => pickEel('brush', brushGame), () => pickEel('toilet', toilet), () => pickEel('pj', pjOn),
+  const HA = [() => bathRoom('bed'), () => bathRoom('bed'), pickPj,      // 刷牙、上廁所到浴室做,返回時回臥室
     () => { const t = SLP_TXT.hint[need]; toast(t, 2200); say(t, 'guide'); glow(FIT[need].map(k => sc.querySelector(k === 'fan' ? '.bfan' : '.bac'))); },
     lightT, blanketT];
   let sleeping = false;
