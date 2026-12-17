@@ -1,7 +1,7 @@
 // 把 vtracer 轉出的 SVG 整理成遊戲用的圖示:
 // 拿掉碰到邊緣的奶油色背景、把 viewBox 裁到圖案本身、去掉固定寬高。
 // 用法:node tools/svg_clean.mjs <輸入資料夾> <輸出資料夾> [--keep]
-// --keep:不拿掉奶油色形狀。原圖已經是透明背景(例如 sheet_slice 切出來的角色)時要加,
+// --keep:不拿掉奶油色形狀。原圖已經是透明背景(例如 cutout.mjs --split 切出來的角色)時要加,
 //        不然白色、奶油色的毛(薩摩耶、比熊)和白色貼紙邊會被當成背景拿掉。
 // 需要 Google Chrome(用無頭模式算每個形狀的範圍)。
 import { spawn } from 'node:child_process';

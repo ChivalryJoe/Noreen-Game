@@ -39,6 +39,7 @@ const strip = (n, cw = 300, ch = 300, bob = k => (k % 2) * 4, color = BLUE) => {
 /* ---------- 準備暫存環境 ---------- */
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'eel-ingest-test-')), PROTO = path.join(TMP, 'prototype'), REPO = path.join(TMP, 'inbox-repo');
 fs.cpSync(SRC, path.join(PROTO, 'eel_adventure'), { recursive: true, filter: s => !/[\\/](inbox|node_modules|\.git)([\\/]|$)/.test(s) });
+fs.mkdirSync(path.join(PROTO, 'tools'), { recursive: true }); fs.copyFileSync(path.join(SRC, '..', 'tools', 'cutout.js'), path.join(PROTO, 'tools', 'cutout.js'));      // 上傳工具的去背演算法在 prototype/tools/cutout.js
 fs.mkdirSync(path.join(REPO, 'inbox'), { recursive: true });
 const put = (id, name, buf) => { const d = path.join(REPO, 'inbox', id); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, name), buf); };
 const T = n => `20261209-12000${n}`;

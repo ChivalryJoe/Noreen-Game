@@ -13,6 +13,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'eel-git-test-'));
 const mkRemote = n => { const bare = path.join(TMP, n + '.git'); git(TMP, 'init', '--bare', '-b', 'main', bare); return bare; };
 const PB = mkRemote('proto'), RB = mkRemote('inboxrepo'), PROTO = path.join(TMP, 'prototype'), REPO = path.join(TMP, 'Noreen-Game-inbox');
 fs.cpSync(SRC, path.join(PROTO, 'eel_adventure'), { recursive: true, filter: s => !/[\\/](inbox|node_modules|\.git)([\\/]|$)/.test(s) });
+fs.mkdirSync(path.join(PROTO, 'tools'), { recursive: true }); fs.copyFileSync(path.join(SRC, '..', 'tools', 'cutout.js'), path.join(PROTO, 'tools', 'cutout.js'));      // 上傳工具的去背演算法在 prototype/tools/cutout.js
 for (const [d, b] of [[PROTO, PB], [REPO, RB]]) { fs.mkdirSync(d, { recursive: true }); git(d, 'init', '-b', 'main'); git(d, 'remote', 'add', 'origin', b); }
 fs.writeFileSync(path.join(PROTO, 'index.html'), 'main game'); fs.writeFileSync(path.join(REPO, 'README.md'), '# inbox');
 for (const d of [PROTO, REPO]) { git(d, 'add', '-A'); git(d, 'commit', '-m', 'init'); git(d, 'push', '-u', 'origin', 'main'); }

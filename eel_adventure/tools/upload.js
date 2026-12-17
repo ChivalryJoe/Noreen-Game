@@ -118,65 +118,7 @@
 
   /* ---------- 圖片:去背 → 切 6 格 → 留主體 → 對齊腳底、同一個比例縮放 ---------- */
   const loadImage = file => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('讀不出這張圖')); }; im.src = u; });
-  function cutout(d, W, H) {      // 從邊框往內把「和背景同色」的地方挖空,邊緣那一圈再把混到的背景色變透明(不會有白邊)
-    const p = d.data, n = W * H, border = [];
-    for (let x = 0; x < W; x++) border.push(x, (H - 1) * W + x);
-    for (let y = 1; y < H - 1; y++) border.push(y * W, y * W + W - 1);
-    if (border.filter(i => p[i * 4 + 3] < 128).length > border.length / 2) return 'alpha';      // 本來就是透明背景
-    const med = [0, 1, 2].map(ch => { const v = border.map(i => p[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
-    const light = Math.min(...med) >= 175 && Math.max(...med) - Math.min(...med) <= 24;      // 白底或灰白格子底(假透明格子的灰常是 #ccc 或 #c0c0c0,JPEG 還會再暗一點)
-    const isBg = i => {
-      const r = p[i * 4], g = p[i * 4 + 1], b = p[i * 4 + 2];
-      if (p[i * 4 + 3] < 128) return true;
-      return light ? Math.min(r, g, b) >= 175 && Math.max(r, g, b) - Math.min(r, g, b) <= 28 : (r - med[0]) ** 2 + (g - med[1]) ** 2 + (b - med[2]) ** 2 <= 2304;
-    };
-    const bg = new Uint8Array(n), st = new Int32Array(n); let sp = 0;
-    for (const i of border) if (!bg[i] && isBg(i)) { bg[i] = 1; st[sp++] = i; }
-    while (sp) {
-      const i = st[--sp], x = i % W;
-      if (x > 0 && !bg[i - 1] && isBg(i - 1)) { bg[i - 1] = 1; st[sp++] = i - 1; }
-      if (x < W - 1 && !bg[i + 1] && isBg(i + 1)) { bg[i + 1] = 1; st[sp++] = i + 1; }
-      if (i >= W && !bg[i - W] && isBg(i - W)) { bg[i - W] = 1; st[sp++] = i - W; }
-      if (i < n - W && !bg[i + W] && isBg(i + W)) { bg[i + W] = 1; st[sp++] = i + W; }
-    }
-    const pure = light ? i => Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) >= 250 : i => (p[i * 4] - med[0]) ** 2 + (p[i * 4 + 1] - med[1]) ** 2 + (p[i * 4 + 2] - med[2]) ** 2 <= 100;
-    d.pockets = pockets(p, W, H, bg, isBg, pure);
-    const B = light ? [255, 255, 255] : med;
-    for (let i = 0; i < n; i++) {
-      if (bg[i]) { p[i * 4 + 3] = 0; continue; }
-      const x = i % W;
-      if (!((x > 0 && bg[i - 1]) || (x < W - 1 && bg[i + 1]) || (i >= W && bg[i - W]) || (i < n - W && bg[i + W]))) continue;
-      let a = 0;
-      for (let ch = 0; ch < 3; ch++) { const c = p[i * 4 + ch], b = B[ch]; a = Math.max(a, c > b ? (c - b) / (255 - b || 1) : c < b ? (b - c) / (b || 1) : 0); }
-      if (a <= 0.02) { p[i * 4 + 3] = 0; continue; }
-      for (let ch = 0; ch < 3; ch++) p[i * 4 + ch] = Math.round((p[i * 4 + ch] - B[ch]) / a + B[ch]);
-      p[i * 4 + 3] = Math.round(p[i * 4 + 3] * a);
-    }
-    return light ? 'white' : 'color';
-  }
-  function pockets(p, W, H, bg, isBg, pure) {      // 被手臂和身體圍住的背景(從邊框挖不到):跟背景同色、離外面很近、周圍是深色描邊的才挖掉
-    const n = W * H, nb = (i, f) => { const x = i % W; if (x > 0) f(i - 1); if (x < W - 1) f(i + 1); if (i >= W) f(i - W); if (i < n - W) f(i + W); };
-    let top = H, bot = -1;
-    for (let i = 0; i < n; i++) if (!bg[i]) { const y = (i / W) | 0; if (y < top) top = y; bot = y; }
-    const R = Math.min(250, Math.max(4, Math.round((bot - top) * .06)));      // 怪獸身高的 6%:眼睛反光離外面比較遠(約 8% 以上),不會被挖
-    const dist = new Uint8Array(n); let fr = [];
-    for (let i = 0; i < n; i++) if (!bg[i]) { let e = false; nb(i, j => { if (bg[j]) e = true; }); if (e) { dist[i] = 1; fr.push(i); } }
-    for (let d = 2; d <= R && fr.length; d++) { const nx = []; for (const i of fr) nb(i, j => { if (!bg[j] && !dist[j]) { dist[j] = d; nx.push(j); } }); fr = nx; }
-    const seen = new Uint8Array(n), mark = new Int32Array(n); let id = 0, cnt = 0;
-    for (let i0 = 0; i0 < n; i0++) {
-      if (bg[i0] || seen[i0] || !isBg(i0)) continue;
-      const c = [i0]; seen[i0] = 1; let near = 0, np = 0;
-      for (let k = 0; k < c.length; k++) { const i = c[k]; if (dist[i] && (!near || dist[i] < near)) near = dist[i]; if (pure(i)) np++; nb(i, j => { if (!bg[j] && !seen[j] && isBg(j)) { seen[j] = 1; c.push(j); } }); }
-      if (c.length < 12 || !near || np < c.length * .25) continue;      // 細長的口袋邊緣多,純白只佔 3~4 成;身體上的淺色亮面幾乎沒有純白
-      id++; for (const i of c) mark[i] = -id;
-      let ring = c, dark = 0, tot = 0;      // 往外 4 像素一圈:手臂和身體之間的口袋會碰到深色描邊(約 6 成),魔法光球的白心旁邊是亮的(0)
-      for (let s = 0; s < 4; s++) { const nx = []; for (const i of ring) nb(i, j => { if (mark[j] === id || mark[j] === -id || bg[j]) return; mark[j] = id; nx.push(j); tot++; if (Math.max(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) < 170) dark++; }); ring = nx; }
-      if (dark < tot * .3) continue;
-      for (const i of c) bg[i] = 1;
-      cnt++;
-    }
-    return cnt;
-  }
+  const cutout = (d, W, H) => Cutout.cut(d, W, H);      // 去背演算法在 tools/cutout.js(和指令列 tools/cutout.mjs 共用)
   function keepMain(d, W, H, x0, x1) {      // 一格裡:留下最大的一塊和它旁邊的東西,擦掉遠處的小點(浮水印、雜點);算出範圍和下半身的中心
     const p = d.data, w = x1 - x0, lab = new Int32Array(w * H), comps = [], st = [], on = (x, y) => p[(y * W + x0 + x) * 4 + 3] > 40;
     for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
