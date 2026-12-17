@@ -258,8 +258,8 @@ function mgCard(g, n, J, R, its, x, cash) {
     for (let f = 23; f > 15 && pf.scrollWidth > pf.clientWidth; f--) pf.querySelectorAll('.btn').forEach(b => { b.style.fontSize = f - 1 + 'px'; b.style.padding = '4px 10px'; }); });
   say(last ? '全部通過了!' : '第' + n + '關過關,拿到' + J.s + '顆星');
 }
-// 關卡選擇:上面是小遊戲頁籤;中間一張資料夾大卡片,每頁 10 關(2 排 × 5 欄),頁籤寫關卡範圍和這一頁的星星收集;一進來就翻到目前進度那一頁
-const MG_PAGE = 10;
+// 關卡選擇:上面是小遊戲頁籤;中間一張資料夾大卡片,每頁 20 關(4 排 × 5 欄),頁籤上排寫關卡範圍、下排寫這一頁的星星收集;一進來就翻到目前進度那一頁
+const MG_PAGE = 20;
 const mgStars = (g, n) => { const b = mgBest(g, n); return b ? (typeof b === 'number' ? b : b.s || 0) : 0; };
 function mgList(g, page) {
   const st = mgState(); st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N), T = MG_TABS.find(t => t[0] === g);
@@ -268,11 +268,11 @@ function mgList(g, page) {
     <div class="mgf"><div class="mgft"></div><div class="mgfb"><div id="mgl"></div></div></div>`);
   fitTitle(sc.querySelector('.title'));
   const ft = sc.querySelector('.mgft');
-  for (let p = 0; p < pages; p++) {      // 資料夾頁籤:1~10 ⭐ 6/30
+  for (let p = 0; p < pages; p++) {      // 資料夾頁籤:1~20 / ⭐ 6/60
     const a = p * MG_PAGE + 1, b = Math.min(N, a + MG_PAGE - 1); let got = 0;
     for (let n = a; n <= b; n++) got += mgStars(g, n);
     const t = document.createElement('div'); t.className = 'mgtab' + (p === pg ? ' on' : '');
-    t.innerHTML = `${a}~${b} <span style="white-space:nowrap">⭐ ${got}/${(b - a + 1) * 3}</span>`;
+    t.innerHTML = `${a}~${b}<small>⭐ ${got}/${(b - a + 1) * 3}</small>`;
     t.onclick = () => { if (p === pg) return; SND.pop(); mgList(g, p); };
     ft.appendChild(t);
   }
