@@ -7,7 +7,9 @@
 //   1. 什麼都不畫一定輸。
 //   2. 照提示虛線(ref)畫一定過:原樣、8 種手抖(每點偏 ±6、整筆偏 ±8 像素)、每一筆反方向畫、用手指描虛線(HN.tracer,和遊戲同一套規則),全部都要過;
 //      ref 也不能被禁畫區切斷。
-//   3. 創意星:照提示虛線畫拿不到(原樣和上面每一種變化版都拿不到);5 種包法(屋頂、ㄇ字、半圓、大半圓、兩層屋頂,依小鰻位置產生)拿不到;創意解(cref)拿得到。星星不看墨水。
+//   3. 創意星:照提示虛線畫拿不到(原樣和上面每一種變化版都拿不到);包法(罩子族:各種大小、高低、偏左偏右的圓罩、尖屋頂、ㄇ字、兩層屋頂,依小鰻位置產生)拿不到;創意解(cref)拿得到。星星不看墨水。
+//      第二輪(eel-v154 起,第 V2 關以前是錯誤、之後先印 ⚠ 警告):提示虛線和創意解整個都是罩子就算錯(提示找不到別的畫法時標 dome: 1);
+//      竹林以外,一般條件的創意解拿掉這關所有機關後還拿得到創意星就算錯(保護類條件不測);創意星方向的方位詞要和創意解的線一致。
 //   4. 創意星條件要在這一章的條件池(HN.CH[].pool)裡,而且和上一關不同種。
 //   5. 開場說明(intro)、提示(hint)、創意星方向(idea)都要有;提示裡的方位詞(左邊、右邊、頭上、直線、斜線、折線、圓……)要和虛線的樣子一致。
 //   6. 關卡要教的「錯誤畫法」(fail)一定要輸。
@@ -29,20 +31,29 @@ const dense = pl => { const out = [pl[0]]; for (let i = 1; i < pl.length; i++) {
 // 手指照著畫面上的虛線(= HN.clean 後的 ref)描,每 4 像素一個觸控點,和遊戲一樣經過 HN.tracer
 const traced = L => { const drawn = []; let ink = L.ink; HN.clean(L, L.ref).lines.forEach(pl => { const tr = HN.tracer(L, drawn, ink), g0 = drawn.length; dense(pl).forEach(p => tr.feed(p)); const c = tr.end(); ink = tr.ink; if (c.length > 1) drawn.push(c); else if (c.length === 1 && drawn.length === g0) drawn.push([c[0], [c[0][0] + 1, c[0][1]]]); }); return drawn; };
 // 不看關卡的「包起來」畫法(依小鰻位置產生)
+// 罩子族(eel-v154 起):圓罩 6 種半徑 × 貼地/離地 40,半徑 110、140 再左右移 40;尖屋頂 4 種;ㄇ字 2 種;兩層屋頂
 const cheese = L => {
-  const x = L.ex, y = L.ey, arc = r => Array.from({ length: 25 }, (_, i) => [x + Math.cos(Math.PI + Math.PI * i / 24) * r, y - 10 + Math.sin(Math.PI + Math.PI * i / 24) * r]);
-  const roof = (w, h) => [[x - w, y - 10], [x, y - h], [x + w, y - 10]];
-  return { 屋頂: [roof(110, 150)], ㄇ字: [[[x - 85, y - 10], [x - 85, y - 125], [x + 85, y - 125], [x + 85, y - 10]]], 半圓: [arc(90)], 大半圓: [arc(130)], 兩層屋頂: [roof(110, 150), roof(150, 200)] };
+  const x = L.ex, y = L.ey, arc = (r, up = 0, dx = 0) => Array.from({ length: 25 }, (_, i) => [x + dx + Math.cos(Math.PI + Math.PI * i / 24) * r, y - 10 - up + Math.sin(Math.PI + Math.PI * i / 24) * r]);
+  const roof = (w, h) => [[x - w, y - 10], [x, y - h], [x + w, y - 10]], box = (w, h) => [[x - w, y - 10], [x - w, y - h], [x + w, y - h], [x + w, y - 10]], out = {};
+  [80, 90, 110, 130, 150, 170].forEach(r => { out['圓罩' + r] = [arc(r)]; out['圓罩' + r + '高'] = [arc(r, 40)]; });
+  [110, 140].forEach(r => { out['圓罩' + r + '左'] = [arc(r, 0, -40)]; out['圓罩' + r + '右'] = [arc(r, 0, 40)]; });
+  [[90, 120], [110, 150], [140, 170], [170, 200]].forEach(([w, h]) => { out['屋頂' + w] = [roof(w, h)]; });
+  out['ㄇ字'] = [box(85, 125)]; out['大ㄇ字'] = [box(120, 160)]; out['兩層屋頂'] = [roof(110, 150), roof(150, 200)];
+  return out;
 };
+const domeAll = (L, lines) => lines.length > 0 && describe(L, lines).every(d => (d.shape === '弧' || d.shape === '折') && d.over);      // 每一筆都是罩在小鰻頭上的弧線或折線
+const PROTECT = ['rockcalm', 'nosmoke', 'webok', 'balloon', 'calm', 'stay'];      // 保護類條件:拿掉機關後一定成立,不做「拿掉機關」檢查
+const noMech = L => Object.assign({}, L, Object.fromEntries(Object.keys(MECH).map(m => [m, m === 'hawk' ? null : []])), { objs: (L.objs || []).filter(o => o.k !== 'branch'), _xs: null, _xz: null });
+const V2 = 48;      // 第二輪檢查:第 1~V2 關算錯誤,之後的關先印 ⚠ 警告(第 7 批改成全部)
 const MECH = { rocks: '石頭', smokers: '煙霧機', baits: '誘捕瓶', winds: '風', saws: '蹺蹺板', hangs: '吊著的石頭', shrooms: '彈簧菇', balloons: '黑色氣球', tarps: '防風布', rains: '陣雨雲', hboxes: '東方蜂蜂箱', hawk: '蜂鷹', pits: '豬籠草', webs: '蜘蛛網', fruits: '熟果' };
 const fmt = r => (r.win ? '過' : '輸' + (r.why ? '(' + r.why + ')' : '')) + ` t=${(r.t / 1000).toFixed(1)}s 墨水${Math.round(r.ink)} 蜂${r.total} 石${r.kills} 線壓${r.squash} 捕${r.trapped} 洞${r.holes} 警${r.alarms} 嚇${r.feared} 吹回${r.windBack} 推${Math.round(r.objMove)} 吹走${r.blown}${r.near ? ' 近' : ''}`;
 const star = (L, r) => r.win && !!L.cs.f(r, L);
 
 /* ---------- 提示虛線的樣子(方位詞檢查用) ---------- */
 const walls = L => L.solids.filter(s => s[3] > s[2] && s[1] < 400 && s[3] < 360);      // 直立的牆(不含天花板、地板、高台)
-function describe(L) {
+function describe(L, lines = L.ref) {
   const ws = walls(L), out = [];
-  L.ref.forEach(pl => {
+  lines.forEach(pl => {
     const xs = pl.map(p => p[0]), ys = pl.map(p => p[1]), cx = xs.reduce((a, b) => a + b) / xs.length, cy = ys.reduce((a, b) => a + b) / ys.length, d = {};
     if (pl.length === 2) { const a = Math.atan2(Math.abs(pl[1][1] - pl[0][1]), Math.abs(pl[1][0] - pl[0][0])) * 180 / Math.PI; d.shape = a > 75 ? '直' : a < 15 ? '橫' : '斜'; }
     else if (pl.length <= 4) { d.shape = '折'; if (pl.length === 3 && pl[1][1] < Math.max(pl[0][1], pl[2][1]) - 40) d.peak = 1; }
@@ -62,11 +73,11 @@ const RULES = [      // [提示裡的詞, 虛線要符合的條件(任何一筆�
   [/斜/, d => d.shape === '斜' || d.shape === '折', '斜線'], [/直線|直直/, d => d.shape === '直', '直線'], [/折/, d => d.shape === '折', '折線'],
   [/從地上|地上畫|立在地上/, d => d.ground, '碰到地面'], [/天花板/, d => d.ceil, '靠近天花板']
 ];
-function dirCheck(L) {
-  const ds = describe(L), bad = [];
-  RULES.forEach(([re, ok, nm]) => { if (re.test(L.hint) && !ds.some(ok)) bad.push(nm); });
-  if (/兩條/.test(L.hint) && L.ref.length < 2) bad.push('兩條');
-  if (/煙霧機左邊/.test(L.hint) && !(L.smokers || []).some(m => ds.some(d => d.cx < m.x))) bad.push('煙霧機左邊');
+function dirCheck(L, text = L.hint, lines = L.ref) {
+  const ds = describe(L, lines), bad = [];
+  RULES.forEach(([re, ok, nm]) => { if (re.test(text) && !ds.some(ok)) bad.push(nm); });
+  if (/兩條/.test(text) && lines.length < 2) bad.push('兩條');
+  if (/煙霧機左邊/.test(text) && !(L.smokers || []).some(m => ds.some(d => d.cx < m.x))) bad.push('煙霧機左邊');
   return { ds, bad };
 }
 
@@ -84,7 +95,7 @@ this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的
 }
 
 /* ---------- 逐關檢查 ---------- */
-let bad = 0, n = 0; const t0 = Date.now();
+let bad = 0, n = 0, warn = 0; const t0 = Date.now();
 HN.LV.forEach((L, k) => {
   const prev = HN.LV[k - 1], flags = [];
   if (!L.cs || !L.cs.f) flags.push('沒有創意星條件');
@@ -95,7 +106,7 @@ HN.LV.forEach((L, k) => {
   ['intro', 'hint', 'idea'].forEach(f => { if (!L[f]) flags.push('缺 ' + f); });
   if (pick.size && !pick.has(k + 1)) { if (flags.length) { bad++; console.log(String(k + 1).padStart(2), '✗ ' + flags.join(';')); } return; }
   n++;
-  const out = [], none = HN.sim(L, []);
+  const out = [], info = [], none = HN.sim(L, []);
   if (none.win) flags.push('不畫也過');
   const ref = L.ref || [], r0 = HN.sim(L, ref);
   const vars = [...[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['手抖' + i, shake(ref, i + k * 10)]), ['反方向', ref.map(pl => pl.slice().reverse())], ['手指描線', traced(L)]].map(([nm, ls]) => [nm, HN.sim(L, ls)]);
@@ -107,12 +118,19 @@ HN.LV.forEach((L, k) => {
     const cr = L.cref ? HN.sim(L, L.cref) : null; out.push(['創意', cr]);
     if (!L.cref) flags.push('沒有創意解'); else if (!star(L, cr)) flags.push('創意解沒拿到創意星(' + L.cs.t + ')');
     const ch = Object.entries(cheese(L)).map(([nm, ls]) => [nm, HN.sim(L, ls)]); ch.forEach(([nm, r]) => out.push(['包法 ' + nm, r]));
-    const cs = ch.filter(([, r]) => star(L, r)).map(([nm]) => nm); if (cs.length) flags.push('包法拿到創意星:' + cs.join('、'));
+    const cs = ch.filter(([, r]) => star(L, r)).map(([nm]) => nm); if (cs.length) (k + 1 <= V2 ? flags : L._v2c = []).push('包法拿到創意星:' + cs.join('、'));      // 罩子族是第二輪擴大的,第 V2 關以後先當警告
     L._cheeseWin = ch.filter(([, r]) => r.win).map(([nm]) => nm);
   }
   const dc = dirCheck(L); if (dc.bad.length) flags.push('提示文字和虛線不符:' + dc.bad.join('、'));
+  const v2 = L._v2c || [];      // 第二輪檢查
+  if (!L.dome && domeAll(L, ref)) v2.push('提示虛線是罩子(找不到別的畫法要標 dome: 1)');
+  if (L.cref && L.cs) {
+    if (domeAll(L, L.cref)) v2.push('創意解是罩子');
+    const ic = dirCheck(L, L.idea || '', L.cref); if (ic.bad.length) v2.push('創意星方向和創意解不符:' + ic.bad.join('、'));
+    if (L.ch > 0 && !PROTECT.includes(L.cs.k)) { const rn = HN.sim(noMech(L), L.cref); out.push(['拿掉機關的創意解', rn]); if (rn.win && L.cs.f(rn, L)) v2.push('拿掉機關,創意解還拿得到創意星'); }
+  }
+  if (k + 1 <= V2) flags.push(...v2); else if (v2.length) { warn++; info.unshift('⚠ ' + v2.join(';')); }
   const fl = (L.fail || []).map(f => HN.sim(L, f)), fw = fl.filter(r => r.win).length; if (fw) flags.push(`錯誤畫法竟然過了 ${fw}/${fl.length}`);
-  const info = [];
   if (!quick) {
     if ((L._cheeseWin || []).length) info.push('包起來也過:' + L._cheeseWin.join('、'));
     const mech = L.mech || Object.keys(MECH).filter(m => m === 'hawk' ? L.hawk : (L[m] || []).length), lazy = [];
@@ -141,5 +159,5 @@ try {
 } catch (e) { bad++; console.log('✗ 自訂關卡自我檢查出錯:', e.message); }
 const zm = zhuyinMissing(); if (zm.length) { bad++; console.log('✗ 注音缺字(補進 zhuyin4.js):' + zm.join('')); }
 const tun = maxStep >= HN.LW + HN.WR;
-console.log(`共 ${n} 關,有問題 ${bad} 項;蜂每步最多飛 ${maxStep.toFixed(1)} 像素(上限 ${HN.LW + HN.WR})${tun ? ' ✗ 可能穿牆' : ' ✓'};注音${zm.length ? '缺 ' + zm.length + ' 字 ✗' : ' ✓'};耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
+console.log(`共 ${n} 關,有問題 ${bad} 項${warn ? `(第 ${V2 + 1} 關以後還有 ${warn} 關 ⚠,第 7 批處理)` : ""};蜂每步最多飛 ${maxStep.toFixed(1)} 像素(上限 ${HN.LW + HN.WR})${tun ? ' ✗ 可能穿牆' : ' ✓'};注音${zm.length ? '缺 ' + zm.length + ' 字 ✗' : ' ✓'};耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
 process.exit(bad || tun ? 1 : 0);

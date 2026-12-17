@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 虎頭蜂來了!自訂關卡(84 關每關都過關、星星集滿 200 顆才打開)=====
+/* ===== 虎頭蜂來了!自訂關卡(84 關每關都過關、星星集滿 HN.MY_GATE = 150 顆才打開)=====
    16 格存檔(S.hnMy)。從下面的機關列拖到畫面上(吸在 32 像素的格子);點一下換設定;拖到垃圾桶刪掉;牆、風、蜘蛛網拉右下角的圓點改大小。
    ▶ 試玩用真的遊戲畫面(GAMES.bridge 收到 Ls[0].my),玩完回到編輯畫面。星星只顯示,不算進解鎖,也不給經驗和獎勵;💡 不出聲,只打開說明框。
    HN.fromDesign 是純函式(tools/hn_check.js 也會載入這個檔做自我檢查),畫面的部分只在瀏覽器裡用。 */
@@ -81,7 +81,7 @@ const HN_CS = {
   webok: { need: ['web'], dir: '不要讓線或石頭砸到蜘蛛網。' },
   eat: { need: ['fruit'], dir: '用線碰一下熟果,讓它掉在虎頭蜂飛過的路上。' }
 };
-HN.MY_N = 16; HN.MY_GATE = 200; HN.MY_WASPS = 15;
+HN.MY_N = 16; HN.MY_GATE = 150; HN.MY_WASPS = 15;
 HN.myNew = () => ({ name: '', T: 12, ink: 1, bg: 0, quake: false, phero: false, cs: 'far', n: 3, items: [{ k: 'eel', x: 832, y: 416 }, { k: 'hive', x: 160, y: 288, v: 3 }] });
 HN.myCsOk = (d, k) => { const c = HN_CS[k], has = q => d.items.some(o => o.k === q); return !!c && (!c.need || (c.all ? c.need.every(has) : c.need.some(has))); };
 // 設計 → 關卡(純函式):牆的頂端和地板是地面;小鰻、蜂箱、豬籠草、彈簧菇、蹺蹺板自動落到下面的地面;石頭自動配斜坡石架(slopeRocks)
@@ -130,7 +130,7 @@ HN.myCheck = d => {
   });
   return [...new Set(out)];
 };
-// 自訂關卡的鎖:84 關每關都過關(至少 1 顆星),而且 84 關的星星合計 200 顆以上。回傳 true 或還差什麼
+// 自訂關卡的鎖:84 關每關都過關(至少 1 顆星),而且 84 關的星星合計 HN.MY_GATE 顆以上。回傳 true 或還差什麼
 HN.myGate = () => {
   const N = HN.LV.length, nx = mgNext('bridge'); let st = 0, lv = 0;
   for (let n = 1; n <= N; n++) { const s = mgStars('bridge', n); st += s; if (!s && n >= nx) lv++; }

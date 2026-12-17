@@ -4,13 +4,13 @@
    全物理:畫的線都受重力,會掉、會倒、會被蜂推、會被風吹,要靠形狀卡在牆和地面之間才撐得住;蜂會啃線;石頭、竹籃、紙箱也會動。線碰到小鰻就輸;滾石的石架是斜坡,石頭一開始就滾。輸了會說出原因(HN.cause)。 */
 MGL.bridge = HN.LV.map((l, k) => ({ hn: k, t: HN.CH[l.ch].n + '·' + l.t + '。' + l.intro }));      // 目標卡只說這一關的新東西(開場說明),畫法要按 💡 才說
 STAR_RULES.bridge = sp => ['保護小鰻,過關', '第一次放虎頭蜂就過關', '創意星:' + ((sp && sp.my) || (sp && HN.LV[sp.hn]) || HN.LV[0]).cs.t];      // sp.my = 自訂關卡(hornet_edit.js)
-// 進階篇(第 49 關以後)的鎖:基礎篇 48 關都過關,而且基礎篇的星星合計 120 顆以上。回傳 true 或還差什麼
-HN.BASE = 48; HN.GATE = 120;
+// 進階篇(第 49 關以後)的鎖:基礎篇 48 關都過關,而且基礎篇的星星合計 HN.GATE(100)顆以上。回傳 true 或還差什麼
+HN.BASE = 48; HN.GATE = 100;
 MG_GATE.bridge = n => {
   if (n <= HN.BASE) return true;
   let st = 0; for (let i = 1; i <= HN.BASE; i++) st += mgStars('bridge', i);
   const lv = Math.max(0, HN.BASE - (mgNext('bridge') - 1)), sv = Math.max(0, HN.GATE - st);
-  return !lv && !sv ? true : '基礎篇 48 關全部過關、集滿 120 顆星,就會打開進階篇。現在還差 ' + [lv && lv + ' 關', sv && sv + ' 顆星'].filter(Boolean).join('、') + '!';
+  return !lv && !sv ? true : '基礎篇 ' + HN.BASE + ' 關全部過關、集滿 ' + HN.GATE + ' 顆星,就會打開進階篇。現在還差 ' + [lv && lv + ' 關', sv && sv + ' 顆星'].filter(Boolean).join('、') + '!';
 };
 const HN_TELL = {
   hole: '虎頭蜂會咬碎木頭纖維來做蜂窩,所以畫的線也被咬破了!',
