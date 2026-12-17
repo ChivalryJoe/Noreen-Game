@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 虎頭蜂來了!自訂關卡(84 關每關都過關、星星集滿 HN.MY_GATE = 150 顆才打開)=====
+/* ===== 虎頭蜂來了!自訂關卡=====
    16 格存檔(S.hnMy)。從下面的機關列拖到畫面上(吸在 32 像素的格子);點一下換設定;拖到垃圾桶刪掉;牆、風、蜘蛛網拉右下角的圓點改大小。
    ▶ 試玩用真的遊戲畫面(GAMES.bridge 收到 Ls[0].my),玩完回到編輯畫面。星星只顯示,不算進解鎖,也不給經驗和獎勵;💡 不出聲,只打開說明框。
    HN.fromDesign 是純函式(tools/hn_check.js 也會載入這個檔做自我檢查),畫面的部分只在瀏覽器裡用。 */
@@ -81,7 +81,7 @@ const HN_CS = {
   webok: { need: ['web'], dir: '不要讓線或石頭砸到蜘蛛網。' },
   eat: { need: ['fruit'], dir: '用線碰一下熟果,讓它掉在虎頭蜂飛過的路上。' }
 };
-HN.MY_N = 16; HN.MY_GATE = 150; HN.MY_WASPS = 15;
+HN.MY_N = 16; HN.MY_WASPS = 15;
 HN.myNew = () => ({ name: '', T: 12, ink: 1, bg: 0, quake: false, phero: false, cs: 'far', n: 3, items: [{ k: 'eel', x: 832, y: 416 }, { k: 'hive', x: 160, y: 288, v: 3 }] });
 HN.myCsOk = (d, k) => { const c = HN_CS[k], has = q => d.items.some(o => o.k === q); return !!c && (!c.need || (c.all ? c.need.every(has) : c.need.some(has))); };
 // 設計 → 關卡(純函式):牆的頂端和地板是地面;小鰻、蜂箱、豬籠草、彈簧菇、蹺蹺板自動落到下面的地面;石頭自動配斜坡石架(slopeRocks)
@@ -130,13 +130,6 @@ HN.myCheck = d => {
   });
   return [...new Set(out)];
 };
-// 自訂關卡的鎖:84 關每關都過關(至少 1 顆星),而且 84 關的星星合計 HN.MY_GATE 顆以上。回傳 true 或還差什麼
-HN.myGate = () => {
-  const N = HN.LV.length, nx = mgNext('bridge'); let st = 0, lv = 0;
-  for (let n = 1; n <= N; n++) { const s = mgStars('bridge', n); st += s; if (!s && n >= nx) lv++; }
-  const sv = Math.max(0, HN.MY_GATE - st);
-  return !lv && !sv ? true : N + ' 關每一關都過關、星星集滿 ' + HN.MY_GATE + ' 顆,就能自己設計關卡。現在還差 ' + [lv && lv + ' 關', sv && sv + ' 顆星'].filter(Boolean).join('、') + '!';
-};
 // 💡 說明框(不出聲):這一關的每種機關一句說明 + 可參考第幾關,最後是創意星條件和方向 + 可參考第幾關
 HN.myHelp = L => {
   const d = L.myd, ref = f => { const i = HN.LV.findIndex(f); return i >= 0 ? '(可參考第 ' + (i + 1) + ' 關)' : ''; };
@@ -152,8 +145,8 @@ HN.myHelp = L => {
 if (typeof MG_EXTRA !== 'undefined') {
   const hnMy = () => { if (!Array.isArray(S.hnMy)) S.hnMy = Array(HN.MY_N).fill(null); return S.hnMy; };
   const s32 = v => Math.round(v / 32) * 32, cp = o => JSON.parse(JSON.stringify(o));
-  // 虎頭蜂的關卡表右上角:🛠 自訂關卡(還沒解鎖時點了說還差什麼)
-  MG_EXTRA.bridge = sc => { const ok = HN.myGate() === true, b = put(sc, btn('🛠 自訂關卡', 0, 84, () => { const m = HN.myGate(); if (m !== true) { toast(m, 4200); say(m); return; } hnMyList(); }, ok ? 'go' : '')); b.style.left = 'auto'; b.style.right = '14px'; if (!ok) b.style.opacity = .7; };
+  // 虎頭蜂的關卡表右下角(資料夾卡片下面的空白):🛠 自訂關卡
+  MG_EXTRA.bridge = sc => { const b = put(sc, btn('🛠 自訂關卡', 0, 700, hnMyList, 'go')); b.style.left = 'auto'; b.style.right = '14px'; };
   // 16 格:點一下就進編輯畫面
   window.hnMyList = function () {
     const sc = screen('bg-home', `<div class="title" style="top:14px">${zh('🛠 自訂關卡')}</div><div id="hnms" style="position:absolute;left:52px;top:104px;width:920px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px"></div>`);
