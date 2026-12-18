@@ -57,7 +57,7 @@ GAMES.bubble = (play, done, loc, Ls) => {
   play.innerHTML = `<canvas id="cv" style="position:absolute;left:32px;top:56px;touch-action:none;border-radius:24px;border:6px solid #5a4a3a"></canvas><div class="say" id="bbt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = play.querySelector('#cv'), g = hidpi(cv, W, H), bar = play.querySelector('#bbt');
   const learned = {};      // 這一場已經介紹過哪些魚(第一次破掉才說完整知識)
-  let sp, P, gun, balls, shots, shot, cur, nxt, aim = -Math.PI / 2, corals, lost, restarts, popped, raf, last, stop = false, fx, eff, hintAt = 0, hintBall = null, over = false, spawnLeft, intro;
+  let sp, P, gun, balls, shots, shot, cur, nxt, aim = -Math.PI / 2, corals, lost, restarts, popped, raf, last, stop = false, paused = false, fx, eff, hintAt = 0, hintBall = null, over = false, spawnLeft, intro;
   const tunAt = s => (sp.tun || []).some(([a, b]) => s >= a * P.L && s <= b * P.L);
   const colorsLeft = () => [...new Set(balls.map(b => b.c))];
   const pickColor = () => { const cs = colorsLeft(); return cs.length ? rand(cs) : 0; };
@@ -163,9 +163,9 @@ GAMES.bubble = (play, done, loc, Ls) => {
   // 瞄準:按住拖曳改方向,放開發射;點小鰻交換顏色
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
   let down = null;
-  cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch (x) { } const [x, y] = pos(e); if (Math.hypot(x - gun[0], y - gun[1]) < 52) { [cur, nxt] = [nxt, cur]; SND.pop(); down = null; return; } down = [x, y]; aim = Math.atan2(y - gun[1], x - gun[0]); };
-  cv.onpointermove = e => { if (!down) return; const [x, y] = pos(e); aim = Math.atan2(y - gun[1], x - gun[0]); };
-  cv.onpointerup = cv.onpointercancel = e => { if (!down) return; down = null; fire(); };
+  cv.onpointerdown = e => { if (paused) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { } const [x, y] = pos(e); if (Math.hypot(x - gun[0], y - gun[1]) < 52) { [cur, nxt] = [nxt, cur]; SND.pop(); down = null; return; } down = [x, y]; aim = Math.atan2(y - gun[1], x - gun[0]); };
+  cv.onpointermove = e => { if (!down || paused) return; const [x, y] = pos(e); aim = Math.atan2(y - gun[1], x - gun[0]); };
+  cv.onpointerup = cv.onpointercancel = e => { if (!down) return; down = null; if (!paused) fire(); };
   function aimLine() {      // 虛線:平常短短的;高空視野看得到整條,直到打中泡泡
     const full = buff('aim', 0), len = full ? 1200 : 150; let x = gun[0], y = gun[1], ex = x, ey = y;
     for (let d = 0; d < len; d += 6) {
@@ -214,16 +214,19 @@ GAMES.bubble = (play, done, loc, Ls) => {
     // 小鰻(發射台)與現在、下一顆
     aimLine();
     const eh = 96, ew = eh / 1.8; if (imgReady(eelIm)) g.drawImage(eelIm, gun[0] - ew / 2, gun[1] - eh / 2 - 6, ew, eh); else miniEel(g, gun[0], gun[1] + eh / 2 - 6, eh);
-    ball(gun[0] + Math.cos(aim) * 40, gun[1] + Math.sin(aim) * 40, cur, null);
+    ball(gun[0] + Math.cos(aim) * 58, gun[1] + Math.sin(aim) * 58, cur, null);
     ball(gun[0] + 44, gun[1] + 44, nxt, null, 1, 12);
+    g.font = 'bold 16px sans-serif'; g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('⇄', gun[0] + 60, gun[1] + 44);
     if (shot) ball(shot.x, shot.y, shot.c, null);
+    if (paused) { g.fillStyle = 'rgba(30,40,60,.45)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fffbe8'; g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 90, H / 2 - 28, 180, 56, 28) : g.rect(W / 2 - 90, H / 2 - 28, 180, 56); g.fill(); g.fillStyle = '#4a3826'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('⏸ 已暫停', W / 2, H / 2 + 2); }
   }
   function loop(now) {
     if (stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (!over) { step(dt); moveShot(dt); }
+    if (!over && !paused) { step(dt); moveShot(dt); }
     fx.forEach(f => { f.t += dt; }); fx = fx.filter(f => f.t < .5);
     draw(now); raf = vRAF(loop);
   }
+  const pb = put(play, btn('⏸ 暫停', 830, 0, () => { paused = !paused; pb.innerHTML = zh(paused ? '▶ 繼續' : '⏸ 暫停'); SND.pop(); }, '')); pb.style.fontSize = '20px'; pb.style.padding = '2px 14px'; pb.style.zIndex = 4;
   load(); last = vnow(); raf = vRAF(loop);
   say('泡泡裡游著礁魚!拖著瞄準,放開射出泡泡,同色三顆連在一起就會破掉,還會唸出魚的名字');
   window.__bubble = { get balls() { return balls; }, get P() { return P; }, get gun() { return gun; }, get cur() { return cur; }, set cur(c) { cur = c; }, set aim(a) { aim = a; }, fire, get shots() { return shots; }, clear() { balls.length = 0; setTimeout(win, 50); }, reach, get corals() { return corals; } };

@@ -135,6 +135,7 @@ function hnRender(g, W, L, now, o) {
   const prog = L.goal === 'squash' ? '  💥 ' + (W.kills + W.squash) + '/' + L.need : L.goal === 'trap' ? '  🍯 ' + W.trapped + '/' + Math.max(W.wasps.length + W.hives.reduce((a, h) => a + h.q.length, 0), 1) : '';
   const gt = hnGoal(L).replace('目標:', '🎯 ') + (phase === 'run' ? prog : ''), gw = g.measureText(gt).width + 28;
   if (L.goal) { g.fillStyle = 'rgba(255,255,255,.82)'; g.beginPath(); g.roundRect ? g.roundRect(512 - gw / 2, 35, gw, 27, 13) : g.rect(512 - gw / 2, 35, gw, 27); g.fill(); g.fillStyle = '#5a3a12'; g.fillText(gt, 512, 49); }      // 只有特別目標(壓扁幾隻 / 全部抓到)的關才顯示
+  if (phase === 'draw' && !W.strokes.length && !cur) { const cue = '✏️ 在畫面上畫線保護小鰻，再按「放虎頭蜂」！', cw = g.measureText(cue).width + 28, cy = L.goal ? 70 : 35; g.fillStyle = 'rgba(255,251,232,.92)'; g.beginPath(); g.roundRect ? g.roundRect(512 - cw / 2, cy, cw, 30, 15) : g.rect(512 - cw / 2, cy, cw, 30); g.fill(); g.strokeStyle = 'rgba(241,225,176,.9)'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#5a3a12'; g.fillText(cue, 512, cy + 16); }
   if (phase === 'run') { const f = Math.min(1, W.t / (L.T * 1000)); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(312, 14, 400, 18); g.fillStyle = '#43a047'; g.fillRect(312, 14, 400 * f, 18); g.strokeStyle = '#6b5a3a'; g.lineWidth = 3; g.strokeRect(312, 14, 400, 18); }
 }
 GAMES.bridge = (play, done, loc, Ls) => {

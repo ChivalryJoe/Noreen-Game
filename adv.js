@@ -160,12 +160,12 @@ GAMES.quiz = (play, done, loc, Ls) => {
   }
   function ask(i) {
     play.querySelectorAll(':scope > .say').forEach(e => { e.style.display = 'none'; });      // 題目面板蓋住時,底下的說明先藏起來(答對後 board() 會重畫)
-    const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; cur = { q, pn }; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(40,30,60,.55);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
+    const q = Q[i], pn = document.createElement('div'); pn.className = 'qpan'; cur = { q, pn }; pn.style.cssText = 'position:absolute;left:0;top:0;width:1024px;height:676px;background:rgba(30,24,48,.82);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:5;display:flex;flex-direction:column'; play.appendChild(pn);
     // 題目、選項、導遊提示放在同一個捲動框,字再多也只是往下捲,不會擠出框外或疊在一起;選項是長句子就排成一欄
-    const one = q.o.some(t => t.length > 12);
-    pn.innerHTML = `<style>@keyframes qflash{0%,100%{box-shadow:0 0 0 0 #ffd54f}50%{box-shadow:0 0 0 12px #ffd54f;background:#fff3b0}}</style><div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:16px 62px 40px;box-sizing:border-box">${q.f ? `<div style="text-align:center;margin-bottom:10px">${face(q.f, 150)}</div>` : ''}<div class="say" style="position:static;text-align:center;font-size:28px;white-space:normal">${zh(q.q)}</div>` +
-      `<div style="display:grid;grid-template-columns:${one ? '1fr' : '1fr 1fr'};gap:22px 40px;margin:26px 28px 0">` + q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="position:static;width:auto;height:auto;min-height:${one ? 70 : 110}px;font-size:26px;white-space:normal">${zh(t)}</button>`).join('') + '</div>' +
-      `<div id="gh" class="say" style="position:static;margin-top:26px;font-size:26px;white-space:normal;display:none"></div></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div>`;
+    const one = q.o.some(t => t.length > 14);
+    pn.innerHTML = `<style>@keyframes qflash{0%,100%{box-shadow:0 0 0 0 #ffd54f}50%{box-shadow:0 0 0 12px #ffd54f;background:#fff3b0}}</style><div class="scroll" style="flex:1;min-height:0;overflow-x:hidden;scrollbar-width:none;padding:14px 62px 28px;box-sizing:border-box">${q.f ? `<div style="text-align:center;margin-bottom:8px">${face(q.f, 140)}</div>` : ''}<div class="say" style="position:static;text-align:center;font-size:25px;line-height:1.6;padding:8px 20px;white-space:normal">${zh(q.q)}</div>` +
+      `<div style="display:grid;grid-template-columns:${one ? '1fr' : '1fr 1fr'};gap:${one ? '12px' : '18px 32px'};margin:${one ? '14px 20px 0' : '22px 28px 0'}">` + q.o.map((t, k) => `<button class="btn opt" data-k="${k}" style="position:static;width:auto;height:auto;min-height:${one ? 52 : 96}px;font-size:${one ? 22 : 25}px;line-height:1.55;padding:6px 18px;white-space:normal">${zh(t)}</button>`).join('') + '</div>' +
+      `<div id="gh" class="say" style="position:static;margin-top:18px;font-size:23px;line-height:1.6;white-space:normal;display:none"></div></div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div>`;
     const box = pn.querySelector('.scroll'); moreHint(pn, box);
     const grey = () => { const bad = [...pn.querySelectorAll('.opt')].find(b => +b.dataset.k !== q.a && !b.disabled); if (bad) { bad.disabled = true; bad.style.opacity = .35; } };
     if (sk && q.o.length > 2) { grey(); compFire(); }

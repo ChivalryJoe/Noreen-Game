@@ -203,7 +203,17 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   window.addEventListener('keydown', kd);
   let sw = null;
   board.onpointerdown = e => { sw = [e.clientX, e.clientY]; };
-  board.onpointerup = e => { if (!sw) return; const dx = (e.clientX - sw[0]) / (window.SC || 1), dy = (e.clientY - sw[1]) / (window.SC || 1); sw = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; go2(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); };
+  board.onpointerup = e => {
+    if (!sw) return;
+    const sc = window.SC || 1, dx = (e.clientX - sw[0]) / sc, dy = (e.clientY - sw[1]) / sc; sw = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 24) { go2(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); return; }
+    const r = board.getBoundingClientRect(), gx = Math.floor(((e.clientX - r.left) / sc - ox) / cs), gy = Math.floor(((e.clientY - r.top) / sc - oy) / cs);
+    const px = s.p % L.w, py = Math.floor(s.p / L.w);
+    if (gx === px && gy === py - 1) go2('U');
+    else if (gx === px && gy === py + 1) go2('D');
+    else if (gy === py && gx === px - 1) go2('L');
+    else if (gy === py && gx === px + 1) go2('R');
+  };
   const pad = {}, P = { U: ['⬆️', 845, 250], L: ['⬅️', 770, 325], R: ['➡️', 920, 325], D: ['⬇️', 845, 400] };
   Object.keys(P).forEach(d => { const b = put(play, btn(P[d][0], P[d][1], P[d][2], () => go2(d), '', 76)); b.style.height = '72px'; b.style.padding = '0'; b.style.fontSize = '34px'; b.onclick = () => go2(d); pad[d] = b; });
   [['↶ 退一步', 500, undo], ['↺ 重來', 575, () => { cancelAsk(); if (!dead && hist.length) restartAsk(restart); }]].forEach(([l, y, f]) => { const b = put(play, btn(l, 760, y, f, '', 244)); b.style.fontSize = '26px'; b.style.padding = '0 10px'; });

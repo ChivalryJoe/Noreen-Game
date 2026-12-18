@@ -182,14 +182,14 @@ function miniReward(g) {
 /* ---------- 小遊戲頁:16 種小遊戲各自一個頁籤,每種 30 關;第一次從第 1 關開始,過關自動跳下一關,離開後回來接著玩,可以點數字回頭重玩 ---------- */
 const MG_TABS = [];      // 20 個小遊戲的頁籤,內容由 emini.js 依 GAME_NAMES 填入(新遊戲在各自的檔案加進來)
 const MG_N = 30, mgLoc = (g, n) => LOCS[(n - 1 + MG_TABS.findIndex(t => t[0] === g) * 9) % LOCS.length];
-const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'diff', next: {} }; S.mg.best = S.mg.best || {}; if (!MG_TABS.some(t => t[0] === S.mg.tab)) S.mg.tab = 'diff'; return S.mg; };      // 上次停在已刪除的遊戲(密碼鎖)就回到第一個
+const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'quiz', next: {} }; S.mg.best = S.mg.best || {}; if (!MG_TABS.some(t => t[0] === S.mg.tab)) S.mg.tab = 'quiz'; return S.mg; };      // 上次停在已刪除的遊戲(密碼鎖)就回到第一個
 const mgN = g => MGL[g] ? MGL[g].length : MG_N;      // 每個小遊戲的關卡數(levels.js)
 const mgSpec = (g, n) => (MGL[g] || [])[n - 1] || {};
 const mgNext = g => Math.min(mgN(g) + 1, mgState().next[g] || 1);   // 舊存檔的進度超過關卡數 = 全部破關(存檔裡的數字不改)
 const mgGate = (g, n) => MG_GATE[g] ? MG_GATE[g](n) : true;      // true 或鎖住的原因
 const mgBest = (g, n) => (mgState().best[g] || {})[n] || null;
 // 遊戲圖示:img/games 有 B 風格圖的用圖;還沒有圖的新遊戲用 GAME_EMOJI(emini.js)
-const GAME_SVG = new Set('all,bridge,bubble,calc,colorzzle,cooking,diff,ferry,foodchain,lights,maze,memory,photo,quiz,run,simon,slide,sokoban,stars'.split(','));
+const GAME_SVG = new Set('all,bridge,bubble,calc,colorzzle,cooking,diff,ferry,foodchain,lights,maze,memory,parking,photo,quiz,run,simon,slide,sokoban,stars,veg'.split(','));
 const gameIcon = (k, h) => GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false" style="height:${h}px;vertical-align:middle">` : `<span style="font-size:${Math.round(h * .8)}px;line-height:${h}px;vertical-align:middle">${(MG_TABS.find(t => t[0] === k) || [])[1] || '🎮'}</span>`;
 function miniGames() { mgHall(); }
 // 遊戲廳:一欄、每頁 4 個遊戲(一列一個,圖示 + 名字 + 進度),下面「上一頁/下一頁」;點一列進到那個遊戲的關卡表;上次玩的那一列發亮,一進來就翻到那一頁
@@ -201,9 +201,11 @@ function mgHall(page) {
   MG_TABS.slice(pg * HALL_PER, (pg + 1) * HALL_PER).forEach(([k, em, nm]) => {
     const N = mgN(k), done = Math.min(N, (st.next[k] || 1) - 1), last = k === st.tab, all = done >= N;
     const c = document.createElement('div'); c.className = 'mgrow' + (last ? ' last' : '');
+    c.setAttribute('role', 'button'); c.tabIndex = 0;
     c.innerHTML = `<span class="mgi">${GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false">` : `<span style="font-size:56px;line-height:72px">${em}</span>`}</span><div class="mgn">${zh(nm)}</div>` +
       `<div class="mgs">${all ? '✓ ' + zh('全部通過') : done + ' / ' + N + ' ' + zh('關')}</div><div class="mgp"><i style="width:${Math.round(done / N * 100)}%"></i></div>`;
     c.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); };
+    c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
     sc.querySelector('#mgh').appendChild(c);
   });
   backBtn(sc, () => home());

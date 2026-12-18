@@ -119,12 +119,12 @@ MGL.colorzzle = [
 
 GAMES.colorzzle = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [];
-  let L, cur, sel = -1, swaps = 0, hints = 0, par = 1, cs, ox, oy, dead = false, hl = [], seen = {};      // seen:這一關已經介紹過的植物
+  let L, cur, hist = [], sel = -1, swaps = 0, hints = 0, par = 1, cs, ox, oy, dead = false, hl = [], seen = {};      // seen:這一關已經介紹過的植物
   play.innerHTML = `<div class="say" id="czt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div><div id="czb" style="position:absolute;left:0;top:60px;width:770px;height:600px"></div><div id="czc" style="position:absolute;left:790px;top:80px;width:210px"></div>`;
   const bar = play.querySelector('#czt'), board = play.querySelector('#czb'), side = play.querySelector('#czc');
   const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + zh('交換') + ' ' + swaps + ' ' + zh('次') + '　' + zh('目標') + ' ≤ ' + par; };
   function load() {
-    const sp = Ls[si]; L = CZ.parse(sp); cur = CZ.scramble(L, sp.k || 3, 97 + (sp.s || 0) * 13 + (sp.k || 3) * 7 + L.w * 31); par = Math.max(1, CZ.par(L, cur)); sel = -1; swaps = 0; hints = 0; hl = []; seen = {};
+    const sp = Ls[si]; L = CZ.parse(sp); cur = CZ.scramble(L, sp.k || 3, 97 + (sp.s || 0) * 13 + (sp.k || 3) * 7 + L.w * 31); par = Math.max(1, CZ.par(L, cur)); hist = []; sel = -1; swaps = 0; hints = 0; hl = []; seen = {};
     cs = Math.min(100, Math.floor(740 / L.w), Math.floor(560 / L.h)); ox = (770 - L.w * cs) / 2; oy = (600 - L.h * cs) / 2;
     render(); info();
     if (buff('tip', 0)) setTimeout(() => !dead && hint(true), 800);
@@ -156,6 +156,7 @@ GAMES.colorzzle = (play, done, loc, Ls) => {
     if (sel < 0) { sel = i; SND.pop(); render(); return; }
     if (sel === i) { sel = -1; render(); return; }
     if (cur[sel] === cur[i]) { sel = i; SND.pop(); render(); return; }      // 同色不用換,改選這一塊
+    hist.push({ cur: cur.slice(), swaps });
     [cur[sel], cur[i]] = [cur[i], cur[sel]]; swaps++; sel = -1; hl = []; SND.pop(); render(); info();
     if (CZ.allBloom(L, cur)) win();
   }
@@ -174,6 +175,9 @@ GAMES.colorzzle = (play, done, loc, Ls) => {
     if (!free) hints++; hl = pair; sel = -1; render(); toast('試試看交換發光的兩塊'); if (free) compFire();
     vTimeout(() => { if (hl === pair) { hl = []; render(); } }, 2600);      // 遊戲時間:說明念完後還亮著
   }
+  const undo = () => { if (dead || !hist.length) return; const h = hist.pop(); cur = h.cur; swaps = h.swaps; sel = -1; hl = []; SND.pop(); render(); info(); };
+  const restart = () => { if (dead) return; load(); };
+  [['↶ 上一步', 500, undo], ['↺ 重來', 575, () => { if (!dead && swaps) restartAsk(restart); }]].forEach(([l, y, f]) => { const b = put(play, btn(l, 790, y, f, '', 210)); b.style.fontSize = '24px'; b.style.padding = '0 10px'; });
   load(); say('點兩塊方塊交換位置。同一種顏色全部連在一起就會開花,混色要碰到兩種原色才會長成珊瑚樹!');
   window.__cz = { get L() { return L; }, get cur() { return cur; }, tap, get swaps() { return swaps; }, get par() { return par; } };
   return { stop() { dead = true; }, hint: () => hint(false) };

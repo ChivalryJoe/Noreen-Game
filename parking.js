@@ -121,7 +121,7 @@ GAMES.parking = (play, done, loc, Ls) => {
     .pkg{position:absolute;box-sizing:border-box;z-index:3;display:flex;align-items:center;justify-content:center}</style>`);
   function stage() {
     cancelAsk(); L = Ls[si] || PK.LV[0]; CH = PK.CH[L.ch]; st = PK.init(L); hist = []; sel = -1; busy = false; fin = false; steps0 = steps; L.P = L.P || PK.period(L);
-    cs = Math.min(78, Math.floor(480 / L.H), Math.floor(540 / L.W)); ox = 56; oy = 160;
+    cs = Math.min(74, Math.floor(450 / L.H), Math.floor(540 / L.W)); ox = 56; oy = 132;
     play.innerHTML = `<div class="say" style="left:62px;top:0;width:900px;text-align:center;font-size:24px;box-sizing:border-box;padding:0 20px">${Ls.length > 1 ? zh('第' + (si + 1) + '輪') + ' ' : ''}${CH.e} ${zh(CH.n + ':' + L.t)}</div><div id="pkh" class="say" style="left:62px;top:60px;width:900px;text-align:center;font-size:24px;box-sizing:border-box;padding:0 20px"></div>
       <div id="pkside" class="say" style="left:640px;top:150px;width:360px;font-size:22px;box-sizing:border-box;padding:12px 18px;line-height:1.7"></div><div id="pkbd"></div><div id="pkbar"></div>`;
     const bd = document.getElementById('pkbd');
@@ -131,16 +131,24 @@ GAMES.parking = (play, done, loc, Ls) => {
     const tv = L.v.find(v => v.k === 'eel'); bd.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${ox + L.W * cs + 4}px;top:${oy + tv.y * cs}px;width:${Math.max(cs, 96)}px;height:${cs}px;box-sizing:border-box;border:4px dashed #4caf50;border-radius:16px;background:rgba(111,207,122,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:34px;z-index:2">${L.exitGate ? '🚦' : '🏠'}<span style="font-size:18px;white-space:nowrap;color:#2e7d32;font-weight:700">${zh('出口')}</span></div>`);   // 出口區:鰻家的車要開進去的地方,要看得出是一個「區域」
     L.v.forEach(v => { if (!v.pr) return; const x = ox + v.x * cs, y = oy + v.y * cs; const [px, py] = v.ex === 't' ? [x, oy - 44] : v.ex === 'b' ? [x, oy + L.H * cs + 6] : v.ex === 'l' ? [ox - 50, y] : [ox + L.W * cs + 8, y]; bd.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${px}px;top:${py}px;font-size:30px;z-index:2">🚨${v.ex === 't' ? '⬆️' : v.ex === 'b' ? '⬇️' : v.ex === 'l' ? '⬅️' : '➡️'}</div>`); });
     gEls = (L.gates || []).map(g => g.cells.map(([x, y]) => { const e = document.createElement('div'); e.className = 'pkg'; e.style.cssText = `left:${ox + x * cs}px;top:${oy + y * cs}px;width:${cs}px;height:${cs}px;font-size:${cs * .5}px`; bd.appendChild(e); return e; }));
+    const carArt = (k, o, w, h, col) => {
+      if (/^(raft|fraft|boat|coast)$/.test(k)) return `<span>${PK.KIND[k][0]}</span>`;
+      const bw = w - 6, bh = h - 6, hz = o === 'h', r = Math.min(16, Math.min(bw, bh) * .3);
+      const roof = hz ? `<rect x="${bw * .26}" y="${bh * .16}" width="${bw * .42}" height="${bh * .68}" rx="${r * .6}" fill="rgba(255,255,255,.45)" stroke="#4a3826" stroke-width="2.5"/>` : `<rect x="${bw * .16}" y="${bh * .26}" width="${bw * .68}" height="${bh * .42}" rx="${r * .6}" fill="rgba(255,255,255,.45)" stroke="#4a3826" stroke-width="2.5"/>`;
+      const glass = hz ? `<rect x="${bw * .58}" y="${bh * .2}" width="${bw * .14}" height="${bh * .6}" rx="4" fill="#d9f2ff" stroke="#4a3826" stroke-width="2"/>` : `<rect x="${bw * .2}" y="${bh * .58}" width="${bw * .6}" height="${bh * .14}" rx="4" fill="#d9f2ff" stroke="#4a3826" stroke-width="2"/>`;
+      const badge = k === 'taxi' ? (hz ? `<rect x="${bw * .42}" y="${bh * .36}" width="10" height="${bh * .28}" rx="3" fill="#fff" stroke="#4a3826" stroke-width="2"/>` : `<rect x="${bw * .36}" y="${bh * .42}" width="${bw * .28}" height="10" rx="3" fill="#fff" stroke="#4a3826" stroke-width="2"/>`) : k === 'amb' ? `<text x="${bw * .45}" y="${bh * .55}" text-anchor="middle" font-size="${Math.min(bw, bh) * .35}" fill="#e53935" font-weight="900">✚</text>` : k === 'fire' ? `<text x="${bw * .45}" y="${bh * .55}" text-anchor="middle" font-size="${Math.min(bw, bh) * .35}">🚨</text>` : '';
+      return `<svg width="${bw}" height="${bh}" viewBox="0 0 ${bw} ${bh}" style="display:block"><rect x="2" y="2" width="${bw - 4}" height="${bh - 4}" rx="${r}" fill="${col}" stroke="#4a3826" stroke-width="3"/>${roof}${glass}${badge}</svg>`;
+    };
     vEls = L.v.map((v, i) => {
       const e = document.createElement('div'), K = PK.KIND[v.k], n = K[2], w = v.o === 'h' ? n * cs : cs, h = v.o === 'v' ? n * cs : cs;
-      e.className = 'pkv'; e.style.cssText = `width:${w - 6}px;height:${h - 6}px;background:${K[3]};font-size:${cs * .62}px;margin:3px`;
-      e.innerHTML = `<span style="${v.o === 'v' ? 'transform:rotate(90deg);display:inline-block' : ''}">${K[0]}</span>` + (v.k === 'eel' ? `<img src="${eelSrc}" style="position:absolute;height:${cs * .75}px;${v.o === 'h' ? 'right' : 'bottom'}:2px">` : '') +
+      e.className = 'pkv'; e.style.cssText = `width:${w - 6}px;height:${h - 6}px;background:${/^(raft|fraft|boat|coast)$/.test(v.k) ? K[3] : 'transparent'};border:${/^(raft|fraft|boat|coast)$/.test(v.k) ? '3px solid rgba(60,40,20,.45)' : 'none'};font-size:${cs * .62}px;margin:3px`;
+      e.innerHTML = carArt(v.k, v.o, w, h, K[3]) + (v.k === 'eel' ? `<img src="${eelSrc}" style="position:absolute;height:${cs * .75}px;${v.o === 'h' ? 'right' : 'bottom'}:2px">` : '') +
         (v.ow ? `<span style="position:absolute;left:3px;top:0;font-size:${cs * .3}px">${v.o === 'h' ? (v.ow > 0 ? '➡️' : '⬅️') : (v.ow > 0 ? '⬇️' : '⬆️')}</span>` : '') + (v.pr ? `<span style="position:absolute;right:3px;top:0;font-size:${cs * .3}px">🚨</span>` : '');
       e.onclick = () => pickVehicle(i); bd.appendChild(e); return e;
     });
     const bar = document.getElementById('pkbar');
     put(bar, btn('↶ 上一步', 62, 620, undo, '')); put(bar, btn('↺ 重來', 330, 620, restart, ''));
-    say(CH.n + '。' + L.t + '。' + L.h + (L.n === 1 ? CH.know : '')); if (L.n === 1) toast(CH.know, 7000);
+    say(CH.n + '。' + L.t + '。' + L.h + (L.n === 1 ? CH.know : ''));
     render(true);
   }
   function render(snap) {

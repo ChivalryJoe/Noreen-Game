@@ -150,13 +150,13 @@ GAMES.veg = (play, done, loc, Ls) => {
     const kb = document.getElementById('vgk'), bw = 7 * 72 + 6, bl = 30 + (660 - bw) / 2;
     kb.innerHTML = `<div style="position:absolute;left:${bl - 8}px;top:496px;width:${bw + 10}px;height:84px;background:#8a6330;border-radius:0 0 26px 26px;border:5px solid #6a4a20"></div>` + [0, 1, 2, 3, 4, 5, 6].map(j => `<div class="vgs" id="vgs${j}" style="left:${bl + j * 72}px;top:504px;width:66px;height:66px"></div>`).join('');
     const bar = document.getElementById('vgbar'); put(bar, btn('↶ 上一步', 62, 620, undo, '')); put(bar, btn('↺ 重來', 330, 620, restart, ''));
-    say(CH.n + '。' + L.t + '。' + L.h + (L.n === 1 ? CH.know : '')); if (L.n === 1) toast(CH.know, 7000);
+    say(CH.n + '。' + L.t + '。' + L.h + (L.n === 1 ? CH.know : ''));
     render();
   }
   function render(pre) {
     G.t.forEach((t, i) => { const e = tEls[i], fr = VG.free(G, st, i); e.classList.toggle('gone', !!st.tk[i]); e.classList.toggle('blk', !st.tk[i] && !fr); });
     const bag = pre || st.bag; for (let j = 0; j < 7; j++) { const s = document.getElementById('vgs' + j); s.innerHTML = bag[j] ? VG.icon(bag[j], 38) + `<span style="font-size:11px;position:absolute;bottom:2px;color:#fff">${nm(bag[j])}</span>` : ''; s.style.position = 'absolute'; s.style.background = bag.length >= 6 ? 'rgba(229,57,53,.35)' : bag.length >= 5 ? 'rgba(255,179,0,.3)' : ''; }
-    const chips = L.inK.map(k => { const done = !G.t.some((t, i) => t.k === k && !st.tk[i]) && !st.bag.includes(k); return `<span style="display:inline-block;margin:2px 6px 2px 0;${done ? 'opacity:.45;text-decoration:line-through' : ''}">${VG.icon(k, 22)} ${zh(nm(k))}${typeof L.s !== 'number' ? VG.SEM[VG.seasonOf(L, k)] : ''}${done ? '✔' : ''}</span>`; }).join('');
+    const chips = L.inK.map(k => { const done = !G.t.some((t, i) => t.k === k && !st.tk[i]) && !st.bag.includes(k); return `<span style="display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:10px;${done ? 'background:#d8f3dc;color:#2e7d32;text-decoration:line-through;opacity:.85' : ''}">${VG.icon(k, 22)} ${zh(nm(k))}${typeof L.s !== 'number' ? VG.SEM[VG.seasonOf(L, k)] : ''}${done ? ' <b style="color:#2e7d32;text-decoration:none;display:inline-block">✓</b>' : ''}</span>`; }).join('');
     document.getElementById('vgp').innerHTML = `${typeof L.s === 'number' ? VG.SEM[L.s] + ' ' + zh((L.ch === 5 ? '日本的' : '') + VG.SE[L.s] + '天的蔬果') : '🧧 ' + zh('年夜飯菜單')}<br>${chips}<div style="font-size:16px;margin-top:6px">${zh('發光的是要買的。有「貴」的不是這個季節。')}</div>`;
     document.getElementById('vgi').innerHTML = `🧺 ${zh('菜籃 ' + st.bag.length + '/7')}  ·  ${zh('最多用到 ' + st.pk + ' 格')}${st.pk > 5 ? ' ⚠️' : ''}  ·  ${zh('星星:不超過 5 格')}`;
   }

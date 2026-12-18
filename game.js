@@ -421,6 +421,7 @@ function put(parent, el) {
 // 回上一頁:每一頁都叫「返回」、放右上角(和設定鈕一樣貼齊右邊,注音變寬也不超出)
 function backBtn(sc, fn) { const b = put(sc, btn('↩ 返回', 0, 14, fn, 'go bk')); b.style.left = 'auto'; b.style.right = '14px'; b.style.zIndex = 6; return b; }
 function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
+  stage.querySelectorAll('.toast').forEach(t => t.remove());
   const o = document.createElement('div'); o.className = 'overlay';
   // 三區骨架:標題 / .pb 唯一會捲動的內容區 / .pf 底部按鈕列(其他按鈕用 o.querySelector('.pf').prepend 放進去)
   o.innerHTML = `<div class="panel"><h2>${zh(title)}</h2><div class="pb">${bodyHtml}</div><div class="mhw"><div class="mh">${zh('往下還有')} ▼</div></div><div class="pf"></div></div>`;
@@ -545,8 +546,8 @@ function burrowOut(w, delay = 0, ms = 460) {
   an.onfinish = () => { sv.style.transform = ''; };
 }
 function toast(msg, ms = 1800) {
-  const t = document.createElement('div'); t.className = 'say';
-  t.style.cssText = 'left:200px;top:30px;width:620px;z-index:30;text-align:center;pointer-events:none';      // 提示框不擋手指(畫圖時手指經過也不會被打斷)
+  const t = document.createElement('div'); t.className = 'say toast';
+  t.style.cssText = 'left:200px;top:92px;width:620px;z-index:30;text-align:center;pointer-events:none';      // 提示框不擋手指與標題列(畫圖時手指經過也不會被打斷)
   t.innerHTML = zh(msg); stage.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 
@@ -684,6 +685,7 @@ function home(fresh, swap) {
   // 鰻主動說出需求
   const low = STATS.map(([k]) => k).filter(k => e[k] < 35).sort((a, b) => e[a] - e[b])[0];
   const t = setTimeout(() => {
+    if (document.querySelector('#stage .overlay')) return;
     const m = low ? NEEDS[low] : greeting(e);
     const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:640px;top:140px;width:370px;box-sizing:border-box;font-size:24px;line-height:1.7;z-index:3'; b.innerHTML = zh(m);
     b.style.cursor = 'pointer'; b.onclick = () => low && myHome(NEED_ROOM[low]); sc.appendChild(b); SND.eel(); say(m, eelKey);
