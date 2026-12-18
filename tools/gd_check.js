@@ -115,6 +115,22 @@ if (!pick.size) {
   console.log(`${flags.length ? '✗' : '✓'} 英雄:${ids.length} 位的魔法、大絕招、天賦、覺醒` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
+// 重力塔:會飛的被拉到地上、小黑洞往中間拉、傳送門把走最遠的傳回去
+if (!pick.size) {
+  const flags = [], L = GD.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS, towers: ['grav'] }); W.gold = 1e6; return W; };
+  const put = (W, d) => { GD.spawn(W, 'armyworm', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
+  { const W = mk(), p = put(W, 300); p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { fly: 1 }) });      // 假的會飛害蟲
+    if (!GD.fly(p)) flags.push('假的會飛害蟲不會飛');
+    GD.hit(W, p, 0, 'grav', null); if (GD.fly(p)) flags.push('重力沒有把會飛的拉到地上'); }
+  { const W = mk(), [x, y] = GD.at(W.routes[0], 400); W.zones.push({ k: 'hole', x, y, r: 50, t: 3, t0: 3 }); const p = put(W, 440);
+    for (let i = 0; i < 30; i++) GD.step(W); if (!(p.d < 440)) flags.push('小黑洞沒有把害蟲往中間拉(' + Math.round(p.d) + ')'); }
+  { const W = mk(), t = at(W, 2, 'grav'); GD.upgrade(W, t); GD.upgrade(W, t, 'b');
+    const R = W.routes[0]; let d0 = 0; for (let d = 0; d < R.len; d += 5) { const [x, y] = GD.at(R, d); if (Math.hypot(x - t.x, y - t.y) < t.stat.rng - 10) d0 = d; }
+    const p = put(W, d0); t.cd = 0; for (let i = 0; i < 5; i++) GD.step(W);
+    if (t.p1 !== 'b' || !(p.d < d0 - 50)) flags.push('傳送門沒有把害蟲傳回後面(' + t.p1 + ' ' + d0 + ' → ' + Math.round(p.d) + ')'); }
+  console.log(`${flags.length ? '✗' : '✓'} 重力塔:拉到地上、黑洞、傳送門` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
 // 防治派
 if (!pick.size) {
   const flags = [], L = GD.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS }); W.gold = 1e6; return W; };

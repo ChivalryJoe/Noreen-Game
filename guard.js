@@ -35,6 +35,8 @@ GD.TOWERS = {
   poison: { n: '毒霧塔', em: '🧪', sc: 'magic', el: 'poison', cost: [60, 70, 90], rng: 110, rate: 1.4, dmg: [1.5, 2, 3], aoe: 50, d: '毒霧讓害蟲慢慢沒力氣' },
   music: { n: '音樂塔', em: '🎵', sc: 'magic', el: 'music', cost: [60, 70, 90], rng: 110, rate: 4, dmg: [0, 0, 0], d: '範圍裡的害蟲停下來跳舞,沒有傷害' },
   sleep: { n: '睡眠塔', em: '💤', sc: 'magic', el: 'sleep', cost: [60, 70, 90], rng: 120, rate: 3, dmg: [0, 0, 0], d: '讓一隻害蟲睡著;被打到就醒' },
+  grav: { n: '重力塔', em: '🪐', sc: 'magic', el: 'grav', cost: [60, 70, 90], rng: 110, rate: 1.5, dmg: [3, 4.5, 6], aoe: 40, zone: ['grav', 45, 3], d: '放出重力區,區裡的害蟲變重、走得慢;會飛的被拉到地上',
+    k: '地球的重力把東西往下拉,所以東西會掉到地上。月球的重力大約只有地球的六分之一,在月球上量體重,只剩地球上的六分之一。' },
   // 防治派:人類為了除蟲、防蟲發明的工具和政策(守護家園知識句清單.md 查證過)
   scare: { n: '稻草人', em: '👒', sc: 'ctl', el: 'scare', cost: [40, 55, 70], rng: 100, rate: 1.5, dmg: [3, 4.5, 6], pulse: 1, vs: { fly: 1.5 }, max: 9, d: '範圍裡的害蟲嚇一跳、走得慢;會飛的最怕',
     k: '稻草人是很古老的發明。古時候的農夫把穿著舊衣服、戴著草帽的人偶插在田裡,讓鳥以為有人在,就不敢來偷吃穀子。日本的稻田到現在還看得到稻草人。' },
@@ -152,6 +154,16 @@ GD.SPEC = {
     b1: { n: '深眠', d: '第一次睡的時間加倍', fx: 'deep' },
     b2: { n: '大驚嚇', d: '被叫醒時,旁邊的害蟲一起被推回去', fx: 'scare' }
   },
+  grav: {      // 黑洞線(a):把害蟲拉到中間;傳送線(b):把走最遠的傳回後面(遊戲設定)
+    a: { n: '小黑洞', d: '重力區把害蟲往中間拉', zone: ['hole', 50, 3] },
+    a1: { n: '黑洞', d: '更大、拉得更用力,中間的害蟲慢慢沒力氣', zone: ['bhole', 70, 4],
+      k: '黑洞的重力大到連光都跑不出來,所以看不見。科學家是看黑洞旁邊的星星和氣體怎麼動,才知道它在那裡。' },
+    a2: { n: '重力壓縮', d: '被拉到中間的害蟲被壓住,停 1 秒', zone: ['crush', 55, 3] },
+    b: { n: '傳送門', d: '每 4 秒把走最遠的一隻害蟲傳回後面', tp: [1, 80],
+      k: '遊戲設定:傳送門是科幻故事裡的想像,真的傳送門還沒有人做得出來。' },
+    b1: { n: '傳送通道', d: '一次傳兩隻,傳得更遠', tp: [2, 120] },
+    b2: { n: '迷路通道', d: '傳過去的害蟲頭昏昏,往回走一下', tp: [1, 100], fx: 'maze' }
+  },
   /* 稻草人演化:第 3 級三選一(火光線 f、驅避線 r、捕捉線 c),第 6 級各二選一,第 9 級變成現代工具(GD.EVO9;有的路線會合併)。
      place:在路上放東西 ['cage', 力氣, 一次關幾隻, 幾秒送走, 抓多遠] 或 ['net', 力氣, 'shock' 會電];power:要電(旁邊有閃電塔或發電機)。
      第 9 級的節點只算它自己(演化成新工具),不疊前面的特化。k:第一次演化成這種工具時知識卡的句子。 */
@@ -197,10 +209,10 @@ GD.EVO9 = { f1: ['lamp', 'laser'], f2: ['phero', 'lamp'], r1: ['spray', 'drone']
 /** 塔現在的數值(蓋好、升級後重算一次,存在 t.stat) */
 GD.tstat = (t, W) => {
   const D = t.D, sp = GD.SPEC[t.k] || {}, nodes = t.p3 ? [sp[t.p3]] : [sp[t.p1], sp[t.p2]].filter(Boolean);      // 第 9 級演化成新工具:只算那一個節點
-  const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: null, aura: 0, el2: null, place: null, power: 0, vs: Object.assign({}, D.vs), fx: new Set() };
+  const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: D.zone || null, tp: null, aura: 0, el2: null, place: null, power: 0, vs: Object.assign({}, D.vs), fx: new Set() };
   nodes.forEach(N => {
     if (N.dm) Q.dmg *= N.dm; if (N.rt) Q.rate *= N.rt; if (N.rg) Q.rng *= N.rg; if (N.dur) Q.dur *= N.dur;
-    ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air', 'pulse', 'el', 'place', 'power'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
+    ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air', 'pulse', 'el', 'place', 'power', 'tp'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
     Object.entries(N.vs || {}).forEach(([k, v]) => { Q.vs[k] = (Q.vs[k] || 1) * v; });
     if (N.fx) Q.fx.add(N.fx);
   });
@@ -248,7 +260,7 @@ GD.REACT = {
 GD.SCHOOLS = {
   phys: { n: '理化派', sub: '反應實驗室', em: '🔬', starts: ['water', 'cold', 'heat', 'elec', 'wind'], heroes: 3, mod: { rx: 1.5, rxGold: 15 }, d: '反應的效果多一半;每一種反應第一次發生,多拿 🏅15。' },
   eco: { n: '生態派', sub: '自然平衡', em: '🌿', starts: ['natural', 'sticky', 'light'], heroes: 3, mod: { gold: 1.25, natural: 3 }, d: '捉到害蟲多拿四分之一的除害獎勵;天敵塔打怕牠的害蟲是 3 倍(別派 2 倍)。' },
-  magic: { n: '奇幻派', sub: '英雄同行', em: '✨', starts: ['dark', 'poison', 'music', 'sleep'], heroes: 5, mod: { ctrl: 1.3, cost: 1.15, xp: 1.5, ult: 1.3 }, d: '最多帶 5 位英雄,英雄經驗多一半、大絕招充得快;跳舞、睡著這些時間長一點;不過蓋塔貴一點。' },
+  magic: { n: '奇幻派', sub: '英雄同行', em: '✨', starts: ['dark', 'poison', 'music', 'sleep', 'grav'], heroes: 5, mod: { ctrl: 1.3, cost: 1.15, xp: 1.5, ult: 1.3 }, d: '最多帶 5 位英雄,英雄經驗多一半、大絕招充得快;跳舞、睡著這些時間長一點;不過蓋塔貴一點。' },
   ctl: { n: '防治派', sub: '除蟲演化史', em: '👒', starts: ['scare'], heroes: 3, pol: ['gen', 'quar'], mod: {}, d: '稻草人可以一路演化到第 9 級,還能蓋發電機、檢疫站(不佔塔位);不過第 1、2 級比較弱。' }
 };
 
@@ -506,7 +518,7 @@ GD.magic = (W, h, x, y) => {
   } else if (h.id === 'mochi') gdZone(W, 'flock', h.x, h.y, R, 5 * K);
   else if (h.id === 'biscuit') { h.regT = 5; if (D.fx.has('healAll')) W.heroes.forEach(q => { if (q !== h && q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= R) q.regT = 5; }); }
   else if (h.id === 'dot') near(R).forEach(p => {      // 揮螯威嚇:把旁邊路上的害蟲拉過來打自己
-    if (p.trap || p.P.td.fly) return; const n = GD.near(W.routes[p.ri], h.x, h.y); if (n.dist > 45) return;
+    if (p.trap || gdFly(p)) return; const n = GD.near(W.routes[p.ri], h.x, h.y); if (n.dist > 45) return;
     p.d = n.d; [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.eng = h;
   });
   W.ev.push({ k: 'magic', id: h.id, x: h.id === 'eelA' ? x : h.x, y: h.id === 'eelA' ? y : h.y, r: R }); return true;
@@ -529,7 +541,7 @@ GD.ult = (W, h, x, y) => {
     W.pests.forEach(p => { if (!p.gone && Math.hypot(p.x - h.x, p.y - h.y) <= R) p.st.fear = Math.max(p.st.fear, 3); });
   } else if (h.id === 'biscuit') W.heroes.forEach(q => { if (Math.hypot(q.x - h.x, q.y - h.y) <= R) q.guardT = 10 * (K > 1.9 ? 2 : 1); });
   else if (h.id === 'dot') W.pests.forEach(p => {
-    if (p.gone || p.trap || p.P.td.fly || Math.hypot(p.x - h.x, p.y - h.y) > R) return;
+    if (p.gone || p.trap || gdFly(p) || Math.hypot(p.x - h.x, p.y - h.y) > R) return;
     p.d = Math.max(0, p.d - 60 * K); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); if (p.eng === h) p.eng = null;
     gdHit(W, p, D.dmg * 1.5, null, h); if (D.fx.has('wave')) p.st.stun = Math.max(p.st.stun, 1);
   });
@@ -578,16 +590,21 @@ GD.callWave = W => {      // 提早放下一波:剩下的等待秒數 ×2 變成
 };
 
 /* ---------- 狀態與反應 ---------- */
-const GD_TICK = ['wet', 'cold', 'frozen', 'heat', 'stun', 'sticky', 'glued', 'weak', 'lure', 'lost', 'shade', 'dance', 'sleep', 'fear', 'bait', 'check'];
-const gdSt0 = () => ({ wet: 0, cold: 0, frozen: 0, heat: 0, stun: 0, sticky: 0, glued: 0, weak: 0, lure: 0, lost: 0, shade: 0, dance: 0, sleep: 0, fear: 0, bait: 0, check: 0, danceN: 0, sleepN: 0, danced: -9, pushed: -9, flashT: -9, mfx: null, sfx: null });
+const GD_TICK = ['wet', 'cold', 'frozen', 'heat', 'stun', 'sticky', 'glued', 'weak', 'lure', 'lost', 'shade', 'dance', 'sleep', 'fear', 'bait', 'check', 'heavy'];
+const gdSt0 = () => ({ wet: 0, cold: 0, frozen: 0, heat: 0, stun: 0, sticky: 0, glued: 0, weak: 0, lure: 0, lost: 0, shade: 0, dance: 0, sleep: 0, fear: 0, bait: 0, check: 0, heavy: 0, danceN: 0, sleepN: 0, danced: -9, pushed: -9, flashT: -9, tpT: -9, crushT: -9, mfx: null, sfx: null });
 function gdReact(W, r, x, y) {
   if (!W.react[r] && W.mod.rxGold) { W.gold += W.mod.rxGold; W.ev.push({ k: 'rxGold', r, n: W.mod.rxGold, x, y }); }      // 理化派:每種反應第一次發生多給
   W.react[r] = (W.react[r] || 0) + 1; W.reactN++; W.ev.push({ k: 'react', r, x, y }); W.heroes.forEach(h => gdEn(W, h, 3));
 }
+/** 現在會不會飛:會飛的害蟲變重(重力塔)就被拉到地上,地面的塔、籠子、英雄都碰得到 */
+const gdFly = p => !!p.P.td.fly && !(p.st.heavy > 0);
+GD.fly = gdFly;
+/** 重力區:pull 每秒往中間拉幾像素;weak 中間三分之一沒力氣;crush 中間的停 1 秒(同一隻 3 秒一次) */
+const GD_GRAV = { grav: {}, hole: { pull: 40 }, bhole: { pull: 60, weak: 1 }, crush: { pull: 40, crush: 1 } };
 const gdIn = (W, p, k) => W.zones.find(z => (!k || z.k === k) && Math.hypot(p.x - z.x, p.y - z.y) < z.r);
 function gdZone(W, k, x, y, r, t) { const z = W.zones.find(q => q.k === k && Math.hypot(q.x - x, q.y - y) < 20); if (z) { z.t = Math.max(z.t, t); z.r = Math.max(z.r, r); return z; } const n = { k, x, y, r, t, t0: t }; W.zones.push(n); return n; }
 const gdNear = (W, p, r, f) => W.pests.filter(q => q !== p && !q.gone && q.hp > 0 && Math.hypot(q.x - p.x, q.y - p.y) < r && (!f || f(q)));
-function gdPush(W, p, n) { if (!p.P.td.fly && W.t - p.st.pushed > 2) { p.d = Math.max(0, p.d - n); p.st.pushed = W.t; } }      // 2 秒內只推一次,疊很多座也不會永遠走不到
+function gdPush(W, p, n) { if (!gdFly(p) && W.t - p.st.pushed > 2) { p.d = Math.max(0, p.d - n); p.st.pushed = W.t; } }      // 2 秒內只推一次,疊很多座也不會永遠走不到
 
 /** 對害蟲 p 造成 dmg 點傷害並給狀態 el(反應在這裡發生)。src:塔(有 src.stat 數值)、英雄或 null */
 function gdHit(W, p, dmg, el, src) {
@@ -620,11 +637,11 @@ function gdHit(W, p, dmg, el, src) {
       s.stun = Math.max(s.stun, .3 * du); break;
     case 'wind':
       if (s.heat > 0) { const qs = gdNear(W, p, 70); qs.forEach(q => { q.st.heat = 3; }); if (qs.length) gdReact(W, 'hotwind', p.x, p.y); }
-      { const z = W.zones.find(q => !q.blown && Math.hypot(p.x - q.x, p.y - q.y) < q.r); if (z) { z.blown = 1; z.r *= 1.5; z.t *= .6; gdReact(W, 'scatter', z.x, z.y); } }
+      { const z = W.zones.find(q => !q.blown && !GD_GRAV[q.k] && Math.hypot(p.x - q.x, p.y - q.y) < q.r); if (z) { z.blown = 1; z.r *= 1.5; z.t *= .6; gdReact(W, 'scatter', z.x, z.y); } }
       if (fx && fx.has('spin')) s.lost = Math.max(s.lost, 1);
       break;
     case 'sticky':
-      if (P.fly && !(Q && Q.air)) break;
+      if (gdFly(p) && !(Q && Q.air)) break;
       if (s.heat > 0) { gdReact(W, 'glue', p.x, p.y); break; }      // 膠遇熱變軟,黏不住
       if (fx && fx.has('stop') && !was.sticky) s.glued = 1;
       s.sticky = Math.max(s.sticky, 3 * du); break;
@@ -641,6 +658,7 @@ function gdHit(W, p, dmg, el, src) {
       if (!(fx && fx.has('safe'))) W.towers.forEach(t => { if (t.k === 'natural' && t.pause <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < 100) { t.pause = 3; gdReact(W, 'harm', t.x, t.y); } });      // 農藥也會傷害益蟲
       break;
     case 'weak': s.weak = Math.max(s.weak, 4 * du); break;
+    case 'grav': s.heavy = Math.max(s.heavy, 2 * du); break;      // 變重:走得慢,會飛的掉到地上
     case 'scare': if (!plant) s.fear = Math.max(s.fear, 1.5 * ctrl * du); break;      // 嚇一跳:走得慢,會飛的更慢
     case 'phero': if (P.cls === 'insect') s.bait = Math.max(s.bait, 1.2 * du); break;      // 費洛蒙只對昆蟲有用
     case 'natural':
@@ -691,7 +709,7 @@ function gdWave(W) {
   wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri }); });
   W.queue.sort((a, b) => a.at - b.at); W.waveT = W.L.gap || 10; W.ev.push({ k: 'wave', i: W.wave });
 }
-const gdOk = (Q, p) => !p.gone && p.hp > 0 && (Q.air || !p.P.td.fly);
+const gdOk = (Q, p) => !p.gone && p.hp > 0 && (Q.air || !gdFly(p));
 /** 塔打一次(t.stat 是數值) */
 function gdFire(W, t) {
   const Q = t.stat, ok = p => gdOk(Q, p) && Math.hypot(p.x - t.x, p.y - t.y) <= Q.rng;
@@ -717,6 +735,11 @@ function gdFire(W, t) {
     if (Q.pierce) W.pests.filter(p => p !== tg && p.ri === tg.ri && gdOk(Q, p) && p.d < tg.d && p.d > tg.d - 90).slice(0, Q.pierce).forEach(p => gdHit(W, p, dmg * .7, Q.el, t));
     if (Q.zone) gdZone(W, Q.zone[0], tg.x, tg.y, Q.zone[1], Q.zone[2]);
   });
+  if (Q.tp && W.t - (t.tpT || -9) >= 4) {      // 傳送門:每 4 秒把走最遠的傳回後面(同一隻 5 秒內不再傳)
+    const [n, back] = Q.tp, ps = cand.filter(p => !p.trap && W.t - p.st.tpT > 5).slice(0, n);
+    ps.forEach(p => { const x0 = p.x, y0 = p.y; p.d = Math.max(0, p.d - back); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.st.tpT = W.t; p.eng = null; if (Q.fx.has('maze')) p.st.lost = Math.max(p.st.lost, 1.2); W.ev.push({ k: 'tele', x: x0, y: y0, x2: p.x, y2: p.y }); });
+    if (ps.length) t.tpT = W.t;
+  }
   return true;
 }
 GD.step = W => {
@@ -748,7 +771,7 @@ GD.step = W => {
     if (o.k !== 'cage' || o.rest > 0) return;
     for (const p of W.pests) {
       if (o.held.length >= o.cap) break;
-      if (!p.gone && p.hp > 0 && !p.trap && !p.P.td.fly && p.ri === o.ri && Math.abs(p.d - o.d) < o.cr) { p.trap = o; p.trapT = o.capT; p.eng = null; o.held.push(p); W.ev.push({ k: 'trap', x: o.x, y: o.y }); }
+      if (!p.gone && p.hp > 0 && !p.trap && !gdFly(p) && p.ri === o.ri && Math.abs(p.d - o.d) < o.cr) { p.trap = o; p.trapT = o.capT; p.eng = null; o.held.push(p); W.ev.push({ k: 'trap', x: o.x, y: o.y }); }
     }
   });
   // 害蟲
@@ -759,9 +782,17 @@ GD.step = W => {
     if (s.heat > 0) p.hp -= 3 * dt;
     if (s.weak > 0) p.hp -= ((P.traits || []).includes('shell') ? 1 : 2) * dt;      // 沒力氣:慢慢扣;有殼的縮進殼裡,扣得比較慢
     W.zones.forEach(z => {
-      if (Math.hypot(p.x - z.x, p.y - z.y) >= z.r) return;
+      const zd = Math.hypot(p.x - z.x, p.y - z.y); if (zd >= z.r) return;
+      const G = GD_GRAV[z.k];
+      if (G) {
+        s.heavy = Math.max(s.heavy, .5);
+        if (G.pull && !p.trap) { const cd = z.cd = z.cd || {}, c = cd[p.ri] != null ? cd[p.ri] : (cd[p.ri] = GD.near(W.routes[p.ri], z.x, z.y).d), dd = c - p.d; p.d += Math.sign(dd) * Math.min(Math.abs(dd), G.pull * dt); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); }
+        if (G.weak && zd < z.r / 3) s.weak = Math.max(s.weak, .5);
+        if (G.crush && zd < 18 && W.t - s.crushT > 3) { s.stun = Math.max(s.stun, 1); s.crushT = W.t; }
+        return;
+      }
       if (z.k === 'poison') s.weak = Math.max(s.weak, .5); else if (z.k === 'frost' && !s.frozen) s.cold = Math.max(s.cold, .5);
-      else if (z.k === 'glue' && !P.fly) s.sticky = Math.max(s.sticky, .5); else if (z.k === 'hot') s.heat = Math.max(s.heat, .5);
+      else if (z.k === 'glue' && !gdFly(p)) s.sticky = Math.max(s.sticky, .5); else if (z.k === 'hot') s.heat = Math.max(s.heat, .5);
       else if (z.k === 'flock' && P.cls === 'insect') p.hp -= 8 * dt;      // 麻雀成群啄昆蟲
     });
     if (p.hp <= 0) return;
@@ -790,7 +821,7 @@ GD.step = W => {
     let v = P.spd * W.spd;
     if (s.lure > 0) v = 0; else if (s.lost > 0) v = -.6 * P.spd;
     else if (s.bait > 0) v = 0;
-    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .5; if (gdIn(W, p, 'fog')) v *= .5; if (s.fear > 0) v *= P.fly ? .5 : .7; }
+    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .5; if (gdIn(W, p, 'fog')) v *= .5; if (s.fear > 0) v *= P.fly ? .5 : .7; if (s.heavy > 0) v *= .5; }
     p.d = Math.max(0, p.d + v * dt);
     const R = W.routes[p.ri];
     if (p.d >= R.len) {      // 碰到家門
