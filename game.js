@@ -374,7 +374,7 @@ function fitTitle(el, min = 20) {
 // 標題放在畫面正中央:左右各讓出頂端按鈕(和同行夥伴)佔掉比較寬的那一邊,放不下就縮字
 function midTitle(t) {
   requestAnimationFrame(() => {
-    let m = 0; t.parentElement.querySelectorAll(':scope>.btn,:scope>.compbud').forEach(b => { if (b.offsetTop > 40 || !b.offsetWidth) return; const l = b.offsetLeft; m = Math.max(m, l < 512 ? l + b.offsetWidth : 1024 - l); });
+    let m = 0; t.parentElement.querySelectorAll(':scope>.btn,:scope>.compbud,:scope>.tbar').forEach(b => { if (b.offsetTop > 40 || !b.offsetWidth) return; const l = b.offsetLeft; m = Math.max(m, l < 512 ? l + b.offsetWidth : 1024 - l); });
     t.style.maxWidth = 1024 - 2 * (m + 8) + 'px'; fitTitle(t);
   });
   return t;
@@ -901,7 +901,9 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   if (opt.extra) put(sc, btn(opt.extra[0], 100, 12, opt.extra[1], ''));
   const play = sc.querySelector('#play'); compBud(sc, g);   // 同行夥伴(只在出門冒險)
   let H;
-  const hb = put(sc, btn('💡 提示', 0, 12, () => { if (H && H.hint && !FRZ.on) { PERF.hint++; explainRun(() => H.hint()); } }, 'go')); hb.style.left = 'auto'; hb.style.right = '14px';
+  // 右上角一排(靠右):📖 關卡說明(小遊戲頁才有)+ 💡 提示。💡 的圖示晚載入、注音切換讓它變寬時,📖 由版面自動往左讓,不用量寬度
+  const tbar = put(sc, Object.assign(document.createElement('div'), { className: 'tbar' }));
+  put(tbar, btn('💡 提示', 0, 0, () => { if (H && H.hint && !FRZ.on) { PERF.hint++; explainRun(() => H.hint()); } }, 'go'));
   if (g === 'bridge' && hasSkill('雷魔法')) {
     const z = put(sc, btn('⚡ 雷魔法 x3', 590, 84, () => {
       if (ZAP.uses <= 0) { toast('雷魔法用完了'); return; }
@@ -916,14 +918,14 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
   if (first) { if (MS) { MS.seen[g] = 1; save(); } overlay(ttl, nw + starGoalHtml(g, L[0]), go, '▶ 開始!'); if (nw) say(L[0].t); } else go();
   if (opt.L) {      // 角落「關卡說明」:隨時看這一關的新東西和星星條件;有新東西還沒看過就亮紅點閃爍,看過一次就消失
-    const hk = g + ':' + (opt.key || ''), seenH = () => (MS.hint = MS.hint || {})[hk], lb = put(sc, btn('📖', hb.offsetLeft - 78, 12, () => {   // 小圓鈕放在 💡 左邊,標題才能置中
+    const hk = g + ':' + (opt.key || ''), seenH = () => (MS.hint = MS.hint || {})[hk], lb = btn('📖', 0, 0, () => {   // 小圓鈕放在 💡 左邊,標題才能置中
       if (FRZ.on) return;
       lb.classList.remove('newhint'); if (nw && !seenH()) { MS.hint[hk] = 1; save(); }
       explainBegin(); overlay(ttl, nw + starGoalHtml(g, L[0]), () => explainEnd(), '知道了');      // 看說明時遊戲暫停
-    }, '', 70));
-    lb.setAttribute('aria-label', '關卡說明'); if (nw && !seenH()) lb.classList.add('newhint');
+    }, '', 70);
+    tbar.prepend(lb); lb.setAttribute('aria-label', '關卡說明'); if (nw && !seenH()) lb.classList.add('newhint');
   }
-  midTitle(t);
+  midTitle(t); if (typeof ResizeObserver === 'function') new ResizeObserver(() => midTitle(t)).observe(tbar);      // 右上角變寬:標題重新讓位
   const stop0 = () => H && H.stop && H.stop();
   cleanup = stop0;
 }
