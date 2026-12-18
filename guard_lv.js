@@ -114,3 +114,20 @@ GD.LV = [
     star3: [{ k: 'react', n: 40 }, { k: 'towers', max: 6 }, { k: 'full' }, { k: 'accel', n: 320 }]
   }
 ];
+
+/**
+ * 出門冒險的景點短關(大約 2~3 分鐘,4 波):ps 這個景點會出現、而且守護家園做好了的害蟲(要有 td),k 景點編號(兩種害蟲時輪流用兩張地圖)。
+ * 走得慢的害蟲隻數少、間隔長;怕光的(夜行)那波是晚上。第 3 顆星的條件和遊戲廳一樣要點「⭐ 說明」才看得到。
+ */
+GD.advLevel = (ps, k = 0) => {
+  const a = ps[0], b = ps[1] || ps[0], slow = p => p.td.spd < 35;
+  const w = (p, n, d) => [p.id, slow(p) ? Math.ceil(n * .6) : n, slow(p) ? 2.2 : 1.1, d || 0];
+  const wave = (...g) => ({ g, night: g.some(x => ps.find(p => p.id === x[0]).td.traits.includes('night')) ? 1 : undefined });
+  return {
+    t: '景點的害蟲要來了!守住小鰻的家。', map: ps.length > 1 && k % 2 ? 'farm2' : 'farm', gold: 240, adv: 1,
+    waves: [wave(w(a, 6)), wave(w(b, 8)), wave(w(a, 10)), wave(w(a, 7), w(b, 7, 3))],
+    key: '把塔蓋在路轉彎的地方,一座塔就能照顧到兩段路;捉到害蟲有除害獎勵,拿去升級。',
+    hint: '先在中間轉彎旁邊蓋塔,再按「▶ 開始」。小鰻站在路上可以擋住害蟲。',
+    star3: [{ k: 'react', n: 3 }, { k: 'nohero' }, { k: 'accel', n: 80 }]
+  };
+};

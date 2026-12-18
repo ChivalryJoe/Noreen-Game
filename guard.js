@@ -195,7 +195,7 @@ GD.SPEC = {
 /** 稻草人第 9 級:第 6 級的樣子 → 可以演化成哪兩種(有的路線會合併成同一種) */
 GD.EVO9 = { f1: ['lamp', 'laser'], f2: ['phero', 'lamp'], r1: ['spray', 'drone'], r2: ['house', 'fence'], c1: ['smart', 'phero'], c2: ['smart', 'drone'] };
 /** 塔現在的數值(蓋好、升級後重算一次,存在 t.stat) */
-GD.tstat = t => {
+GD.tstat = (t, W) => {
   const D = t.D, sp = GD.SPEC[t.k] || {}, nodes = t.p3 ? [sp[t.p3]] : [sp[t.p1], sp[t.p2]].filter(Boolean);      // 第 9 級演化成新工具:只算那一個節點
   const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: null, aura: 0, el2: null, place: null, power: 0, vs: Object.assign({}, D.vs), fx: new Set() };
   nodes.forEach(N => {
@@ -204,6 +204,12 @@ GD.tstat = t => {
     Object.entries(N.vs || {}).forEach(([k, v]) => { Q.vs[k] = (Q.vs[k] || 1) * v; });
     if (N.fx) Q.fx.add(N.fx);
   });
+  const tk = W && W.tk;      // 科技樹(和出門冒險的夥伴):照塔的流派加成
+  if (tk) {
+    const f = k => 1 + (tk[k + '.' + D.sc] || 0) + (tk[k + '.all'] || 0);
+    Q.dmg *= f('dmg'); Q.rng *= f('rng'); Q.rate /= f('rate'); Q.dur *= f('dur');
+    if (Q.place) { Q.place = Q.place.slice(); Q.place[1] = Math.round(Q.place[1] * (1 + (tk.objhp || 0))); if (Q.place[0] === 'cage') Q.place[3] *= 1 - (tk.capT || 0); }
+  }
   return Q;
 };
 GD.node = t => { const p = t.p3 || t.p2 || t.p1; return p ? GD.SPEC[t.k][p] : null; };
@@ -316,6 +322,93 @@ GD.heroStat = (id, rec = {}) => {
   return D;
 };
 
+/* ---------- 科技樹 ---------- */
+/**
+ * 6 枝 × 5 層 × 2 個;第 n 層每個花 n+1 顆星(遊戲廳守護家園的星星),要先點亮上一層的任何一個;隨時可以免費重置。
+ * 代號 '枝.層.第幾個'(例 'phys.0.1');fx 加總後交給 GD.init 的 tk:
+ *   dmg/rng/rate/dur/cost.<流派或 all> 塔的攻擊、範圍、攻擊速度、狀態時間、價錢;rx rxGold gold natural ctrl xp ult 加到流派特色(mod);
+ *   hhp hdmg hspd hrest hmcd en0 英雄;gold0 gold0p 開場除害獎勵;hearts 心;shield 護盾;sell 賣塔;pol 政策次數;objhp capT 籠子、網子
+ * @type {Object<string, {n:string, em:string, t:Array<Array<{n:string, d:string, fx:Object<string,number>}>>}>}
+ */
+GD.TECH = {
+  phys: { n: '理化派', em: '🔬', t: [
+    [{ n: '加壓幫浦', d: '理化派的塔攻擊 +10%', fx: { 'dmg.phys': .1 } },
+     { n: '精準測量', d: '理化派的塔範圍 +10%', fx: { 'rng.phys': .1 } }],
+    [{ n: '導熱實驗', d: '反應的效果 +20%', fx: { rx: .2 } },
+     { n: '省料配方', d: '理化派的塔蓋和升級便宜 10%', fx: { 'cost.phys': .1 } }],
+    [{ n: '實驗紀錄', d: '每種反應第一次發生,多拿 🏅10', fx: { rxGold: 10 } },
+     { n: '快速冷卻', d: '理化派的塔攻擊變快 10%', fx: { 'rate.phys': .1 } }],
+    [{ n: '狀態延長', d: '理化派的塔讓害蟲濕、冷、熱的時間 +20%', fx: { 'dur.phys': .2 } },
+     { n: '高壓電', d: '理化派的塔攻擊 +15%', fx: { 'dmg.phys': .15 } }],
+    [{ n: '反應大師', d: '反應的效果再 +30%', fx: { rx: .3 } },
+     { n: '大型實驗室', d: '理化派的塔範圍 +15%、攻擊 +10%', fx: { 'rng.phys': .15, 'dmg.phys': .1 } }]
+  ] },
+  eco: { n: '生態派', em: '🌿', t: [
+    [{ n: '認識天敵', d: '生態派的塔攻擊 +10%', fx: { 'dmg.eco': .1 } },
+     { n: '觀察棲地', d: '生態派的塔範圍 +10%', fx: { 'rng.eco': .1 } }],
+    [{ n: '益蟲旅館', d: '天敵塔打怕牠的害蟲,倍數再多 0.5', fx: { natural: .5 } },
+     { n: '有機農法', d: '捉到害蟲的除害獎勵 +10%', fx: { gold: .1 } }],
+    [{ n: '黏網加寬', d: '生態派的塔黏住、吸住害蟲的時間 +20%', fx: { 'dur.eco': .2 } },
+     { n: '生態廊道', d: '生態派的塔攻擊變快 10%', fx: { 'rate.eco': .1 } }],
+    [{ n: '誘引植物', d: '生態派的塔蓋和升級便宜 10%', fx: { 'cost.eco': .1 } },
+     { n: '生物多樣性', d: '生態派的塔攻擊 +15%', fx: { 'dmg.eco': .15 } }],
+    [{ n: '自然平衡', d: '天敵塔的倍數再多 0.5', fx: { natural: .5 } },
+     { n: '大豐收', d: '捉到害蟲的除害獎勵再 +15%', fx: { gold: .15 } }]
+  ] },
+  magic: { n: '奇幻派', em: '✨', t: [
+    [{ n: '月光', d: '奇幻派的塔範圍 +10%', fx: { 'rng.magic': .1 } },
+     { n: '魔法書', d: '奇幻派的塔攻擊 +10%', fx: { 'dmg.magic': .1 } }],
+    [{ n: '安眠曲', d: '害蟲跳舞、睡著、迷路、麻住的時間 +15%', fx: { ctrl: .15 } },
+     { n: '魔法折扣', d: '奇幻派的塔蓋和升級便宜 8%', fx: { 'cost.magic': .08 } }],
+    [{ n: '英雄日記', d: '英雄經驗 +20%', fx: { xp: .2 } },
+     { n: '快速咒語', d: '奇幻派的塔攻擊變快 10%', fx: { 'rate.magic': .1 } }],
+    [{ n: '星光充能', d: '大絕招充能 +15%', fx: { ult: .15 } },
+     { n: '深沉夢境', d: '害蟲跳舞、睡著、迷路、麻住的時間再 +15%', fx: { ctrl: .15 } }],
+    [{ n: '夢之國', d: '奇幻派的塔範圍 +15%,控制時間再 +10%', fx: { 'rng.magic': .15, ctrl: .1 } },
+     { n: '魔法同行', d: '英雄經驗 +30%、大絕招充能 +15%', fx: { xp: .3, ult: .15 } }]
+  ] },
+  ctl: { n: '防治派', em: '👒', t: [
+    [{ n: '稻草人戴帽子', d: '防治派的塔範圍 +10%', fx: { 'rng.ctl': .1 } },
+     { n: '結實的竹子', d: '籠子、網子的力氣 +20%', fx: { objhp: .2 } }],
+    [{ n: '自己動手做', d: '防治派的塔蓋和升級便宜 10%', fx: { 'cost.ctl': .1 } },
+     { n: '改良工具', d: '防治派的塔攻擊 +10%', fx: { 'dmg.ctl': .1 } }],
+    [{ n: '政策宣導', d: '每種政策多發布 1 次', fx: { pol: 1 } },
+     { n: '定時巡田', d: '防治派的塔攻擊變快 10%', fx: { 'rate.ctl': .1 } }],
+    [{ n: '快速關門', d: '籠子把害蟲送走的時間少 20%', fx: { capT: .2 } },
+     { n: '加固', d: '籠子、網子的力氣再 +30%', fx: { objhp: .3 } }],
+    [{ n: '現代防治', d: '防治派的塔攻擊 +20%', fx: { 'dmg.ctl': .2 } },
+     { n: '綜合防治', d: '防治派的塔範圍 +15%、嚇阻的時間 +20%', fx: { 'rng.ctl': .15, 'dur.ctl': .2 } }]
+  ] },
+  hero: { n: '英雄', em: '🦸', t: [
+    [{ n: '晨間運動', d: '英雄的力氣上限 +10%', fx: { hhp: .1 } },
+     { n: '游泳訓練', d: '英雄走路快 15%', fx: { hspd: .15 } }],
+    [{ n: '練習攻擊', d: '英雄攻擊 +10%', fx: { hdmg: .1 } },
+     { n: '好好休息', d: '英雄回家休息的時間少 20%', fx: { hrest: .2 } }],
+    [{ n: '一起讀書', d: '英雄經驗 +20%', fx: { xp: .2 } },
+     { n: '冥想', d: '魔法的冷卻時間少 15%', fx: { hmcd: .15 } }],
+    [{ n: '默契', d: '大絕招充能 +15%', fx: { ult: .15 } },
+     { n: '強壯', d: '英雄的力氣上限再 +15%', fx: { hhp: .15 } }],
+    [{ n: '英雄之心', d: '英雄攻擊再 +20%', fx: { hdmg: .2 } },
+     { n: '蓄勢待發', d: '一開場大絕招就有 30 能量', fx: { en0: 30 } }]
+  ] },
+  home: { n: '家園', em: '🏡', t: [
+    [{ n: '存錢筒', d: '開場的除害獎勵 +20', fx: { gold0: 20 } },
+     { n: '二手市集', d: '賣掉塔拿回七成(本來六成)', fx: { sell: .1 } }],
+    [{ n: '菜園圍籬', d: '所有塔的範圍 +5%', fx: { 'rng.all': .05 } },
+     { n: '勤勞', d: '捉到害蟲的除害獎勵 +10%', fx: { gold: .1 } }],
+    [{ n: '一起買', d: '所有塔蓋和升級便宜 5%', fx: { 'cost.all': .05 } },
+     { n: '大存錢筒', d: '開場的除害獎勵再 +30', fx: { gold0: 30 } }],
+    [{ n: '防護罩', d: '害蟲第一次碰到家,不扣心', fx: { shield: 1 } },
+     { n: '全家出動', d: '所有塔攻擊 +5%', fx: { 'dmg.all': .05 } }],
+    [{ n: '堅固的家', d: '家多 1 顆心', fx: { hearts: 1 } },
+     { n: '好鄰居', d: '所有塔攻擊變快 5%', fx: { 'rate.all': .05 } }]
+  ] }
+};
+GD.techNode = id => { const [b, i, k] = String(id).split('.'); return ((GD.TECH[b] || {}).t || [])[+i] ? GD.TECH[b].t[+i][+k] || null : null; };
+GD.techCost = id => +String(id).split('.')[1] + 2;
+GD.techCan = (ids, id) => { const [b, i] = id.split('.'); return +i === 0 || ids.some(x => x.startsWith(b + '.' + (i - 1) + '.')); };      // 上一層點亮了沒
+GD.techFx = (ids = []) => { const o = {}; ids.forEach(id => { const N = GD.techNode(id); if (N) Object.entries(N.fx).forEach(([k, v]) => { o[k] = (o[k] || 0) + v; }); }); return o; };
+
 /* ---------- 路線 ---------- */
 /** 折線 → { p 點, c 累積長度, len 總長 } */
 GD.route = pts => { const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { p: pts, c, len: c[c.length - 1] }; };
@@ -338,13 +431,16 @@ GD.near = (R, x, y) => {      // 離 (x,y) 最近的路線點:{ d 走了多遠, 
  * @param {object} L 關卡(guard_lv.js)
  * @param {{towers?:string[], heroes?:string[], heroRec?:object, care?:object, seed?:number, shield?:number, pests?:object[], mod?:object}} o
  *   towers 這關能蓋的塔;heroes 帶的英雄;heroRec 英雄的存檔紀錄(等級、天賦);care 照顧得好的英雄(大絕招充能 ×1.2);
- *   shield 再生護盾次數;pests 害蟲資料(預設全域 PESTS);mod 流派、科技樹加成
+ *   shield 再生護盾次數;pests 害蟲資料(預設全域 PESTS);mod 流派特色;tk 科技樹和夥伴的加成(GD.techFx 加總的結果)
  */
 GD.init = (L, o = {}) => {
-  const M = GD.MAPS[L.map], pests = o.pests || (typeof PESTS !== 'undefined' ? PESTS : []);
+  const M = GD.MAPS[L.map], pests = o.pests || (typeof PESTS !== 'undefined' ? PESTS : []), tk = o.tk || {}, v = k => tk[k] || 0;
+  const mod = Object.assign({ rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1 }, o.mod);
+  mod.rx *= 1 + v('rx'); mod.rxGold += v('rxGold'); mod.gold *= 1 + v('gold'); mod.natural += v('natural'); mod.ctrl *= 1 + v('ctrl'); mod.xp *= 1 + v('xp'); mod.ult *= 1 + v('ult');
+  const hearts = (L.hearts || 5) + v('hearts');
   const W = {
-    L, M, routes: M.routes.map(GD.route), t: 0, rnd: GD.rnd(o.seed || 7), gold: L.gold || 120, hearts: L.hearts || 5, maxHearts: L.hearts || 5,
-    shield: o.shield || 0, allow: o.towers || GD.TOWER_KEYS, mod: Object.assign({ rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1 }, o.mod),
+    L, M, routes: M.routes.map(GD.route), t: 0, rnd: GD.rnd(o.seed || 7), gold: Math.round((L.gold || 120) * (1 + v('gold0p'))) + v('gold0'), hearts, maxHearts: hearts,
+    shield: (o.shield || 0) + v('shield'), allow: o.towers || GD.TOWER_KEYS, mod, tk,
     PD: Object.fromEntries(pests.filter(p => p.td).map(p => [p.id, p])),
     towers: [], pests: [], heroes: [], zones: [], objs: [], ev: [], boostT: -1, quarT: -1,
     wave: -1, waveT: L.prep || 12, queue: [], cap: { insect: 0, other: 0 }, capBy: {}, react: {}, reactN: 0,
@@ -352,30 +448,32 @@ GD.init = (L, o = {}) => {
   };
   (o.heroes || []).forEach((id, i) => {
     if (!GD.HEROES[id]) return;
-    const D = GD.heroStat(id, (o.heroRec || {})[id]), R = W.routes[0], rp = M.rally && M.rally[i] ? M.rally[i] : GD.at(R, R.len * (.35 + i * .12));
+    const D = GD.heroStat(id, (o.heroRec || {})[id]); D.hp *= 1 + v('hhp'); D.dmg *= 1 + v('hdmg'); D.spd *= 1 + v('hspd'); D.restK *= 1 - v('hrest'); D.mcd *= 1 - v('hmcd');
+    const R = W.routes[0], rp = M.rally && M.rally[i] ? M.rally[i] : GD.at(R, R.len * (.35 + i * .12));
     W.heroes.push({ id, D, x: rp[0], y: rp[1], rx: rp[0], ry: rp[1], hp: D.hp, rest: 0, cd: 0, am: 1, reg: 0, stat: { vs: D.vs, fx: D.fx, dur: D.dur },
-      en: 0, mcd: 0, inv: 0, regT: 0, guardT: 0, care: !!(o.care && o.care[id]) });
+      en: Math.min(100, v('en0')), mcd: 0, inv: 0, regT: 0, guardT: 0, care: !!(o.care && o.care[id]) });
   });
   return W;
 };
-GD.cost = (W, k, lv) => Math.round(GD.lvCost(GD.TOWERS[k], lv) * W.mod.cost);
+GD.cost = (W, k, lv) => { const T = GD.TOWERS[k], tk = W.tk || {}; return Math.round(GD.lvCost(T, lv) * W.mod.cost * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0))); };
 GD.waves = L => L.waves.length;
 
 /* ---------- 玩家操作 ---------- */
 GD.build = (W, si, k) => {
   const s = W.M.spots[si]; if (!s || W.towers.some(t => t.si === si) || !W.allow.includes(k)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, si, x: s[0], y: s[1], cd: 0, paid: c, pause: 0, am: 1, uses: D.uses || 0 };
-  t.stat = GD.tstat(t); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); return t;
+  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, si, x: s[0], y: s[1], cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
+  t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); return t;
 };
 /** 升一級;升到第 3、6、9 級要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
 GD.upgrade = (W, t, pick) => {
   if (t.lv >= GD.maxLv(t)) return false;
   const P = GD.picks(t); if (P && (!P.includes(pick) || !GD.canPick(W, t, pick))) return false;
   const c = GD.cost(W, t.k, t.lv + 1); if (W.gold < c) return false;
-  W.gold -= c; t.paid += c; t.lv++; if (P) t[t.lv === 3 ? 'p1' : t.lv === 6 ? 'p2' : 'p3'] = pick; t.stat = GD.tstat(t); gdObjSync(W, t); return true;
+  W.gold -= c; t.paid += c; t.lv++; if (P) t[t.lv === 3 ? 'p1' : t.lv === 6 ? 'p2' : 'p3'] = pick; t.stat = GD.tstat(t, W); gdObjSync(W, t); return true;
 };
-GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = Math.floor(t.paid * GD.SELL); W.gold += g; return g; };
+GD.sellVal = (W, t) => Math.floor(t.paid * (GD.SELL + ((W.tk || {}).sell || 0)));
+GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = GD.sellVal(W, t); W.gold += g; return g; };
 /** 發布政策(一關能用的次數有限) */
 GD.act = (W, t) => {
   if (!t.D.pol || t.uses <= 0) return false; t.uses--;

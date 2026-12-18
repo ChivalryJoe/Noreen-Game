@@ -5,10 +5,11 @@
    出門冒險、玩耍:依難度設定(簡單/普通/困難)挑連續幾關當作回合(advSpecs),一場還是一樣有三個回合。
    新遊戲(貝殼推推樂、泡泡珊瑚射擊、彩虹花園拼圖)的關卡寫在各自的檔案裡。 */
 const MGL = {};
-const ADV_R = { quiz: 1, photo: 1, foodchain: 1, cooking: 1, run: 1, stars: 1, bubble: 2 };   // 一場只有一(兩)個挑戰的遊戲,其他都是 3 個回合
+const ADV_R = { quiz: 1, photo: 1, foodchain: 1, cooking: 1, stars: 1, bubble: 2 };   // 一場只有一(兩)個挑戰的遊戲,其他都是 3 個回合
 // 難度設定已刪除(改版 A,40):依個人進度出關卡——從遊戲廳這個遊戲「下一關」開始連續幾關,已過的關較少出現、優先出下一關
 const ADV_PICK = {};      // 這一場出門冒險挑到的最後一關(過關後同步進遊戲廳進度)
 function advSpecs(g) {
+  if (g === 'guard') return [{ adv: 1 }];      // 守護家園在冒險玩景點短關(GD.advLevel),不同步遊戲廳的關卡進度
   if (g === 'bridge') {      // 虎頭蜂來了:出門冒險依進度出下一關;全部過了就挑還沒拿滿星的關
     const A = (MGL.bridge || []).filter((_, j) => typeof mgGate !== 'function' || !S || mgGate(g, j + 1) === true), nx = typeof mgNext === 'function' && S ? Math.min(mgNext(g), A.length + 1) : 1; let k = nx - 1;      // 進階篇還沒解鎖:只從前面的關挑
     if (nx > A.length) { const low = A.map((_, j) => j).filter(j => !(mgBest(g, j + 1) && mgBest(g, j + 1).s >= 3)); k = low.length ? rand(low) : Math.floor(Math.random() * A.length); }
@@ -87,19 +88,6 @@ MGL.cooking = [
   { t: '三道菜,指針更快', n: 3, dec: 3, s: 1.3, w: .18 },
   { t: '兩段火候加上移動的綠區', n: 3, dec: 4, s: 1.2, w: .2, two: 1, mv: 1 },
   { t: '主廚大挑戰', n: 3, dec: 4, s: 1.5, w: .16, two: 1, mv: 1 }
-];
-/* ---------- 秘境收集與避險 g 要收集幾份、box 寶箱、dr 漂流物、fa 落石、mg 磁鐵、sh 泡泡盾、cr 追人的螃蟹 ---------- */
-MGL.run = [
-  { t: '拖著小鰻收集食材', g: 6 },
-  { t: '寶箱 🎁 一次算 3 份', g: 8, box: 1 },
-  { t: '漂流物:碰到會少一顆心', g: 8, box: 1, dr: 3 },
-  { t: '落石:會從上面掉下來', g: 10, box: 1, fa: 3 },
-  { t: '磁鐵 🧲:附近的食材會自己飛過來', g: 10, box: 1, dr: 3, mg: 1 },
-  { t: '泡泡盾 🫧:可以擋一次撞擊', g: 12, box: 1, fa: 4, sh: 1 },
-  { t: '螃蟹會追著你跑', g: 12, box: 1, cr: 1 },
-  { t: '漂流物、落石和磁鐵', g: 14, box: 1, dr: 3, fa: 2, mg: 1 },
-  { t: '兩隻追人的螃蟹', g: 14, box: 1, dr: 2, cr: 2, sh: 1 },
-  { t: '探險家大挑戰:全部一起來', g: 16, box: 1, dr: 3, fa: 3, cr: 1, mg: 1, sh: 1 }
 ];
 /* ---------- 動物回家的關卡在 animalhome.js(MGL.maze = AH.LV)---------- */
 /* ---------- 海龜吃什麼的關卡在 turtle.js(MGL.stars = TU.LV)---------- */

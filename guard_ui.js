@@ -9,19 +9,47 @@ MGL.guard = GD.LV.map((L, i) => ({ gi: i, t: L.t }));
 STAR_RULES.guard = ['守住家園,過關', '家的心剩一半以上', '做到一個小挑戰(在遊戲裡點「⭐ 說明」看)'];
 /**
  * 存檔 S.gd(守護家園自己的紀錄;沒有就補,不升 SAVE_VER)。
- * @typedef {{seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>}} GdSave
+ * @typedef {{seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[]}} GdSave
  * seenR 看過知識卡的反應;seenP 在守護家園遇過的害蟲(第一次會跳「要小心的生物」卡,也記進 S.pests);seenT 看過知識卡的防治工具和政策
- * school、towers、team 上次出發選的流派、塔、英雄;heroes 每位英雄的經驗、天賦(每層選了第幾個)、覺醒
+ * school、towers、team 上次出發選的流派、塔、英雄;heroes 每位英雄的經驗、天賦(每層選了第幾個)、覺醒;tech 點亮的科技樹節點(GD.TECH 的代號)
  */
 const gdSave = () => {
   const G = S.gd = S.gd || {}; G.seenR = G.seenR || {}; G.seenP = G.seenP || {}; G.seenT = G.seenT || {};
-  if (!GD.SCHOOLS[G.school]) G.school = 'phys'; G.towers = G.towers || []; G.team = G.team || null; G.heroes = G.heroes || {}; return G;
+  if (!GD.SCHOOLS[G.school]) G.school = 'phys'; G.towers = G.towers || []; G.team = G.team || null; G.heroes = G.heroes || {}; G.tech = (G.tech || []).filter(GD.techNode); return G;
 };
 const gdAvail = () => ['eelA', 'eelB'].concat(['mochi', 'biscuit', 'dot'].filter(f => (S.friends || []).includes(f)));      // 朋友英雄要先在出門冒險交到朋友
 const gdHeroName = id => GD.HEROES[id].friend ? (FRIENDS[id] || GD.HEROES[id]).n : (S.eels[GD_EEL[id]] || {}).name || GD.HEROES[id].n;
 const gdCare = id => { const e = GD_EEL[id] && S.eels[GD_EEL[id]]; return !!e && e.mood >= 70 && e.hunger >= 70; };      // 照顧加成:心情、飽足都 70 以上
 const gdSlots = () => 1 + Math.floor(Object.values(mgState().best.guard || {}).filter(b => b && b.s >= 1).length / 3);      // 塔位:守護家園每過 3 關多 1 個
 const GD_ATK = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);
+// 朋友加碼:在出門冒險交到這位朋友,這種塔就不佔塔位(可以額外帶)。[朋友, 為什麼是這種塔]
+const GD_FRIEND_T = {
+  water: ['asianElephant', '大象會用長長的鼻子吸水,再噴到身上洗澡、降溫。'],
+  cold: ['polarBear', '北極熊住在北極的冰上,厚厚的脂肪和毛讓牠不怕冷。'],
+  heat: ['cactus', '仙人掌長在又熱又乾的地方,葉子變成刺,可以少流失水分。'],
+  elec: ['hammerhead', '雙髻鯊頭上有很多小孔,能感覺到獵物身體發出的微弱電流。'],
+  wind: ['buzzard', '灰面鵟鷹過境時,會乘著上升的熱氣流盤旋,再滑翔到很遠的地方。'],
+  natural: ['duck', '鴨子會吃田裡的福壽螺和小蟲,有些農夫放鴨子到稻田幫忙除害。'],
+  sticky: ['treeFrog', '莫氏樹蛙的腳趾末端有吸盤,可以穩穩貼在葉子和樹幹上。'],
+  light: ['firefly', '螢火蟲的腹部末端會發光,用一閃一閃的光找同伴。'],
+  dark: ['owl', '領角鴞晚上出來活動,大大的眼睛在暗的地方也看得清楚。'],
+  poison: ['lionfish', '獅子魚的鰭上有毒刺,保護自己不被吃掉。'],
+  music: ['whistlingThrush', '台灣紫嘯鶇的叫聲又尖又響,像在吹口哨。'],
+  sleep: ['koala', '無尾熊一天要睡 18 到 22 個小時,因為尤加利葉的營養很少,要省力氣。']
+};
+const gdFree = k => !!GD_FRIEND_T[k] && (S.friends || []).includes(GD_FRIEND_T[k][0]);
+const gdUsed = list => list.filter(k => !gdFree(k)).length;      // 佔了幾個塔位(朋友加碼的不算)
+const gdStarPts = () => Object.values(mgState().best.guard || {}).reduce((a, b) => a + ((b && b.s) || 0), 0);      // 科技樹的點數 = 遊戲廳守護家園的星星
+const gdTechLeft = () => gdStarPts() - gdSave().tech.reduce((a, id) => a + GD.techCost(id), 0);
+const gdTk = () => {      // 科技樹加上同行夥伴(只在出門冒險)的加成
+  const o = GD.techFx(gdSave().tech);
+  if (typeof buff === 'function') ['hspd', 'gold0p', 'hearts'].forEach(k => { const v = buff(k, 0); if (v) o[k] = (o[k] || 0) + v; });
+  return o;
+};
+const gdAdvLv = loc => {      // 出門冒險的短關:這個景點會出現、守護家園也做好了的害蟲;一種都沒有就用第一章那兩種
+  const hs = locHabs(loc), jp = isJapanLoc(loc), ok = PESTS.filter(p => p.td && (!p.jp || jp) && p.hab.some(h => hs.includes(h)));
+  return GD.advLevel(ok.length ? ok : PESTS.filter(p => p.id === 'armyworm' || p.id === 'giantsnail'), Math.max(0, LOCS.indexOf(loc)));
+};
 const GD_HERO_EM = { mochi: '🐦', dot: '🦀' };
 const GD_SPD = [.5, .75, 1, 1.25, 1.5, 1.75];
 let gdSlowNote = false;      // 調慢的提醒:同一次開遊戲只說一次
@@ -35,11 +63,12 @@ const gdRow = (html, st = '') => `<div class="row" style="font-size:22px;${st}">
 const GD_CHEER = ['沒關係!害蟲這次比較多,換個方法再試一次。', '差一點點!試試把塔蓋在不一樣的地方。', '每一次重來,都更了解害蟲一點。再來一次!'];
 
 GAMES.guard = (play, done, loc, Ls) => {
-  const gi = Math.max(0, Math.min(GD.LV.length - 1, (Ls[0] && Ls[0].gi) || 0)), L = GD.LV[gi], M = GD.MAPS[L.map], BW = GD.W, BH = GD.H;
+  const gi = Math.max(0, Math.min(GD.LV.length - 1, (Ls[0] && Ls[0].gi) || 0)), L = Ls[0] && Ls[0].adv && loc ? gdAdvLv(loc) : GD.LV[gi], M = GD.MAPS[L.map], BW = GD.W, BH = GD.H;
   // 出發時的選擇(上次的選擇照現在的塔位、朋友整理成合法的)
   const LO = (() => {
     const G = gdSave(), SC = GD.SCHOOLS[G.school], slots = gdSlots(), av = gdAvail();
-    let towers = [...new Set(G.towers.filter(k => GD_ATK.includes(k)))].slice(0, slots); if (!towers.some(k => SC.starts.includes(k))) towers = [SC.starts[0]].concat(towers).slice(0, slots);
+    const fit = list => list.reduce((o, k) => (gdFree(k) || gdUsed(o) < slots ? o.concat(k) : o), []);
+    let towers = fit([...new Set(G.towers.filter(k => GD_ATK.includes(k)))]); if (!towers.some(k => SC.starts.includes(k))) towers = fit([SC.starts[0]].concat(towers));
     const team = (G.team || av).filter(id => av.includes(id)).slice(0, SC.heroes);
     return { school: G.school, towers, team };
   })();
@@ -70,21 +99,21 @@ GAMES.guard = (play, done, loc, Ls) => {
 
   /* ---------- 開局、重來 ---------- */
   function mk() {
-    W = GD.init(L, { heroes: LO.team, heroRec: gdSave().heroes, care: Object.fromEntries(LO.team.map(id => [id, gdCare(id)])), towers: allow(), mod: GD.SCHOOLS[LO.school].mod, seed: 7 + fails, shield: PERF.shield });
+    W = GD.init(L, { tk: gdTk(), heroes: LO.team, heroRec: gdSave().heroes, care: Object.fromEntries(LO.team.map(id => [id, gdCare(id)])), towers: allow(), mod: GD.SCHOOLS[LO.school].mod, seed: 7 + fails, shield: PERF.shield });
     if (spd !== 1) GD.setSpeed(W, spd); phase = 'play'; acc = 0; fx = []; told = new Set(); sel = null; aim = null; closePanel(); ui();
   }
 
   /* ---------- 出發畫面:流派、塔、英雄 ---------- */
   function setSchool(k) {
     const SC = GD.SCHOOLS[k]; LO.school = k;
-    if (!LO.towers.some(t => SC.starts.includes(t))) { if (LO.towers.length >= gdSlots()) LO.towers.shift(); LO.towers.unshift(SC.starts[0]); }      // 換派:換上新派的第一種起手塔
+    if (!LO.towers.some(t => SC.starts.includes(t))) { const k = SC.starts[0]; if (!gdFree(k) && gdUsed(LO.towers) >= gdSlots()) LO.towers.splice(LO.towers.findIndex(t => !gdFree(t)), 1); LO.towers.unshift(k); }      // 換派:換上新派的第一種起手塔
     LO.team = LO.team.slice(0, SC.heroes);
   }
   function toggleTower(k) {
     const SC = GD.SCHOOLS[LO.school], ok = list => list.some(t => SC.starts.includes(t)), i = LO.towers.indexOf(k);
     if (i >= 0) { const nx = LO.towers.filter(t => t !== k); if (ok(nx)) LO.towers = nx; else toast('至少要帶一種' + SC.n + '的起手塔 🚩', 2400); return; }
-    if (LO.towers.length < gdSlots()) { LO.towers.push(k); return; }
-    const j = LO.towers.findIndex((t, n) => ok(LO.towers.filter((_, m) => m !== n).concat(k)));      // 塔位滿了:換掉最早選的那種(還要留著起手塔)
+    if (gdFree(k) || gdUsed(LO.towers) < gdSlots()) { LO.towers.push(k); return; }
+    const j = LO.towers.findIndex((t, n) => !gdFree(t) && ok(LO.towers.filter((_, m) => m !== n).concat(k)));      // 塔位滿了:換掉最早選的那種(還要留著起手塔)
     if (j >= 0) { LO.towers.splice(j, 1); LO.towers.push(k); } else toast('至少要帶一種' + SC.n + '的起手塔 🚩', 2400);
   }
   function toggleHero(id) {
@@ -103,15 +132,49 @@ GAMES.guard = (play, done, loc, Ls) => {
       const SC = GD.SCHOOLS[LO.school]; pb.innerHTML = '';
       pb.insertAdjacentHTML('beforeend', gdRow('🏫 ' + zh('流派:選一派,這一關都有效')));
       const r1 = line(); Object.entries(GD.SCHOOLS).forEach(([k, X]) => pbtn(r1, X.em + ' ' + X.n, () => { setSchool(k); render(); }, k === LO.school ? 'ok' : ''));
+      pbtn(r1, '🌳 科技樹 ⭐' + gdTechLeft(), () => techTree(render, LO.school));
       pb.insertAdjacentHTML('beforeend', gdRow(SC.em + ' ' + zh(SC.n + '「' + SC.sub + '」:' + SC.d), 'background:#fff7d6;font-size:20px'));
-      pb.insertAdjacentHTML('beforeend', gdRow('🏰 ' + zh('帶哪些塔:塔位 ' + slots + ' 個,至少要有一種' + SC.n + '的起手塔 🚩' + (SC.pol ? ';發電機、檢疫站不佔塔位' : '') + '。守護家園每過 3 關,塔位多 1 個。')));
-      const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + T.em + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : ''); });
+      pb.insertAdjacentHTML('beforeend', gdRow('🏰 ' + zh('帶哪些塔:塔位 ' + slots + ' 個,至少要有一種' + SC.n + '的起手塔 🚩' + (SC.pol ? ';發電機、檢疫站不佔塔位' : '') + '。守護家園每過 3 關,塔位多 1 個;🤝 朋友加碼的塔不佔塔位。')));
+      const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + (gdFree(k) ? '🤝' : '') + T.em + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : ''); });
+      pbtn(r2, '🤝 朋友加碼', friendTable);
       pb.insertAdjacentHTML('beforeend', gdRow('🦸 ' + zh('英雄:這一派最多帶 ' + SC.heroes + ' 位,點一下帶或不帶' + (av.length < 5 ? '。在出門冒險交到麻糬、餅乾、點點,牠們也能來幫忙' : ''))));
       const r3 = line(); av.forEach(id => { const R = G.heroes[id] || {}; pbtn(r3, gdHeroName(id) + ' Lv' + GD.heroLv(R.xp || 0) + (GD.heroDue(id, R) ? ' ❗' : '') + (gdCare(id) ? ' 💖' : ''), () => { toggleHero(id); render(); }, LO.team.includes(id) ? 'ok' : ''); });
       pbtn(r3, '🌟 天賦', () => talents(render));
       if (av.some(gdCare)) pb.insertAdjacentHTML('beforeend', gdRow('💖 ' + zh('小鰻的心情和飽足都在 70 以上:大絕招充得快一點'), 'font-size:19px'));
       if (av.some(id => GD.heroDue(id, G.heroes[id]))) pb.insertAdjacentHTML('beforeend', gdRow('❗ ' + zh('有英雄可以選新的天賦了,按「🌟 天賦」'), 'font-size:19px;background:#e8f6ff'));
     };
+    render();
+  }
+  function friendTable() {      // 哪位朋友讓哪種塔不佔塔位
+    overlay('🤝 朋友加碼', gdRow(zh('在出門冒險交到這些朋友,那種塔就不佔塔位,可以多帶一種。'), 'background:#fff7d6') + GD_ATK.filter(k => GD_FRIEND_T[k]).map(k => {
+      const [f, why] = GD_FRIEND_T[k], F = FRIENDS[f] || { n: f }, T = GD.TOWERS[k], got = (S.friends || []).includes(f);
+      return `<div class="row" style="font-size:20px;gap:10px;${got ? 'background:#e6f7e0' : ''}"><span style="flex:none;width:52px;height:52px">${face(f, 52)}</span><div style="flex:1;min-width:0"><b>${got ? '✅ ' : ''}${zh(F.n + ' → ' + T.n)}</b> ${T.em}<br><span style="font-size:18px">${zh(why)}</span></div></div>`;
+    }).join(''), null, '好了');
+  }
+  function techTree(back, br) {      // 科技樹:用遊戲廳守護家園的星星點亮;第 n 層每個花 n+1 顆,要先點亮上一層的;隨時可以免費重置
+    const G = gdSave(), o = overlay('🌳 科技樹', '', back, '好了'), pb = o.querySelector('.pb');
+    const reset = btn('🔄 重置', 0, 0, () => { if (!G.tech.length) return; G.tech = []; save(); SND.pop(); toast('星星都拿回來了,可以重新點'); render(); }, '');
+    o.querySelector('.pf').prepend(reset);
+    br = GD.TECH[br] ? br : 'phys';
+    const render = () => {
+      const left = gdTechLeft(); pb.innerHTML = '';
+      pb.insertAdjacentHTML('beforeend', gdRow('⭐ ' + zh('科技樹的星星:遊戲廳守護家園拿到 ' + gdStarPts() + ' 顆,還可以用 ' + left + ' 顆。第 n 層每個要 n+1 顆星,要先點亮上一層;按「🔄 重置」星星全部拿回來。'), 'background:#fff7d6;font-size:20px'));
+      const r = line(); Object.entries(GD.TECH).forEach(([b, B]) => pbtn(r, B.em + ' ' + B.n + ' ' + G.tech.filter(id => id.startsWith(b + '.')).length, () => { br = b; render(); }, b === br ? 'ok' : ''));
+      GD.TECH[br].t.forEach((row, i) => {
+        const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:10px;margin:4px 0 10px;align-items:stretch'; pb.appendChild(d);
+        d.insertAdjacentHTML('beforeend', '<div style="flex:none;width:64px;font-size:18px;align-self:center">' + zh('第 ' + (i + 1) + ' 層') + '<br>⭐' + (i + 2) + '</div>');
+        row.forEach((N, k) => {
+          const id = br + '.' + i + '.' + k, on = G.tech.includes(id), can = GD.techCan(G.tech, id), box = document.createElement('div');
+          box.style.cssText = 'flex:1 1 0;min-width:0;font-size:19px;padding:6px 10px;border-radius:14px;background:' + (on ? '#d9f5c8' : can ? '#fff' : '#eee') + (can || on ? '' : ';opacity:.6'); d.appendChild(box);
+          box.innerHTML = '<b>' + (on ? '✅ ' : '') + zh(N.n) + '</b><br>' + zh(N.d);
+          if (!on && can) {
+            const c = GD.techCost(id), b = btn('點亮 ⭐' + c, 0, 0, () => { if (gdTechLeft() < c) { toast('星星不夠:在遊戲廳玩守護家園拿星星', 2400); return; } G.tech.push(id); save(); SND.ok(); render(); }, left >= c ? 'ok' : '');
+            b.style.cssText += ';position:relative;left:auto;top:auto;font-size:18px;padding:2px 12px;margin-top:6px' + (left >= c ? '' : ';opacity:.5'); box.appendChild(b);
+          }
+        });
+      });
+    };
+    const line = () => { const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px'; pb.appendChild(d); return d; };
     render();
   }
   function talents(back) {      // 英雄天賦:3、6、9 級各二選一,第 10 級覺醒二選一(選了就不能換)
@@ -184,7 +247,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     } else if (t.lv < mx) pbtn(row, '⬆ 升級 🏅' + c, () => up(), 'ok', W.gold < c);
     else pbtn(row, '⭐ 已經是最高級', () => { }, '', true);
     if (t.stat.place) pbtn(row, '📍 搬' + (t.stat.place[0] === 'cage' ? '籠子' : '網子'), () => { const tt = t; closePanel(); placing = tt; selTower = tt; toast('點範圍裡的路,把' + (tt.stat.place[0] === 'cage' ? '籠子' : '網子') + '搬過去', 2400); });
-    pbtn(row, '💰 賣掉 +🏅' + Math.floor(t.paid * GD.SELL), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
+    pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
   }
   function heroPanel(h) {
@@ -208,7 +271,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   function policyPanel(t) {
     const T = t.D, row = openPanel(t.y, `${T.em} ${T.n}:${T.ad}(這一關還能發布 ${t.uses} 次)`); selTower = t;
     pbtn(row, '📜 ' + T.act, () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(T.act + '!'); toast(T.ad, 2600); } }, 'ok', t.uses <= 0);
-    pbtn(row, '💰 賣掉 +🏅' + Math.floor(t.paid * GD.SELL), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
+    pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
   }
   function objPanel(o) {      // 壞掉或受傷的籠子、網子:花除害獎勵修好
@@ -427,7 +490,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     last = now; if (now - uiT > 250) { uiT = now; ui(); }
     draw(now); if (!stopped) raf = vRAF(loop);
   };
-  window.__gd = { get W() { return W; }, get phase() { return phase; }, auto: null, spec: null, setSpd, mk, starHelp, prep, LO,
+  window.__gd = { get W() { return W; }, get L() { return L; }, get phase() { return phase; }, techTree, friendTable, auto: null, spec: null, setSpd, mk, starHelp, prep, LO,
     loadout: o => { Object.assign(LO, o); if (prepO) { prepO.remove(); prepO = null; } mk(); },      // 冒煙測試:跳過出發畫面,直接用指定的流派、塔、英雄
     run: n => { for (let i = 0; i < n && phase === 'play' && !FRZ.on; i++) tick(vnow()); } };      // run:冒煙測試直接推進 n 步(無頭瀏覽器很少有畫面影格)
   mk(); prep(); last = vnow(); raf = vRAF(loop);

@@ -40,13 +40,13 @@ const SKILL_FX = {
   自然共鳴: { '*': ['稀有事件更常出現,經驗和愛心變多', { rare: .2, exp: 1, love: 1 }] },
   光合豐收: { '*': ['過關多 1 份食材', { loot: 1 }], foodchain: ['標出下一張,過關多 2 份食材', { guide: 1, loot: 2 }], sokoban: ['開場就提示第一步,過關多 1 份食材', { tip: 1 }], colorzzle: ['標出一組好交換,過關多 1 份食材', { tip: 1 }] },
   機警提示: { quiz: ['每題先排除 1 個錯的選項', { grey: 1 }], sokoban: ['標出貝殼推不出來的死角', { dead: 1 }], colorzzle: ['已經種對的方塊會打勾', { mark: 1 }] },
-  極速泳足: { run: ['速度 +20%', { speed: 1.2 }], bubble: ['泡泡飛得更快', { shot: 1.3 }] },
-  順流衝刺: { run: ['移動更靈活,寶箱多 1 份水產', { speed: 1.1, sea: 1 }], sokoban: ['步數標準放寬 20%', { par: 1.2 }], bubble: ['泡泡會順流轉彎找縫隙', { snap: 1 }] },
+  極速泳足: { guard: ['守護家園的英雄走路快 20%', { hspd: .2 }], bubble: ['泡泡飛得更快', { shot: 1.3 }] },
+  順流衝刺: { guard: ['開場的除害獎勵多 10%', { gold0p: .1 }], sokoban: ['步數標準放寬 20%', { par: 1.2 }], bubble: ['泡泡會順流轉彎找縫隙', { snap: 1 }] },
   高空視野: { photo: ['完美瞬間加分', { win: 1.3, sbonus: 1.1 }], bubble: ['看得到完整的瞄準線', { aim: 1 }], colorzzle: ['顯示每種顏色還差幾塊', { count: 1 }] },
   國寶祝福: { quiz: ['雙倍愛心與稀有食材', { love: 2, rareItem: 1 }], colorzzle: ['雙倍愛心與稀有食材', { love: 2, rareItem: 1 }] },
   幸運夥伴: { quiz: ['30% 機會多 1 份稀有食材', { lucky: .3 }], sokoban: ['30% 機會多 1 份稀有食材', { lucky: .3 }], bubble: ['30% 機會多 1 份稀有食材', { lucky: .3 }], colorzzle: ['30% 機會多 1 份稀有食材', { lucky: .3 }] },
   靈敏節奏: { cooking: ['完美火候變寬 15%', { win: 1.15 }], bubble: ['彩珠前進變慢 15%', { slow: .85 }] },
-  生態韌性: { run: ['體力上限 +1', { hp: 1 }], bubble: ['洞口多 1 次保護', { hp: 1 }], sokoban: ['按「重來」也不扣分', { free: 1 }] },
+  生態韌性: { guard: ['家多 1 顆心', { hearts: 1 }], bubble: ['洞口多 1 次保護', { hp: 1 }], sokoban: ['按「重來」也不扣分', { free: 1 }] },
   夜行直覺: { photo: ['動物現身更久', { dur: 1.25 }], bubble: ['隧道裡的彩珠看得見', { see: 1 }] }
 };
 function skillFx(f, g) {      // 這位朋友的技能在遊戲 g 的效果:{ txt, fx } 或 null(幫不上忙)
@@ -101,7 +101,7 @@ function rareShow(f, cb) {
 const ADV_GAMES = [
   ['diff', '🔍', '找不同', '左右兩張圖,找出細微的差異'], ['quiz', '🔎', '秘境線索尋寶', '翻開 5 張線索卡,沒有倒數計時'], ['lock', '🔐', '密碼鎖', '找線索、算密碼,打開機關'],
   ['bridge', '🐝', '畫線保護', '畫線擋住蜜蜂保護小鰻'], ['ferry', '⛴️', '動物過河', '划船載動物過河,別讓天敵單獨在一起'], ['photo', '📸', '生態抓拍大師', '抓準動物特徵動作的瞬間拍照'],
-  ['foodchain', '🌿', '生態食物鏈拼圖', '依序連起「誰吃誰」的食物鏈'], ['cooking', '🍳', '料理節奏賽', '照順序放食材、抓準火候'], ['run', '🧭', '秘境收集與避險', '收集食材、閃避障礙'],
+  ['foodchain', '🌿', '生態食物鏈拼圖', '依序連起「誰吃誰」的食物鏈'], ['cooking', '🍳', '料理節奏賽', '照順序放食材、抓準火候'], ['guard', '🏡', '守護家園', '蓋塔、帶英雄,把害蟲捉起來送走'],
   ['sokoban', '🐚', '貝殼推推樂', '把貝殼推到發光的地方'], ['bubble', '🫧', '泡泡珊瑚射擊', '同色三顆泡泡連在一起就破掉'], ['colorzzle', '🌸', '彩虹花園拼圖', '交換顏色,讓整座花園開花']
 ];
 function advMenu(loc) {
@@ -380,76 +380,6 @@ GAMES.cooking = (play, done, loc, Ls) => {
   }
   round(); say('照食譜的順序放食材,再抓準火候,做出三星料理!');
   return { stop() { dead = true; vCAF(raf); }, hint() { toast('先看上面的食譜,照 1、2、3 的順序點食材'); say('照食譜的順序點食材'); } };
-};
-
-/* ---------- 8. 秘境收集與避險 ---------- */
-GAMES.run = (play, done, loc, Ls) => {
-  const sp = Ls[0] || {}, W = 960, H = 540, tag = /海|港|灣|島|礁|岬|濱|岸/.test(loc ? loc.n : '') ? 'sea' : /山|林|森|溪|谷|瀑|嶺|杉/.test(loc ? loc.n : '') ? 'rock' : 'trash', DR = { sea: '🌊', rock: '🪵', trash: '🗑️' }[tag];
-  const goal = sp.g || 10, maxHp = 3 + buff('hp', 0), spd = 3.6 * buff('speed', 1);
-  // E-2:障礙換成這個景點會遇到的害蟲、外來種和要小心的生物(漂流物=本地那一種、落下=另一種、追人=要小心的生物);撞到第一次,說明牠是誰、怎麼辦
-  const jpLoc = loc && typeof isJapanLoc === 'function' && isJapanLoc(loc), habs = loc ? locHabs(loc) : [], okP = PESTS.filter(p => (!p.jp || jpLoc) && p.hab.some(h => habs.includes(h)));
-  const PA = loc ? pestFor(loc) : null, PB = okP.find(p => p !== PA && p.kind !== '要小心') || PESTS.find(p => p !== PA && p.kind !== '要小心'), PC = PESTS.find(p => p.kind === '要小心' && p !== PA && p !== PB) || PESTS.find(p => p.kind === '要小心');
-  const PZ = { dr: PA, fa: PB, cr: PC }, metP = {};
-  play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:32px;top:50px;touch-action:none;border-radius:24px;border:6px solid #5a4a3a"></canvas><div class="say" id="rst" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
-  const cv = play.querySelector('#cv'), g = hidpi(cv, W, H), st = play.querySelector('#rst'), eelIm = eelImage(70), pl = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70 }, keys = {};
-  const foods = (loc && loc.loot.length ? loc.loot : ['蔥']).map(n => ICON[n] || '🍽️'), items = [], hz = [], pu = [];
-  let got = 0, hp = maxHp, hits = 0, inv = 0, raf, dead = false, fin = false, extraSea = 0, magT = 0, bubble = false; const sea = ['活魚', '小魚', '蝦', '魷魚', '蚵仔'];
-  const spawn = () => { for (let i = 0; i < 5; i++) items.push({ x: rnd(40, W - 40), y: rnd(40, H - 160), e: rand(foods), v: 1 }); if (sp.box) items.push({ x: rnd(60, W - 60), y: rnd(40, H - 160), e: '🎁', v: 3 }); };
-  // 障礙:dr 左右漂的漂流物、fa 從上面掉的落石、cr 慢慢追過來的螃蟹(撞到一次會被彈回角落睡一下)
-  for (let i = 0; i < (sp.dr || 0); i++) hz.push({ k: 'dr', x: rnd(0, W), y: rnd(60, H - 140), vx: (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 1.2) });
-  for (let i = 0; i < (sp.fa || 0); i++) hz.push({ k: 'fa', x: rnd(20, W - 20), y: -rnd(30, 400), vy: 1.6 + Math.random() * 1.4 });
-  for (let i = 0; i < (sp.cr || 0); i++) hz.push({ k: 'cr', x: i % 2 ? W - 40 : 40, y: 60, sleep: 90 });
-  const putPU = e => pu.push({ e, x: rnd(60, W - 60), y: rnd(60, H - 160) });      // 道具:🧲 磁鐵、🫧 泡泡盾,用掉 9 秒後再出現
-  if (sp.mg) putPU('🧲'); if (sp.sh) putPU('🫧');
-  spawn();
-  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
-  cv.onpointerdown = cv.onpointermove = e => { if (e.buttons || e.type === 'pointerdown') { const [x, y] = pos(e); pl.tx = x; pl.ty = y; } };
-  const kd = e => { keys[e.key] = 1; }, ku = e => { keys[e.key] = 0; }; window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
-  const info = now => { st.innerHTML = zh('收集') + ` ${got}/${goal}   ` + '❤️'.repeat(hp) + '🤍'.repeat(maxHp - hp) + (hz.some(h => h.k === 'dr') && PZ.dr ? '  ⚠️' + PZ.dr.em : '') + (hz.some(h => h.k === 'fa') && PZ.fa ? PZ.fa.em : '') + (hz.some(h => h.k === 'cr') && PZ.cr ? PZ.cr.em : '') + (magT > now ? ' 🧲' : '') + (bubble ? ' 🫧' : ''); };
-  const gain = v => { got += v; SND.pop(); if (got >= goal && !fin) { fin = true; finish(); } };
-  function loop(now) {
-    if (dead) return;
-    const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
-    if (kx || ky) { pl.tx = pl.x + kx * 60; pl.ty = pl.y + ky * 60; }
-    const dx = pl.tx - pl.x, dy = pl.ty - pl.y, d = Math.hypot(dx, dy); if (d > 4) { pl.x += dx / d * Math.min(spd, d); pl.y += dy / d * Math.min(spd, d); } pl.x = Math.max(24, Math.min(W - 24, pl.x)); pl.y = Math.max(60, Math.min(H - 10, pl.y));
-    hz.forEach(h => {
-      if (h.k === 'fa') { h.y += h.vy; if (h.y > H) { h.y = -30; h.x = rnd(20, W - 20); } }
-      else if (h.k === 'dr') { h.x += h.vx; if (h.x < -30) h.x = W + 30; if (h.x > W + 30) h.x = -30; }
-      else if (h.sleep > 0) h.sleep--;
-      else { const ex = pl.x - h.x, ey = pl.y - 30 - h.y, dd = Math.hypot(ex, ey) || 1; h.x += ex / dd * 1.4; h.y += ey / dd * 1.4; }
-    });
-    if (inv > 0) inv--; else for (const h of hz) if (Math.hypot(h.x - pl.x, h.y - (pl.y - 30)) < 36) {
-      inv = 80; const pz = PZ[h.k]; if (pz && !metP[pz.id]) { metP[pz.id] = 1; const one = pz.b.split('。')[0] + '。'; toast(pz.em + ' ' + pz.n + '!' + one, 4200); say(pz.n + '(' + pz.kind + ')。' + pz.b, 'guide'); }
-      if (h.k === 'cr') { h.x = pl.x < W / 2 ? W - 40 : 40; h.y = 60; h.sleep = 150; }
-      if (bubble) { bubble = false; SND.pop(); toast('🫧 泡泡盾擋住了!'); }
-      else if (perfMiss()) { hits++; hp--; SND.soft(); if (hp <= 0) { hp = maxHp; toast('體力用完了,休息一下再出發(評級會降低)'); } }
-      break;
-    }
-    const mag = magT > now;
-    for (let i = items.length - 1; i >= 0 && !fin; i--) {
-      const it = items[i], ix = pl.x - it.x, iy = pl.y - 30 - it.y, id = Math.hypot(ix, iy);
-      if (mag && id < 260 && id > 1) { it.x += ix / id * 6; it.y += iy / id * 6; }
-      if (id < 40) { items.splice(i, 1); if (it.e === '🎁' && buff('sea', 0)) { extraSea++; compFire(); } gain(it.v); }
-    }
-    for (let i = pu.length - 1; i >= 0; i--) { const p = pu[i]; if (Math.hypot(p.x - pl.x, p.y - (pl.y - 30)) < 40) { pu.splice(i, 1); SND.ok(); if (p.e === '🧲') { magT = now + 6000; toast('🧲 磁鐵!附近的食材會飛過來'); } else { bubble = true; toast('🫧 泡泡盾!可以擋一次撞擊'); } setTimeout(() => !dead && putPU(p.e), 9000); } }
-    if (items.length < 4) spawn();
-    info(now); draw(now, mag); raf = vRAF(loop);
-  }
-  function draw(now, mag) {
-    const bg = g.createLinearGradient(0, 0, 0, H); if (tag === 'sea') { bg.addColorStop(0, '#bfeaff'); bg.addColorStop(1, '#5fb6e8'); } else if (tag === 'rock') { bg.addColorStop(0, '#d7f0c8'); bg.addColorStop(1, '#93c47d'); } else { bg.addColorStop(0, '#ffeeba'); bg.addColorStop(1, '#e6c88a'); }
-    g.fillStyle = bg; g.fillRect(0, 0, W, H); g.font = '34px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (mag) { g.strokeStyle = 'rgba(229,57,53,.35)'; g.lineWidth = 3; g.setLineDash([10, 10]); g.beginPath(); g.arc(pl.x, pl.y - 30, 260, 0, 7); g.stroke(); g.setLineDash([]); }
-    items.forEach(it => g.fillText(it.e, it.x, it.y + Math.sin(now / 300 + it.x) * 4));
-    pu.forEach(p => { g.save(); g.shadowColor = '#fff'; g.shadowBlur = 16; g.font = '40px serif'; g.fillText(p.e, p.x, p.y + Math.sin(now / 250) * 5); g.restore(); });
-    hz.forEach(h => { g.fillText(PZ[h.k] ? PZ[h.k].em : h.k === 'fa' ? '🪨' : h.k === 'cr' ? '🦀' : DR, h.x, h.y); if (h.k === 'cr' && h.sleep > 0) { g.font = '22px serif'; g.fillText('💤', h.x + 22, h.y - 24); g.font = '34px serif'; } });
-    if (!(inv > 0 && Math.floor(inv / 6) % 2)) { if (imgReady(eelIm)) g.drawImage(eelIm, pl.x - 20, pl.y - 70, 40, 72); else miniEel(g, pl.x, pl.y, 70); }
-    if (bubble) { g.strokeStyle = 'rgba(79,195,247,.85)'; g.lineWidth = 4; g.beginPath(); g.arc(pl.x, pl.y - 36, 46, 0, 7); g.stroke(); }
-  }
-  function finish() { toast('收集完成!'); ADV.extra = extraSea ? [rand(sea)] : []; setTimeout(() => !dead && done({ sc: Math.max(.2, 1 - hits * .1), how: 'run' }), 700); }
-  info(0); raf = vRAF(loop);
-  say('用手指拖曳小鰻,收集食材' + (sp.box ? '和寶箱' : '') + (sp.dr || sp.fa || sp.cr ? ',閃開害蟲和外來種!' : '!') + (sp.cr && PC ? '小心追過來的' + PC.n + '。' : ''));
-  window.__run = { get got() { return got; }, add: gain, get hz() { return hz; }, get pu() { return pu; }, get hp() { return hp; } };
-  return { stop() { dead = true; vCAF(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); }, hint() { toast(sp.box ? '寶箱 🎁 算 3 份,障礙物會讓你損失體力' : '拖著小鰻去碰食材就能收集'); say(sp.box ? '寶箱算三份,要閃開障礙物' : '拖著小鰻去碰食材'); } };
 };
 
 /* ---------- 9. 結算:評級、最高紀錄、被動技能獎勵、稀有事件 ---------- */

@@ -6,12 +6,12 @@
    - 紫菜:新食材(紅藻,工廠做海苔的原料);海帶(褐藻)保留,繼續用在湯和鍋。 */
 const GAME_NAMES = {
   quiz: '景點知識問答', photo: '動物攝影師', foodchain: '誰吃誰?食物鏈', colorzzle: '調色花園', sokoban: '寄居蟹換新家',
-  bubble: '珊瑚礁泡泡魚', cooking: '小廚師上菜', run: '採集躲害蟲', guard: '守護家園', slide: '明信片拼圖', memory: '動物配對翻牌',
+  bubble: '珊瑚礁泡泡魚', cooking: '小廚師上菜', guard: '守護家園', slide: '明信片拼圖', memory: '動物配對翻牌',
   simon: '動物合唱團', diff: '生態觀察家', bridge: '虎頭蜂來了!', ferry: '動物過河', maze: '動物回家',
   stars: '海龜吃什麼?', lights: '關燈救小海龜', parking: '停車場大逃脫', veg: '蔬果攤小幫手', calc: '市場跑腿算算看'
 };
 const GAME_EMOJI = {
-  quiz: '🔎', photo: '📸', foodchain: '🐟', colorzzle: '🎨', sokoban: '🦀', bubble: '🐠', cooking: '🍳', run: '🧺', guard: '🏡', slide: '🧩', memory: '🃏',
+  quiz: '🔎', photo: '📸', foodchain: '🐟', colorzzle: '🎨', sokoban: '🦀', bubble: '🐠', cooking: '🍳', guard: '🏡', slide: '🧩', memory: '🃏',
   simon: '🎤', diff: '🔍', bridge: '🐝', ferry: '🛶', maze: '🐾', stars: '🐢', lights: '💡', parking: '🚗', veg: '🥕', calc: '🛒'
 };
 const GAME_ORDER = ['quiz', 'photo', 'foodchain', 'colorzzle', 'sokoban', 'bubble', 'cooking', 'guard', 'slide', 'memory',
@@ -19,7 +19,7 @@ const GAME_ORDER = ['quiz', 'photo', 'foodchain', 'colorzzle', 'sokoban', 'bubbl
 // 出門冒險選單的說明(只放目前可以在冒險玩的遊戲);改版的遊戲在自己那一批更新說明
 const GAME_DESC = {
   diff: '找不同、誰不屬於這裡、相似物種比一比,三種玩法輪流', quiz: '翻開線索卡,答對知識問題', bridge: '畫線擋住蜜蜂保護小鰻', ferry: '划船載動物過河,別讓天敵單獨在一起',
-  photo: '抓準動物特徵動作的瞬間拍照', foodchain: '連起陸地、海洋和深海的食物鏈', cooking: '照順序放食材、抓準火候', run: '收集食材、閃避障礙', guard: '蓋塔、帶英雄,把害蟲捉起來送走',
+  photo: '抓準動物特徵動作的瞬間拍照', foodchain: '連起陸地、海洋和深海的食物鏈', cooking: '照順序放食材、抓準火候', guard: '蓋塔、帶英雄,把害蟲捉起來送走',
   sokoban: '把寄居蟹推進大小剛好的殼', bubble: '同色三顆泡泡連在一起就破掉', colorzzle: '交換顏色,調出 12 種顏色的植物'
 };
 // 遊戲廳頁籤:有程式的遊戲才出現,照 GAME_ORDER 排;新遊戲檔案載入後再呼叫一次就會補進來

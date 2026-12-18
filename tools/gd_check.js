@@ -3,6 +3,7 @@
 //   node tools/gd_check.js 2 -v     只看第 2 關,多印每一種起手塔的結果
 //   node tools/gd_check.js 6 -s     另外列出 48 種最後的特化(12 種塔 × 4)單獨帶過不過得了(只供參考)
 //   node tools/gd_check.js -q       只跑不蓋塔和起手塔兩項(比較快)
+//   node tools/gd_check.js 0        只跑冒險短關
 // 每一關要(任何一項不符就算有問題):
 //   1. 不蓋塔、不帶英雄一定輸。
 //   2. 自動建塔的玩家(GD.bot)只帶兩隻 1 級的鰻,用每一種起手塔各跑一次(套用那種塔的流派特色):第 1 關至少 8 種過得了,
@@ -13,6 +14,8 @@
 // 英雄另外驗(不分關):5 位英雄的魔法、大絕招都放得出來、有效果;天賦、覺醒全部點滿數值正常;經驗和等級對得上。
 // 防治派另外驗(不分關):只帶稻草人和發電機,每一種第 9 級都演化得到;沒電選不了要電的;每座塔最多放 2 個籠子或網子;
 //   籠子關住害蟲、時間到算捕捉;籠子被打壞,關著的同伴被救出來;網子擋路;政策用完次數就不能再發布;檢疫站讓剛進來的害蟲停下來。
+// 科技樹另外驗(不分關):6 枝 × 5 層 × 2 個、全部 240 顆星;每個效果都有地方用;全部點亮時心、護盾、價錢、塔、英雄、政策、籠子的加成真的有加上去,而且還是過得了。
+// 冒險短關另外驗:三種害蟲組合 × 兩張地圖,不蓋塔一定輸、至少 8 種起手塔過得了、第 3 顆星的條件都拿得到。
 // 全部關卡另外檢查:注音(關卡文字、塔、反應、害蟲名,以及 guard_ui.js 字串裡的每個字都要有注音)。
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -33,7 +36,8 @@ const Zmap = {};
 this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的 ZSTR 解析一樣
   for (const f of ['zhuyin2.js', 'zhuyin3.js', 'zhuyin4.js']) vm.runInContext(rd(f), z, { filename: f });
   const txt = [['guard.js', 'guard_ui.js'].map(f => fs.existsSync(path.join(root, f)) ? rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '').join('\n')];
-  GD.LV.forEach(L => { txt.push(L.t, L.key, L.hint); L.star3.forEach(c => txt.push(GD.star3txt(c))); });
+  GD.LV.concat([GD.advLevel([ctx.PESTS.find(p => p.td)])]).forEach(L => { txt.push(L.t, L.key, L.hint); L.star3.forEach(c => txt.push(GD.star3txt(c))); });
+  txt.push(rd('guard_lv.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''));
   ctx.PESTS.filter(p => p.td).forEach(p => txt.push(p.n));
   const miss = new Map(); txt.join('\n').replace(/[㐀-鿿]/g, c => { if (!z.Zmap[c]) miss.set(c, (miss.get(c) || 0) + 1); return c; });
   return [...miss.keys()];
@@ -152,6 +156,45 @@ if (!pick.size) {
     GD.spawn(W, 'armyworm', 0); if (W.pests[0].st.check !== 3) flags.push('檢疫站發布時,剛進來的害蟲沒有停下來');
   }
   console.log(`${flags.length ? '✗' : '✓'} 防治派:稻草人演化 ${nForms} 種樣子(第 9 級 ${forms.size} 種)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
+// 科技樹
+if (!pick.size) {
+  const flags = [], ids = Object.keys(GD.TECH).flatMap(b => GD.TECH[b].t.flatMap((r, i) => r.map((_, k) => b + '.' + i + '.' + k)));
+  if (ids.length !== 60 || ids.reduce((a, id) => a + GD.techCost(id), 0) !== 240) flags.push('科技樹不是 6 枝 × 5 層 × 2 個、共 240 顆星');
+  const USED = /^((dmg|rng|rate|dur|cost)\.(phys|eco|magic|ctl|all)|rx|rxGold|gold|natural|ctrl|xp|ult|hhp|hdmg|hspd|hrest|hmcd|en0|gold0|gold0p|hearts|shield|sell|pol|objhp|capT)$/;      // GD.init、GD.tstat、GD.cost 認得的效果
+  ids.forEach(id => { const N = GD.techNode(id); if (!N || !N.n || !N.d) flags.push(id + ' 少了名字或說明'); else Object.keys(N.fx).forEach(k => { if (!USED.test(k)) flags.push(id + ' 的效果 ' + k + ' 沒有地方用'); }); });
+  if (GD.techCan([], 'phys.1.0') || !GD.techCan(['phys.0.1'], 'phys.1.0') || GD.techCan(['eco.0.0'], 'phys.1.0')) flags.push('上一層沒點亮也能點下一層');
+  const tk = GD.techFx(ids), L = GD.LV[0], mk = t => { const W = GD.init(L, { pests: ctx.PESTS, heroes: EELS, tk: t }); return W; }, W0 = mk({}), W1 = mk(tk);
+  if (W1.maxHearts !== W0.maxHearts + 1 || W1.shield !== W0.shield + 1 || W1.gold !== W0.gold + 50) flags.push('家的心、護盾、開場除害獎勵沒加上去');
+  if (!(GD.cost(W1, 'water', 1) < GD.cost(W0, 'water', 1))) flags.push('蓋塔沒有變便宜');
+  if (W1.heroes[0].en !== 30 || !(W1.heroes[0].D.hp > W0.heroes[0].D.hp) || !(W1.heroes[0].D.mcd < W0.heroes[0].D.mcd)) flags.push('英雄的開場能量、力氣、魔法冷卻沒加上去');
+  if (!(W1.mod.rx > W0.mod.rx && W1.mod.natural > W0.mod.natural && W1.mod.gold > W0.mod.gold)) flags.push('反應、天敵、除害獎勵的加成沒加上去');
+  W0.gold = W1.gold = 1e6;
+  const a = GD.build(W0, 0, 'water'), b = GD.build(W1, 0, 'water');
+  if (!(b.stat.dmg > a.stat.dmg && b.stat.rng > a.stat.rng && b.stat.rate < a.stat.rate && b.stat.dur > a.stat.dur)) flags.push('理化派的塔攻擊、範圍、速度、狀態時間沒加上去');
+  if (!(GD.sellVal(W1, Object.assign({}, b, { paid: 100 })) > GD.sellVal(W0, Object.assign({}, a, { paid: 100 })))) flags.push('賣塔沒有多拿');      // 點了科技樹塔也變便宜,用同樣的價錢比
+  if (GD.build(W1, 1, 'gen').uses !== GD.build(W0, 1, 'gen').uses + 1) flags.push('政策沒有多 1 次');
+  const cage = W => { const t = GD.build(W, 2, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c'); return t.stat.place; }, c0 = cage(W0), c1 = cage(W1);
+  if (!(c1[1] > c0[1] && c1[3] < c0[3])) flags.push('籠子的力氣、送走的時間沒加上去');
+  const r0 = run(L, ['water']), r1 = run(L, ['water'], { tk });
+  if (!r1.won || r1.hearts < r0.hearts || !Number.isFinite(r1.W.gold)) flags.push('全部點亮以後反而過不了');
+  console.log(`${flags.length ? '✗' : '✓'} 科技樹:${ids.length} 個、全部 ${ids.reduce((x, id) => x + GD.techCost(id), 0)} 顆星` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
+// 冒險短關
+if (!pick.size || pick.has(0)) {
+  const flags = [], P = id => ctx.PESTS.find(p => p.id === id), res = [];
+  [['giantsnail', 'armyworm'], ['giantsnail'], ['armyworm']].forEach(ids => [0, 1].forEach(k => {
+    const L = GD.advLevel(ids.map(P), k), nm = ids.map(id => P(id).n).join('+') + '·' + GD.MAPS[L.map].n;
+    if (run(L, [], { heroes: [] }).won) flags.push(nm + ':不蓋塔也過了');
+    const all = []; K.forEach(t => [{}, { heroes: [] }, { spd: 1.75 }].forEach(o => { const r = run(L, [t], o); if (r.won) all.push([t, r, o]); }));
+    const n = all.filter(([, , o]) => !o.heroes && !o.spd).length; res.push(n);
+    if (n < 8) flags.push(nm + ':起手塔只有 ' + n + ' 種過得了');
+    L.star3.forEach(c => { if (!all.some(([, r, o]) => GD.star3ok(r.W, c, o.heroes ? 0 : 2))) flags.push(nm + ':拿不到 ' + GD.star3txt(c)); });
+    if (verbose) console.log('    ' + nm + ' 起手塔過 ' + n + '/' + K.length);
+  }));
+  console.log(`${flags.length ? '✗' : '✓'} 冒險短關:6 種組合,起手塔過 ${Math.min(...res)}~${Math.max(...res)}/${K.length}` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 const zm = zhuyinMissing(); if (zm.length) { bad++; console.log('✗ 注音缺字(補進 zhuyin4.js):' + zm.join('')); }
