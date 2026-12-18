@@ -181,7 +181,8 @@ function miniReward(g) {
 
 /* ---------- 小遊戲頁:16 種小遊戲各自一個頁籤,每種 30 關;第一次從第 1 關開始,過關自動跳下一關,離開後回來接著玩,可以點數字回頭重玩 ---------- */
 const MG_TABS = [];      // 20 個小遊戲的頁籤,內容由 emini.js 依 GAME_NAMES 填入(新遊戲在各自的檔案加進來)
-const MG_N = 30, mgLoc = (g, n) => LOCS[(n - 1 + MG_TABS.findIndex(t => t[0] === g) * 9) % LOCS.length];
+const MG_N = 30, mgLoc = (g, n) => LOCS[(n - 1 + Math.max(0, MG_TABS.findIndex(t => t[0] === g)) * 9) % LOCS.length];
+const mgTab = g => MG_TABS.find(t => t[0] === g) || [g, GAME_EMOJI[g] || '🎮', GAME_NAMES[g] || g];      // 不在頁籤裡的遊戲(守護家園·困難)用 emini.js 的名字、圖示
 const mgState = () => { if (!S.mg || typeof S.mg.next !== 'object') S.mg = { tab: 'quiz', next: {} }; S.mg.best = S.mg.best || {}; if (!MG_TABS.some(t => t[0] === S.mg.tab)) S.mg.tab = 'quiz'; return S.mg; };      // 上次停在已刪除的遊戲(密碼鎖)就回到第一個
 const mgN = g => MGL[g] ? MGL[g].length : MG_N;      // 每個小遊戲的關卡數(levels.js)
 const mgSpec = (g, n) => (MGL[g] || [])[n - 1] || {};
@@ -190,7 +191,7 @@ const mgGate = (g, n) => MG_GATE[g] ? MG_GATE[g](n) : true;      // true 或鎖�
 const mgBest = (g, n) => (mgState().best[g] || {})[n] || null;
 // 遊戲圖示:img/games 有 B 風格圖的用圖;還沒有圖的新遊戲用 GAME_EMOJI(emini.js)
 const GAME_SVG = new Set('all,bridge,bubble,calc,colorzzle,cooking,diff,ferry,foodchain,lights,maze,memory,parking,photo,quiz,run,simon,slide,sokoban,stars,veg'.split(','));
-const gameIcon = (k, h) => GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false" style="height:${h}px;vertical-align:middle">` : `<span style="font-size:${Math.round(h * .8)}px;line-height:${h}px;vertical-align:middle">${(MG_TABS.find(t => t[0] === k) || [])[1] || '🎮'}</span>`;
+const gameIcon = (k, h) => GAME_SVG.has(k) ? `<img src="img/games/${k}.svg" alt="" draggable="false" style="height:${h}px;vertical-align:middle">` : `<span style="font-size:${Math.round(h * .8)}px;line-height:${h}px;vertical-align:middle">${mgTab(k)[1]}</span>`;
 function miniGames() { mgHall(); }
 // 遊戲廳:一欄、每頁 4 個遊戲(一列一個,圖示 + 名字 + 進度),下面「上一頁/下一頁」;點一列進到那個遊戲的關卡表;上次玩的那一列發亮,一進來就翻到那一頁
 const HALL_PER = 4;
@@ -228,7 +229,7 @@ function mgSettle(g, n, res) {
   return { J, R, its, x, cash };
 }
 function mgPlay(g, n) {
-  const loc = mgLoc(g, n), T = MG_TABS.find(t => t[0] === g), st = mgState(); st.tab = g; BONUS.n = 0; ADV.mg = true;   // 小遊戲頁不帶同行夥伴
+  const loc = mgLoc(g, n), T = mgTab(g), st = mgState(); if (MG_TABS.includes(T)) st.tab = g; BONUS.n = 0; ADV.mg = true;   // 小遊戲頁不帶同行夥伴
   playGame(loc, g, res => {
     clearResume();
     const { J, R, its, x, cash } = mgSettle(g, n, res);
@@ -264,7 +265,7 @@ function mgCard(g, n, J, R, its, x, cash) {
 const MG_PAGE = 20;
 const mgStars = (g, n) => { const b = mgBest(g, n); return b ? (typeof b === 'number' ? b : b.s || 0) : 0; };
 function mgList(g, page) {
-  const st = mgState(); st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N), T = MG_TABS.find(t => t[0] === g);
+  const st = mgState(), T = mgTab(g); if (MG_TABS.includes(T)) st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N);
   const pages = Math.ceil(N / MG_PAGE), pg = Math.min(pages - 1, page != null ? page : Math.floor((cur - 1) / MG_PAGE));
   const sc = screen('bg-home', `<div class="title" style="top:96px;left:20px;right:20px;white-space:nowrap;font-size:34px">${gameIcon(g, 40)} ${zh(T[2])} · ${zh(N + ' 關')}</div><div id="mgt" style="position:absolute;left:20px;top:10px;width:770px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px"></div>
     <div class="mgf"><div class="mgft"></div><div class="mgfb"><div id="mgl"></div></div></div>`);

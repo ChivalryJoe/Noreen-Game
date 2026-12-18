@@ -8,11 +8,12 @@ const GAME_NAMES = {
   quiz: '景點知識問答', photo: '動物攝影師', foodchain: '誰吃誰?食物鏈', colorzzle: '調色花園', sokoban: '寄居蟹換新家',
   bubble: '珊瑚礁泡泡魚', cooking: '小廚師上菜', guard: '守護家園', slide: '明信片拼圖', memory: '動物配對翻牌',
   simon: '動物合唱團', diff: '生態觀察家', bridge: '虎頭蜂來了!', ferry: '動物過河', maze: '動物回家',
-  stars: '海龜吃什麼?', lights: '關燈救小海龜', parking: '停車場大逃脫', veg: '蔬果攤小幫手', calc: '市場跑腿算算看'
+  stars: '海龜吃什麼?', lights: '關燈救小海龜', parking: '停車場大逃脫', veg: '蔬果攤小幫手', calc: '市場跑腿算算看',
+  guardH: '守護家園·困難'      // 不在頁籤裡:從守護家園的關卡表進去
 };
 const GAME_EMOJI = {
   quiz: '🔎', photo: '📸', foodchain: '🐟', colorzzle: '🎨', sokoban: '🦀', bubble: '🐠', cooking: '🍳', guard: '🏡', slide: '🧩', memory: '🃏',
-  simon: '🎤', diff: '🔍', bridge: '🐝', ferry: '🛶', maze: '🐾', stars: '🐢', lights: '💡', parking: '🚗', veg: '🥕', calc: '🛒'
+  simon: '🎤', diff: '🔍', bridge: '🐝', ferry: '🛶', maze: '🐾', stars: '🐢', lights: '💡', parking: '🚗', veg: '🥕', calc: '🛒', guardH: '💀'
 };
 const GAME_ORDER = ['quiz', 'photo', 'foodchain', 'colorzzle', 'sokoban', 'bubble', 'cooking', 'guard', 'slide', 'memory',
   'simon', 'diff', 'bridge', 'ferry', 'maze', 'stars', 'lights', 'parking', 'veg', 'calc'];

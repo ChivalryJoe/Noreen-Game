@@ -3,10 +3,18 @@
    canvas 畫地圖、塔、害蟲、英雄;點路旁邊的草地蓋塔(側邊欄)、點塔升級或賣掉、點英雄出現 ✨💥ℹ️✖ 圓鈕,再點路叫牠走過去。
    每關開始先出「出發畫面」:選流派、帶哪些塔(塔位)、帶哪些英雄;英雄天賦也在這裡選。點英雄 → 選單裡放魔法、大絕招。
    防治派:點會放東西的塔 →「放籠子/網子」→ 點範圍裡的路;點壞掉的籠子、網子可以修;點政策建築發布政策。
+   每波攻勢打完停下來,出「要調整嗎?」橫幅和「▶ 下一波」;長大的害蟲畫大一點加 💪;失敗畫面列出這一關的奇效組合。
+   困難模式 GAMES.guardH:同一個畫面,關卡換成 GD.LVH;普通 6 關都過了才開(關卡表右下「💀 挑戰困難模式」)。
    規則在 guard.js(GD),地圖和關卡在 guard_lv.js。這個檔只管畫面和觸控。 */
 MGL.guard = GD.LV.map((L, i) => ({ gi: i, t: L.t }));
+MGL.guardH = GD.LVH.map((L, i) => ({ gi: i, t: L.t, hard: 1 }));      // 困難模式:普通 6 關都過了才開(MG_GATE.guardH)
 // 第 3 顆星的條件不主動顯示(每關不同),要在遊戲裡點「⭐ 說明」才看得到
-STAR_RULES.guard = ['守住家園,過關', '家的心剩一半以上', '做到一個小挑戰(在遊戲裡點「⭐ 說明」看)'];
+STAR_RULES.guard = STAR_RULES.guardH = ['守住家園,過關', '家的心剩一半以上', '做到一個小挑戰(在遊戲裡點「⭐ 說明」看)'];
+const gdPass = g => Object.values(mgState().best[g] || {}).filter(b => b && b.s >= 1).length;      // 過了幾關
+const gdHardOpen = () => gdPass('guard') >= GD.LV.length;
+MG_GATE.guardH = () => gdHardOpen() || '普通模式 ' + GD.LV.length + ' 關都過了,才能挑戰困難模式';
+MG_EXTRA.guard = sc => { if (!gdHardOpen()) return; const b = put(sc, btn('💀 挑戰困難模式', 0, 700, () => mgList('guardH'), 'go')); b.style.left = 'auto'; b.style.right = '14px'; };
+MG_EXTRA.guardH = sc => { const b = put(sc, btn('↩ 回普通模式', 0, 700, () => mgList('guard'))); b.style.left = 'auto'; b.style.right = '14px'; };
 /**
  * 存檔 S.gd(守護家園自己的紀錄;沒有就補,不升 SAVE_VER)。
  * @typedef {{seenG:number, seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[]}} GdSave
@@ -20,7 +28,7 @@ const gdSave = () => {
 const gdAvail = () => ['eelA', 'eelB'].concat(['mochi', 'biscuit', 'dot'].filter(f => (S.friends || []).includes(f)));      // 朋友英雄要先在出門冒險交到朋友
 const gdHeroName = id => GD.HEROES[id].friend ? (FRIENDS[id] || GD.HEROES[id]).n : (S.eels[GD_EEL[id]] || {}).name || GD.HEROES[id].n;
 const gdCare = id => { const e = GD_EEL[id] && S.eels[GD_EEL[id]]; return !!e && e.mood >= 70 && e.hunger >= 70; };      // 照顧加成:心情、飽足都 70 以上
-const gdSlots = () => 1 + Math.floor(Object.values(mgState().best.guard || {}).filter(b => b && b.s >= 1).length / 3);      // 塔位:守護家園每過 3 關多 1 個
+const gdSlots = () => 1 + Math.floor((gdPass('guard') + gdPass('guardH')) / 3);      // 塔位:守護家園(普通、困難)每過 3 關多 1 個
 const GD_ATK = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);
 // 隱藏獎勵:交到這位朋友(by),或用這種食材(food)做,這種塔就不佔塔位,可以多帶一種。
 // q 還沒拿到時看到的謎語;why 拿到後揭曉的知識句(守護家園知識句清單.md 查證過)
@@ -42,7 +50,8 @@ const GD_HIDE = {
 const gdInvN = k => (S.inv && S.inv[k]) || 0;
 const gdFree = (k, chili) => { const H = GD_HIDE[k]; return !!H && (H.food ? !!chili : (S.friends || []).includes(H.by)); };      // chili:這次出發開了「用辣椒做火焰塔」
 const gdUsed = (list, chili) => list.filter(k => !gdFree(k, chili)).length;      // 佔了幾個塔位(隱藏獎勵的不算)
-const gdStarPts = () => Object.values(mgState().best.guard || {}).reduce((a, b) => a + ((b && b.s) || 0), 0);      // 科技樹的點數 = 遊戲廳守護家園的星星
+const gdStarN = g => Object.values(mgState().best[g] || {}).reduce((a, b) => a + ((b && b.s) || 0), 0);
+const gdStarPts = () => gdStarN('guard') + gdStarN('guardH') * 2;      // 科技樹的點數 = 遊戲廳守護家園的星星(困難模式一顆算兩顆)
 const gdTechLeft = () => gdStarPts() - gdSave().tech.reduce((a, id) => a + GD.techCost(id), 0);
 const gdTk = () => {      // 科技樹加上同行夥伴(只在出門冒險)的加成
   const o = GD.techFx(gdSave().tech);
@@ -70,7 +79,7 @@ const gdComboTxt = c => c.t.map(t => GD.TOWERS[t].em + GD.TOWERS[t].n).join('加
 const GD_CHEER = ['沒關係!害蟲這次比較多,換個方法再試一次。', '差一點點!試試把塔蓋在不一樣的地方。', '每一次重來,都更了解害蟲一點。再來一次!'];
 
 GAMES.guard = (play, done, loc, Ls) => {
-  const gi = Math.max(0, Math.min(GD.LV.length - 1, (Ls[0] && Ls[0].gi) || 0)), L = Ls[0] && Ls[0].adv && loc ? gdAdvLv(loc) : GD.LV[gi], M = GD.MAPS[L.map], BW = GD.W, BH = GD.H;
+  const LL = Ls[0] && Ls[0].hard ? GD.LVH : GD.LV, gi = Math.max(0, Math.min(LL.length - 1, (Ls[0] && Ls[0].gi) || 0)), L = Ls[0] && Ls[0].adv && loc ? gdAdvLv(loc) : LL[gi], M = GD.MAPS[L.map], BW = GD.W, BH = GD.H;
   // 出發時的選擇(上次的選擇照現在的塔位、朋友整理成合法的)
   const LO = (() => {
     const G = gdSave(), SC = GD.SCHOOLS[G.school], slots = gdSlots(), av = gdAvail(), chili = !!G.chili && gdInvN('辣椒') > 0;
@@ -177,7 +186,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     br = GD.TECH[br] ? br : 'phys';
     const render = () => {
       const left = gdTechLeft(); pb.innerHTML = '';
-      pb.insertAdjacentHTML('beforeend', gdRow('⭐ ' + zh('科技樹的星星:遊戲廳守護家園拿到 ' + gdStarPts() + ' 顆,還可以用 ' + left + ' 顆。第 n 層每個要 n+1 顆星,要先點亮上一層;按「🔄 重置」星星全部拿回來。'), 'background:#fff7d6;font-size:20px'));
+      pb.insertAdjacentHTML('beforeend', gdRow('⭐ ' + zh('科技樹的星星:遊戲廳守護家園拿到 ' + gdStarPts() + ' 顆(困難模式的星星一顆算兩顆),還可以用 ' + left + ' 顆。第 n 層每個要 n+1 顆星,要先點亮上一層;按「🔄 重置」星星全部拿回來。'), 'background:#fff7d6;font-size:20px'));
       const r = line(); Object.entries(GD.TECH).forEach(([b, B]) => pbtn(r, B.em + ' ' + B.n + ' ' + G.tech.filter(id => id.startsWith(b + '.')).length, () => { br = b; render(); }, b === br ? 'ok' : ''));
       GD.TECH[br].t.forEach((row, i) => {
         const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:10px;margin:4px 0 10px;align-items:stretch'; pb.appendChild(d);
@@ -363,8 +372,8 @@ GAMES.guard = (play, done, loc, Ls) => {
     bar.innerHTML = `<span>${zh('第 ' + Math.max(1, GD.atkNo(W)) + '/' + GD.atk(L).length + ' 波攻勢')}${W.night ? ' 🌙' : ''}</span>` +
       `<span style="letter-spacing:1px">${'❤️'.repeat(hf)}${'🤍'.repeat(Math.max(0, W.maxHearts - hf))}</span><span>🏅 ${W.gold}</span>` +
       (!W.brk && W.wave >= 0 && !W.queue.length && W.wave < n - 1 && !L.waves[W.wave + 1].brk ? `<span>${zh('下一群害蟲 ' + Math.ceil(W.waveT) + ' 秒')}</span>` : '') + (W.slowed ? `<span>🐢 ${zh('最多 1')}⭐</span>` : '');
-    const lab = W.wave < 0 ? '▶ 開始' : brk ? '▶ 下一波攻勢' : '';
-    if (brk && brkAt !== W.wave) { brkAt = W.wave; brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?可以蓋塔、升級、賣掉,準備好了按「▶ 下一波攻勢」。'); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
+    const lab = W.wave < 0 ? '▶ 開始' : brk ? '▶ 下一波' : '';
+    if (brk && brkAt !== W.wave) { brkAt = W.wave; brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?準備好了按「▶ 下一波」。'); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
     brkBox.style.display = brk ? 'block' : 'none';
     if (lab !== wLab) { wLab = lab; bWave.style.visibility = lab ? 'visible' : 'hidden'; if (lab) bWave.innerHTML = iconLabel(lab); }
     spdLab.textContent = spd + '×'; bubbleSync();
@@ -435,10 +444,10 @@ GAMES.guard = (play, done, loc, Ls) => {
   function lose() {
     phase = 'lost'; fails++; SND.soft(); closePanel(); sel = null; aim = null;
     const xp = gdXP(false);
-    const o = overlay('家園的心用完了', gdRow(zh(GD_CHEER[(fails - 1) % GD_CHEER.length]), 'font-size:24px') + gdRow('🔑 ' + zh('過關提示:' + L.key), 'font-size:24px;background:#fff7d6') +
+    const o = overlay('家園的心用完了', gdRow(zh(GD_CHEER[(fails - 1) % GD_CHEER.length]), 'font-size:24px') + gdRow('🔑 ' + zh('過關提示:' + L.key), 'font-size:22px;background:#fff7d6') +
       (fails >= 3 ? gdRow(zh('還是很難的話,按右上角的 💡 提示看看。'), 'font-size:20px;background:#e8f6ff') : '') +
-      (L.combo ? gdRow('✨ ' + zh('這一關有奇效:' + L.combo.map(gdComboTxt).join(';') + '。還要記得指揮英雄喔!'), 'font-size:20px;background:#f3ecff') : '') +
-      gdRow(zh((L.combo && !L.combo.some(c => c.t.every(t => LO.towers.includes(t))) ? '這次帶的塔還沒有湊成奇效組合。' : '') + '換別的流派、塔或英雄試試看,按「🧳 換隊伍」。'), 'font-size:20px') + (xp.length ? gdRow('🦸 ' + zh(xp.join(';')), 'font-size:19px') : ''), () => { if (!stopped) mk(); }, '↺ 再試一次');
+      (L.combo ? gdRow('✨ ' + zh('這一關有奇效:' + L.combo.map(gdComboTxt).join(';') + '。' + (L.combo.some(c => c.t.every(t => LO.towers.includes(t))) ? '還要記得指揮英雄喔!' : '這次帶的塔還沒湊成,按「🧳 換隊伍」換換看。')), 'font-size:20px;background:#f3ecff')
+        : gdRow(zh('換別的流派、塔或英雄試試看,按「🧳 換隊伍」。'), 'font-size:20px')) + (xp.length ? gdRow('🦸 ' + zh(xp.join(';')), 'font-size:19px') : ''), () => { if (!stopped) mk(); }, '↺ 再試一次');
     o.querySelector('.pf').prepend(btn('🧳 換隊伍', 0, 0, () => { o.remove(); if (!stopped) prep(); }));
   }
   function win() {
@@ -543,7 +552,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 主迴圈(固定步長 1/60 秒) ---------- */
   function tick(now) {
     if (window.__gd.auto) { GD.bot(W, window.__gd.auto, window.__gd.spec); GD.botBrk(W, window.__gd.auto, window.__gd.spec); }      // 冒煙測試用:自動建塔、按下一波攻勢
-    GD.step(W); events(now); if (W.lost) lose(); else if (W.won) win();
+    const b = W.brk; GD.step(W); events(now); if (W.lost) lose(); else if (W.won) win(); else if (W.brk !== b) ui();      // 攻勢打完:馬上出「要調整嗎?」
   }
   const loop = now => {
     if (phase === 'play' && !paused) {
@@ -563,3 +572,4 @@ GAMES.guard = (play, done, loc, Ls) => {
     hint() { say(L.hint); toast(L.hint, 4200); }
   };
 };
+GAMES.guardH = (play, done, loc, Ls) => GAMES.guard(play, done, loc, (Ls && Ls.length ? Ls : [{}]).map(l => Object.assign({ hard: 1 }, l)));      // 困難模式:同一個畫面,關卡換成 GD.LVH
