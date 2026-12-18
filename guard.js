@@ -2,6 +2,8 @@
 /* ===== 守護家園 核心(塔防):沒有畫面,node 也能跑(tools/gd_check.js 用它驗證每一關) =====
    - 害蟲沿著路線(折線)走向小鰻的家;碰到家門扣心,心歸零就輸。害蟲的「前進力」(hp)歸零就被捕捉,不是打死。
    - 塔蓋在建塔點上,自動對範圍內的害蟲起作用;升到第 3 級選特化一、第 6 級選特化二(GD.SPEC)。
+   - 防治派的稻草人可以演化到第 9 級(第 3 級三選一、第 9 級變成現代的防治工具);有的會在路上放籠子、網子(W.objs),有的「要電」。
+   - 政策是建築(發電機、檢疫站):不攻擊,一關只能發布幾次(GD.act)。
    - 英雄站在路上,害蟲走到英雄旁邊會先停下來攻擊英雄。
    - 狀態碰在一起會發生反應(GD.REACT),例如濕+冷=結冰、凍住+熱=融化。
    - 固定步長 1/60 秒、亂數有種子:同樣的操作一定得到同樣的結果。座標用像素(地圖 1000×560)。
@@ -12,9 +14,10 @@ const GD = { W: 1000, H: 560, DT: 1 / 60, ENG: 30, HERO_SPD: 110, REST: 10, SELL
 GD.rnd = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 /**
- * 塔的資料。cost、dmg 是第 1~3 級;第 4~6 級照第 3 級往上算(GD.lvCost、GD.lvDmg)。
- * @typedef {{n:string, em:string, sc:string, el:string, cost:number[], rng:number, rate:number, dmg:number[], aoe?:number, air?:boolean, push?:number, d:string}} TowerDef
+ * 塔的資料。cost、dmg 是第 1~3 級;第 4 級以上照第 3 級往上算(GD.lvCost、GD.lvDmg)。
+ * @typedef {{n:string, em:string, sc:string, el:string, cost:number[], rng:number, rate:number, dmg:number[], aoe?:number, air?:boolean, push?:number, pulse?:number, vs?:object, max?:number, pol?:number, uses?:number, act?:string, ad?:string, d:string, k?:string}} TowerDef
  * el:打到害蟲時給的狀態;aoe:範圍半徑(沒有 = 單一目標);air:false = 打不到會飛的;push:把害蟲推回去幾像素;d:點塔時的說明
+ * pulse:一次對範圍裡全部的害蟲起作用;max:最高幾級(沒寫 = GD.MAXLV);pol:政策建築(uses 一關能發布幾次、act 發布鈕的字、ad 發布的效果);k:第一次蓋時知識卡的句子
  * @type {Object<string, TowerDef>}
  */
 GD.TOWERS = {
@@ -29,11 +32,19 @@ GD.TOWERS = {
   dark: { n: '暗影塔', em: '🌑', sc: 'magic', el: 'dark', cost: [60, 70, 90], rng: 100, rate: 1.5, dmg: [6, 9, 13], d: '害蟲在暗處迷路,往回走' },
   poison: { n: '毒霧塔', em: '🧪', sc: 'magic', el: 'poison', cost: [60, 70, 90], rng: 110, rate: 1.4, dmg: [1.5, 2, 3], aoe: 50, d: '毒霧讓害蟲慢慢沒力氣' },
   music: { n: '音樂塔', em: '🎵', sc: 'magic', el: 'music', cost: [60, 70, 90], rng: 110, rate: 4, dmg: [0, 0, 0], d: '範圍裡的害蟲停下來跳舞,沒有傷害' },
-  sleep: { n: '睡眠塔', em: '💤', sc: 'magic', el: 'sleep', cost: [60, 70, 90], rng: 120, rate: 3, dmg: [0, 0, 0], d: '讓一隻害蟲睡著;被打到就醒' }
+  sleep: { n: '睡眠塔', em: '💤', sc: 'magic', el: 'sleep', cost: [60, 70, 90], rng: 120, rate: 3, dmg: [0, 0, 0], d: '讓一隻害蟲睡著;被打到就醒' },
+  // 防治派:人類為了除蟲、防蟲發明的工具和政策(守護家園知識句清單.md 查證過)
+  scare: { n: '稻草人', em: '👒', sc: 'ctl', el: 'scare', cost: [40, 55, 70], rng: 100, rate: 1.5, dmg: [3, 4.5, 6], pulse: 1, vs: { fly: 1.5 }, max: 9, d: '範圍裡的害蟲嚇一跳、走得慢;會飛的最怕',
+    k: '稻草人是很古老的發明。古時候的農夫把穿著舊衣服、戴著草帽的人偶插在田裡,讓鳥以為有人在,就不敢來偷吃穀子。日本的稻田到現在還看得到稻草人。' },
+  gen: { n: '發電機', em: '🔋', sc: 'ctl', pol: 1, max: 1, uses: 1, cost: [80], rng: 240, act: '全力供電', ad: '要電的塔 15 秒攻擊加倍', d: '範圍裡要電的塔有電可以用',
+    k: '發電機把轉動的力量變成電:線圈在磁鐵旁邊轉動,就會產生電流。風力、水力、火力發電,都是想辦法讓發電機轉起來。' },
+  quar: { n: '檢疫站', em: '🛂', sc: 'ctl', pol: 1, max: 1, uses: 2, cost: [70], rng: 0, act: '開始檢疫', ad: '20 秒內,剛進來的害蟲先停下來被檢查 3 秒', d: '發布「開始檢疫」,剛進來的害蟲先停下來',
+    k: '檢疫是為了不讓外國的害蟲和疾病跟著行李進來。台灣的機場有米格魯檢疫犬,牠們鼻子很靈,聞到行李裡有水果或肉,就會坐下來提醒領犬員。' }
 };
 GD.TOWER_KEYS = Object.keys(GD.TOWERS);
 GD.lvDmg = (D, L) => L <= 3 ? D.dmg[L - 1] : D.dmg[2] * (1 + .35 * (L - 3));
-GD.lvCost = (D, L) => L <= 3 ? D.cost[L - 1] : Math.round(D.cost[2] * [1.25, 1.5, 1.9][L - 4]);
+GD.lvCost = (D, L) => L <= D.cost.length ? D.cost[L - 1] : Math.round(D.cost[2] * [1.25, 1.5, 1.9, 2.3, 2.8, 3.4][L - 4]);
+GD.maxLv = t => t.D.max || GD.MAXLV;
 
 /**
  * 特化:升到第 3 級選 a 或 b(特化一),升到第 6 級選 a1/a2 或 b1/b2(特化二,跟著特化一分岔)。
@@ -138,23 +149,72 @@ GD.SPEC = {
     b: { n: '嚇一跳', d: '被叫醒那一下,傷害加倍', fx: 'startle' },
     b1: { n: '深眠', d: '第一次睡的時間加倍', fx: 'deep' },
     b2: { n: '大驚嚇', d: '被叫醒時,旁邊的害蟲一起被推回去', fx: 'scare' }
+  },
+  /* 稻草人演化:第 3 級三選一(火光線 f、驅避線 r、捕捉線 c),第 6 級各二選一,第 9 級變成現代工具(GD.EVO9;有的路線會合併)。
+     place:在路上放東西 ['cage', 力氣, 一次關幾隻, 幾秒送走, 抓多遠] 或 ['net', 力氣, 'shock' 會電];power:要電(旁邊有閃電塔或發電機)。
+     第 9 級的節點只算它自己(演化成新工具),不疊前面的特化。k:第一次演化成這種工具時知識卡的句子。 */
+  scare: {
+    f: { n: '火把誘蟲', d: '晚上點火把,害蟲被火光吸過來,也被烤得很熱', pulse: 0, el: 'heat', el2: 'light', aoe: 35, dm: 1.8,
+      k: '一千三百年前的唐朝鬧蝗災,宰相姚崇知道蝗蟲會往火光飛,就叫大家晚上在田邊生火,火旁邊挖坑,把飛來的蝗蟲燒掉、埋起來。' },
+    r: { n: '艾草煙燻', d: '燒艾草冒出煙,煙裡的害蟲走得很慢', zone: ['fog', 60, 3], dm: 1.2,
+      k: '艾草有特別的香味,裡面的揮發油會讓蚊蟲不想靠近。所以端午節的時候,很多人家會在門口掛艾草和菖蒲。' },
+    c: { n: '竹編籠', d: '在路上放竹籠,走進去的害蟲被關住,過幾秒就送走', place: ['cage', 30, 1, 6, 22],
+      k: '用竹子編的籠子又輕又透氣,以前的人常用竹籠捉魚蝦、裝雞鴨。籠子捉到的動物還活著。' },
+    f1: { n: '油燈水盆', d: '油燈下面放一盆水,被光吸過來的蟲掉進水裡', el: 'light', el2: 'water', aoe: 50, dm: 1.3, dur: 1.5, vs: { insect: 1.4 },
+      k: '以前日本的稻田裡有「誘蛾燈」:晚上點燈,燈下放一盆加了油的水,被燈光吸引的蛾撞到燈掉進水裡,就飛不起來了。從一百多年前一直用到大約八十年前。' },
+    f2: { n: '黃色黏板', d: '黃色的黏板,把喜歡黃色的小蟲黏住,會飛的也跑不掉', el: 'sticky', air: true, aoe: 40, dur: 1.5, vs: { insect: 1.6, fly: 1.5 },
+      k: '蚜蟲、粉蝨這些小蟲喜歡黃色。農夫在田裡掛黃色黏板,小蟲飛過來就被黏住,可以少用一些農藥。' },
+    r1: { n: '蚊香', d: '點蚊香,一大片的害蟲都不想往前走', rg: 1.5, zone: ['fog', 80, 4], vs: { fly: 2 },
+      k: '漩渦形的蚊香是日本人上山英一郎做出來的。一開始的蚊香是直直一根,四十分鐘就燒完;他的太太看到蛇盤成一圈,想到把蚊香捲成漩渦,就能燒得更久。' },
+    r2: { n: '防蟲網', d: '在路上放網子擋住害蟲;網子被咬壞了,可以花除害獎勵修', place: ['net', 120],
+      k: '在菜園外面圍上細細的網子,蟲就飛不進去,這是不用農藥的防治方法。不過太小的蟲還是可能從網眼鑽進去,所以農夫還會搭配黃色黏板。' },
+    c1: { n: '彈簧捕捉籠', d: '彈簧籠子關得很快,害蟲一下子就被送走', place: ['cage', 45, 1, 3, 22],
+      k: '彈簧捕捉籠裡有一個機關:動物踩到踏板,彈簧就把門「啪」一聲關上。動物不會受傷,再交給專業的人處理。' },
+    c2: { n: '誘餌籠', d: '籠子裡放誘餌,把附近的害蟲引進來,一次關兩隻', place: ['cage', 45, 2, 5, 45],
+      k: '誘餌籠會在籠子最裡面放動物愛吃的食物。動物為了吃東西走進去,就會碰到機關被關住。' },
+    lamp: { n: '誘蟲燈', d: '要電。燈光把蟲吸過來,再用電網電一下', power: 1, pulse: 0, el: 'elec', el2: 'light', aoe: 60, dm: 2.2,
+      k: '現在的誘蟲燈用很多昆蟲看得到的紫外線把蟲引過來,再用電網或黏板抓住。農夫也會看燈下抓到哪些蟲,知道田裡現在有什麼害蟲。' },
+    laser: { n: '驅鳥雷射', d: '要電。綠色雷射光掃過去,會飛的害蟲嚇得往回飛', power: 1, pulse: 0, el: 'light', fx: 'blind', rg: 1.8, vs: { fly: 3 }, dm: 2,
+      k: '台灣的花蓮農業改良場做過綠光雷射驅鳥器:鳥看到掃過來的綠光會害怕飛走,而且不容易習慣。雷射會傷眼睛,所以光一定要往下照,不能照人。' },
+    phero: { n: '費洛蒙誘捕器', d: '用昆蟲的氣味把昆蟲引過來,對昆蟲特別有效', pulse: 0, el: 'phero', aoe: 70, dm: 2, vs: { insect: 2 },
+      k: '費洛蒙是昆蟲用來傳訊息的氣味。在誘捕器裡放雌蛾的性費洛蒙,雄蛾就會循著氣味飛進來被抓住,而且只抓那一種蟲,不會抓到益蟲。' },
+    spray: { n: '防蚊液噴霧', d: '噴防蚊液,昆蟲聞到就往後退', push: 30, rg: 1.2, dm: 2.2, rt: .8, vs: { insect: 1.5 },
+      k: '常見的防蚊液成分「敵避」,是美國陸軍在 1946 年開發的,1957 年才開放給一般人用。它不是毒死蚊子,而是讓蚊子聞不太到人身上的味道。' },
+    drone: { n: '植保無人機', d: '要電。無人機從空中噴灑,一次照顧好幾隻,會飛的也打得到', power: 1, pulse: 0, el: 'water', el2: 'weak', air: true, rg: 2, tg: 3, dm: 1.8,
+      k: '植保無人機從田的上空噴藥,和人背著噴藥桶比起來,省水又省一半的人力。操作的人要有民航局和農業部的兩張證照才能飛。' },
+    house: { n: '溫室網室', d: '把網子換成整間網室,很耐咬,很難被打壞', place: ['net', 320], dm: 1.6,
+      k: '網室是用細網子蓋成的房子,把作物整個罩在裡面。蟲進不去,颱風和大雨也比較打不壞作物,可以少噴很多農藥。' },
+    fence: { n: '電圍籬', d: '要電。害蟲咬網子會被電一下', power: 1, place: ['net', 200, 'shock'], dm: 1.6,
+      k: '電圍籬的電壓很高但電流很小,一碰就麻麻痛痛的,動物嚇一跳就不敢再來,但不會受傷。台灣的農夫用它保護農田,不讓山豬和獼猴進來吃作物。一定要用合格的機器,自己接家裡的電非常危險!' },
+    smart: { n: '智慧誘捕器', d: '會拍照、自己數蟲的籠子,一次關三隻,送走得最快', place: ['cage', 80, 3, 2, 40], dm: 1.6,
+      k: '台灣大學和防檢署做了智慧誘捕系統:誘捕器會定時拍照,把照片傳到雲端,電腦自動認出抓到幾隻果實蠅,提早通知農夫防治。' }
   }
 };
+/** 稻草人第 9 級:第 6 級的樣子 → 可以演化成哪兩種(有的路線會合併成同一種) */
+GD.EVO9 = { f1: ['lamp', 'laser'], f2: ['phero', 'lamp'], r1: ['spray', 'drone'], r2: ['house', 'fence'], c1: ['smart', 'phero'], c2: ['smart', 'drone'] };
 /** 塔現在的數值(蓋好、升級後重算一次,存在 t.stat) */
 GD.tstat = t => {
-  const D = t.D, nodes = [t.p1 && GD.SPEC[t.k][t.p1], t.p2 && GD.SPEC[t.k][t.p2]].filter(Boolean);
-  const Q = { rng: D.rng * (1 + (t.lv - 1) * .08), rate: D.rate, dmg: GD.lvDmg(D, t.lv), aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: null, aura: 0, el2: null, vs: {}, fx: new Set() };
+  const D = t.D, sp = GD.SPEC[t.k] || {}, nodes = t.p3 ? [sp[t.p3]] : [sp[t.p1], sp[t.p2]].filter(Boolean);      // 第 9 級演化成新工具:只算那一個節點
+  const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: null, aura: 0, el2: null, place: null, power: 0, vs: Object.assign({}, D.vs), fx: new Set() };
   nodes.forEach(N => {
     if (N.dm) Q.dmg *= N.dm; if (N.rt) Q.rate *= N.rt; if (N.rg) Q.rng *= N.rg; if (N.dur) Q.dur *= N.dur;
-    ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
+    ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air', 'pulse', 'el', 'place', 'power'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
     Object.entries(N.vs || {}).forEach(([k, v]) => { Q.vs[k] = (Q.vs[k] || 1) * v; });
     if (N.fx) Q.fx.add(N.fx);
   });
   return Q;
 };
-GD.tname = t => (t.p2 && GD.SPEC[t.k][t.p2].n) || (t.p1 && GD.SPEC[t.k][t.p1].n) || t.D.n;
-/** 下一次升級要不要選特化:回傳可以選的代號(例如 ['a','b']、['a1','a2']),不用選 = null */
-GD.picks = t => t.lv === 2 ? ['a', 'b'] : t.lv === 5 ? [t.p1 + '1', t.p1 + '2'] : null;
+GD.node = t => { const p = t.p3 || t.p2 || t.p1; return p ? GD.SPEC[t.k][p] : null; };
+GD.tname = t => (GD.node(t) || t.D).n;
+/** 下一次升級要不要選特化:回傳可以選的代號(例如 ['a','b']、['a1','a2']、稻草人 ['f','r','c']),不用選 = null */
+GD.picks = t => {
+  if (t.lv >= GD.maxLv(t)) return null;
+  return t.lv === 2 ? (t.k === 'scare' ? ['f', 'r', 'c'] : ['a', 'b']) : t.lv === 5 ? [t.p1 + '1', t.p1 + '2'] : t.lv === 8 ? GD.EVO9[t.p2] || null : null;
+};
+/** 要電的塔有沒有電:旁邊 170 像素內有閃電塔,或在發電機的範圍裡 */
+GD.powered = (W, t) => W.towers.some(o => o !== t && ((o.k === 'elec' && Math.hypot(o.x - t.x, o.y - t.y) <= 170) || (o.k === 'gen' && Math.hypot(o.x - t.x, o.y - t.y) <= o.D.rng)));
+/** 這個特化現在能不能選(要電的要先有電) */
+GD.canPick = (W, t, pk) => !GD.SPEC[t.k][pk].power || GD.powered(W, t);
 
 /** 反應:n 名稱、em 圖示、d 遊戲裡的效果、k 第一次發生時知識卡的句子(守護家園知識句清單.md 查證過;遊戲設定的不算知識,k 寫「遊戲設定」) */
 GD.REACT = {
@@ -210,7 +270,7 @@ GD.init = (L, o = {}) => {
     L, M, routes: M.routes.map(GD.route), t: 0, rnd: GD.rnd(o.seed || 7), gold: L.gold || 120, hearts: L.hearts || 5, maxHearts: L.hearts || 5,
     shield: o.shield || 0, allow: o.towers || GD.TOWER_KEYS, mod: Object.assign({ rx: 1, gold: 1, natural: 2, ctrl: 1, cost: 1 }, o.mod),
     PD: Object.fromEntries(pests.filter(p => p.td).map(p => [p.id, p])),
-    towers: [], pests: [], heroes: [], zones: [], ev: [],
+    towers: [], pests: [], heroes: [], zones: [], objs: [], ev: [], boostT: -1, quarT: -1,
     wave: -1, waveT: L.prep || 12, queue: [], cap: { insect: 0, other: 0 }, capBy: {}, react: {}, reactN: 0,
     spd: 1, accel: 0, slowed: false, built: 0, maxTowers: 0, won: false, lost: false, uid: 0
   };
@@ -228,17 +288,58 @@ GD.waves = L => L.waves.length;
 GD.build = (W, si, k) => {
   const s = W.M.spots[si]; if (!s || W.towers.some(t => t.si === si) || !W.allow.includes(k)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const t = { id: ++W.uid, k, D: GD.TOWERS[k], lv: 1, p1: null, p2: null, si, x: s[0], y: s[1], cd: 0, paid: c, pause: 0, am: 1 };
+  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, si, x: s[0], y: s[1], cd: 0, paid: c, pause: 0, am: 1, uses: D.uses || 0 };
   t.stat = GD.tstat(t); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); return t;
 };
-/** 升一級;升到第 3、6 級要給 pick(GD.picks 裡的一個) */
+/** 升一級;升到第 3、6、9 級要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
 GD.upgrade = (W, t, pick) => {
-  if (t.lv >= GD.MAXLV) return false;
-  const P = GD.picks(t); if (P && !P.includes(pick)) return false;
+  if (t.lv >= GD.maxLv(t)) return false;
+  const P = GD.picks(t); if (P && (!P.includes(pick) || !GD.canPick(W, t, pick))) return false;
   const c = GD.cost(W, t.k, t.lv + 1); if (W.gold < c) return false;
-  W.gold -= c; t.paid += c; t.lv++; if (P) t[t.lv === 3 ? 'p1' : 'p2'] = pick; t.stat = GD.tstat(t); return true;
+  W.gold -= c; t.paid += c; t.lv++; if (P) t[t.lv === 3 ? 'p1' : t.lv === 6 ? 'p2' : 'p3'] = pick; t.stat = GD.tstat(t); gdObjSync(W, t); return true;
 };
-GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); const g = Math.floor(t.paid * GD.SELL); W.gold += g; return g; };
+GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = Math.floor(t.paid * GD.SELL); W.gold += g; return g; };
+/** 發布政策(一關能用的次數有限) */
+GD.act = (W, t) => {
+  if (!t.D.pol || t.uses <= 0) return false; t.uses--;
+  if (t.k === 'gen') W.boostT = W.t + 15; else if (t.k === 'quar') W.quarT = W.t + 20;
+  W.ev.push({ k: 'policy', p: t.k, x: t.x, y: t.y }); return true;
+};
+
+/* ---------- 路上的籠子、網子 ---------- */
+/**
+ * @typedef {{id:number, tid:number, k:'cage'|'net', ri:number, d:number, x:number, y:number, hp:number, max:number, rest:number, held:object[], cap?:number, capT?:number, cr?:number, shock?:boolean}} PathObj
+ * tid 哪座塔放的;ri、d 在哪條路線走了多遠;rest > 0 = 壞了(要修);held 籠子裡關著的害蟲;cap 一次關幾隻、capT 幾秒送走、cr 抓多遠;shock 會電
+ */
+function gdObjStat(o, t) {      // 照塔現在的數值更新(升級後力氣變大,多出來的力氣直接補上)
+  const P = t.stat.place, old = o.max || 0; o.k = P[0]; o.max = P[1]; o.hp = o.rest > 0 ? 0 : Math.min(o.max, (o.hp === undefined ? o.max : o.hp) + Math.max(0, o.max - old));
+  if (o.k === 'cage') { o.cap = P[2]; o.capT = P[3]; o.cr = P[4]; } o.shock = P[2] === 'shock';
+}
+function gdObjDel(W, o) { o.held.forEach(p => { p.trap = null; }); o.held = []; W.objs = W.objs.filter(q => q !== o); W.pests.forEach(p => { if (p.eng === o) p.eng = null; }); }
+function gdObjSync(W, t) {      // 升級後:不能放了就收回;能放的第一次自動放 2 個(之後玩家可以搬)
+  const mine = W.objs.filter(o => o.tid === t.id), P = t.stat.place;
+  if (!P || (mine[0] && mine[0].k !== P[0])) mine.forEach(o => gdObjDel(W, o));
+  if (!P) return;
+  W.objs.filter(o => o.tid === t.id).forEach(o => gdObjStat(o, t));
+  if (W.objs.some(o => o.tid === t.id)) return;
+  const n = W.routes.map((R, ri) => Object.assign(GD.near(R, t.x, t.y), { ri })).sort((a, b) => a.dist - b.dist)[0], R = W.routes[n.ri];
+  let k = 0; for (const off of [0, -55, 55, -110, 110]) { if (k >= 2) break; const [x, y] = GD.at(R, n.d + off); if (GD.place(W, t, x, y)) k++; }
+}
+/** 把籠子或網子放在 (x,y) 旁邊的路上(要在塔的範圍裡);每座塔最多 2 個,再放就把舊的(沒關著害蟲的)搬過來 */
+GD.place = (W, t, x, y) => {
+  if (!t.stat.place) return null;
+  let best = null; W.routes.forEach((R, ri) => { const n = GD.near(R, x, y); if (n.dist < 40 && Math.hypot(n.x - t.x, n.y - t.y) <= t.stat.rng && (!best || n.dist < best.dist)) best = Object.assign(n, { ri }); });
+  if (!best) return null;
+  const mine = W.objs.filter(o => o.tid === t.id);
+  if (mine.length >= 2) { const o = mine.find(q => !q.held.length); if (!o) return null; Object.assign(o, { ri: best.ri, d: best.d, x: best.x, y: best.y }); W.pests.forEach(p => { if (p.eng === o) p.eng = null; }); return o; }
+  const o = { id: ++W.uid, tid: t.id, ri: best.ri, d: best.d, x: best.x, y: best.y, held: [], rest: 0 }; gdObjStat(o, t); W.objs.push(o); return o;
+};
+GD.repairCost = o => Math.round(o.max * .3);
+GD.repair = (W, o) => { const c = GD.repairCost(o); if (o.hp >= o.max || W.gold < c) return false; W.gold -= c; o.hp = o.max; o.rest = 0; return true; };
+function gdBreak(W, o) {      // 籠子、網子被打壞:關著的害蟲被救出來
+  o.hp = 0; o.rest = 1; const n = o.held.length; o.held.forEach(p => { p.trap = null; }); o.held = [];
+  W.ev.push({ k: 'broken', x: o.x, y: o.y, ok: o.k, n });
+}
 GD.moveHero = (W, h, x, y) => { h.rx = Math.max(10, Math.min(GD.W - 10, x)); h.ry = Math.max(10, Math.min(GD.H - 10, y)); };
 GD.setSpeed = (W, s) => { W.spd = s; if (s < 1) W.slowed = true; };
 GD.callWave = W => {      // 提早放下一波:剩下的等待秒數 ×2 變成除害獎勵
@@ -247,8 +348,8 @@ GD.callWave = W => {      // 提早放下一波:剩下的等待秒數 ×2 變成
 };
 
 /* ---------- 狀態與反應 ---------- */
-const GD_TICK = ['wet', 'cold', 'frozen', 'heat', 'stun', 'sticky', 'glued', 'weak', 'lure', 'lost', 'shade', 'dance', 'sleep'];
-const gdSt0 = () => ({ wet: 0, cold: 0, frozen: 0, heat: 0, stun: 0, sticky: 0, glued: 0, weak: 0, lure: 0, lost: 0, shade: 0, dance: 0, sleep: 0, danceN: 0, sleepN: 0, danced: -9, pushed: -9, flashT: -9, mfx: null, sfx: null });
+const GD_TICK = ['wet', 'cold', 'frozen', 'heat', 'stun', 'sticky', 'glued', 'weak', 'lure', 'lost', 'shade', 'dance', 'sleep', 'fear', 'bait', 'check'];
+const gdSt0 = () => ({ wet: 0, cold: 0, frozen: 0, heat: 0, stun: 0, sticky: 0, glued: 0, weak: 0, lure: 0, lost: 0, shade: 0, dance: 0, sleep: 0, fear: 0, bait: 0, check: 0, danceN: 0, sleepN: 0, danced: -9, pushed: -9, flashT: -9, mfx: null, sfx: null });
 function gdReact(W, r, x, y) { W.react[r] = (W.react[r] || 0) + 1; W.reactN++; W.ev.push({ k: 'react', r, x, y }); }
 const gdIn = (W, p, k) => W.zones.find(z => (!k || z.k === k) && Math.hypot(p.x - z.x, p.y - z.y) < z.r);
 function gdZone(W, k, x, y, r, t) { const z = W.zones.find(q => q.k === k && Math.hypot(q.x - x, q.y - y) < 20); if (z) { z.t = Math.max(z.t, t); z.r = Math.max(z.r, r); return z; } const n = { k, x, y, r, t, t0: t }; W.zones.push(n); return n; }
@@ -307,6 +408,8 @@ function gdHit(W, p, dmg, el, src) {
       if (!(fx && fx.has('safe'))) W.towers.forEach(t => { if (t.k === 'natural' && t.pause <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < 100) { t.pause = 3; gdReact(W, 'harm', t.x, t.y); } });      // 農藥也會傷害益蟲
       break;
     case 'weak': s.weak = Math.max(s.weak, 4 * du); break;
+    case 'scare': if (!plant) s.fear = Math.max(s.fear, 1.5 * ctrl * du); break;      // 嚇一跳:走得慢,會飛的更慢
+    case 'phero': if (P.cls === 'insect') s.bait = Math.max(s.bait, 1.2 * du); break;      // 費洛蒙只對昆蟲有用
     case 'natural':
       if ((P.weak || []).includes('natural')) m = W.mod.natural; break;
     case 'music':
@@ -344,9 +447,12 @@ GD.hit = gdHit;
 function gdSpawn(W, id, ri) {
   const P = W.PD[id]; if (!P) return;
   const R = W.routes[ri || 0], [x, y] = GD.at(R, 0);
-  W.pests.push({ uid: ++W.uid, id, P, ri: ri || 0, d: 0, x, y, hp: P.td.hp, max: P.td.hp, st: gdSt0(), eng: null, acd: 0 });
+  const p = { uid: ++W.uid, id, P, ri: ri || 0, d: 0, x, y, hp: P.td.hp, max: P.td.hp, st: gdSt0(), eng: null, acd: 0, trap: null, trapT: 0 };
+  if (W.t < W.quarT) p.st.check = 3;      // 檢疫站發布中:剛進來的先停下來被檢查
+  W.pests.push(p);
   W.ev.push({ k: 'spawn', id });
 }
+GD.spawn = gdSpawn;      // 驗證用
 function gdWave(W) {
   W.wave++; const wv = W.L.waves[W.wave]; W.night = !!wv.night;
   wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri }); });
@@ -356,23 +462,26 @@ const gdOk = (Q, p) => !p.gone && p.hp > 0 && (Q.air || !p.P.td.fly);
 /** 塔打一次(t.stat 是數值) */
 function gdFire(W, t) {
   const Q = t.stat, ok = p => gdOk(Q, p) && Math.hypot(p.x - t.x, p.y - t.y) <= Q.rng;
-  if (t.k === 'music') {      // 每隔幾秒放一段音樂,範圍裡的都跳舞
+  if (Q.power && !GD.powered(W, t)) return false;      // 要電的塔沒電就不動
+  const dmg = Q.dmg * (Q.power && W.t < W.boostT ? 2 : 1);      // 發電機「全力供電」
+  if (t.k === 'music' || Q.pulse) {      // 音樂塔、稻草人:範圍裡的全部一起
     const ps = W.pests.filter(ok); if (!ps.length) return false;
     ps.forEach(p => {
-      gdHit(W, p, 0, 'music', t);
+      gdHit(W, p, dmg, Q.el, t);
       if (Q.fx.has('choir')) { const c = GD.near(W.routes[p.ri], t.x, t.y).d; if (p.d > c) p.d = Math.max(c, p.d - 25); }      // 大合唱:走過頭的拉回中間
     });
-    W.ev.push({ k: 'pulse', x: t.x, y: t.y, r: Q.rng }); return true;
+    if (Q.zone) { const n = W.routes.map(R => GD.near(R, t.x, t.y)).sort((a, b) => a.dist - b.dist)[0]; gdZone(W, Q.zone[0], n.x, n.y, Q.zone[1], Q.zone[2]); }      // 艾草煙燻、蚊香:煙在路上
+    W.ev.push({ k: 'pulse', x: t.x, y: t.y, r: Q.rng, el: Q.el }); return true;
   }
   let cand = W.pests.filter(ok); if (!cand.length) return false;
   if (t.k === 'sleep' && cand.some(p => p.st.sleep <= 0)) cand = cand.filter(p => p.st.sleep <= 0);      // 睡眠塔先找醒著的
   const tgs = cand.sort((a, b) => b.d - a.d).slice(0, Q.tg);      // 走最遠的那幾隻
   tgs.forEach(tg => {
     W.ev.push({ k: 'shot', tid: t.id, x: t.x, y: t.y, x2: tg.x, y2: tg.y, el: Q.el });
-    if (Q.aoe) W.pests.filter(p => gdOk(Q, p) && Math.hypot(p.x - tg.x, p.y - tg.y) <= Q.aoe).forEach(p => gdHit(W, p, Q.dmg, Q.el, t));
-    else gdHit(W, tg, Q.dmg, Q.el, t);
-    if (Q.chain) { let at = tg; const hit = new Set([tg]); for (let i = 0; i < Q.chain; i++) { const q = gdNear(W, at, 90, q => !hit.has(q) && gdOk(Q, q))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, Q.dmg * .7, Q.el, t); at = q; } }
-    if (Q.pierce) W.pests.filter(p => p !== tg && p.ri === tg.ri && gdOk(Q, p) && p.d < tg.d && p.d > tg.d - 90).slice(0, Q.pierce).forEach(p => gdHit(W, p, Q.dmg * .7, Q.el, t));
+    if (Q.aoe) W.pests.filter(p => gdOk(Q, p) && Math.hypot(p.x - tg.x, p.y - tg.y) <= Q.aoe).forEach(p => gdHit(W, p, dmg, Q.el, t));
+    else gdHit(W, tg, dmg, Q.el, t);
+    if (Q.chain) { let at = tg; const hit = new Set([tg]); for (let i = 0; i < Q.chain; i++) { const q = gdNear(W, at, 90, q => !hit.has(q) && gdOk(Q, q))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, dmg * .7, Q.el, t); at = q; } }
+    if (Q.pierce) W.pests.filter(p => p !== tg && p.ri === tg.ri && gdOk(Q, p) && p.d < tg.d && p.d > tg.d - 90).slice(0, Q.pierce).forEach(p => gdHit(W, p, dmg * .7, Q.el, t));
     if (Q.zone) gdZone(W, Q.zone[0], tg.x, tg.y, Q.zone[1], Q.zone[2]);
   });
   return true;
@@ -397,6 +506,14 @@ GD.step = W => {
     const dx = h.rx - h.x, dy = h.ry - h.y, d = Math.hypot(dx, dy), v = GD.HERO_SPD * dt;
     if (d > 1) { h.x += dx / d * Math.min(v, d); h.y += dy / d * Math.min(v, d); }
   });
+  // 籠子:路上走進來的地面害蟲被關住(還有空位的話)
+  W.objs.forEach(o => {
+    if (o.k !== 'cage' || o.rest > 0) return;
+    for (const p of W.pests) {
+      if (o.held.length >= o.cap) break;
+      if (!p.gone && p.hp > 0 && !p.trap && !p.P.td.fly && p.ri === o.ri && Math.abs(p.d - o.d) < o.cr) { p.trap = o; p.trapT = o.capT; p.eng = null; o.held.push(p); W.ev.push({ k: 'trap', x: o.x, y: o.y }); }
+    }
+  });
   // 害蟲
   W.pests.forEach(p => {
     const s = p.st, P = p.P.td, danced = s.dance > 0;
@@ -410,19 +527,32 @@ GD.step = W => {
       else if (z.k === 'glue' && !P.fly) s.sticky = Math.max(s.sticky, .5); else if (z.k === 'hot') s.heat = Math.max(s.heat, .5);
     });
     if (p.hp <= 0) return;
+    if (p.trap) {      // 關在籠子裡:時間到就被送走(算捕捉)
+      p.trapT -= dt; if (p.trapT <= 0) { p.hp = 0; p.trap.held = p.trap.held.filter(q => q !== p); p.trap = null; }
+      return;
+    }
     if (s.sleep > 0 && s.sfx && s.sfx.walk) { p.d = Math.max(0, p.d - .3 * P.spd * dt); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); }      // 夢遊:睡著慢慢往回走
-    const held = s.frozen > 0 || s.stun > 0 || s.dance > 0 || s.sleep > 0 || s.glued > 0;
-    // 先攻擊旁邊的英雄(被擋住就不走)
-    if (p.eng && (p.eng.rest > 0 || Math.hypot(p.eng.x - p.x, p.eng.y - p.y) > GD.ENG + 8)) p.eng = null;
-    if (!p.eng && !held) p.eng = W.heroes.find(h => h.rest <= 0 && Math.hypot(h.x - p.x, h.y - p.y) < GD.ENG) || null;
+    const held = s.frozen > 0 || s.stun > 0 || s.dance > 0 || s.sleep > 0 || s.glued > 0 || s.check > 0;
+    // 先攻擊旁邊的英雄、擋路的網子、關著同伴的籠子(被擋住就不走)
+    if (p.eng && (p.eng.rest > 0 || Math.hypot(p.eng.x - p.x, p.eng.y - p.y) > GD.ENG + 8 || (p.eng.k === 'cage' && !p.eng.held.length))) p.eng = null;
+    if (!p.eng && !held) p.eng = W.heroes.find(h => h.rest <= 0 && Math.hypot(h.x - p.x, h.y - p.y) < GD.ENG) ||
+      W.objs.find(o => o.rest <= 0 && (o.k === 'net' || o.held.length) && Math.hypot(o.x - p.x, o.y - p.y) < GD.ENG) || null;
     if (p.eng) {
-      if (!held) { p.acd -= dt; if (p.acd <= 0) { p.acd = 1; p.eng.hp -= P.atk * (s.weak > 0 ? .5 : 1); if (p.eng.hp <= 0) { p.eng.rest = GD.REST; p.eng.hp = 0; W.ev.push({ k: 'tired', id: p.eng.id }); } } }
+      if (!held) {
+        p.acd -= dt;
+        if (p.acd <= 0) {
+          const e = p.eng; p.acd = 1; e.hp -= P.atk * (s.weak > 0 ? .5 : 1);
+          if (e.tid) { const t = W.towers.find(q => q.id === e.tid); if (e.shock && t && GD.powered(W, t)) gdHit(W, p, 6, 'elec', null); if (e.hp <= 0) { gdBreak(W, e); p.eng = null; } }      // 電圍籬:咬下去會被電
+          else if (e.hp <= 0) { e.rest = GD.REST; e.hp = 0; W.ev.push({ k: 'tired', id: e.id }); }
+        }
+      }
       return;
     }
     if (held) return;
     let v = P.spd * W.spd;
     if (s.lure > 0) v = 0; else if (s.lost > 0) v = -.6 * P.spd;
-    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .5; if (gdIn(W, p, 'fog')) v *= .5; }
+    else if (s.bait > 0) v = 0;
+    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .5; if (gdIn(W, p, 'fog')) v *= .5; if (s.fear > 0) v *= P.fly ? .5 : .7; }
     p.d = Math.max(0, p.d + v * dt);
     const R = W.routes[p.ri];
     if (p.d >= R.len) {      // 碰到家門
@@ -435,6 +565,7 @@ GD.step = W => {
   });
   // 塔
   W.towers.forEach(t => {
+    if (t.D.pol) return;      // 政策建築不攻擊
     if (t.pause > 0) { t.pause -= dt; return; }
     t.cd -= dt; if (t.cd > 0) return;
     if (gdFire(W, t)) t.cd = t.stat.rate * t.am;
@@ -451,6 +582,7 @@ GD.step = W => {
   // 捕捉
   W.pests.forEach(p => {
     if (p.gone || p.hp > 0) return; p.gone = 1;
+    if (p.trap) { p.trap.held = p.trap.held.filter(q => q !== p); p.trap = null; }      // 關在籠子裡時先被塔捉到
     const P = p.P.td; W.cap[P.cls === 'insect' ? 'insect' : 'other']++; W.capBy[p.id] = (W.capBy[p.id] || 0) + 1; W.gold += Math.round(P.reward * W.mod.gold);
     W.ev.push({ k: 'cap', id: p.id, cls: P.cls, x: p.x, y: p.y });
   });
@@ -479,10 +611,13 @@ GD.bot = (W, kinds, spec) => {
   if (!kinds.length) return;
   const k = kinds[B.k % kinds.length], free = W.towers.length < (W._maxT || 99) ? B.order.find(i => !W.towers.some(t => t.si === i)) : null;
   if (free != null && W.gold >= GD.cost(W, k, 1)) { if (GD.build(W, free, k)) B.k++; return; }
-  const up = W.towers.filter(t => t.lv < GD.MAXLV).sort((a, b) => GD.cost(W, a.k, a.lv + 1) - GD.cost(W, b.k, b.lv + 1))[0];
+  const can = t => { const P = GD.picks(t); return t.lv < GD.maxLv(t) && (!P || P.some(x => GD.canPick(W, t, x))); };
+  const up = W.towers.filter(can).sort((a, b) => GD.cost(W, a.k, a.lv + 1) - GD.cost(W, b.k, b.lv + 1))[0];
   if (!up || (free != null && W.towers.length < 3)) return;
   const P = GD.picks(up), sp = spec || (up.id % 2 ? 'a' : 'b') + (up.id % 4 < 2 ? '1' : '2');
-  GD.upgrade(W, up, P && (up.lv === 2 ? sp[0] : up.p1 + sp[1]));
+  let pk = null;
+  if (P) { const okP = P.filter(x => GD.canPick(W, up, x)), want = up.lv === 2 ? sp[0] : up.lv === 5 ? up.p1 + sp[1] : sp; pk = okP.includes(want) ? want : okP[up.id % okP.length]; }      // 稻草人沒有 a/b:照塔的編號輪流
+  GD.upgrade(W, up, pk);
 };
 /** 跑完一整關(驗證用):回傳 { won, hearts, J, W } */
 GD.sim = (L, o = {}) => {

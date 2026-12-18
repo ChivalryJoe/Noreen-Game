@@ -9,6 +9,8 @@
 //      (不要求每種都過:過不了換塔就好。)另外用兩種塔的組合跑一次,要有組合過得了。
 //   3. 第 3 顆星的每個條件(star3)都找得到一種過關又做到它的玩法(兩種塔的組合找不到,再試三種塔)。
 //   4. 同樣的玩法跑兩次,結果完全一樣。
+// 防治派另外驗(不分關):只帶稻草人和發電機,每一種第 9 級都演化得到;沒電選不了要電的;每座塔最多放 2 個籠子或網子;
+//   籠子關住害蟲、時間到算捕捉;籠子被打壞,關著的同伴被救出來;網子擋路;政策用完次數就不能再發布;檢疫站讓剛進來的害蟲停下來。
 // 全部關卡另外檢查:注音(關卡文字、塔、反應、害蟲名,以及 guard_ui.js 字串裡的每個字都要有注音)。
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -18,7 +20,7 @@ for (const f of ['guard.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filen
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
 const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q'), specs = args.includes('-s');
 const pick = new Set(args.filter(a => /^\d+$/.test(a)).map(Number));
-const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS;
+const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);      // 政策建築不攻擊,不算起手塔
 const run = (L, towers, o = {}) => GD.sim(L, Object.assign({ towers, heroes: EELS, pests: ctx.PESTS }, o));
 const tag = r => (r.won ? '過 ' + '⭐'.repeat(1 + r.J.n) : '輸') + ' ❤' + r.hearts + ' 反應' + r.W.reactN + ' 塔' + r.W.maxTowers + ' 加速' + Math.round(r.W.accel);
 
@@ -46,8 +48,8 @@ GD.LV.forEach((L, k) => {
   const nSolo = solo.filter(Boolean).length, need = n === 1 ? 8 : L.big ? 2 : 4;      // 大挑戰本來就要組合不同的塔
   if (nSolo < need) flags.push(`只有 ${nSolo} 種起手塔過得了(要 ${need} 種)`);
   // 兩種塔的組合(順序輪流蓋)
-  if (specs) K.forEach(t => console.log('    ' + GD.TOWERS[t].n + ' ' + ['a1', 'a2', 'b1', 'b2'].map(sp => { const r = run(L, [t], { spec: sp }); return GD.SPEC[t][sp].n + (r.won ? '過' + '⭐'.repeat(1 + r.J.n) : '輸'); }).join('  ')));
-  if (quick) { console.log(`第 ${n} 關 起手塔過 ${nSolo}/12` + (idle.won ? ' ✗ 不蓋塔也過了' : '')); return; }
+  if (specs) K.filter(t => GD.SPEC[t].a1).forEach(t => console.log('    ' + GD.TOWERS[t].n + ' ' + ['a1', 'a2', 'b1', 'b2'].map(sp => { const r = run(L, [t], { spec: sp }); return GD.SPEC[t][sp].n + (r.won ? '過' + '⭐'.repeat(1 + r.J.n) : '輸'); }).join('  ')));
+  if (quick) { console.log(`第 ${n} 關 起手塔過 ${nSolo}/${K.length}` + (idle.won ? ' ✗ 不蓋塔也過了' : '')); return; }
   const pairs = []; K.forEach((a, i) => K.slice(i + 1).forEach(b => pairs.push([a, b])));
   const pw = pairs.map(p => { const r = run(L, p); if (r.won) wins.push([p, r]); return r.won; }).filter(Boolean).length;
   if (!pw) flags.push('兩種塔的組合都過不了');
@@ -67,9 +69,55 @@ GD.LV.forEach((L, k) => {
   const a = run(L, ['water', 'cold']), b = run(L, ['water', 'cold']);
   if (a.won !== b.won || a.hearts !== b.hearts || a.W.t !== b.W.t || a.W.reactN !== b.W.reactN) flags.push('同樣的玩法結果不一樣');
   const best3 = all.filter(([, r]) => r.J.n === 2).length;
-  console.log(`${flags.length ? '✗' : '✓'} 第 ${n} 關 ${L.t.slice(0, 16)}…  起手塔過 ${nSolo}/12、兩塔組合過 ${pw}/${pairs.length}、三星玩法 ${best3} 種` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  console.log(`${flags.length ? '✗' : '✓'} 第 ${n} 關 ${L.t.slice(0, 16)}…  起手塔過 ${nSolo}/${K.length}、兩塔組合過 ${pw}/${pairs.length}、三星玩法 ${best3} 種` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 });
+// 防治派
+if (!pick.size) {
+  const flags = [], L = GD.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS }); W.gold = 1e6; return W; };
+  const spotNear = (W, x, y, r) => W.M.spots.findIndex(([sx, sy], i) => !W.towers.some(t => t.si === i) && Math.hypot(sx - x, sy - y) <= r && (sx !== x || sy !== y));
+  const grow = (W, t, path) => { for (let lv = t.lv; lv < 9; lv++) { const P = GD.picks(t); if (!GD.upgrade(W, t, P ? path[[2, 5, 8].indexOf(t.lv)] : undefined)) return false; } return true; };
+  const forms = new Set();
+  Object.entries(GD.EVO9).forEach(([p2, ends]) => ends.forEach(p3 => {
+    const W = mk(), gen = GD.build(W, 0, 'gen'), t = GD.build(W, spotNear(W, gen.x, gen.y, gen.D.rng), 'scare');
+    if (!t || !grow(W, t, [p2[0], p2, p3]) || t.p3 !== p3) flags.push('演化不到 ' + GD.SPEC.scare[p3].n + '(' + GD.SPEC.scare[p2].n + ' 那條)');
+    else forms.add(p3);
+    if (GD.SPEC.scare[p3].power) { const W2 = mk(), t2 = GD.build(W2, 0, 'scare'); grow(W2, t2, [p2[0], p2, 'x']); if (GD.upgrade(W2, t2, p3)) flags.push('沒電也選得到 ' + GD.SPEC.scare[p3].n); }
+  }));
+  const nForms = 1 + 3 + 6 + forms.size;
+  { // 籠子:最多 2 個、關住、送走、被打壞救出同伴
+    const W = mk(), t = GD.build(W, 0, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c');
+    const mine = () => W.objs.filter(o => o.tid === t.id);
+    if (mine().length !== 2) flags.push('竹編籠一開始沒有自動放 2 個(' + mine().length + ')');
+    const o = mine()[0], R = W.routes[o.ri]; GD.place(W, t, ...GD.at(R, Math.max(0, o.d - 30))); if (mine().length !== 2) flags.push('同一座塔放了超過 2 個');
+    W.objs = W.objs.filter(q => q === o);      // 只留一個籠子,另一個不要把後面的害蟲先關起來
+    t.pause = 1e9;      // 塔先不要打,只看籠子
+    GD.spawn(W, 'giantsnail', o.ri); const a = W.pests[W.pests.length - 1]; a.d = o.d - 5; [a.x, a.y] = GD.at(R, a.d); GD.step(W);
+    if (a.trap !== o) flags.push('籠子沒有關住走進來的害蟲');
+    GD.spawn(W, 'armyworm', o.ri); const b = W.pests[W.pests.length - 1]; b.d = o.d - 28; [b.x, b.y] = GD.at(R, b.d); o.hp = 1;
+    for (let i = 0; i < 600 && o.rest <= 0; i++) GD.step(W);
+    if (o.rest <= 0) flags.push('害蟲沒有攻擊關著同伴的籠子'); else if (a.trap || a.gone) flags.push('籠子壞了,同伴沒有被救出來');
+    if (!GD.repair(W, o) || o.hp !== o.max) flags.push('籠子修不好');
+    const W2 = mk(), t2 = GD.build(W2, 0, 'scare'); GD.upgrade(W2, t2); GD.upgrade(W2, t2, 'c'); t2.pause = 1e9; const o2 = W2.objs[0], R2 = W2.routes[o2.ri];
+    GD.spawn(W2, 'armyworm', o2.ri); const c = W2.pests[0]; c.d = o2.d - 5; [c.x, c.y] = GD.at(R2, c.d); const g0 = W2.cap.insect;
+    for (let i = 0; i < 60 * 8 && W2.pests.length; i++) GD.step(W2);
+    if (W2.cap.insect !== g0 + 1) flags.push('關在籠子裡的害蟲時間到沒有被送走');
+  }
+  { // 網子擋路
+    const W = mk(), t = GD.build(W, 0, 'scare'); for (let i = 0; i < 5; i++) GD.upgrade(W, t, GD.picks(t) ? (t.lv === 2 ? 'r' : 'r2') : undefined);
+    const o = W.objs.find(q => q.tid === t.id); t.pause = 1e9;
+    if (!o || o.k !== 'net') flags.push('防蟲網沒有放到路上');
+    else { GD.spawn(W, 'giantsnail', o.ri); const p = W.pests[0]; p.d = o.d - 80; for (let i = 0; i < 60 * 6; i++) GD.step(W); if (p.d > o.d) flags.push('網子沒有擋住害蟲'); }
+  }
+  { // 政策
+    const W = mk(), gen = GD.build(W, 0, 'gen'), q = GD.build(W, 1, 'quar');
+    if (!GD.act(W, gen) || GD.act(W, gen)) flags.push('發電機「全力供電」不是一關 1 次');
+    if (!GD.act(W, q) || !GD.act(W, q) || GD.act(W, q)) flags.push('檢疫站不是一關 2 次');
+    GD.spawn(W, 'armyworm', 0); if (W.pests[0].st.check !== 3) flags.push('檢疫站發布時,剛進來的害蟲沒有停下來');
+  }
+  console.log(`${flags.length ? '✗' : '✓'} 防治派:稻草人演化 ${nForms} 種樣子(第 9 級 ${forms.size} 種)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
 const zm = zhuyinMissing(); if (zm.length) { bad++; console.log('✗ 注音缺字(補進 zhuyin4.js):' + zm.join('')); }
 console.log(`有問題 ${bad} 項;注音${zm.length ? '缺 ' + zm.length + ' 字 ✗' : ' ✓'};耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
 process.exitCode = bad ? 1 : 0;
