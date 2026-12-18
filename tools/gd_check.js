@@ -1,9 +1,11 @@
 // 守護家園 關卡自動驗證。用法:
 //   node tools/gd_check.js          全部關卡
 //   node tools/gd_check.js 2 -v     只看第 2 關,多印每一種起手塔的結果
+//   node tools/gd_check.js 6 -s     另外列出 48 種最後的特化(12 種塔 × 4)單獨帶過不過得了(只供參考)
+//   node tools/gd_check.js -q       只跑不蓋塔和起手塔兩項(比較快)
 // 每一關要(任何一項不符就算有問題):
 //   1. 不蓋塔、不帶英雄一定輸。
-//   2. 自動建塔的玩家(GD.bot)只帶兩隻鰻,用每一種起手塔各跑一次:第 1 關至少 8 種過得了,其他關至少 4 種。
+//   2. 自動建塔的玩家(GD.bot)只帶兩隻鰻,用每一種起手塔各跑一次:第 1 關至少 8 種過得了,大挑戰至少 2 種,其他關至少 4 種。
 //      (不要求每種都過:過不了換塔就好。)另外用兩種塔的組合跑一次,要有組合過得了。
 //   3. 第 3 顆星的每個條件(star3)都找得到一種過關又做到它的玩法(兩種塔的組合找不到,再試三種塔)。
 //   4. 同樣的玩法跑兩次,結果完全一樣。
@@ -14,7 +16,7 @@ const ctx = vm.createContext({ Math, console });
 vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx, { filename: 'pests.js' });      // pests.js 其他部分要用到網頁,只取害蟲資料
 for (const f of ['guard.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
-const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q');
+const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q'), specs = args.includes('-s');
 const pick = new Set(args.filter(a => /^\d+$/.test(a)).map(Number));
 const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS;
 const run = (L, towers, o = {}) => GD.sim(L, Object.assign({ towers, heroes: EELS, pests: ctx.PESTS }, o));
@@ -41,9 +43,10 @@ GD.LV.forEach((L, k) => {
   const idle = run(L, [], { heroes: [] }); if (idle.won) flags.push('不蓋塔也過了');
   // 2. 每一種起手塔
   const solo = K.map(t => { const r = run(L, [t]); if (r.won) wins.push([[t], r]); if (verbose) console.log('   ', GD.TOWERS[t].n.padEnd(4, ' '), tag(r)); return r.won; });
-  const nSolo = solo.filter(Boolean).length, need = n === 1 ? 8 : 4;
+  const nSolo = solo.filter(Boolean).length, need = n === 1 ? 8 : L.big ? 2 : 4;      // 大挑戰本來就要組合不同的塔
   if (nSolo < need) flags.push(`只有 ${nSolo} 種起手塔過得了(要 ${need} 種)`);
   // 兩種塔的組合(順序輪流蓋)
+  if (specs) K.forEach(t => console.log('    ' + GD.TOWERS[t].n + ' ' + ['a1', 'a2', 'b1', 'b2'].map(sp => { const r = run(L, [t], { spec: sp }); return GD.SPEC[t][sp].n + (r.won ? '過' + '⭐'.repeat(1 + r.J.n) : '輸'); }).join('  ')));
   if (quick) { console.log(`第 ${n} 關 起手塔過 ${nSolo}/12` + (idle.won ? ' ✗ 不蓋塔也過了' : '')); return; }
   const pairs = []; K.forEach((a, i) => K.slice(i + 1).forEach(b => pairs.push([a, b])));
   const pw = pairs.map(p => { const r = run(L, p); if (r.won) wins.push([p, r]); return r.won; }).filter(Boolean).length;

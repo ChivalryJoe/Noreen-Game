@@ -5,12 +5,19 @@
 MGL.guard = GD.LV.map((L, i) => ({ gi: i, t: L.t }));
 // 第 3 顆星的條件不主動顯示(每關不同),要在遊戲裡點「⭐ 說明」才看得到
 STAR_RULES.guard = ['守住家園,過關', '家的心剩一半以上', '做到一個小挑戰(在遊戲裡點「⭐ 說明」看)'];
+/**
+ * 存檔 S.gd(守護家園自己的紀錄;沒有就補,不升 SAVE_VER)。
+ * @typedef {{seenR:Object<string,number>, seenP:Object<string,number>}} GdSave
+ * seenR 看過知識卡的反應;seenP 在守護家園遇過的害蟲(第一次會跳「要小心的生物」卡,也記進 S.pests)
+ */
+const gdSave = () => { const G = S.gd = S.gd || {}; G.seenR = G.seenR || {}; G.seenP = G.seenP || {}; return G; };
 const GD_SPD = [.5, .75, 1, 1.25, 1.5, 1.75];
 let gdSlowNote = false;      // 調慢的提醒:同一次開遊戲只說一次
 const GD_SC = { phys: '#9fd3ff', eco: '#b9e8a2', magic: '#dcc6ff' };
 const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff' };
-const GD_ST = [['frozen', '🧊'], ['wet', '💧'], ['cold', '❄️'], ['heat', '🔥'], ['stun', '⚡'], ['sticky', '🕸️'], ['weak', '🧪'], ['lure', '✨'], ['lost', '❓'], ['shade', '🌑'], ['dance', '🎵'], ['sleep', '💤']];
+const GD_ST = [['frozen', '🧊'], ['wet', '💧'], ['cold', '❄️'], ['heat', '🔥'], ['stun', '⚡'], ['glued', '📌'], ['sticky', '🕸️'], ['weak', '🧪'], ['lure', '✨'], ['lost', '❓'], ['shade', '🌑'], ['dance', '🎵'], ['sleep', '💤']];
 const GD_EEL = { eelA: 'a', eelB: 'b' };
+const GD_ZONE = { fog: 'rgba(255,255,255,.45)', poison: 'rgba(120,200,60,.32)', frost: 'rgba(200,240,255,.45)', glue: 'rgba(240,225,170,.5)', hot: 'rgba(255,140,60,.3)' };
 // 視窗裡的一列字:.row 是 flex,字直接放進去會被標點切成好幾欄,外面再包一層才會正常換行
 const gdRow = (html, st = '') => `<div class="row" style="font-size:22px;${st}"><div style="flex:1;min-width:0">${html}</div></div>`;
 const GD_CHEER = ['沒關係!害蟲這次比較多,換個方法再試一次。', '差一點點!試試把塔蓋在不一樣的地方。', '每一次重來,都更了解害蟲一點。再來一次!'];
@@ -64,8 +71,16 @@ GAMES.guard = (play, done, loc, Ls) => {
     });
   }
   function towerPanel(t) {
-    const T = t.D, row = openPanel(t.y, `${T.em} ${T.n} · 第 ${t.lv} 級:${T.d}`); selTower = t;
-    if (t.lv < GD.MAXLV) { const c = GD.cost(W, t.k, t.lv + 1); pbtn(row, '⬆ 升級 🏅' + c, () => { if (GD.upgrade(W, t)) { SND.ok(); towerPanel(t); } else toast('除害獎勵不夠,捉更多害蟲就有了'); }, 'ok', W.gold < c); }
+    const T = t.D, N = (t.p2 && GD.SPEC[t.k][t.p2]) || (t.p1 && GD.SPEC[t.k][t.p1]), P = GD.picks(t), c = t.lv < GD.MAXLV ? GD.cost(W, t.k, t.lv + 1) : 0;
+    const row = openPanel(t.y, `${T.em} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}`); selTower = t;
+    const up = pk => { if (GD.upgrade(W, t, pk)) { SND.ok(); if (pk) toast(GD.tname(t) + '!' + GD.SPEC[t.k][pk].d, 2600); towerPanel(t); } else toast('除害獎勵不夠,捉更多害蟲就有了'); };
+    if (P) {      // 升到第 3、6 級:選一種特化
+      P.forEach(pk => {
+        const Q = GD.SPEC[t.k][pk], box = document.createElement('div'); box.style.cssText = 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:19px'; row.appendChild(box);
+        pbtn(box, '⬆ ' + Q.n + ' 🏅' + c, () => up(pk), 'ok', W.gold < c); const d = document.createElement('div'); d.innerHTML = zh(Q.d); box.appendChild(d);
+      });
+      row.insertAdjacentHTML('beforeend', '<div style="flex-basis:100%;height:0"></div>');
+    } else if (t.lv < GD.MAXLV) pbtn(row, '⬆ 升級 🏅' + c, () => up(), 'ok', W.gold < c);
     else pbtn(row, '⭐ 已經是最高級', () => { }, '', true);
     pbtn(row, '💰 賣掉 +🏅' + Math.floor(t.paid * GD.SELL), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
@@ -124,11 +139,32 @@ GAMES.guard = (play, done, loc, Ls) => {
       row(zh('害蟲調到 1 倍以下過關,最多 1 顆星;用了 💡 提示,最多 2 顆星。'), '#fff7d6'), () => explainEnd(), '知道了');
   }
 
+  /* ---------- 知識卡(第一次遇到反應、害蟲):遊戲暫停,一次一張 ---------- */
+  const cards = [];
+  function card(title, body, speak) { cards.push([title, body, speak]); if (cards.length === 1) showCard(); }
+  function showCard() {
+    const c = cards[0]; if (!c || stopped) return;
+    explainBegin(); say(c[2]);
+    overlay(c[0], c[1], () => { explainEnd(); cards.shift(); showCard(); }, '知道了');
+  }
+  function pestCard(id) {
+    const G = gdSave(), P = W.PD[id]; if (G.seenP[id]) return; G.seenP[id] = 1;
+    const B = (S.pests = S.pests || {}), isNew = !B[id]; B[id] = 1; save();
+    const kind = P.kind === '要小心' ? '要小心的生物' : P.kind;
+    card('📕 ' + P.n, gdRow(P.em + ' ' + zh(P.n + '是一種' + kind + '。' + P.b)) + (P.td.know ? gdRow('📖 ' + zh(P.td.know), 'background:#e8f6ff') : '') +
+      gdRow('🏡 ' + zh('在守護家園裡:' + P.td.tip), 'background:#fff7d6') + (isNew ? gdRow(zh('「要小心的生物」書裡多了:' + P.n), 'font-size:19px') : ''), P.n + '。' + (P.td.know || P.b));
+  }
+  function reactCard(r) {
+    const G = gdSave(), R = GD.REACT[r]; if (G.seenR[r]) return false; G.seenR[r] = 1; save();
+    card('🔬 ' + R.em + ' ' + R.n, gdRow(zh('剛剛發生了:' + R.d)) + gdRow('📖 ' + zh(R.k), 'background:#e8f6ff'), R.n + '。' + R.k); return true;
+  }
+
   /* ---------- 事件 → 特效 ---------- */
   function events(now) {
     W.ev.forEach(e => {
       if (e.k === 'shot' || e.k === 'zap' || e.k === 'pulse') fx.push(Object.assign({ t0: now }, e));
-      else if (e.k === 'react') { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: GD.REACT[e.r].em }); SND.pop(); const R = GD.REACT[e.r]; once('r:' + e.r, R.em + ' ' + R.n + '!' + R.d, 3000); }
+      else if (e.k === 'react') { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: GD.REACT[e.r].em }); SND.pop(); const R = GD.REACT[e.r]; if (!reactCard(e.r)) once('r:' + e.r, R.em + ' ' + R.n + '!' + R.d, 3000); }
+      else if (e.k === 'spawn') pestCard(e.id);
       else if (e.k === 'cap') { const P = W.PD[e.id]; fx.push({ k: 'cap', t0: now, x: e.x, y: e.y, em: P.em, box: e.cls === 'insect' ? '🫙' : '🥅', g: Math.round(P.td.reward * W.mod.gold) }); SND.eel(); }
       else if (e.k === 'leak') { perfMiss(); fx.push({ k: 'leak', t0: now }); SND.soft(); if (e.blocked) toast('再生護盾擋住了一次!'); else once('leak', '害蟲碰到家門,少一顆心!'); }
       else if (e.k === 'tired') { const h = W.heroes.find(h => h.id === e.id); once('t:' + e.id, heroName(h) + '累了,回家休息一下再回來'); }
@@ -162,16 +198,17 @@ GAMES.guard = (play, done, loc, Ls) => {
   function draw(now) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.drawImage(bg, 0, 0, BW, BH);
-    W.zones.forEach(z => ring(z.x, z.y, z.r, z.k === 'fog' ? 'rgba(255,255,255,.45)' : 'rgba(120,200,60,.32)'));
-    if (W.night) { g.fillStyle = 'rgba(20,30,90,.34)'; g.fillRect(0, 0, BW, BH); W.towers.filter(t => t.k === 'light').forEach(t => ring(t.x, t.y, t.D.rng, 'rgba(255,245,160,.18)')); }
+    W.zones.forEach(z => ring(z.x, z.y, z.r, GD_ZONE[z.k]));
+    if (W.night) { g.fillStyle = 'rgba(20,30,90,.34)'; g.fillRect(0, 0, BW, BH); W.towers.filter(t => t.k === 'light').forEach(t => ring(t.x, t.y, t.stat.rng, 'rgba(255,245,160,.18)')); }
     // 建塔點和範圍
     M.spots.forEach((s, i) => { if (!W.towers.some(t => t.si === i)) { ring(s[0], s[1], 26, 'rgba(255,255,255,.35)', i === selSpot ? '#ffb300' : 'rgba(255,255,255,.95)', 3, [6, 6]); label('🔨', s[0], s[1], 18); } });
     if (selSpot >= 0) ring(M.spots[selSpot][0], M.spots[selSpot][1], 110, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.7)', 2, [8, 8]);
-    if (selTower) ring(selTower.x, selTower.y, selTower.D.rng * (1 + (selTower.lv - 1) * .08), 'rgba(255,255,255,.14)', 'rgba(255,255,255,.8)', 2);
+    if (selTower) ring(selTower.x, selTower.y, selTower.stat.rng, 'rgba(255,255,255,.14)', 'rgba(255,255,255,.8)', 2);
     // 塔
     W.towers.forEach(t => {
       ring(t.x, t.y, 27, t.pause > 0 ? '#bbb' : GD_SC[t.D.sc], '#fff', 3); label(t.D.em, t.x, t.y + 1, 30);
-      for (let i = 0; i < t.lv; i++) label('⭐', t.x - (t.lv - 1) * 8 + i * 16, t.y + 32, 13);
+      for (let i = 0; i < t.lv; i++) label('⭐', t.x - (t.lv - 1) * 6.5 + i * 13, t.y + 32, 12);
+      if (t.p1) { g.fillStyle = t.p2 ? '#ff9a2e' : '#ffd23d'; g.beginPath(); g.arc(t.x + 21, t.y - 21, 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }      // 特化過:右上角小圓點(橘色 = 兩次)
       if (t.pause > 0) label('⚠️', t.x + 22, t.y - 22, 18);
     });
     // 英雄
@@ -213,18 +250,20 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
 
   /* ---------- 主迴圈(固定步長 1/60 秒) ---------- */
+  function tick(now) {
+    if (window.__gd.auto) GD.bot(W, window.__gd.auto, window.__gd.spec);      // 冒煙測試用:自動建塔
+    GD.step(W); events(now); if (W.lost) lose(); else if (W.won) win();
+  }
   const loop = now => {
     if (phase === 'play' && !paused) {
       acc += Math.min(50, now - last);
-      while (acc >= 1000 / 60 && phase === 'play') {
-        acc -= 1000 / 60; if (window.__gd.auto) GD.bot(W, window.__gd.auto);      // 冒煙測試用:自動建塔
-        GD.step(W); events(now); if (W.lost) lose(); else if (W.won) win();
-      }
+      while (acc >= 1000 / 60 && phase === 'play' && !FRZ.on) { acc -= 1000 / 60; tick(now); }      // 知識卡打開:這一格剩下的步數也停
     }
     last = now; if (now - uiT > 250) { uiT = now; ui(); }
     draw(now); if (!stopped) raf = vRAF(loop);
   };
-  window.__gd = { get W() { return W; }, get phase() { return phase; }, auto: null, setSpd, mk, starHelp };
+  window.__gd = { get W() { return W; }, get phase() { return phase; }, auto: null, spec: null, setSpd, mk, starHelp,
+    run: n => { for (let i = 0; i < n && phase === 'play' && !FRZ.on; i++) tick(vnow()); } };      // run:冒煙測試直接推進 n 步(無頭瀏覽器很少有畫面影格)
   mk(); last = vnow(); raf = vRAF(loop);
   say(L.t); if (gi === 0) once('start', '點路旁的圓圈蓋塔,蓋好按「▶ 開始」', 3600);
   return {

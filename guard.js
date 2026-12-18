@@ -1,19 +1,20 @@
 'use strict';
 /* ===== 守護家園 核心(塔防):沒有畫面,node 也能跑(tools/gd_check.js 用它驗證每一關) =====
    - 害蟲沿著路線(折線)走向小鰻的家;碰到家門扣心,心歸零就輸。害蟲的「前進力」(hp)歸零就被捕捉,不是打死。
-   - 塔蓋在建塔點上,自動對範圍內的害蟲起作用;英雄站在路上,害蟲走到英雄旁邊會先停下來攻擊英雄。
+   - 塔蓋在建塔點上,自動對範圍內的害蟲起作用;升到第 3 級選特化一、第 6 級選特化二(GD.SPEC)。
+   - 英雄站在路上,害蟲走到英雄旁邊會先停下來攻擊英雄。
    - 狀態碰在一起會發生反應(GD.REACT),例如濕+冷=結冰、凍住+熱=融化。
    - 固定步長 1/60 秒、亂數有種子:同樣的操作一定得到同樣的結果。座標用像素(地圖 1000×560)。
    害蟲的數值放在 pests.js 的 PESTS[].td(和出門冒險共用同一份害蟲資料);關卡和地圖在 guard_lv.js。 */
-const GD = { W: 1000, H: 560, DT: 1 / 60, ENG: 30, HERO_SPD: 110, REST: 10, SELL: .6 };
+const GD = { W: 1000, H: 560, DT: 1 / 60, ENG: 30, HERO_SPD: 110, REST: 10, SELL: .6, MAXLV: 6 };
 
 /** 有種子的亂數(mulberry32),回傳 0~1 */
 GD.rnd = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 /**
- * 塔的資料。lv 陣列是第 1~3 級(第 4 級以後的特化在之後的小批加)。
- * @typedef {{n:string, em:string, sc:string, el:string, cost:number[], rng:number, rate:number, dmg:number[], aoe?:number, air?:boolean, d:string}} TowerDef
- * el:打到害蟲時給的狀態;aoe:範圍半徑(沒有 = 單一目標);air:false = 打不到會飛的;d:點塔時的說明
+ * 塔的資料。cost、dmg 是第 1~3 級;第 4~6 級照第 3 級往上算(GD.lvCost、GD.lvDmg)。
+ * @typedef {{n:string, em:string, sc:string, el:string, cost:number[], rng:number, rate:number, dmg:number[], aoe?:number, air?:boolean, push?:number, d:string}} TowerDef
+ * el:打到害蟲時給的狀態;aoe:範圍半徑(沒有 = 單一目標);air:false = 打不到會飛的;push:把害蟲推回去幾像素;d:點塔時的說明
  * @type {Object<string, TowerDef>}
  */
 GD.TOWERS = {
@@ -21,35 +22,157 @@ GD.TOWERS = {
   cold: { n: '冰凍塔', em: '❄️', sc: 'phys', el: 'cold', cost: [60, 70, 90], rng: 110, rate: 1.2, dmg: [6, 9, 13], d: '吹冷氣讓害蟲變慢;濕的害蟲會結冰' },
   heat: { n: '火焰塔', em: '🔥', sc: 'phys', el: 'heat', cost: [60, 70, 90], rng: 110, rate: 1.1, dmg: [8, 12, 17], d: '熱氣讓害蟲一直沒力氣' },
   elec: { n: '閃電塔', em: '⚡', sc: 'phys', el: 'elec', cost: [70, 80, 100], rng: 120, rate: 1.2, dmg: [10, 15, 21], d: '電一下讓害蟲麻一下;濕的會導電' },
-  wind: { n: '風車塔', em: '🌬️', sc: 'phys', el: 'wind', cost: [50, 60, 80], rng: 100, rate: 1.6, dmg: [4, 6, 9], aoe: 40, d: '把害蟲吹回去一點' },
+  wind: { n: '風車塔', em: '🌬️', sc: 'phys', el: 'wind', cost: [50, 60, 80], rng: 100, rate: 1.6, dmg: [4, 6, 9], aoe: 40, push: 18, d: '把害蟲吹回去一點' },
   natural: { n: '天敵塔', em: '🐞', sc: 'eco', el: 'natural', cost: [60, 70, 90], rng: 100, rate: 1, dmg: [9, 13, 18], d: '請害蟲的天敵來幫忙,對怕牠的害蟲特別有效' },
   sticky: { n: '黏網塔', em: '🕸️', sc: 'eco', el: 'sticky', cost: [45, 55, 70], rng: 100, rate: 1.3, dmg: [4, 6, 9], aoe: 36, air: false, d: '黏住害蟲,讓牠走得很慢' },
   light: { n: '燈光塔', em: '💡', sc: 'eco', el: 'light', cost: [50, 60, 80], rng: 120, rate: 1.2, dmg: [5, 8, 11], d: '喜歡光的害蟲會被吸過來繞圈圈' },
   dark: { n: '暗影塔', em: '🌑', sc: 'magic', el: 'dark', cost: [60, 70, 90], rng: 100, rate: 1.5, dmg: [6, 9, 13], d: '害蟲在暗處迷路,往回走' },
-  poison: { n: '毒霧塔', em: '🧪', sc: 'magic', el: 'poison', cost: [60, 70, 90], rng: 110, rate: 1.2, dmg: [2, 3, 4], aoe: 50, d: '毒霧讓害蟲慢慢沒力氣' },
+  poison: { n: '毒霧塔', em: '🧪', sc: 'magic', el: 'poison', cost: [60, 70, 90], rng: 110, rate: 1.4, dmg: [1.5, 2, 3], aoe: 50, d: '毒霧讓害蟲慢慢沒力氣' },
   music: { n: '音樂塔', em: '🎵', sc: 'magic', el: 'music', cost: [60, 70, 90], rng: 110, rate: 4, dmg: [0, 0, 0], d: '範圍裡的害蟲停下來跳舞,沒有傷害' },
   sleep: { n: '睡眠塔', em: '💤', sc: 'magic', el: 'sleep', cost: [60, 70, 90], rng: 120, rate: 3, dmg: [0, 0, 0], d: '讓一隻害蟲睡著;被打到就醒' }
 };
 GD.TOWER_KEYS = Object.keys(GD.TOWERS);
-GD.MAXLV = 3;   // shortcut: 第 1 小批只有 1~3 級,特化做好後改成 6(防治派 9)
+GD.lvDmg = (D, L) => L <= 3 ? D.dmg[L - 1] : D.dmg[2] * (1 + .35 * (L - 3));
+GD.lvCost = (D, L) => L <= 3 ? D.cost[L - 1] : Math.round(D.cost[2] * [1.25, 1.5, 1.9][L - 4]);
 
-/** 反應:n 名稱、em 圖示、d 第一次發生時的說明(查證過的知識句在第 2 小批的知識卡加) */
+/**
+ * 特化:升到第 3 級選 a 或 b(特化一),升到第 6 級選 a1/a2 或 b1/b2(特化二,跟著特化一分岔)。
+ * 倍率:dm 傷害、rt 冷卻(小於 1 = 打得快)、rg 範圍、dur 狀態時間。覆蓋:aoe 範圍半徑(0 = 單一目標)、tg 一次打幾隻、chain 跳到旁邊幾隻、
+ * pierce 穿過後面幾隻、push 推回去幾像素、zone [種類, 半徑, 秒] 在地上留下區域、aura 範圍裡別座塔的冷卻倍率、el2 再給一種狀態、air 打得到會飛的。
+ * vs:對某種害蟲的傷害倍率(fly 會飛、shell 有殼、insect 昆蟲、plant 植物、frozen 凍住、wet 濕、sticky 黏住)。fx:特別效果(在 gdHit 和 GD.step 裡)。
+ * @type {Object<string, Object<string, {n:string, d:string}>>}
+ */
+GD.SPEC = {
+  water: {
+    a: { n: '高壓水柱', d: '水壓變大,打得又遠又用力', dm: 1.5, rg: 1.2 },
+    a1: { n: '消防水砲', d: '像消防車的水砲,把害蟲沖回去', dm: 1.3, push: 24 },
+    a2: { n: '水刀', d: '細細的高壓水柱,一次穿過好幾隻', pierce: 3 },
+    b: { n: '灑水器', d: '像澆花的灑水器,一次弄濕一大片', dm: .8, aoe: 55 },
+    b1: { n: '細水霧', d: '噴出細細的水霧,霧裡的害蟲走得很慢', aoe: 60, zone: ['fog', 55, 3] },
+    b2: { n: '大水球', d: '丟出大水球,砸中的地方全部濕透', aoe: 75, dm: 1.5, rt: 1.3 }
+  },
+  cold: {
+    a: { n: '急速冷凍', d: '冷得更快,凍住的時間更久', dur: 1.5 },
+    a1: { n: '冰柱', d: '射出冰柱,打凍住的害蟲特別痛', vs: { frozen: 2.5 } },
+    a2: { n: '液態氮', d: '超低溫,乾乾的害蟲也會凍住一下', fx: 'flash' },
+    b: { n: '冷氣團', d: '吹出一大團冷空氣,一次冷到好幾隻', aoe: 55 },
+    b1: { n: '霜地', d: '地上結霜,走過的害蟲變慢', zone: ['frost', 60, 4] },
+    b2: { n: '冰雹', d: '下冰雹,砸到的害蟲都冷吱吱', aoe: 70, dm: 1.6 }
+  },
+  heat: {
+    a: { n: '火焰噴射', d: '近距離噴出一片火焰', aoe: 40, rg: .85, dm: 1.3 },
+    a1: { n: '大火球', d: '丟出大火球,範圍更大', aoe: 65, dm: 1.2 },
+    a2: { n: '藍色火焰', d: '溫度更高的火焰會變成藍色', dm: 1.6, dur: 1.5 },
+    b: { n: '暖暖烤爐', d: '慢慢烤,害蟲熱很久', dur: 2, dm: .8 },
+    b1: { n: '炭火', d: '炭火的熱會傳給旁邊的害蟲', fx: 'spread' },
+    b2: { n: '熱石步道', d: '把路上的石頭烤熱,走過去就熱', zone: ['hot', 55, 4] }
+  },
+  elec: {
+    a: { n: '連鎖閃電', d: '閃電會跳到旁邊的害蟲', chain: 2 },
+    a1: { n: '雷暴', d: '閃電一次連跳 4 隻', chain: 4 },
+    a2: { n: '特斯拉線圈', d: '電得更久,害蟲麻更久', dur: 3 },
+    b: { n: '電網', d: '放出電網,範圍裡的害蟲一起麻', aoe: 45, dm: .8 },
+    b1: { n: '高壓電網', d: '電壓更高,打得更痛', aoe: 55, dm: 1.5 },
+    b2: { n: '電弧', d: '電弧打得遠,濕的害蟲加倍', rg: 1.3, vs: { wet: 2 } }
+  },
+  wind: {
+    a: { n: '旋風', d: '旋風把害蟲吹得更遠', push: 26, dm: 1.2 },
+    a1: { n: '龍捲風', d: '龍捲風捲走一大片', aoe: 60, push: 30 },
+    a2: { n: '迴旋風', d: '風一直轉,害蟲轉昏頭往回走', fx: 'spin' },
+    b: { n: '大風扇', d: '吹得更遠,會飛的害蟲最怕', rg: 1.3, vs: { fly: 2 } },
+    b1: { n: '風力發電', d: '風車轉動發電,旁邊的塔打得更快', aura: .8 },
+    b2: { n: '強風', d: '強風讓會飛的害蟲飛不過來', push: 24, vs: { fly: 3 } }
+  },
+  natural: {
+    a: { n: '瓢蟲隊', d: '一次派兩隻瓢蟲出動', tg: 2 },
+    a1: { n: '瓢蟲大軍', d: '瓢蟲大軍,一次對付 4 隻', tg: 4, dm: .9 },
+    a2: { n: '草蛉', d: '草蛉的幼蟲很會吃小蟲', vs: { insect: 1.6 } },
+    b: { n: '寄生蜂', d: '寄生蜂讓害蟲慢慢沒力氣', el2: 'weak' },
+    b1: { n: '寄生蜂大隊', d: '更多寄生蜂,害蟲沒力氣更久', dur: 2, dm: 1.2 },
+    b2: { n: '鳥類朋友', d: '請鳥來吃蟲,一次吃一片', aoe: 50, vs: { insect: 1.5 } }
+  },
+  sticky: {
+    a: { n: '蜘蛛網', d: '大片蜘蛛網,黏得更久', dur: 2, dm: 1.3, aoe: 0 },
+    a1: { n: '大蜘蛛', d: '蜘蛛出來把黏住的害蟲包起來', vs: { sticky: 2 }, dm: 1.4 },
+    a2: { n: '黏蟲紙', d: '把害蟲整隻黏住,動不了一下', fx: 'stop' },
+    b: { n: '黏液', d: '地上留一灘黏液', zone: ['glue', 50, 4] },
+    b1: { n: '黏液池', d: '黏液池更大、更久', zone: ['glue', 70, 6] },
+    b2: { n: '黏膠帶', d: '掛起來的黏膠帶,會飛的蟲也黏得住', air: true, vs: { fly: 2 } }
+  },
+  light: {
+    a: { n: '探照燈', d: '光照得更遠', rg: 1.4 },
+    a1: { n: '強光', d: '太亮了,害蟲看不清楚往回走', fx: 'blind' },
+    a2: { n: '放大鏡聚光', d: '用放大鏡把陽光聚在一起,會變熱', el2: 'heat', dm: 1.3 },
+    b: { n: '彩色燈', d: '一次吸引一大片', aoe: 50 },
+    b1: { n: '黃色燈', d: '很多昆蟲喜歡黃色', vs: { insect: 1.5 }, dur: 1.5 },
+    b2: { n: '紫外線燈', d: '很多昆蟲看得到紫外線,被吸得更久', dur: 2 }
+  },
+  dark: {
+    a: { n: '黑霧', d: '一片黑霧,一次讓好幾隻迷路', aoe: 45 },
+    a1: { n: '夜幕', d: '整片變暗,迷路更久', aoe: 60, dur: 1.5 },
+    a2: { n: '影子嚇一跳', d: '影子突然出現,嚇得害蟲沒力氣', dm: 2 },
+    b: { n: '遮陽網', d: '遮住陽光,壞植物長不好', vs: { plant: 2.5 }, dur: 1.5 },
+    b1: { n: '黑布', d: '大片黑布蓋住雜草', vs: { plant: 3 }, aoe: 50 },
+    b2: { n: '深夜', d: '迷路得更久', dur: 2 }
+  },
+  poison: {
+    a: { n: '濃霧', d: '毒霧更大、更久', zone: ['poison', 65, 4], dm: 1.3 },
+    a1: { n: '毒雲', d: '毒霧變成一大片雲', zone: ['poison', 80, 5] },
+    a2: { n: '黏毒', d: '毒霧黏黏的,害蟲變慢', el2: 'sticky' },
+    b: { n: '毒刺', d: '射出毒刺只打一隻,不會傷到益蟲', aoe: 0, dm: 2.2, fx: 'safe' },
+    b1: { n: '雙毒刺', d: '一次射兩根毒刺', tg: 2 },
+    b2: { n: '除草毒刺', d: '專門對付會蔓延的壞植物', vs: { plant: 3 } }
+  },
+  music: {
+    a: { n: '進行曲', d: '範圍裡的塔打得更快,英雄慢慢回力氣', fx: 'march' },
+    a1: { n: '鼓號樂隊', d: '英雄攻擊也變快', fx: 'band' },
+    a2: { n: '安可', d: '跳完再多跳一小段', fx: 'encore' },
+    b: { n: '圓舞曲', d: '害蟲轉圈圈,跳完往回走一小段', fx: 'waltz' },
+    b1: { n: '搖籃曲', d: '跳完直接睡著', fx: 'lullaby' },
+    b2: { n: '大合唱', d: '範圍變大,把害蟲拉到中間', fx: 'choir', rg: 1.3 }
+  },
+  sleep: {
+    a: { n: '催眠霧', d: '一次讓一片害蟲睡著,時間短一點', aoe: 50, dur: .6 },
+    a1: { n: '夢遊', d: '睡著的害蟲慢慢往回走', fx: 'walk' },
+    a2: { n: '打呵欠', d: '旁邊的害蟲看了也想睡', fx: 'yawn' },
+    b: { n: '嚇一跳', d: '被叫醒那一下,傷害加倍', fx: 'startle' },
+    b1: { n: '深眠', d: '第一次睡的時間加倍', fx: 'deep' },
+    b2: { n: '大驚嚇', d: '被叫醒時,旁邊的害蟲一起被推回去', fx: 'scare' }
+  }
+};
+/** 塔現在的數值(蓋好、升級後重算一次,存在 t.stat) */
+GD.tstat = t => {
+  const D = t.D, nodes = [t.p1 && GD.SPEC[t.k][t.p1], t.p2 && GD.SPEC[t.k][t.p2]].filter(Boolean);
+  const Q = { rng: D.rng * (1 + (t.lv - 1) * .08), rate: D.rate, dmg: GD.lvDmg(D, t.lv), aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: null, aura: 0, el2: null, vs: {}, fx: new Set() };
+  nodes.forEach(N => {
+    if (N.dm) Q.dmg *= N.dm; if (N.rt) Q.rate *= N.rt; if (N.rg) Q.rng *= N.rg; if (N.dur) Q.dur *= N.dur;
+    ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
+    Object.entries(N.vs || {}).forEach(([k, v]) => { Q.vs[k] = (Q.vs[k] || 1) * v; });
+    if (N.fx) Q.fx.add(N.fx);
+  });
+  return Q;
+};
+GD.tname = t => (t.p2 && GD.SPEC[t.k][t.p2].n) || (t.p1 && GD.SPEC[t.k][t.p1].n) || t.D.n;
+/** 下一次升級要不要選特化:回傳可以選的代號(例如 ['a','b']、['a1','a2']),不用選 = null */
+GD.picks = t => t.lv === 2 ? ['a', 'b'] : t.lv === 5 ? [t.p1 + '1', t.p1 + '2'] : null;
+
+/** 反應:n 名稱、em 圖示、d 遊戲裡的效果、k 第一次發生時知識卡的句子(守護家園知識句清單.md 查證過;遊戲設定的不算知識,k 寫「遊戲設定」) */
 GD.REACT = {
-  freeze: { n: '結冰', em: '🧊', d: '濕濕的害蟲碰到冷,結成冰,動不了' },
-  melt: { n: '融化', em: '💦', d: '熱把冰融化了,害蟲又能動了' },
-  conduct: { n: '導電', em: '⚡', d: '濕濕的身體會導電,電流傳到旁邊濕濕的害蟲' },
-  steam: { n: '蒸氣霧', em: '🌫️', d: '水碰到熱變成水蒸氣,霧裡的害蟲走得很慢' },
-  hotwind: { n: '熱風', em: '♨️', d: '風把熱吹開,旁邊的害蟲也熱起來' },
-  scatter: { n: '吹散', em: '🍃', d: '風把霧吹散了,範圍變大,但很快就不見' },
-  zapper: { n: '捕蚊燈', em: '🔦', d: '被光吸過來的蟲,再電一下:這就是捕蚊燈' },
-  glue: { n: '膠變軟', em: '🫠', d: '黏膠遇熱變軟,黏不住了' },
-  tired: { n: '跳累了', em: '🥱', d: '跳完舞累了,一睡就睡更久' },
-  cancel: { n: '抵消', em: '🌗', d: '光照進暗處,光和暗抵消了' },
-  harm: { n: '誤傷天敵', em: '⚠️', d: '毒霧也會傷害益蟲,天敵塔暫停了' }
+  freeze: { n: '結冰', em: '🧊', d: '濕濕的害蟲碰到冷,結成冰,動不了', k: '水在攝氏 0 度會結成冰。很冷的地方,濕濕的東西會凍得硬邦邦。' },
+  melt: { n: '融化', em: '💦', d: '熱把冰融化了,害蟲又能動了', k: '冰要吸收熱才會融化成水。熱碰到冰,先拿去融冰,所以就沒那麼燙了。' },
+  conduct: { n: '導電', em: '⚡', d: '濕濕的身體會導電,電流傳到旁邊濕濕的害蟲', k: '很純的水幾乎不導電,但雨水和身上的水溶了鹽和礦物質,就會導電。所以手濕濕的時候不能碰插頭!' },
+  steam: { n: '蒸氣霧', em: '🌫️', d: '水碰到熱變成水蒸氣,霧裡的害蟲走得很慢', k: '水加熱會變成看不見的水蒸氣。我們看到的白霧,其實是水蒸氣遇冷又變回來的小水滴。' },
+  hotwind: { n: '熱風', em: '♨️', d: '風把熱吹開,旁邊的害蟲也熱起來', k: '風會把熱帶到別的地方。吹風機就是用風把電熱絲的熱吹出來。' },
+  scatter: { n: '吹散', em: '🍃', d: '風把霧吹散了,範圍變大,但很快就不見', k: '風會把霧和氣味吹散、變淡,所以颳風的時候,霧很快就不見了。' },
+  zapper: { n: '捕蚊燈', em: '🔦', d: '被光吸過來的蟲,再電一下:這就是捕蚊燈', k: '捕蚊燈用紫外線把昆蟲吸過來,再用通電的鐵網電牠們。不過研究發現,被電到的大多不是蚊子:蚊子主要是聞著二氧化碳找人。' },
+  glue: { n: '膠變軟', em: '🫠', d: '黏膠遇熱變軟,黏不住了', k: '很多黏膠遇熱會變軟。熱熔膠就是加熱融化,冷了才變硬黏住東西。' },
+  tired: { n: '跳累了', em: '🥱', d: '跳完舞累了,一睡就睡更久', k: '遊戲設定:跳完舞的害蟲累了,睡得更久。' },
+  cancel: { n: '抵消', em: '🌗', d: '光照進暗處,光和暗抵消了', k: '遊戲設定:燈光照亮了暗影,害蟲就不會迷路了。' },
+  harm: { n: '誤傷天敵', em: '⚠️', d: '毒霧也會傷害益蟲,天敵塔暫停了', k: '化學農藥用太多,會讓瓢蟲、寄生蜂這些吃害蟲的益蟲變少,害蟲也可能產生抗藥性,反而更難控制。' }
 };
 
 /**
- * 英雄(第 1 小批只有兩隻鰻的基本攻擊;魔法、大絕招、升級在之後的小批)。
+ * 英雄(第 1 批只有兩隻鰻的基本攻擊;魔法、大絕招、升級在之後的小批)。
  * @typedef {{n:string, hp:number, rng:number, rate:number, dmg:number, el:string, fly?:boolean}} HeroDef
  * @type {Object<string, HeroDef>}
  */
@@ -94,21 +217,27 @@ GD.init = (L, o = {}) => {
   (o.heroes || []).forEach((id, i) => {
     const D = GD.HEROES[id]; if (!D) return;
     const R = W.routes[0], rp = M.rally && M.rally[i] ? M.rally[i] : GD.at(R, R.len * (.55 + i * .12));
-    W.heroes.push({ id, D, x: rp[0], y: rp[1], rx: rp[0], ry: rp[1], hp: D.hp, rest: 0, cd: 0 });
+    W.heroes.push({ id, D, x: rp[0], y: rp[1], rx: rp[0], ry: rp[1], hp: D.hp, rest: 0, cd: 0, am: 1, reg: 0 });
   });
   return W;
 };
-GD.cost = (W, k, lv) => Math.round(GD.TOWERS[k].cost[lv - 1] * W.mod.cost);
+GD.cost = (W, k, lv) => Math.round(GD.lvCost(GD.TOWERS[k], lv) * W.mod.cost);
 GD.waves = L => L.waves.length;
 
 /* ---------- 玩家操作 ---------- */
 GD.build = (W, si, k) => {
   const s = W.M.spots[si]; if (!s || W.towers.some(t => t.si === si) || !W.allow.includes(k)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const t = { id: ++W.uid, k, D: GD.TOWERS[k], lv: 1, si, x: s[0], y: s[1], cd: 0, paid: c, pause: 0 };
-  W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); return t;
+  W.gold -= c; const t = { id: ++W.uid, k, D: GD.TOWERS[k], lv: 1, p1: null, p2: null, si, x: s[0], y: s[1], cd: 0, paid: c, pause: 0, am: 1 };
+  t.stat = GD.tstat(t); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); return t;
 };
-GD.upgrade = (W, t) => { if (t.lv >= GD.MAXLV) return false; const c = GD.cost(W, t.k, t.lv + 1); if (W.gold < c) return false; W.gold -= c; t.paid += c; t.lv++; return true; };
+/** 升一級;升到第 3、6 級要給 pick(GD.picks 裡的一個) */
+GD.upgrade = (W, t, pick) => {
+  if (t.lv >= GD.MAXLV) return false;
+  const P = GD.picks(t); if (P && !P.includes(pick)) return false;
+  const c = GD.cost(W, t.k, t.lv + 1); if (W.gold < c) return false;
+  W.gold -= c; t.paid += c; t.lv++; if (P) t[t.lv === 3 ? 'p1' : 'p2'] = pick; t.stat = GD.tstat(t); return true;
+};
 GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); const g = Math.floor(t.paid * GD.SELL); W.gold += g; return g; };
 GD.moveHero = (W, h, x, y) => { h.rx = Math.max(10, Math.min(GD.W - 10, x)); h.ry = Math.max(10, Math.min(GD.H - 10, y)); };
 GD.setSpeed = (W, s) => { W.spd = s; if (s < 1) W.slowed = true; };
@@ -118,68 +247,96 @@ GD.callWave = W => {      // 提早放下一波:剩下的等待秒數 ×2 變成
 };
 
 /* ---------- 狀態與反應 ---------- */
-const gdSt0 = () => ({ wet: 0, cold: 0, frozen: 0, heat: 0, stun: 0, sticky: 0, weak: 0, lure: 0, lost: 0, shade: 0, dance: 0, sleep: 0, danceN: 0, sleepN: 0, danced: -9, pushed: -9 });
+const GD_TICK = ['wet', 'cold', 'frozen', 'heat', 'stun', 'sticky', 'glued', 'weak', 'lure', 'lost', 'shade', 'dance', 'sleep'];
+const gdSt0 = () => ({ wet: 0, cold: 0, frozen: 0, heat: 0, stun: 0, sticky: 0, glued: 0, weak: 0, lure: 0, lost: 0, shade: 0, dance: 0, sleep: 0, danceN: 0, sleepN: 0, danced: -9, pushed: -9, flashT: -9, mfx: null, sfx: null });
 function gdReact(W, r, x, y) { W.react[r] = (W.react[r] || 0) + 1; W.reactN++; W.ev.push({ k: 'react', r, x, y }); }
 const gdIn = (W, p, k) => W.zones.find(z => (!k || z.k === k) && Math.hypot(p.x - z.x, p.y - z.y) < z.r);
-function gdZone(W, k, x, y, r, t) { const z = W.zones.find(q => q.k === k && Math.hypot(q.x - x, q.y - y) < 20); if (z) { z.t = Math.max(z.t, t); return z; } const n = { k, x, y, r, t, t0: t }; W.zones.push(n); return n; }
+function gdZone(W, k, x, y, r, t) { const z = W.zones.find(q => q.k === k && Math.hypot(q.x - x, q.y - y) < 20); if (z) { z.t = Math.max(z.t, t); z.r = Math.max(z.r, r); return z; } const n = { k, x, y, r, t, t0: t }; W.zones.push(n); return n; }
+const gdNear = (W, p, r, f) => W.pests.filter(q => q !== p && !q.gone && q.hp > 0 && Math.hypot(q.x - p.x, q.y - p.y) < r && (!f || f(q)));
+function gdPush(W, p, n) { if (!p.P.td.fly && W.t - p.st.pushed > 2) { p.d = Math.max(0, p.d - n); p.st.pushed = W.t; } }      // 2 秒內只推一次,疊很多座也不會永遠走不到
 
-/** 對害蟲 p 造成 dmg 點傷害並給狀態 el(反應在這裡發生)。src:塔或英雄 */
+/** 對害蟲 p 造成 dmg 點傷害並給狀態 el(反應在這裡發生)。src:塔(有 src.stat 數值)、英雄或 null */
 function gdHit(W, p, dmg, el, src) {
   if (p.gone) return;
-  const s = p.st, rx = W.mod.rx, P = p.P.td, ctrl = W.mod.ctrl, plant = !!P.plant;
+  const s = p.st, rx = W.mod.rx, P = p.P.td, ctrl = W.mod.ctrl, plant = !!P.plant, Q = src && src.stat, fx = Q ? Q.fx : null, du = Q ? Q.dur : 1;
+  const was = { frozen: s.frozen > 0, wet: s.wet > 0, sticky: s.sticky > 0 };
   let m = 1;
   switch (el) {
     case 'water':
       if (s.heat > 0 && !s.frozen) { s.heat = 0; gdZone(W, 'fog', p.x, p.y, 60, 4 * rx); gdReact(W, 'steam', p.x, p.y); }
-      else s.wet = 4; break;
+      else s.wet = Math.max(s.wet, 4 * du); break;
     case 'cold':
-      if (s.wet > 0) { s.wet = 0; s.frozen = 2.5 * rx; s.cold = 0; gdReact(W, 'freeze', p.x, p.y); }
-      else if (!s.frozen) s.cold = 2; break;
+      if (s.wet > 0) { s.wet = 0; s.frozen = 2.5 * rx * du; s.cold = 0; gdReact(W, 'freeze', p.x, p.y); }
+      else if (!s.frozen) { s.cold = Math.max(s.cold, 2 * du); if (fx && fx.has('flash') && W.t - s.flashT > 2.5) { s.frozen = .8; s.flashT = W.t; } }
+      break;
     case 'heat':
       if (s.frozen > 0) { s.frozen = 0; s.wet = 3; m = .5; gdReact(W, 'melt', p.x, p.y); break; }      // 熱拿去融冰,傷害變小;冰化成水,變回濕
       if (s.wet > 0) { s.wet = 0; gdZone(W, 'fog', p.x, p.y, 60, 4 * rx); gdReact(W, 'steam', p.x, p.y); }
-      if (s.sticky > 0) { s.sticky = 0; gdReact(W, 'glue', p.x, p.y); }
-      s.heat = 3; break;
+      if (s.sticky > 0) { s.sticky = 0; s.glued = 0; gdReact(W, 'glue', p.x, p.y); }
+      s.heat = Math.max(s.heat, 3 * du);
+      if (fx && fx.has('spread')) gdNear(W, p, 50).forEach(q => { q.st.heat = Math.max(q.st.heat, 2); });
+      break;
     case 'elec':
       if (s.lure > 0) { m = 2; gdReact(W, 'zapper', p.x, p.y); }
       if (s.wet > 0) {
-        let n = 0; W.pests.forEach(q => { if (q !== p && !q.gone && q.st.wet > 0 && n < 3 && Math.hypot(q.x - p.x, q.y - p.y) < 90) { n++; q.hp -= dmg * .7 * rx; q.st.stun = Math.max(q.st.stun, .3); W.ev.push({ k: 'zap', x: p.x, y: p.y, x2: q.x, y2: q.y }); } });
-        if (n) gdReact(W, 'conduct', p.x, p.y);
+        const qs = gdNear(W, p, 90, q => q.st.wet > 0).slice(0, 3);
+        qs.forEach(q => { q.hp -= dmg * .7 * rx; q.st.stun = Math.max(q.st.stun, .3); W.ev.push({ k: 'zap', x: p.x, y: p.y, x2: q.x, y2: q.y }); });
+        if (qs.length) gdReact(W, 'conduct', p.x, p.y);
       }
-      s.stun = Math.max(s.stun, .3); break;
+      s.stun = Math.max(s.stun, .3 * du); break;
     case 'wind':
-      if (!P.fly && W.t - s.pushed > 1.2) { p.d = Math.max(0, p.d - 24); s.pushed = W.t; }      // 1.2 秒內只吹退一次,疊很多座也不會永遠走不到
-      if (s.heat > 0) { let n = 0; W.pests.forEach(q => { if (q !== p && !q.gone && Math.hypot(q.x - p.x, q.y - p.y) < 70) { q.st.heat = 3; n++; } }); if (n) gdReact(W, 'hotwind', p.x, p.y); }
+      if (s.heat > 0) { const qs = gdNear(W, p, 70); qs.forEach(q => { q.st.heat = 3; }); if (qs.length) gdReact(W, 'hotwind', p.x, p.y); }
       { const z = W.zones.find(q => !q.blown && Math.hypot(p.x - q.x, p.y - q.y) < q.r); if (z) { z.blown = 1; z.r *= 1.5; z.t *= .6; gdReact(W, 'scatter', z.x, z.y); } }
+      if (fx && fx.has('spin')) s.lost = Math.max(s.lost, 1);
       break;
     case 'sticky':
-      if (P.fly) break;
+      if (P.fly && !(Q && Q.air)) break;
       if (s.heat > 0) { gdReact(W, 'glue', p.x, p.y); break; }      // 膠遇熱變軟,黏不住
-      s.sticky = 3; break;
+      if (fx && fx.has('stop') && !was.sticky) s.glued = 1;
+      s.sticky = Math.max(s.sticky, 3 * du); break;
     case 'light':
       if (s.lost > 0) { s.lost = 0; gdReact(W, 'cancel', p.x, p.y); break; }
-      if ((P.traits || []).includes('photo')) s.lure = 1.2; break;
+      if ((P.traits || []).includes('photo')) s.lure = Math.max(s.lure, 1.2 * du);
+      else if (fx && fx.has('blind')) s.lost = Math.max(s.lost, .8 * ctrl);
+      break;
     case 'dark':
       if (s.lure > 0) { s.lure = 0; gdReact(W, 'cancel', p.x, p.y); break; }
-      if (plant) s.shade = 3; else s.lost = 1.2 * ctrl; break;
+      if (plant) s.shade = Math.max(s.shade, 3 * du); else s.lost = Math.max(s.lost, 1.2 * ctrl * du); break;
     case 'poison':
-      s.weak = 4; gdZone(W, 'poison', p.x, p.y, 50, 3);
-      W.towers.forEach(t => { if (t.k === 'natural' && t.pause <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < 100) { t.pause = 3; gdReact(W, 'harm', t.x, t.y); } });      // 農藥也會傷害益蟲
+      s.weak = Math.max(s.weak, 4 * du); gdZone(W, 'poison', p.x, p.y, 50, 3);
+      if (!(fx && fx.has('safe'))) W.towers.forEach(t => { if (t.k === 'natural' && t.pause <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < 100) { t.pause = 3; gdReact(W, 'harm', t.x, t.y); } });      // 農藥也會傷害益蟲
       break;
+    case 'weak': s.weak = Math.max(s.weak, 4 * du); break;
     case 'natural':
       if ((P.weak || []).includes('natural')) m = W.mod.natural; break;
     case 'music':
       if (plant || s.frozen > 0 || s.sleep > 0) break;
-      s.dance = Math.max(s.dance, 1.5 * ctrl * Math.pow(.5, s.danceN) * (src && src.lv ? 1 + (src.lv - 1) * .2 : 1)); s.danceN++; s.danced = W.t; break;
+      s.dance = Math.max(s.dance, (1.5 * ctrl * Math.pow(.5, s.danceN) + (fx && fx.has('encore') ? .8 : 0)) * (src && src.lv ? 1 + (src.lv - 1) * .2 : 1));
+      s.danceN++; s.danced = W.t; if (fx && (fx.has('waltz') || fx.has('lullaby'))) s.mfx = { waltz: fx.has('waltz'), lullaby: fx.has('lullaby') }; break;
     case 'sleep':
       if (plant) break;
-      { let d = 4 * ctrl * Math.max(.125, Math.pow(.6, s.sleepN)) * (src && src.lv ? 1 + (src.lv - 1) * .25 : 1); if (s.dance > 0 || W.t - s.danced < 2) { d *= 1.5; gdReact(W, 'tired', p.x, p.y); } s.sleep = Math.max(.5, d); s.sleepN++; }
+      {
+        let d = 4 * ctrl * du * Math.max(.125, Math.pow(.6, s.sleepN)) * (src && src.lv ? 1 + (src.lv - 1) * .25 : 1);
+        if (fx && fx.has('deep') && s.sleepN === 0) d *= 2;
+        if (s.dance > 0 || W.t - s.danced < 2) { d *= 1.5; gdReact(W, 'tired', p.x, p.y); }
+        s.sleep = Math.max(.5, d); s.sleepN++;
+        if (fx) s.sfx = { startle: fx.has('startle'), scare: fx.has('scare'), walk: fx.has('walk') };
+        if (fx && fx.has('yawn')) gdNear(W, p, 60, q => q.st.sleep <= 0 && !q.P.td.plant).forEach(q => { q.st.sleep = 1; });
+      }
       break;
   }
+  if (Q && Q.el2) gdHit(W, p, 0, Q.el2, null);
+  if (Q && Q.push) gdPush(W, p, Q.push);
+  if (Q) { const V = Q.vs, tr = P.traits || []; if (V.fly && P.fly) m *= V.fly; if (V.shell && tr.includes('shell')) m *= V.shell; if (V.insect && P.cls === 'insect') m *= V.insect; if (V.plant && plant) m *= V.plant; if (V.frozen && was.frozen) m *= V.frozen; if (V.wet && was.wet) m *= V.wet; if (V.sticky && was.sticky) m *= V.sticky; }
   if (s.shade > 0) m *= 2;
   if ((P.traits || []).includes('shell') && el !== 'heat') m *= .7;
-  const dd = dmg * m;
-  if (dd > 0) { p.hp -= dd; if (s.sleep > 0 && el !== 'sleep') s.sleep = 0; }      // 睡著被打到就醒
+  let dd = dmg * m;
+  if (dd > 0 && s.sleep > 0 && el !== 'sleep') {      // 睡著被打到就醒
+    if (s.sfx && s.sfx.startle) dd *= 2;
+    if (s.sfx && s.sfx.scare) gdNear(W, p, 70).forEach(q => gdPush(W, q, 30));
+    s.sleep = 0; s.sfx = null;
+  }
+  if (dd > 0) p.hp -= dd;
 }
 GD.hit = gdHit;
 
@@ -195,6 +352,31 @@ function gdWave(W) {
   wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri }); });
   W.queue.sort((a, b) => a.at - b.at); W.waveT = W.L.gap || 10; W.ev.push({ k: 'wave', i: W.wave });
 }
+const gdOk = (Q, p) => !p.gone && p.hp > 0 && (Q.air || !p.P.td.fly);
+/** 塔打一次(t.stat 是數值) */
+function gdFire(W, t) {
+  const Q = t.stat, ok = p => gdOk(Q, p) && Math.hypot(p.x - t.x, p.y - t.y) <= Q.rng;
+  if (t.k === 'music') {      // 每隔幾秒放一段音樂,範圍裡的都跳舞
+    const ps = W.pests.filter(ok); if (!ps.length) return false;
+    ps.forEach(p => {
+      gdHit(W, p, 0, 'music', t);
+      if (Q.fx.has('choir')) { const c = GD.near(W.routes[p.ri], t.x, t.y).d; if (p.d > c) p.d = Math.max(c, p.d - 25); }      // 大合唱:走過頭的拉回中間
+    });
+    W.ev.push({ k: 'pulse', x: t.x, y: t.y, r: Q.rng }); return true;
+  }
+  let cand = W.pests.filter(ok); if (!cand.length) return false;
+  if (t.k === 'sleep' && cand.some(p => p.st.sleep <= 0)) cand = cand.filter(p => p.st.sleep <= 0);      // 睡眠塔先找醒著的
+  const tgs = cand.sort((a, b) => b.d - a.d).slice(0, Q.tg);      // 走最遠的那幾隻
+  tgs.forEach(tg => {
+    W.ev.push({ k: 'shot', tid: t.id, x: t.x, y: t.y, x2: tg.x, y2: tg.y, el: Q.el });
+    if (Q.aoe) W.pests.filter(p => gdOk(Q, p) && Math.hypot(p.x - tg.x, p.y - tg.y) <= Q.aoe).forEach(p => gdHit(W, p, Q.dmg, Q.el, t));
+    else gdHit(W, tg, Q.dmg, Q.el, t);
+    if (Q.chain) { let at = tg; const hit = new Set([tg]); for (let i = 0; i < Q.chain; i++) { const q = gdNear(W, at, 90, q => !hit.has(q) && gdOk(Q, q))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, Q.dmg * .7, Q.el, t); at = q; } }
+    if (Q.pierce) W.pests.filter(p => p !== tg && p.ri === tg.ri && gdOk(Q, p) && p.d < tg.d && p.d > tg.d - 90).slice(0, Q.pierce).forEach(p => gdHit(W, p, Q.dmg * .7, Q.el, t));
+    if (Q.zone) gdZone(W, Q.zone[0], tg.x, tg.y, Q.zone[1], Q.zone[2]);
+  });
+  return true;
+}
 GD.step = W => {
   if (W.won || W.lost) return;
   const dt = GD.DT; W.t += dt; if (W.ev.length > 500) W.ev.splice(0, W.ev.length - 500);      // 畫面每格會把事件拿走;node 驗證時不拿,避免越堆越多
@@ -202,8 +384,12 @@ GD.step = W => {
   // 波次:這一波都出來了,倒數到 0 就放下一波
   if (!W.queue.length && W.wave < W.L.waves.length - 1) { W.waveT -= dt; if (W.waveT <= 0) gdWave(W); }
   while (W.queue.length && W.queue[0].at <= W.t) { const q = W.queue.shift(); gdSpawn(W, q.id, q.ri); }
-  // 區域(霧、毒霧)
+  // 區域(霧、毒霧、霜、黏液、熱石)
   W.zones.forEach(z => { z.t -= dt; }); W.zones = W.zones.filter(z => z.t > 0);
+  // 光環:發電的風車、進行曲讓範圍裡的塔打得快;進行曲讓英雄回力氣,鼓號樂隊讓英雄打得快
+  const auras = W.towers.filter(a => a.pause <= 0 && (a.stat.aura || a.stat.fx.has('march') || a.stat.fx.has('band')));
+  W.towers.forEach(t => { t.am = 1; auras.forEach(a => { if (a !== t && Math.hypot(a.x - t.x, a.y - t.y) <= a.stat.rng) t.am = Math.min(t.am, a.stat.aura || .8); }); });
+  W.heroes.forEach(h => { h.am = 1; h.reg = 0; auras.forEach(a => { if (a.k === 'music' && Math.hypot(a.x - h.x, a.y - h.y) <= a.stat.rng) { h.reg = 4; if (a.stat.fx.has('band')) h.am = .75; } }); });
   // 英雄:走向集合點;沒力氣就回家休息
   const home = W.M.home;
   W.heroes.forEach(h => {
@@ -213,13 +399,19 @@ GD.step = W => {
   });
   // 害蟲
   W.pests.forEach(p => {
-    const s = p.st, P = p.P.td;
-    for (const k of ['wet', 'cold', 'frozen', 'heat', 'stun', 'sticky', 'weak', 'lure', 'lost', 'shade', 'dance', 'sleep']) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
+    const s = p.st, P = p.P.td, danced = s.dance > 0;
+    for (const k of GD_TICK) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
+    if (danced && s.dance <= 0 && s.mfx) { if (s.mfx.lullaby) s.sleep = Math.max(s.sleep, 1.5); else if (s.mfx.waltz) s.lost = Math.max(s.lost, 1); s.mfx = null; }      // 跳完舞:搖籃曲睡著、圓舞曲往回走
     if (s.heat > 0) p.hp -= 3 * dt;
-    if (s.weak > 0) p.hp -= 4 * dt;
-    if (gdIn(W, p, 'poison')) s.weak = Math.max(s.weak, .5);
+    if (s.weak > 0) p.hp -= ((P.traits || []).includes('shell') ? 1 : 2) * dt;      // 沒力氣:慢慢扣;有殼的縮進殼裡,扣得比較慢
+    W.zones.forEach(z => {
+      if (Math.hypot(p.x - z.x, p.y - z.y) >= z.r) return;
+      if (z.k === 'poison') s.weak = Math.max(s.weak, .5); else if (z.k === 'frost' && !s.frozen) s.cold = Math.max(s.cold, .5);
+      else if (z.k === 'glue' && !P.fly) s.sticky = Math.max(s.sticky, .5); else if (z.k === 'hot') s.heat = Math.max(s.heat, .5);
+    });
     if (p.hp <= 0) return;
-    const held = s.frozen > 0 || s.stun > 0 || s.dance > 0 || s.sleep > 0;
+    if (s.sleep > 0 && s.sfx && s.sfx.walk) { p.d = Math.max(0, p.d - .3 * P.spd * dt); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); }      // 夢遊:睡著慢慢往回走
+    const held = s.frozen > 0 || s.stun > 0 || s.dance > 0 || s.sleep > 0 || s.glued > 0;
     // 先攻擊旁邊的英雄(被擋住就不走)
     if (p.eng && (p.eng.rest > 0 || Math.hypot(p.eng.x - p.x, p.eng.y - p.y) > GD.ENG + 8)) p.eng = null;
     if (!p.eng && !held) p.eng = W.heroes.find(h => h.rest <= 0 && Math.hypot(h.x - p.x, h.y - p.y) < GD.ENG) || null;
@@ -245,25 +437,16 @@ GD.step = W => {
   W.towers.forEach(t => {
     if (t.pause > 0) { t.pause -= dt; return; }
     t.cd -= dt; if (t.cd > 0) return;
-    const D = t.D, rng = D.rng * (1 + (t.lv - 1) * .08), dmg = D.dmg[t.lv - 1];
-    const ok = p => !p.gone && p.hp > 0 && (D.air !== false || !p.P.td.fly) && Math.hypot(p.x - t.x, p.y - t.y) <= rng;
-    if (t.k === 'music') {      // 每隔幾秒放一段音樂,範圍裡的都跳舞
-      const ps = W.pests.filter(ok); if (!ps.length) return; t.cd = D.rate; ps.forEach(p => gdHit(W, p, 0, 'music', t)); W.ev.push({ k: 'pulse', x: t.x, y: t.y, r: rng }); return;
-    }
-    let cand = W.pests.filter(ok); if (!cand.length) return;
-    if (t.k === 'sleep' && cand.some(p => p.st.sleep <= 0)) cand = cand.filter(p => p.st.sleep <= 0);      // 睡眠塔先找醒著的
-    const tg = cand.reduce((a, b) => b.d > a.d ? b : a);      // 走最遠的那隻
-    t.cd = D.rate; W.ev.push({ k: 'shot', tid: t.id, x: t.x, y: t.y, x2: tg.x, y2: tg.y, el: D.el });
-    if (D.aoe) W.pests.filter(p => !p.gone && p.hp > 0 && (D.air !== false || !p.P.td.fly) && Math.hypot(p.x - tg.x, p.y - tg.y) <= D.aoe).forEach(p => gdHit(W, p, dmg, D.el, t));
-    else gdHit(W, tg, dmg, D.el, t);
+    if (gdFire(W, t)) t.cd = t.stat.rate * t.am;
   });
   // 英雄攻擊
   W.heroes.forEach(h => {
     if (h.rest > 0) return;
     if (!W.pests.some(p => p.eng === h)) h.hp = Math.min(h.D.hp, h.hp + 2 * dt);      // 沒被攻擊時慢慢回力氣
+    if (h.reg) h.hp = Math.min(h.D.hp, h.hp + h.reg * dt);
     h.cd -= dt; if (h.cd > 0) return;
     const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng).sort((a, b) => (b.eng === h) - (a.eng === h) || b.d - a.d)[0];
-    if (!tg) return; h.cd = h.D.rate; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg, h.D.el, h);
+    if (!tg) return; h.cd = h.D.rate * h.am; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg, h.D.el, h);
   });
   // 捕捉
   W.pests.forEach(p => {
@@ -289,19 +472,21 @@ GD.judge = (W, heroes) => {
 /* ---------- 自動建塔的玩家(驗證用,冒煙測試也用) ---------- */
 /** 每個建塔點能蓋到多少路線(每 10 像素取一點,算在 r 範圍內的點數) */
 GD.coverage = (W, r = 115) => W.M.spots.map(([x, y]) => W.routes.reduce((a, R) => { let n = 0; for (let d = 0; d < R.len; d += 10) { const [px, py] = GD.at(R, d); if (Math.hypot(px - x, py - y) <= r) n++; } return a + n; }, 0));
-/** 每 0.5 秒想一次:有空的好位置就照順序輪流蓋 kinds 裡的塔,不然升級最便宜的那座 */
-GD.bot = (W, kinds) => {
+/** 每 0.5 秒想一次:有空的好位置就照順序輪流蓋 kinds 裡的塔,不然升級最便宜的那座。spec:特化走哪條(例如 'a1');沒給就照塔的編號輪流 */
+GD.bot = (W, kinds, spec) => {
   if (!W._bot) { const cov = GD.coverage(W); W._bot = { order: cov.map((c, i) => [c, i]).sort((a, b) => b[0] - a[0]).filter(a => a[0] > 0).map(a => a[1]), next: 0, k: 0 }; }
   const B = W._bot; if (W.t < B.next) return; B.next = W.t + .5;
   if (!kinds.length) return;
   const k = kinds[B.k % kinds.length], free = W.towers.length < (W._maxT || 99) ? B.order.find(i => !W.towers.some(t => t.si === i)) : null;
   if (free != null && W.gold >= GD.cost(W, k, 1)) { if (GD.build(W, free, k)) B.k++; return; }
   const up = W.towers.filter(t => t.lv < GD.MAXLV).sort((a, b) => GD.cost(W, a.k, a.lv + 1) - GD.cost(W, b.k, b.lv + 1))[0];
-  if (up && (free == null || W.towers.length >= 3)) GD.upgrade(W, up);
+  if (!up || (free != null && W.towers.length < 3)) return;
+  const P = GD.picks(up), sp = spec || (up.id % 2 ? 'a' : 'b') + (up.id % 4 < 2 ? '1' : '2');
+  GD.upgrade(W, up, P && (up.lv === 2 ? sp[0] : up.p1 + sp[1]));
 };
-/** 跑完一整關(驗證用):回傳 { won, hearts, stars, W } */
+/** 跑完一整關(驗證用):回傳 { won, hearts, J, W } */
 GD.sim = (L, o = {}) => {
   const W = GD.init(L, o), kinds = o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT;
-  for (let i = 0; i < 60 * 60 * 15 && !W.won && !W.lost; i++) { if (kinds.length && !o.idle) GD.bot(W, kinds); if (W.wave < 0 && W.t >= 2) GD.callWave(W); GD.step(W); }
+  for (let i = 0; i < 60 * 60 * 15 && !W.won && !W.lost; i++) { if (kinds.length && !o.idle) GD.bot(W, kinds, o.spec); if (W.wave < 0 && W.t >= 2) GD.callWave(W); GD.step(W); }
   return { won: W.won, hearts: W.hearts, J: GD.judge(W, heroes), W };
 };
