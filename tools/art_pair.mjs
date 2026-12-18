@@ -168,9 +168,12 @@ function cmdLine(inp, out) {
   const m = closeGaps(m0, img.w, img.h, CLOSE_R);
   let added = 0; for (let i = 0; i < m.length; i++) if (m[i] && !m0[i]) added++;
   const st = lineStats(m, img.w, img.h, sp), o = Buffer.alloc(m.length * 4);
-  for (let i = 0; i < m.length; i++) { const v = m[i] ? 0 : 255; o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = v; o[i * 4 + 3] = 255; }
-  writePng(out, img.w, img.h, o, 1);
-  console.log(`${out}：${sp.name}線稿，已轉成純黑白`);
+  for (let i = 0; i < m.length; i++) {
+    if (sp.transparent && !m[i] && st.border[st.lab[i]]) continue;      // 動植物：外面的背景變透明（RGBA 全 0），主體裡的格子留白
+    const v = m[i] ? 0 : 255; o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = v; o[i * 4 + 3] = 255;
+  }
+  writePng(out, img.w, img.h, o, sp.transparent ? 4 : 1);
+  console.log(`${out}：${sp.name}線稿，已轉成純黑白${sp.transparent ? '，背景透明' : ''}`);
   console.log(`  可上色區塊 ${st.big} 個（要 ${sp.regs[0]}–${sp.regs[1]}），碎塊 ${st.small} 個，平均線寬約 ${st.lineW.toFixed(1)} 像素${st.bgShare !== null ? `，背景 ${(st.bgShare * 100).toFixed(0)}%` : ''}`);
   if (added) console.log(`  補了小縫（新增 ${added} 個黑點）${st.big !== before ? `，區塊從 ${before} 個變成 ${st.big} 個` : ''}；請看一下補的地方自然不自然`);
   const { bad, warn } = lineProblems(st, img.w, sp);
@@ -235,10 +238,17 @@ function cmdCheck(list = 'handoff_for_friend/items_pilot.csv', root = ROOT, ink 
     try { if (files.line) L = readPng(files.line); if (files.color) C = readPng(files.color); } catch (e) { probs.push(e.message); }
     for (const [v, img] of [['線稿', L], ['全彩版', C]]) if (img && (img.w !== sp.w || img.h !== sp.h)) probs.push(`${v}是 ${img.w}×${img.h}，要 ${sp.w}×${sp.h}`);
     if (L && L.w === sp.w && L.h === sp.h) {
-      let gray = 0;
-      for (let i = 0; i < L.w * L.h; i++) { const r = L.rgba[i * 4], g = L.rgba[i * 4 + 1], b = L.rgba[i * 4 + 2], a = L.rgba[i * 4 + 3]; if (a !== 255 || !((r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255))) gray++; }
-      if (gray) probs.push(`線稿有 ${gray} 個不是純黑或純白的點（灰階、彩色或透明）；請用 line 指令重新輸出`);
       const m = inkMask(L), st = lineStats(m, L.w, L.h, sp);
+      let gray = 0, holes = 0, opaqueBg = 0;
+      for (let i = 0; i < L.w * L.h; i++) {
+        const r = L.rgba[i * 4], g = L.rgba[i * 4 + 1], b = L.rgba[i * 4 + 2], a = L.rgba[i * 4 + 3], bg = sp.transparent && !m[i] && st.border[st.lab[i]];
+        if (a === 0) { if (!bg) holes++; continue; }
+        if (a !== 255 || !((r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255))) gray++;
+        else if (bg) opaqueBg++;
+      }
+      if (gray) probs.push(`線稿有 ${gray} 個不是純黑或純白的點（灰階、彩色或半透明）；請用 line 指令重新輸出`);
+      if (holes) probs.push(`線稿有 ${holes} 個透明點${sp.transparent ? '在主體裡面（格子要是白色）' : '（明信片線稿要不透明）'}；請用 line 指令重新輸出`);
+      if (opaqueBg) probs.push('線稿的背景不是透明的；請用 line 指令重新輸出');
       lineProblems(st, L.w, sp).bad.forEach(s => probs.push('線稿' + s));
       if (lineStats(closeGaps(m, L.w, L.h, CLOSE_R), L.w, L.h, sp).big !== st.big) probs.push('線稿還有沒封閉的小縫；請用 line 指令重新輸出');
       if (C && C.w === L.w && C.h === L.h) {
@@ -287,6 +297,8 @@ function selftest() {
   ok(st.lineW > 6 && st.lineW < 11, `線寬量出約 8（實際 ${st.lineW.toFixed(1)}）`);
   let gray = 0; for (let i = 0; i < L.rgba.length; i += 4) if (L.rgba[i] !== 0 && L.rgba[i] !== 255) gray++;
   ok(gray === 0, '輸出只有純黑和純白');
+  const cen = (250 * 1024 + 250) * 4;
+  ok(L.rgba[3] === 0 && L.rgba[cen + 3] === 255 && L.rgba[cen] === 255, '動植物線稿：外面背景透明、主體裡的格子是白色');
   console.log('line：有 3 像素缺口');
   writePng(f('rawgap.png'), 1024, 1024, grid(1024, 1024, 160, 160, 864, 864, 4, 4, 3), 3);
   ok(lineStats(inkMask(readPng(f('rawgap.png'))), 1024, 1024, SPEC.square).big === 15, '缺口讓一格漏進背景（補縫前 15 格）');
@@ -308,7 +320,7 @@ function selftest() {
   writePng(f('ppaint.png'), 1536, 1024, gradient(1536, 1024), 3);
   quiet(() => cmdCompose(f('pline.png'), f('ppaint.png'), f('pcolor.png')));
   const P = readPng(f('pcolor.png'));
-  ok(!P.hasAlpha && lineStats(inkMask(readPng(f('pline.png'))), 1536, 1024, SPEC.wide).big === 30, '明信片不透明、6×5 格數出 30 區');
+  ok(!P.hasAlpha && !readPng(f('pline.png')).hasAlpha && lineStats(inkMask(readPng(f('pline.png'))), 1536, 1024, SPEC.wide).big === 30, '明信片不透明、6×5 格數出 30 區');
   console.log('check');
   const root = f('repo');
   for (const d of ['friends_color', 'friends_line']) fs.mkdirSync(path.join(root, 'img', d), { recursive: true });
@@ -323,6 +335,8 @@ function selftest() {
   fs.copyFileSync(f('color.png'), path.join(root, 'img/friends_color/tst.png'));
   fs.copyFileSync(f('raw.png'), path.join(root, 'img/friends_line/tst.png'));
   ok(csv('tst') === 1, '線稿有灰點要抓到');
+  writePng(path.join(root, 'img/friends_line/tst.png'), 1024, 1024, L.rgba.map((v, i) => (i % 4 === 3 ? 255 : L.rgba[i - (i % 4) + 3] ? v : 255)), 4);
+  ok(csv('tst') === 1, '動植物線稿背景沒去背要抓到');
   process.exitCode = 0;
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('自我測試全部通過');
