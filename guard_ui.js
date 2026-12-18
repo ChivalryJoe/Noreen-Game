@@ -1,6 +1,6 @@
 'use strict';
 /* ===== 守護家園 畫面(GAMES.guard) =====
-   canvas 畫地圖、塔、害蟲、英雄;點建塔點蓋塔、點塔升級或賣掉、點英雄再點路叫牠走過去。
+   canvas 畫地圖、塔、害蟲、英雄;點路旁邊的草地蓋塔(側邊欄)、點塔升級或賣掉、點英雄出現 ✨💥ℹ️✖ 圓鈕,再點路叫牠走過去。
    每關開始先出「出發畫面」:選流派、帶哪些塔(塔位)、帶哪些英雄;英雄天賦也在這裡選。點英雄 → 選單裡放魔法、大絕招。
    防治派:點會放東西的塔 →「放籠子/網子」→ 點範圍裡的路;點壞掉的籠子、網子可以修;點政策建築發布政策。
    規則在 guard.js(GD),地圖和關卡在 guard_lv.js。這個檔只管畫面和觸控。 */
@@ -54,6 +54,7 @@ const GD_HERO_EM = { mochi: '🐦', dot: '🦀' };
 const GD_SPD = [.5, .75, 1, 1.25, 1.5, 1.75];
 let gdSlowNote = false;      // 調慢的提醒:同一次開遊戲只說一次
 const GD_SC = { phys: '#9fd3ff', eco: '#b9e8a2', magic: '#dcc6ff', ctl: '#ffd9a8' };
+const GD_SCR = { phys: '#2f7fd0', eco: '#3f8f24', magic: '#7b4fcf', ctl: '#c2711a' };      // 範圍圈的線(比塔的底色深,草地上才看得到)
 const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5' };
 const GD_ST = [['frozen', '🧊'], ['wet', '💧'], ['cold', '❄️'], ['heat', '🔥'], ['stun', '⚡'], ['glued', '📌'], ['sticky', '🕸️'], ['weak', '🧪'], ['lure', '✨'], ['lost', '❓'], ['shade', '🌑'], ['dance', '🎵'], ['sleep', '💤'], ['check', '🛂'], ['bait', '💗'], ['fear', '😱']];
 const GD_EEL = { eelA: 'a', eelB: 'b' };      // 英雄代號 → S.eels 的鍵
@@ -73,7 +74,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     return { school: G.school, towers, team };
   })();
   const allow = () => LO.towers.concat(GD.SCHOOLS[LO.school].pol || []);
-  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selSpot = -1, selTower = null, placing = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set();
+  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set();
   play.innerHTML = `<div id="gdbar" style="position:absolute;left:12px;top:0;width:1000px;height:42px;display:flex;align-items:center;gap:22px;font-size:22px;white-space:nowrap"></div>` +
     `<canvas id="cv" style="position:absolute;left:12px;top:46px;touch-action:none;border-radius:14px"></canvas>` +
     `<div class="say" id="gdspd" style="left:548px;top:616px;font-size:22px;padding:6px 14px;white-space:nowrap"></div>`;
@@ -125,7 +126,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     const G = gdSave(), slots = gdSlots(), av = gdAvail();
     prepO = overlay('出發前的準備', '', () => {
       prepO = null; G.school = LO.school; G.towers = LO.towers.slice(); G.team = LO.team.slice(); save(); mk();
-      if (gi === 0) once('start', '點路旁的圓圈蓋塔,蓋好按「▶ 開始」', 3600);
+      if (gi === 0) once('start', '點路旁邊的草地蓋塔,蓋好按「▶ 開始」', 3600);
     }, '出發!');
     const pb = prepO.querySelector('.pb'), line = () => { const d = document.createElement('div'); d.className = 'gdrow'; d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px'; pb.appendChild(d); return d; };
     const render = () => {
@@ -209,29 +210,29 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
 
   /* ---------- 選單 ---------- */
-  function closePanel() { if (panel) { panel.remove(); panel = null; } selSpot = -1; selTower = null; placing = null; }
-  function openPanel(y, title) {
+  function closePanel() { if (panel) { panel.remove(); panel = null; } selPt = null; selTower = null; placing = null; }
+  function openPanel(x, title) {      // 側邊欄:放在點的東西的另一側,不擋住它;內容太長就捲
     closePanel(); const d = document.createElement('div');
-    d.style.cssText = `position:absolute;left:52px;width:920px;${y > BH / 2 ? 'top:54px' : 'bottom:80px'};z-index:5;background:rgba(255,251,232,.97);border:4px solid #f1e1b0;border-radius:22px;padding:10px 14px;box-shadow:0 6px 18px rgba(60,40,0,.25)`;
-    d.innerHTML = `<div style="display:flex;align-items:center;gap:16px;font-size:24px;margin-bottom:8px"><span style="flex:1">${zh(title)}</span><span>🏅 ${W.gold}</span></div><div class="gdrow" style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+    d.style.cssText = `position:absolute;${x > BW / 2 ? 'left:24px' : 'right:24px'};top:54px;width:460px;max-height:548px;overflow-y:auto;box-sizing:border-box;z-index:5;background:rgba(255,251,232,.97);border:4px solid #f1e1b0;border-radius:22px;padding:10px 14px;box-shadow:0 6px 18px rgba(60,40,0,.25)`;
+    d.innerHTML = `<div style="display:flex;align-items:flex-start;gap:12px;font-size:21px;line-height:1.6;margin-bottom:8px"><span style="flex:1;min-width:0">${zh(title)}</span><span style="flex:none">🏅 ${W.gold}</span></div><div class="gdrow" style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
     play.appendChild(d); panel = d; return d.querySelector('.gdrow');
   }
   const pbtn = (row, label, fn, cls = '', dim = false) => { const b = btn(label, 0, 0, fn, cls); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px' + (dim ? ';opacity:.45' : ''); row.appendChild(b); return b; };
-  function buildPanel(si) {
-    const row = openPanel(M.spots[si][1], '蓋哪一種塔?'); selSpot = si;
+  function buildPanel(x, y) {
+    const row = openPanel(x, '蓋哪一種塔?'); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';      // 兩欄:十幾種塔不用捲
     W.allow.forEach(k => {
       const T = GD.TOWERS[k], c = GD.cost(W, k, 1);
       pbtn(row, `${T.em} ${T.n} 🏅${c}`, () => {
         if (W.gold < c) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
-        if (GD.build(W, si, k)) { SND.ok(); closePanel(); if (!toolCard(k, T)) toast(T.n + ':' + T.d, 2400); }
-      }, '', W.gold < c);
+        if (GD.build(W, x, y, k)) { SND.ok(); closePanel(); if (!toolCard(k, T)) toast(T.n + ':' + T.d, 2400); }
+      }, '', W.gold < c).style.cssText += ';font-size:17px;padding:4px 6px;width:100%;box-sizing:border-box';
     });
   }
   function towerPanel(t) {
     const T = t.D, N = GD.node(t), P = GD.picks(t), mx = GD.maxLv(t), c = t.lv < mx ? GD.cost(W, t.k, t.lv + 1) : 0;
     if (T.pol) { policyPanel(t); return; }
     const off = t.stat.power && !GD.powered(W, t) ? ' 🔌' + zh('沒電了:旁邊要有閃電塔或發電機') : '';
-    const row = openPanel(t.y, `${T.em} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}${off}`); selTower = t;
+    const row = openPanel(t.x, `${T.em} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}${off}`); selTower = t;
     const up = pk => {
       if (pk && !GD.canPick(W, t, pk)) { toast('要電:先在旁邊蓋閃電塔或發電機', 2600); return; }
       if (!GD.upgrade(W, t, pk)) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
@@ -240,7 +241,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     };
     if (P) {      // 升到第 3、6、9 級:選一種特化(稻草人第 3 級三選一)
       P.forEach(pk => {
-        const Q = GD.SPEC[t.k][pk], ok = GD.canPick(W, t, pk), box = document.createElement('div'); box.style.cssText = 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:19px'; row.appendChild(box);
+        const Q = GD.SPEC[t.k][pk], ok = GD.canPick(W, t, pk), box = document.createElement('div'); box.style.cssText = 'flex:1 1 100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:19px'; row.appendChild(box);
         pbtn(box, '⬆ ' + Q.n + ' 🏅' + c, () => up(pk), 'ok', W.gold < c || !ok); const d = document.createElement('div'); d.innerHTML = zh(Q.d) + (ok ? '' : ' 🔌'); box.appendChild(d);
       });
       row.insertAdjacentHTML('beforeend', '<div style="flex-basis:100%;height:0"></div>');
@@ -250,18 +251,34 @@ GAMES.guard = (play, done, loc, Ls) => {
     pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
   }
-  function heroPanel(h) {
-    const D = h.D, nm = gdHeroName(h.id), row = openPanel(h.y, nm + ' Lv' + D.lv + ' · 力氣 ' + Math.ceil(h.hp) + '/' + Math.round(D.hp) + ':點路上的地方,' + nm + '就走過去');
-    pbtn(row, '✨ ' + D.mag.n + (h.mcd > 0 ? ' ' + Math.ceil(h.mcd) + ' 秒' : ''), () => cast(h, 'mag'), 'ok', h.mcd > 0);
-    pbtn(row, '💥 ' + D.ult.n + ' ' + Math.floor(h.en) + '%', () => cast(h, 'ult'), 'ok', h.en < 100);
-    pbtn(row, '關閉', () => { closePanel(); sel = null; });
-    row.insertAdjacentHTML('beforeend', '<div style="flex-basis:100%;font-size:18px;line-height:1.6">✨ ' + zh(D.mag.d) + '<br>💥 ' + zh(D.ult.d + '(捉到害蟲、發生反應會充能量,滿了才能放)') + '</div>');
+  function heroBubble(h) {      // 點英雄:頭旁邊四顆小圓鈕(✨ 魔法、💥 大絕招、ℹ️ 說明、✖),地圖幾乎不被擋住;再點路就叫牠走過去
+    closePanel(); sel = h;
+    const d = document.createElement('div'); d.className = 'gdbub'; d.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:5'; play.appendChild(d); panel = d;
+    const mk = (k, fn) => { const b = btn('', 0, 0, fn, k === 'mag' || k === 'ult' ? 'ok' : ''); b.dataset.k = k; b.style.cssText += ';font-size:20px;padding:0 10px;min-width:64px;height:52px;line-height:1.2'; d.appendChild(b); };
+    mk('mag', () => cast(h, 'mag')); mk('ult', () => cast(h, 'ult')); mk('info', () => heroInfo(h)); mk('x', () => { closePanel(); sel = null; });
+    bubbleSync();
+  }
+  function bubbleSync() {      // 圓鈕的字(魔法冷卻秒數、大絕招能量)和位置跟著英雄,夾在地圖裡
+    if (!panel || !panel.classList.contains('gdbub') || !sel) return;
+    const h = sel, cy = h.y - 8 + (h.D.fly ? -18 : 0), lab = { mag: '✨' + (h.mcd > 0 ? ' ' + Math.ceil(h.mcd) : ''), ult: '💥 ' + Math.floor(h.en) + '%', info: 'ℹ️', x: '✖' }, off = { mag: [-62, -64], ult: [62, -64], info: [-62, 52], x: [62, 52] };
+    panel.querySelectorAll('.btn').forEach(b => {
+      const k = b.dataset.k; if (b.dataset.l !== lab[k]) { b.dataset.l = lab[k]; b.innerHTML = iconLabel(lab[k]); }
+      b.style.opacity = (k === 'mag' && h.mcd > 0) || (k === 'ult' && h.en < 100) ? .55 : 1;
+      const w = b.offsetWidth || 64, ht = b.offsetHeight || 52;
+      b.style.left = Math.max(14, Math.min(1010 - w, 12 + h.x + off[k][0] - w / 2)) + 'px'; b.style.top = Math.max(48, Math.min(604 - ht, 46 + cy + off[k][1] - ht / 2)) + 'px';
+    });
+  }
+  function heroInfo(h) {      // ℹ️:力氣、魔法、大絕招的說明(看的時候遊戲暫停)
+    if (FRZ.on) return;
+    const D = h.D, nm = gdHeroName(h.id); explainBegin();
+    overlay(nm + ' Lv' + D.lv, gdRow('💪 ' + zh('力氣 ' + Math.ceil(h.hp) + '/' + Math.round(D.hp) + '。點路上的地方,' + nm + '就走過去。')) + gdRow('✨ ' + zh(D.mag.n + ':' + D.mag.d), 'background:#e8f6ff') +
+      gdRow('💥 ' + zh(D.ult.n + ':' + D.ult.d + '(捉到害蟲、發生反應會充能量,滿了才能放)'), 'background:#fff7d6') + gdRow(zh('地圖上的虛線圓圈是招式的範圍,亮起來就可以放了。'), 'font-size:19px'), () => explainEnd(), '知道了');
   }
   function cast(h, kind) {
     const A = kind === 'mag' ? h.D.mag : h.D.ult;
     if (kind === 'mag' && h.mcd > 0) { toast(A.n + '還要等 ' + Math.ceil(h.mcd) + ' 秒', 1600); return; }
     if (kind === 'ult' && h.en < 100) { toast('能量還沒滿:捉害蟲、發生反應都會充能量', 2200); return; }
-    if (A.aim) { closePanel(); aim = { h, kind }; toast('點一個地方放「' + A.n + '」', 2200); return; }
+    if (A.aim) { closePanel(); aim = { h, kind }; toast('手指按住地圖選地方,放開就放「' + A.n + '」', 2600); return; }
     doCast(h, kind, h.x, h.y);
   }
   function doCast(h, kind, x, y) {
@@ -269,13 +286,13 @@ GAMES.guard = (play, done, loc, Ls) => {
     aim = null; sel = null; closePanel(); if (ok) { SND.ok(); say(A.n + '!'); }
   }
   function policyPanel(t) {
-    const T = t.D, row = openPanel(t.y, `${T.em} ${T.n}:${T.ad}(這一關還能發布 ${t.uses} 次)`); selTower = t;
+    const T = t.D, row = openPanel(t.x, `${T.em} ${T.n}:${T.ad}(這一關還能發布 ${t.uses} 次)`); selTower = t;
     pbtn(row, '📜 ' + T.act, () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(T.act + '!'); toast(T.ad, 2600); } }, 'ok', t.uses <= 0);
     pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
   }
   function objPanel(o) {      // 壞掉或受傷的籠子、網子:花除害獎勵修好
-    const c = GD.repairCost(o), nm = o.k === 'cage' ? '籠子' : '網子', row = openPanel(o.y, (o.k === 'cage' ? '🧺 ' : '🥅 ') + nm + (o.rest > 0 ? '壞掉了' : '有一點破了'));
+    const c = GD.repairCost(o), nm = o.k === 'cage' ? '籠子' : '網子', row = openPanel(o.x,(o.k === 'cage' ? '🧺 ' : '🥅 ') + nm + (o.rest > 0 ? '壞掉了' : '有一點破了'));
     pbtn(row, '🔧 修好 🏅' + c, () => { if (GD.repair(W, o)) { SND.ok(); closePanel(); } else toast('除害獎勵不夠,捉更多害蟲就有了'); }, 'ok', W.gold < c);
     pbtn(row, '關閉', closePanel);
   }
@@ -285,9 +302,9 @@ GAMES.guard = (play, done, loc, Ls) => {
   cv.onpointerdown = e => {
     if (phase !== 'play') return;
     const [x, y] = pos(e);
-    if (aim) { doCast(aim.h, aim.kind, x, y); return; }      // 魔法、大絕招選地方
+    if (aim) { Object.assign(aim, { x, y, down: 1 }); try { cv.setPointerCapture(e.pointerId); } catch (_) { } return; }      // 魔法、大絕招選地方:按住出現範圍圈、跟著手指,放開才放
     const h = W.heroes.find(h => h.rest <= 0 && Math.hypot(h.x - x, h.y - 8 - (h.D.fly ? -18 : 0) - y) < 36);
-    if (h) { closePanel(); sel = sel === h ? null : h; SND.pop(); if (sel) heroPanel(sel); return; }
+    if (h) { SND.pop(); if (sel === h) { closePanel(); sel = null; } else heroBubble(h); return; }
     if (placing) {      // 搬籠子或網子:要點在塔的範圍裡的路上
       const t = placing; if (GD.place(W, t, x, y)) { SND.pop(); closePanel(); } else toast('要點在塔範圍裡的路上(關著害蟲的籠子不能搬)', 2400);
       return;
@@ -298,9 +315,13 @@ GAMES.guard = (play, done, loc, Ls) => {
     }
     const t = W.towers.find(t => Math.hypot(t.x - x, t.y - y) < 32); if (t) { towerPanel(t); return; }
     const o = W.objs.find(o => o.tid > 0 && o.hp < o.max && Math.hypot(o.x - x, o.y - y) < 26); if (o) { objPanel(o); return; }
-    const si = M.spots.findIndex(s => Math.hypot(s[0] - x, s[1] - y) < 34); if (si >= 0) { buildPanel(si); return; }
-    closePanel();
+    if (panel) { closePanel(); return; }      // 選單開著:點空的地方先關掉,不要馬上又跳出蓋塔選單
+    if (GD.canBuild(W, x, y)) { buildPanel(x, y); return; }
+    once('nobuild', '這裡不能蓋塔:要蓋在路旁邊的草地上,也不能太靠近別的塔', 2800);
   };
+  cv.onpointermove = e => { if (aim && aim.down) [aim.x, aim.y] = pos(e); };
+  cv.onpointerup = e => { if (aim && aim.down) { const [x, y] = pos(e); doCast(aim.h, aim.kind, x, y); } };
+  cv.onpointercancel = () => { if (aim) aim.down = 0; };
 
   /* ---------- 下面一排按鈕 ---------- */
   const bWave = put(play, btn('▶ 開始', 14, 612, () => {
@@ -326,7 +347,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       (W.wave >= 0 && !W.queue.length && W.wave < n - 1 ? `<span>${zh('下一波 ' + Math.ceil(W.waveT) + ' 秒')}</span>` : '') + (W.slowed ? `<span>🐢 ${zh('最多 1')}⭐</span>` : '');
     const lab = W.wave < 0 ? '▶ 開始' : !W.queue.length && W.wave < n - 1 ? '⏩ 下一波 +🏅' + Math.floor(W.waveT * 2) : '';
     if (lab !== wLab) { wLab = lab; bWave.style.visibility = lab ? 'visible' : 'hidden'; if (lab) bWave.innerHTML = iconLabel(lab); }
-    spdLab.textContent = spd + '×';
+    spdLab.textContent = spd + '×'; bubbleSync();
   }
 
   /* ---------- ⭐ 說明 ---------- */
@@ -374,7 +395,8 @@ GAMES.guard = (play, done, loc, Ls) => {
       else if (e.k === 'leak') { perfMiss(); fx.push({ k: 'leak', t0: now }); SND.soft(); if (e.blocked) toast('再生護盾擋住了一次!'); else once('leak', '害蟲碰到家門,少一顆心!'); }
       else if (e.k === 'tired') { const h = W.heroes.find(h => h.id === e.id); once('t:' + e.id, heroName(h) + '累了,回家休息一下再回來'); }
       else if (e.k === 'broken') { SND.soft(); once('broken', (e.ok === 'cage' ? '籠子' : '網子') + '被打壞了' + (e.n ? ',關著的害蟲跑出來了' : '') + '!點它可以修', 2800); }
-      else if (e.k === 'magic' || e.k === 'ult') fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.k === 'ult' ? 150 : 90, el: e.k });
+      else if (e.k === 'magic' || e.k === 'ult') fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: Math.max(e.r || 0, 40), el: e.k });
+      else if (e.k === 'heal') fx.push({ k: 'heal', t0: now, x: e.x, y: e.y, r: e.r, hs: e.hs.map(o => { const q = W.heroes.find(h => h.id === o.id); return { x: q.x, y: q.y - 56, n: o.n }; }) });
       else if (e.k === 'rxGold') { fx.push({ k: 'react', t0: now, x: e.x + 24, y: e.y - 16, em: '+🏅' + e.n }); once('rxg', '理化派:每一種反應第一次發生,多拿 🏅' + e.n, 2600); }
       else if (e.k === 'policy') fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: 120, el: 'policy' });
       else if (e.k === 'wave') { if (e.i === L.waves.length - 1) toast('最後一波!', 1600); else if (W.night) toast('🌙 天黑了!', 1600); }
@@ -412,9 +434,15 @@ GAMES.guard = (play, done, loc, Ls) => {
     g.drawImage(bg, 0, 0, BW, BH);
     W.zones.forEach(z => ring(z.x, z.y, z.r, GD_ZONE[z.k]));
     if (W.night) { g.fillStyle = 'rgba(20,30,90,.34)'; g.fillRect(0, 0, BW, BH); W.towers.filter(t => t.k === 'light').forEach(t => ring(t.x, t.y, t.stat.rng, 'rgba(255,245,160,.18)')); }
-    // 建塔點和範圍
-    M.spots.forEach((s, i) => { if (!W.towers.some(t => t.si === i)) { ring(s[0], s[1], 26, 'rgba(255,255,255,.35)', i === selSpot ? '#ffb300' : 'rgba(255,255,255,.95)', 3, [6, 6]); label('🔨', s[0], s[1], 18); } });
-    if (selSpot >= 0) ring(M.spots[selSpot][0], M.spots[selSpot][1], 110, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.7)', 2, [8, 8]);
+    // 範圍一直淡淡畫出來:塔(流派色)、英雄攻擊(白)、英雄不用瞄準的招式(虛線,好了比較亮);要蓋塔的地方、選中的塔更清楚
+    W.towers.forEach(t => { if (t.stat.rng && t !== selTower) { g.globalAlpha = .6; ring(t.x, t.y, t.stat.rng, null, GD_SCR[t.D.sc], 2); } });
+    W.heroes.forEach(h => {
+      if (h.rest > 0) return; const cy = h.y - 8 + (h.D.fly ? -18 : 0);
+      g.globalAlpha = .6; ring(h.x, cy, h.D.rng, null, '#ffffff', 1.5);
+      [['mag', h.mcd <= 0, '#2fb4e8'], ['ult', h.en >= 100, '#ff9f1a']].forEach(([k, ok, c]) => { const r = GD.skillR(h, k); if (r && !(k === 'mag' ? h.D.mag : h.D.ult).aim) { g.globalAlpha = ok ? .9 : .3; ring(h.x, cy, r, null, c, 2.5, [8, 7]); } });
+    });
+    g.globalAlpha = 1;
+    if (selPt) { ring(selPt[0], selPt[1], 110, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.75)', 2, [8, 8]); ring(selPt[0], selPt[1], 26, 'rgba(255,255,255,.45)', '#ffb300', 3, [6, 6]); }
     if (selTower && selTower.stat.rng) ring(selTower.x, selTower.y, selTower.stat.rng, placing ? 'rgba(255,220,0,.16)' : 'rgba(255,255,255,.14)', placing ? '#ffd400' : 'rgba(255,255,255,.8)', placing ? 4 : 2);
     if (W.t < W.boostT) W.towers.filter(t => t.stat.power).forEach(t => ring(t.x, t.y, 34, 'rgba(255,230,0,.35)'));      // 全力供電
     // 路上的籠子、網子
@@ -460,7 +488,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     });
     // 特效
     fx = fx.filter(f => {
-      const t = now - f.t0, D = { shot: 140, zap: 220, pulse: 600, react: 1300, cap: 1100, leak: 600 }[f.k]; if (t > D) return false;
+      const t = now - f.t0, D = { shot: 140, zap: 220, pulse: 600, react: 1300, cap: 1100, leak: 600, heal: 1200 }[f.k]; if (t > D) return false;
       const a = 1 - t / D;
       if (f.k === 'shot') { g.globalAlpha = a; g.strokeStyle = GD_EL[f.el] || '#fff'; g.lineWidth = 4; line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); ring(f.x2, f.y2, 6, GD_EL[f.el] || '#fff'); g.globalAlpha = 1; }
       else if (f.k === 'zap') { g.globalAlpha = a; g.strokeStyle = '#ffe14a'; g.lineWidth = 3; const mx = (f.x + f.x2) / 2 + (Math.sin(f.t0) * 12), my = (f.y + f.y2) / 2 + (Math.cos(f.t0) * 12); line(g, [[f.x, f.y], [mx, my], [f.x2, f.y2]]); g.stroke(); g.globalAlpha = 1; }
@@ -472,8 +500,13 @@ GAMES.guard = (play, done, loc, Ls) => {
         if (t < 900) { g.globalAlpha = a; label('+🏅' + f.g, f.x, f.y - 34 - t / 25, 18); g.globalAlpha = 1; }
       }
       else if (f.k === 'leak') { ring(M.home[0], M.home[1] - 10, 50 + t / 10, 'rgba(255,80,80,' + (a * .4) + ')'); }
+      else if (f.k === 'heal') {      // 醫療魔法:綠色圈擴到範圍那麼大,補到的英雄頭上冒 +數字
+        g.globalAlpha = a * .8; ring(f.x, f.y - 8, f.r * Math.min(1, t / 400), 'rgba(90,220,120,.15)', '#3ccf6e', 3);
+        g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = '#16904a'; f.hs.forEach(o => { if (o.n > 0) label('+' + o.n, o.x, o.y - t / 30, 24); }); g.globalAlpha = 1;
+      }
       return true;
     });
+    if (aim && aim.down) ring(aim.x, aim.y, Math.max(GD.skillR(aim.h, aim.kind), 24), 'rgba(255,220,0,.2)', '#ffd400', 3, [8, 6]);      // 瞄準中:範圍圈跟著手指
     if (paused) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, BW, BH); label('⏸', BW / 2, BH / 2, 90); }
   }
 

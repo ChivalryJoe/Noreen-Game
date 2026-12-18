@@ -26,6 +26,7 @@ vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
 const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q'), specs = args.includes('-s');
 const pick = new Set(args.filter(a => /^\d+$/.test(a)).map(Number));
 const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);      // 政策建築不攻擊,不算起手塔
+const SPOTS = [[160, 200], [180, 330], [360, 300], [390, 500], [600, 290], [710, 290], [650, 90], [880, 260], [900, 470]], at = (W, i, k) => GD.build(W, ...SPOTS[i], k);      // 單元測試蓋塔的固定位置(田園地圖路旁)
 const run = (L, towers, o = {}) => GD.sim(L, Object.assign({ towers, heroes: EELS, pests: ctx.PESTS, mod: towers.length ? GD.SCHOOLS[GD.TOWERS[towers[0]].sc].mod : {} }, o));      // 第一種塔是起手塔:套用它那一派的特色
 const tag = r => (r.won ? '過 ' + '⭐'.repeat(1 + r.J.n) : '輸') + ' ❤' + r.hearts + ' 反應' + r.W.reactN + ' 塔' + r.W.maxTowers + ' 加速' + Math.round(r.W.accel);
 
@@ -107,6 +108,8 @@ if (!pick.size) {
   { const W = GD.init(L, { heroes: ['eelA'], care: { eelA: 1 }, pests: ctx.PESTS }), W2 = GD.init(L, { heroes: ['eelA'], pests: ctx.PESTS }), W3 = GD.init(L, { heroes: ['eelA'], pests: ctx.PESTS, mod: GD.SCHOOLS.magic.mod });
     [W, W2, W3].forEach(w => { GD.spawn(w, 'armyworm', 0); w.pests[0].hp = 0; GD.step(w); });
     if (!(W.heroes[0].en > W2.heroes[0].en && W3.heroes[0].en > W2.heroes[0].en)) flags.push('照顧加成或奇幻派沒有讓大絕招充得快'); }
+  { const W = GD.init(L, { heroes: ['eelB', 'eelA'], pests: ctx.PESTS }), [b, a] = W.heroes; a.x = b.x + 180; a.y = b.y; a.hp = 10; GD.magic(W, b, b.x, b.y);
+    if (!(a.hp > 10)) flags.push('醫療魔法沒有補到 180 像素外的英雄'); }
   { const W = GD.init(L, { pests: ctx.PESTS, mod: GD.SCHOOLS.phys.mod }), g0 = W.gold; GD.spawn(W, 'armyworm', 0); const p = W.pests[0]; GD.hit(W, p, 0, 'water', null); GD.hit(W, p, 0, 'cold', null);
     if (W.gold !== g0 + 15) flags.push('理化派第一次發生反應沒有多給 🏅15'); }
   console.log(`${flags.length ? '✗' : '✓'} 英雄:${ids.length} 位的魔法、大絕招、天賦、覺醒` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
@@ -115,18 +118,18 @@ if (!pick.size) {
 // 防治派
 if (!pick.size) {
   const flags = [], L = GD.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS }); W.gold = 1e6; return W; };
-  const spotNear = (W, x, y, r) => W.M.spots.findIndex(([sx, sy], i) => !W.towers.some(t => t.si === i) && Math.hypot(sx - x, sy - y) <= r && (sx !== x || sy !== y));
+  const spotNear = (W, x, y, r) => SPOTS.findIndex(([sx, sy]) => GD.canBuild(W, sx, sy) && Math.hypot(sx - x, sy - y) <= r);
   const grow = (W, t, path) => { for (let lv = t.lv; lv < 9; lv++) { const P = GD.picks(t); if (!GD.upgrade(W, t, P ? path[[2, 5, 8].indexOf(t.lv)] : undefined)) return false; } return true; };
   const forms = new Set();
   Object.entries(GD.EVO9).forEach(([p2, ends]) => ends.forEach(p3 => {
-    const W = mk(), gen = GD.build(W, 0, 'gen'), t = GD.build(W, spotNear(W, gen.x, gen.y, gen.D.rng), 'scare');
+    const W = mk(), gen = at(W, 0, 'gen'), t = at(W, spotNear(W, gen.x, gen.y, gen.D.rng), 'scare');
     if (!t || !grow(W, t, [p2[0], p2, p3]) || t.p3 !== p3) flags.push('演化不到 ' + GD.SPEC.scare[p3].n + '(' + GD.SPEC.scare[p2].n + ' 那條)');
     else forms.add(p3);
-    if (GD.SPEC.scare[p3].power) { const W2 = mk(), t2 = GD.build(W2, 0, 'scare'); grow(W2, t2, [p2[0], p2, 'x']); if (GD.upgrade(W2, t2, p3)) flags.push('沒電也選得到 ' + GD.SPEC.scare[p3].n); }
+    if (GD.SPEC.scare[p3].power) { const W2 = mk(), t2 = at(W2, 0, 'scare'); grow(W2, t2, [p2[0], p2, 'x']); if (GD.upgrade(W2, t2, p3)) flags.push('沒電也選得到 ' + GD.SPEC.scare[p3].n); }
   }));
   const nForms = 1 + 3 + 6 + forms.size;
   { // 籠子:最多 2 個、關住、送走、被打壞救出同伴
-    const W = mk(), t = GD.build(W, 0, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c');
+    const W = mk(), t = at(W, 0, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c');
     const mine = () => W.objs.filter(o => o.tid === t.id);
     if (mine().length !== 2) flags.push('竹編籠一開始沒有自動放 2 個(' + mine().length + ')');
     const o = mine()[0], R = W.routes[o.ri]; GD.place(W, t, ...GD.at(R, Math.max(0, o.d - 30))); if (mine().length !== 2) flags.push('同一座塔放了超過 2 個');
@@ -138,19 +141,19 @@ if (!pick.size) {
     for (let i = 0; i < 600 && o.rest <= 0; i++) GD.step(W);
     if (o.rest <= 0) flags.push('害蟲沒有攻擊關著同伴的籠子'); else if (a.trap || a.gone) flags.push('籠子壞了,同伴沒有被救出來');
     if (!GD.repair(W, o) || o.hp !== o.max) flags.push('籠子修不好');
-    const W2 = mk(), t2 = GD.build(W2, 0, 'scare'); GD.upgrade(W2, t2); GD.upgrade(W2, t2, 'c'); t2.pause = 1e9; const o2 = W2.objs[0], R2 = W2.routes[o2.ri];
+    const W2 = mk(), t2 = at(W2, 0, 'scare'); GD.upgrade(W2, t2); GD.upgrade(W2, t2, 'c'); t2.pause = 1e9; const o2 = W2.objs[0], R2 = W2.routes[o2.ri];
     GD.spawn(W2, 'armyworm', o2.ri); const c = W2.pests[0]; c.d = o2.d - 5; [c.x, c.y] = GD.at(R2, c.d); const g0 = W2.cap.insect;
     for (let i = 0; i < 60 * 8 && W2.pests.length; i++) GD.step(W2);
     if (W2.cap.insect !== g0 + 1) flags.push('關在籠子裡的害蟲時間到沒有被送走');
   }
   { // 網子擋路
-    const W = mk(), t = GD.build(W, 0, 'scare'); for (let i = 0; i < 5; i++) GD.upgrade(W, t, GD.picks(t) ? (t.lv === 2 ? 'r' : 'r2') : undefined);
+    const W = mk(), t = at(W, 0, 'scare'); for (let i = 0; i < 5; i++) GD.upgrade(W, t, GD.picks(t) ? (t.lv === 2 ? 'r' : 'r2') : undefined);
     const o = W.objs.find(q => q.tid === t.id); t.pause = 1e9;
     if (!o || o.k !== 'net') flags.push('防蟲網沒有放到路上');
     else { GD.spawn(W, 'giantsnail', o.ri); const p = W.pests[0]; p.d = o.d - 80; for (let i = 0; i < 60 * 6; i++) GD.step(W); if (p.d > o.d) flags.push('網子沒有擋住害蟲'); }
   }
   { // 政策
-    const W = mk(), gen = GD.build(W, 0, 'gen'), q = GD.build(W, 1, 'quar');
+    const W = mk(), gen = at(W, 0, 'gen'), q = at(W, 1, 'quar');
     if (!GD.act(W, gen) || GD.act(W, gen)) flags.push('發電機「全力供電」不是一關 1 次');
     if (!GD.act(W, q) || !GD.act(W, q) || GD.act(W, q)) flags.push('檢疫站不是一關 2 次');
     GD.spawn(W, 'armyworm', 0); if (W.pests[0].st.check !== 3) flags.push('檢疫站發布時,剛進來的害蟲沒有停下來');
@@ -171,11 +174,11 @@ if (!pick.size) {
   if (W1.heroes[0].en !== 30 || !(W1.heroes[0].D.hp > W0.heroes[0].D.hp) || !(W1.heroes[0].D.mcd < W0.heroes[0].D.mcd)) flags.push('英雄的開場能量、力氣、魔法冷卻沒加上去');
   if (!(W1.mod.rx > W0.mod.rx && W1.mod.natural > W0.mod.natural && W1.mod.gold > W0.mod.gold)) flags.push('反應、天敵、除害獎勵的加成沒加上去');
   W0.gold = W1.gold = 1e6;
-  const a = GD.build(W0, 0, 'water'), b = GD.build(W1, 0, 'water');
+  const a = at(W0, 0, 'water'), b = at(W1, 0, 'water');
   if (!(b.stat.dmg > a.stat.dmg && b.stat.rng > a.stat.rng && b.stat.rate < a.stat.rate && b.stat.dur > a.stat.dur)) flags.push('理化派的塔攻擊、範圍、速度、狀態時間沒加上去');
   if (!(GD.sellVal(W1, Object.assign({}, b, { paid: 100 })) > GD.sellVal(W0, Object.assign({}, a, { paid: 100 })))) flags.push('賣塔沒有多拿');      // 點了科技樹塔也變便宜,用同樣的價錢比
-  if (GD.build(W1, 1, 'gen').uses !== GD.build(W0, 1, 'gen').uses + 1) flags.push('政策沒有多 1 次');
-  const cage = W => { const t = GD.build(W, 2, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c'); return t.stat.place; }, c0 = cage(W0), c1 = cage(W1);
+  if (at(W1, 1, 'gen').uses !== at(W0, 1, 'gen').uses + 1) flags.push('政策沒有多 1 次');
+  const cage = W => { const t = at(W, 2, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c'); return t.stat.place; }, c0 = cage(W0), c1 = cage(W1);
   if (!(c1[1] > c0[1] && c1[3] < c0[3])) flags.push('籠子的力氣、送走的時間沒加上去');
   const r0 = run(L, ['water']), r1 = run(L, ['water'], { tk });
   if (!r1.won || r1.hearts < r0.hearts || !Number.isFinite(r1.W.gold)) flags.push('全部點亮以後反而過不了');

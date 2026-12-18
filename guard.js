@@ -1,7 +1,7 @@
 'use strict';
 /* ===== 守護家園 核心(塔防):沒有畫面,node 也能跑(tools/gd_check.js 用它驗證每一關) =====
    - 害蟲沿著路線(折線)走向小鰻的家;碰到家門扣心,心歸零就輸。害蟲的「前進力」(hp)歸零就被捕捉,不是打死。
-   - 塔蓋在建塔點上,自動對範圍內的害蟲起作用;升到第 3 級選特化一、第 6 級選特化二(GD.SPEC)。
+   - 塔蓋在路以外的地方(座數沒有上限,GD.canBuild),自動對範圍內的害蟲起作用;升到第 3 級選特化一、第 6 級選特化二(GD.SPEC)。
    - 防治派的稻草人可以演化到第 9 級(第 3 級三選一、第 9 級變成現代的防治工具);有的會在路上放籠子、網子(W.objs),有的「要電」。
    - 政策是建築(發電機、檢疫站):不攻擊,一關只能發布幾次(GD.act)。
    - 英雄站在路上,害蟲走到英雄旁邊會先停下來攻擊英雄。英雄有魔法(冷卻)和大絕招(捉到害蟲、發生反應會充能量),
@@ -262,7 +262,7 @@ GD.HEROES = {
   eelA: { n: '橘白條紋鰻', hp: 100, rng: 70, rate: .8, dmg: 10, el: 'elec',
     mag: { n: '雷魔法', cd: 20, aim: 1, d: '在點的地方落雷,附近的害蟲麻 2 秒' }, ult: { n: '整片花園', aim: 1, d: '路上冒出一整群花園鰻,擋住地面的害蟲 8 秒' } },
   eelB: { n: '白底黑斑鰻', hp: 120, rng: 80, rate: .9, dmg: 7, el: 'sticky',
-    mag: { n: '醫療魔法', cd: 18, d: '旁邊的英雄回力氣,家也回 0.2 顆心' }, ult: { n: '沙洞避難', aim: 1, d: '英雄全部縮進沙裡,力氣回滿,再從點的地方冒出來' } },
+    mag: { n: '醫療魔法', cd: 18, d: '附近一大圈(地圖上的藍色虛線圈)裡的英雄都回力氣,家也回 0.2 顆心' }, ult: { n: '沙洞避難', aim: 1, d: '英雄全部縮進沙裡,力氣回滿,再從點的地方冒出來' } },
   mochi: { n: '麻糬', friend: 1, fly: 1, hp: 70, rng: 90, rate: .6, dmg: 6, el: null, vs: { insect: 2 },
     mag: { n: '成群', cd: 22, d: '叫一群麻雀來,幾秒內一直啄附近的昆蟲' }, ult: { n: '沙浴', d: '在沙地上洗沙浴:英雄都回力氣,附近的害蟲被沙子嚇一跳' } },
   biscuit: { n: '餅乾', friend: 1, hp: 140, rng: 60, rate: 1, dmg: 8, el: 'water',
@@ -459,10 +459,13 @@ GD.cost = (W, k, lv) => { const T = GD.TOWERS[k], tk = W.tk || {}; return Math.r
 GD.waves = L => L.waves.length;
 
 /* ---------- 玩家操作 ---------- */
-GD.build = (W, si, k) => {
-  const s = W.M.spots[si]; if (!s || W.towers.some(t => t.si === si) || !W.allow.includes(k)) return null;
+/** 這裡能不能蓋塔:路以外的地方都可以(在地圖裡、不壓到路、不疊到別的塔、不蓋在家上),座數沒有上限 */
+GD.canBuild = (W, x, y) => x >= 30 && x <= GD.W - 30 && y >= 30 && y <= GD.H - 30 && W.routes.every(R => GD.near(R, x, y).dist >= 52) &&
+  W.towers.every(t => Math.hypot(t.x - x, t.y - y) >= 56) && Math.hypot(W.M.home[0] - x, W.M.home[1] - y) >= 70;
+GD.build = (W, x, y, k) => {
+  if (!W.allow.includes(k) || !GD.canBuild(W, x, y)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, si, x: s[0], y: s[1], cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
+  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
   t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); return t;
 };
 /** 升一級;升到第 3、6、9 級要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
@@ -484,30 +487,34 @@ GD.act = (W, t) => {
 /* ---------- 英雄的魔法、大絕招 ---------- */
 const gdEn = (W, h, n) => { h.en = Math.min(100, h.en + n * h.D.ultK * W.mod.ult * (h.care ? 1.2 : 1)); };      // 大絕招能量(照顧得好的小鰻充得快)
 const gdSnap = (W, x, y) => W.routes.map((R, ri) => Object.assign(GD.near(R, x, y), { ri })).sort((a, b) => a.dist - b.dist)[0];      // 離 (x,y) 最近的路
+/** 魔法、大絕招的範圍(像素,還要乘天賦的 big):要瞄準的是落點周圍,其他是英雄身邊;0 = 沒有範圍。畫面畫範圍圈也用這張表 */
+GD.SKR = { eelA: { mag: 70, ult: 55 }, eelB: { mag: 200, ult: 30 }, mochi: { mag: 90, ult: 120 }, biscuit: { mag: 120, ult: 150 }, dot: { mag: 100, ult: 150 } };
+GD.skillR = (h, kind) => (h.id === 'biscuit' && kind === 'mag' && !h.D.fx.has('healAll') ? 0 : GD.SKR[h.id][kind] * (h.id === 'eelA' && kind === 'ult' ? 1 : h.D.big));      // 餅乾的再生只補自己;整片花園的寬度不跟著變
 /** 放魔法(冷卻好了才行);eelA 的雷魔法落在 (x,y),其他的放在英雄身邊 */
 GD.magic = (W, h, x, y) => {
   if (h.rest > 0 || h.mcd > 0) return false;
-  const D = h.D, K = D.big, near = r => W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= r);
+  const D = h.D, K = D.big, R = GD.skillR(h, 'mag'), near = r => W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= r);
   h.mcd = D.mcd;
   if (h.id === 'eelA') {
-    const ps = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - x, p.y - y) <= 70 * K);
+    const ps = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - x, p.y - y) <= R);
     ps.forEach(p => { gdHit(W, p, D.dmg * 1.2, 'elec', h); p.st.stun = Math.max(p.st.stun, 2 * W.mod.ctrl); });
     if (D.fx.has('storm') && ps[0]) { let at = ps[0]; const hit = new Set(ps); for (let i = 0; i < 5; i++) { const q = gdNear(W, at, 120, q => !hit.has(q))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, D.dmg, 'elec', h); q.st.stun = Math.max(q.st.stun, 1); at = q; } }
-  } else if (h.id === 'eelB') {
-    W.heroes.forEach(q => { if (q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= 120 * K) q.hp = Math.min(q.D.hp, q.hp + 40 * D.heal); });
+  } else if (h.id === 'eelB') {      // 醫療魔法:範圍裡的英雄回力氣(畫面冒綠色 +數字)
+    const hs = []; W.heroes.forEach(q => { if (q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= R) { const n = Math.min(q.D.hp - q.hp, 40 * D.heal); q.hp += n; hs.push({ id: q.id, n: Math.round(n) }); } });
     W.hearts = Math.min(W.maxHearts, Math.round((W.hearts + .2) * 10) / 10);      // 家回 0.2 顆心:放 5 次補滿 1 顆
-  } else if (h.id === 'mochi') gdZone(W, 'flock', h.x, h.y, 90 * K, 5 * K);
-  else if (h.id === 'biscuit') { h.regT = 5; if (D.fx.has('healAll')) W.heroes.forEach(q => { if (q !== h && q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= 120) q.regT = 5; }); }
-  else if (h.id === 'dot') near(100 * K).forEach(p => {      // 揮螯威嚇:把旁邊路上的害蟲拉過來打自己
+    W.ev.push({ k: 'heal', x: h.x, y: h.y, r: R, hs });
+  } else if (h.id === 'mochi') gdZone(W, 'flock', h.x, h.y, R, 5 * K);
+  else if (h.id === 'biscuit') { h.regT = 5; if (D.fx.has('healAll')) W.heroes.forEach(q => { if (q !== h && q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= R) q.regT = 5; }); }
+  else if (h.id === 'dot') near(R).forEach(p => {      // 揮螯威嚇:把旁邊路上的害蟲拉過來打自己
     if (p.trap || p.P.td.fly) return; const n = GD.near(W.routes[p.ri], h.x, h.y); if (n.dist > 45) return;
     p.d = n.d; [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.eng = h;
   });
-  W.ev.push({ k: 'magic', id: h.id, x: h.id === 'eelA' ? x : h.x, y: h.id === 'eelA' ? y : h.y }); return true;
+  W.ev.push({ k: 'magic', id: h.id, x: h.id === 'eelA' ? x : h.x, y: h.id === 'eelA' ? y : h.y, r: R }); return true;
 };
 /** 放大絕招(能量滿 100 才行);eelA、eelB 要點地圖選地方 */
 GD.ult = (W, h, x, y) => {
   if (h.rest > 0 || h.en < 100) return false;
-  const D = h.D, K = D.big; h.en = 0;
+  const D = h.D, K = D.big, R = GD.skillR(h, 'ult'); h.en = 0;
   if (h.id === 'eelA') {      // 整片花園:路上冒出一排花園鰻擋路(和網子一樣會被咬,8 秒後縮回沙裡)
     const n = gdSnap(W, x, y), R = W.routes[n.ri];
     [-36, 0, 36].forEach(off => { const d = Math.max(0, Math.min(R.len, n.d + off)), [px, py] = GD.at(R, d); W.objs.push({ id: ++W.uid, tid: -1, k: 'net', ri: n.ri, d, x: px, y: py, hp: 60 * K, max: 60 * K, rest: 0, held: [], ttl: 8, wall: 1, shock: D.fx.has('shockWall') }); });
@@ -519,14 +526,14 @@ GD.ult = (W, h, x, y) => {
     if (D.fx.has('slime')) gdZone(W, 'glue', n.x, n.y, 70, 8);
   } else if (h.id === 'mochi') {
     W.heroes.forEach(q => { if (q.rest <= 0) q.hp = Math.min(q.D.hp, q.hp + 40); });
-    W.pests.forEach(p => { if (!p.gone && Math.hypot(p.x - h.x, p.y - h.y) <= 120 * K) p.st.fear = Math.max(p.st.fear, 3); });
-  } else if (h.id === 'biscuit') W.heroes.forEach(q => { if (Math.hypot(q.x - h.x, q.y - h.y) <= 150 * K) q.guardT = 10 * (K > 1.9 ? 2 : 1); });
+    W.pests.forEach(p => { if (!p.gone && Math.hypot(p.x - h.x, p.y - h.y) <= R) p.st.fear = Math.max(p.st.fear, 3); });
+  } else if (h.id === 'biscuit') W.heroes.forEach(q => { if (Math.hypot(q.x - h.x, q.y - h.y) <= R) q.guardT = 10 * (K > 1.9 ? 2 : 1); });
   else if (h.id === 'dot') W.pests.forEach(p => {
-    if (p.gone || p.trap || p.P.td.fly || Math.hypot(p.x - h.x, p.y - h.y) > 150 * K) return;
+    if (p.gone || p.trap || p.P.td.fly || Math.hypot(p.x - h.x, p.y - h.y) > R) return;
     p.d = Math.max(0, p.d - 60 * K); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); if (p.eng === h) p.eng = null;
     gdHit(W, p, D.dmg * 1.5, null, h); if (D.fx.has('wave')) p.st.stun = Math.max(p.st.stun, 1);
   });
-  W.ev.push({ k: 'ult', id: h.id, x: h.x, y: h.y }); return true;
+  W.ev.push({ k: 'ult', id: h.id, x: h.x, y: h.y, r: R }); return true;
 };
 
 /* ---------- 路上的籠子、網子 ---------- */
@@ -834,15 +841,20 @@ GD.judge = (W, heroes) => {
 };
 
 /* ---------- 自動建塔的玩家(驗證用,冒煙測試也用) ---------- */
-/** 每個建塔點能蓋到多少路線(每 10 像素取一點,算在 r 範圍內的點數) */
-GD.coverage = (W, r = 115) => W.M.spots.map(([x, y]) => W.routes.reduce((a, R) => { let n = 0; for (let d = 0; d < R.len; d += 10) { const [px, py] = GD.at(R, d); if (Math.hypot(px - x, py - y) <= r) n++; } return a + n; }, 0));
-/** 每 0.5 秒想一次:有空的好位置就照順序輪流蓋 kinds 裡的塔,不然升級最便宜的那座。spec:特化走哪條(例如 'a1');沒給就照塔的編號輪流 */
+/** 每個點能蓋到多少路線(每 10 像素取一點,算在 r 範圍內的點數) */
+GD.coverage = (W, pts, r = 115) => pts.map(([x, y]) => W.routes.reduce((a, R) => { let n = 0; for (let d = 0; d < R.len; d += 10) { const [px, py] = GD.at(R, d); if (Math.hypot(px - x, py - y) <= r) n++; } return a + n; }, 0));
+/** 每 0.5 秒想一次:有空的好位置就照順序輪流蓋 kinds 裡的塔,不然升級最便宜的那座。spec:特化走哪條(例如 'a1');沒給就照塔的編號輪流。
+ *  好位置:每 40 像素一格、能蓋的點,照能蓋到多少路線排序,只用覆蓋至少最好那點四成的 */
 GD.bot = (W, kinds, spec) => {
-  if (!W._bot) { const cov = GD.coverage(W); W._bot = { order: cov.map((c, i) => [c, i]).sort((a, b) => b[0] - a[0]).filter(a => a[0] > 0).map(a => a[1]), next: 0, k: 0 }; }
+  if (!W._bot) {
+    const pts = []; for (let y = 40; y <= GD.H - 40; y += 40) for (let x = 40; x <= GD.W - 40; x += 40) if (GD.canBuild(W, x, y)) pts.push([x, y]);
+    const cov = GD.coverage(W, pts), top = Math.max(1, ...cov);
+    W._bot = { order: cov.map((c, i) => [c, pts[i]]).filter(a => a[0] >= top * .4).sort((a, b) => b[0] - a[0]).map(a => a[1]), next: 0, k: 0 };
+  }
   const B = W._bot; if (W.t < B.next) return; B.next = W.t + .5;
   if (!kinds.length) return;
-  const k = kinds[B.k % kinds.length], free = W.towers.length < (W._maxT || 99) ? B.order.find(i => !W.towers.some(t => t.si === i)) : null;
-  if (free != null && W.gold >= GD.cost(W, k, 1)) { if (GD.build(W, free, k)) B.k++; return; }
+  const k = kinds[B.k % kinds.length], free = W.towers.length < (W._maxT || 99) ? B.order.find(([x, y]) => GD.canBuild(W, x, y)) : null;
+  if (free != null && W.gold >= GD.cost(W, k, 1)) { if (GD.build(W, free[0], free[1], k)) B.k++; return; }
   const can = t => { const P = GD.picks(t); return t.lv < GD.maxLv(t) && (!P || P.some(x => GD.canPick(W, t, x))); };
   const up = W.towers.filter(can).sort((a, b) => GD.cost(W, a.k, a.lv + 1) - GD.cost(W, b.k, b.lv + 1))[0];
   if (!up || (free != null && W.towers.length < 3)) return;
