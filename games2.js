@@ -7,17 +7,17 @@ const pickN = (n, max, min = 1) => shuffle(Array.from({ length: max - min + 1 },
 const LV = (a, b, c) => [a, b, c][lvl()];   // 依難度設定取值:簡單、普通、困難
 
 // 目前扮演的鰻(含衣服),縮小成圖片,畫在 canvas 上
-function eelImage(h = 80) {
-  const e = S.eels[S.active], w = Math.round(h / 1.8);
-  const svg = eelSVG(S.active, e.outfit, w).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ol">', '<g fill="none" stroke="none">')
+function eelImage(h = 80, k = S.active) {      // k:哪一隻鰻(守護家園的英雄兩隻都要畫)
+  const e = S.eels[k], w = Math.round(h / 1.8);
+  const svg = eelSVG(k, e.outfit, w).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ol">', '<g fill="none" stroke="none">')
     .replace(/<image class="enew"[^>]*\/>/, '').replace(/<g class="ofs" transform="[^"]*">/g, '<g>');   // 圖片裡讀不到網頁樣式,外框要直接寫成不填色;也載不到外部圖檔,所以畫程式鰻,衣服放回程式鰻的位置
   const im = new Image(w, Math.round(w * 1.8)); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   return im;
 }
 const imgReady = im => im && im.complete && im.naturalWidth > 0;
 // 鰻的圖片還沒載入、或這台裝置畫不出來時,改用 canvas 直接畫一隻縮小的鰻(底部中心 x,y;高 h),不要變成色塊
-function miniEel(g, x, y, h) {
-  const w = h / 1.8, orange = S.active === 'a', top = y - h;
+function miniEel(g, x, y, h, k = S.active) {
+  const w = h / 1.8, orange = k === 'a', top = y - h;
   g.save(); g.lineWidth = Math.max(2, h / 28); g.strokeStyle = '#d9cdb8';
   g.beginPath(); g.moveTo(x - w * .4, y); g.lineTo(x - w * .4, top + w * .5); g.arc(x, top + w * .5, w * .4, Math.PI, 0); g.lineTo(x + w * .4, y); g.closePath();
   g.fillStyle = '#fffdf6'; g.fill(); g.save(); g.clip();
