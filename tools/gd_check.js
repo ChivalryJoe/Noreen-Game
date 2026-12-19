@@ -24,6 +24,8 @@
 //   6 章做完 468 點最多 2 個大、或 1 個大 3 個中,剩下的點不夠再拿一個中;關卡的總點數不超過 468;每個效果都有地方用(還沒做好的列 GD.TECH_TODO);
 //   全部的效果加起來時心、價錢、塔、英雄、政策、籠子的加成真的有加上去,而且還是過得了。
 // 特性鉤子另外驗(不分關):guard_trait.js 每個特性都要有單元測試 test 而且通過;假特性 _probe 證明 6 個鉤子都會被呼叫、說「不」時有效。
+// 共用機制另外驗(不分關,用測試專用的假鍵):科技樹改攻擊方式加在特化之後;打到後分裂;hit、cap、esc、bite 四個接點都會呼叫;
+//   電圍籬的反傷數值不變;點選技能有冷卻;特殊事件燈同一波同一個名稱只記一筆。
 // 冒險短關另外驗:三種害蟲組合 × 兩張地圖,不蓋塔一定輸、至少 8 種起手塔過得了、第 3 顆星的條件都拿得到。
 // 全部關卡另外檢查:注音(關卡文字、塔、反應、害蟲名,以及 guard_ui.js 字串裡的每個字都要有注音)。
 const vm = require('vm'), fs = require('fs'), path = require('path');
@@ -310,6 +312,47 @@ if (!pick.size) {
   const miss = ['spawn', 'tick', 'spd', 'hit', 'bite', 'seen'].filter(k => !n[k]); if (miss.length) flags.push('沒有被呼叫的鉤子:' + miss.join(' '));
   delete GD.TRAIT._probe;
   console.log(`${flags.length ? '✗' : '✓'} 特性鉤子:${ks.length} 種特性的單元測試;假特性 6 個鉤子都接上` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
+// 共用機制(guard-tech 03):用測試專用的假鍵和假接點
+if (!pick.size) {
+  const flags = [], L = GD.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
+  const put = (W, d, id = 'armyworm') => { GD.spawn(W, id, 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
+  const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
+  { const a = at(mk(), 0, 'water').stat, b = at(mk({ 'tg.water': 1, 'chain.water': 2, 'pierce.water': 1, 'aoe.water': 40 }), 0, 'water').stat;
+    if (b.tg !== a.tg + 1 || b.chain !== a.chain + 2 || b.pierce !== a.pierce + 1 || b.aoe !== Math.max(a.aoe, 40)) flags.push('科技樹改攻擊方式沒有加上去');
+    const el = tk => { const W = mk(tk), t = at(W, 0, 'elec'); GD.upgrade(W, t); GD.upgrade(W, t, 'a'); return t.stat.chain; };
+    if (el({ 'chain.elec': 1 }) !== el() + 1) flags.push('科技樹的連鎖沒有加在特化之後'); }
+  { const W = mk({ 'splash.cold': 2 }), t = at(W, 2, 'cold'), d = GD.near(W.routes[0], t.x, t.y).d, p = put(W, d + 10), qs = [put(W, d - 15), put(W, d - 30)], h0 = qs.map(q => q.hp);
+    t.cd = 0; go(W, 2);
+    if (!(p.st.cold > 0)) flags.push('分裂測試:塔沒有打到目標');
+    else if (!qs.every(q => q.st.cold > 0)) flags.push('打到後分裂:旁邊的沒有給一樣的狀態');
+    else if (qs.some((q, i) => q.hp !== h0[i])) flags.push('打到後分裂扣了旁邊的力氣');
+    const W0 = mk(), t0 = at(W0, 2, 'cold'), q0 = [put(W0, d + 10), put(W0, d - 15)][1]; t0.cd = 0; go(W0, 2); if (q0.st.cold > 0) flags.push('沒點分裂,旁邊的也變冷了'); }
+  { const n = {}, c = (k, ok) => { n[k] = (n[k] || 0) + (ok ? 1 : 0); }, pr = { hit: (W, t, p) => c('hit', t && t.k === 'water' && p && p.hp != null), cap: (W, p) => c('cap', p.st.wet > 0), esc: (W, p, o) => c('esc', o && o.k === 'cage'), bite: (W, p, o, dmg) => c('bite', o && dmg > 0) };
+    Object.entries(pr).forEach(([k, f]) => GD.ON[k].push(f));
+    { const W = mk(), t = at(W, 2, 'water'), p = put(W, GD.near(W.routes[0], t.x, t.y).d); t.cd = 0; go(W, 2); p.st.wet = 2; p.hp = 0; go(W, 1); }
+    { const W = mk(), t = at(W, 0, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c'); t.pause = 1e9; const o = W.objs.find(q => q.tid === t.id); W.objs = [o];
+      const R = W.routes[o.ri], a = put(W, o.d - 5, 'giantsnail'); [a.x, a.y] = GD.at(R, a.d); go(W, 1); const b = put(W, o.d - 28); o.hp = 1;
+      for (let i = 0; i < 600 && o.rest <= 0; i++) GD.step(W); if (!(n.esc >= 2)) flags.push('籠子被咬壞:關著的和咬的沒有都叫 esc(' + (n.esc || 0) + ')'); }
+    Object.entries(pr).forEach(([k, f]) => { GD.ON[k] = GD.ON[k].filter(x => x !== f); });
+    ['hit', 'cap', 'bite'].forEach(k => { if (!n[k]) flags.push('接點 ' + k + ' 沒有被呼叫(或參數不對)'); }); }
+  { const shock = on => { const W = mk(), R = W.routes[0], d = 300, [x, y] = GD.at(R, d); W.objs.push({ id: ++W.uid, tid: -1, k: 'net', ri: 0, d, x, y, hp: 1e4, max: 1e4, rest: 0, held: [], wall: 1, shock: on });
+      const p = put(W, d - 10), h0 = p.hp; for (let i = 0; i < 90; i++) GD.step(W); return Math.round((h0 - p.hp) * 10) / 10; };
+    const a = shock(1), b = shock(0); if (b !== 0 || !(a > 0) || a % 6 !== 0) flags.push('電圍籬的反傷不對(帶電 ' + a + '、不帶電 ' + b + ')'); }
+  { const keep = GD.SKILL.phys; let k = 0; GD.SKILL.phys = { n: '測試技能', em: '🧪', d: '', cd: 10, fn: () => { k++; } };
+    const W0 = mk(), W = mk({ 'skill.phys': 1 }), t0 = at(W0, 0, 'water'), t = at(W, 0, 'water');
+    if (GD.act(W0, t0)) flags.push('沒點科技樹也放得出技能');
+    if (!GD.act(W, t) || GD.act(W, t) || k !== 1) flags.push('點選技能放不出來,或沒有冷卻');
+    W.t += 10.1; if (!GD.act(W, t) || k !== 2) flags.push('點選技能冷卻完不能再放');
+    if (!W.ev.some(e => e.k === 'skill' && e.tid === t.id)) flags.push('點選技能沒有發事件');
+    if (keep) GD.SKILL.phys = keep; else delete GD.SKILL.phys; }
+  { const W = mk(), A = GD.atk(L), e = n => GD.ev(W, { k: 'test', log: { n, em: '🧪', what: '發生了', why: '因為' } }); W.wave = A[0];
+    e('甲'); e('甲'); GD.ev(W, { k: 'test' }); e('乙');
+    if (W.log.length !== 2 || W.log[0].c !== 2 || W.log[0].a !== 1 || W.logN !== 3) flags.push('特殊事件燈:同一波同一個名稱沒有合併(' + JSON.stringify(W.log) + ')');
+    if (A.length > 1) { W.wave = A[1]; e('甲'); if (W.log.length !== 3 || W.log[2].a !== 2) flags.push('特殊事件燈:下一波沒有另記一筆'); }
+    if (GD.init(L, { pests: ctx.PESTS }).log.length) flags.push('開局的特殊事件燈不是空的'); }
+  console.log(`${flags.length ? '✗' : '✓'} 共用機制:改攻擊方式、分裂、4 個接點、電圍籬、點選技能、特殊事件燈` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 冒險短關

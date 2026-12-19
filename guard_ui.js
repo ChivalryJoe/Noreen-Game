@@ -95,7 +95,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   const free = k => gdFree(k, LO.chili), used = list => gdUsed(list, LO.chili);
   let chiliPaid = false;      // 這次從遊戲廳進來已經用掉一個辣椒(失敗重來、換隊伍都不再扣)
   const allow = () => LO.towers.concat(GD.SCHOOLS[LO.school].pol || []);
-  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set();
+  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set(), logB = null;
   play.innerHTML = `<div id="gdbar" style="position:absolute;left:12px;top:0;width:1000px;height:42px;display:flex;align-items:center;gap:22px;font-size:22px;white-space:nowrap"></div>` +
     `<canvas id="cv" style="position:absolute;left:12px;top:46px;touch-action:none;border-radius:14px"></canvas>` +
     `<div id="gdbrk" style="position:absolute;left:162px;top:54px;width:700px;box-sizing:border-box;padding:8px 18px;font-size:22px;text-align:center;background:rgba(255,251,232,.95);border:4px solid #ffd27a;border-radius:20px;box-shadow:0 4px 12px rgba(60,40,0,.2);pointer-events:none;display:none"></div>` +
@@ -123,7 +123,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 開局、重來 ---------- */
   function mk() {
     W = GD.init(L, { tk: gdTk(), heroes: LO.team, heroRec: gdSave().heroes, care: Object.fromEntries(LO.team.map(id => [id, gdCare(id)])), towers: allow(), mod: GD.SCHOOLS[LO.school].mod, seed: 7 + fails, shield: PERF.shield });
-    if (spd !== 1) GD.setSpeed(W, spd); phase = 'play'; acc = 0; fx = []; told = new Set(); sel = null; aim = null; closePanel(); ui();
+    if (spd !== 1) GD.setSpeed(W, spd); phase = 'play'; acc = 0; fx = []; told = new Set(); sel = null; aim = null; closePanel(); logDot(); ui();
   }
 
   /* ---------- 出發畫面:流派、塔、英雄 ---------- */
@@ -293,6 +293,8 @@ GAMES.guard = (play, done, loc, Ls) => {
       row.insertAdjacentHTML('beforeend', '<div style="flex-basis:100%;height:0"></div>');
     } else if (t.lv < mx) pbtn(row, '⬆ 升級 🏅' + c, () => up(), 'ok', W.gold < c);
     else pbtn(row, '⭐ 已經是最高級', () => { }, '', true);
+    const SK = GD.skillOf(W, t);
+    if (SK) { const w = Math.ceil((t.skT || 0) - W.t); pbtn(row, SK.em + ' ' + SK.n + (w > 0 ? ' ' + w + ' 秒' : ''), () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(SK.n + '!'); toast(SK.d, 2400); } else toast(SK.n + '還要等 ' + Math.ceil(t.skT - W.t) + ' 秒', 1600); }, 'ok', w > 0); }      // 科技樹的點選技能(冷卻中變灰)
     if (t.stat.place) pbtn(row, '📍 搬' + (t.stat.place[0] === 'cage' ? '籠子' : '網子'), () => { const tt = t; closePanel(); placing = tt; selTower = tt; toast('點範圍裡的路,把' + (tt.stat.place[0] === 'cage' ? '籠子' : '網子') + '搬過去', 2400); });
     pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
@@ -383,6 +385,15 @@ GAMES.guard = (play, done, loc, Ls) => {
   };
   put(play, btn('🐢', 470, 612, () => setSpd(-1), '', 70));
   put(play, btn('🐇', 640, 612, () => setSpd(1), '', 70));
+  logB = put(play, btn('📜', 724, 612, () => logList(true), '', 70)); logB.setAttribute('aria-label', '特殊事件'); logDot();
+  /** 📜 特殊事件燈:有沒有紀錄(沒有就變淡)、有新的就亮紅點(和 📖 關卡說明同一套 newhint) */
+  function logDot(lit) { if (!logB || !W) return; logB.style.opacity = W.log.length ? 1 : .55; logB.classList.toggle('newhint', !!lit); }
+  function logList(pause) {      // 這一關的特殊事件,最新的在上面:第幾波|圖示 名稱|發生了什麼|為什麼
+    if (pause && FRZ.on) return; logDot(); if (pause) explainBegin();
+    const body = W.log.length ? W.log.slice().reverse().map(x => gdRow('<b>' + zh('第 ' + x.a + ' 波攻勢') + '</b> ' + (x.em || '') + ' <b>' + zh(x.n) + '</b>' + (x.c > 1 ? ' ×' + x.c : '') + '<br>' + zh(x.what) + '<br>🔍 ' + zh('為什麼:' + x.why), 'font-size:20px')).join('')
+      : gdRow(zh('這一關還沒有特殊事件。科技樹的大變化真的發生、新塔湊成組合、或是塔和塔弄巧成拙的時候,會記在這裡,可以回來看發生了什麼、為什麼。'), 'font-size:20px');
+    overlay('📜 特殊事件', body, () => { if (pause) explainEnd(); }, '知道了');
+  }
   const bStar = put(play, btn('⭐ 說明', 0, 612, starHelp)); bStar.style.left = 'auto'; bStar.style.right = '14px';
   let wLab = '', brkAt = -1;
   function ui() {
@@ -440,9 +451,13 @@ GAMES.guard = (play, done, loc, Ls) => {
 
   /* ---------- 事件 → 特效 ---------- */
   /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
-  const GD_EVFX = {};
+  const GD_EVFX = {
+    skill: (e, now) => { fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.r || 100, el: 'magic' }); },      // 點選技能
+    splash: (e, now) => { fx.push(Object.assign({}, e, { k: 'shot', t0: now })); }      // 打到後分裂
+  };
   function events(now) {
     W.ev.forEach(e => {
+      if (e.log) logDot(true);      // 記進特殊事件燈了:📜 亮紅點
       if (e.k === 'shot' || e.k === 'zap' || e.k === 'pulse') fx.push(Object.assign({ t0: now }, e));
       else if (e.k === 'react') { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: GD.REACT[e.r].em }); SND.pop(); const R = GD.REACT[e.r]; if (!reactCard(e.r)) once('r:' + e.r, R.em + ' ' + R.n + '!' + R.d, 3000); }
       else if (e.k === 'spawn') pestCard(e.id);
@@ -471,6 +486,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       (L.combo ? gdRow('✨ ' + zh('這一關有奇效:' + L.combo.map(gdComboTxt).join(';') + '。' + (L.combo.some(c => c.t.every(t => LO.towers.includes(t))) ? '還要記得指揮英雄喔!' : '這次帶的塔還沒湊成,按「🧳 換隊伍」換換看。')), 'font-size:20px;background:#f3ecff')
         : gdRow(zh('換別的流派、塔或英雄試試看,按「🧳 換隊伍」。'), 'font-size:20px')) + (xp.length ? gdRow('🦸 ' + zh(xp.join(';')), 'font-size:19px') : ''), () => { if (!stopped) mk(); }, '↺ 再試一次');
     o.querySelector('.pf').prepend(btn('🧳 換隊伍', 0, 0, () => { o.remove(); if (!stopped) prep(); }));
+    if (W.log.length) o.querySelector('.pf').prepend(btn('📜', 0, 0, () => logList(false), '', 70));      // 回頭看這一關發生的特殊事件
   }
   function win() {
     phase = 'won'; closePanel(); sel = null;
@@ -519,6 +535,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       if (t.stat.power && !GD.powered(W, t)) label('🔌', t.x - 22, t.y - 22, 18);
       if (t.p1) { g.fillStyle = t.p3 ? '#e8483c' : t.p2 ? '#ff9a2e' : '#ffd23d'; g.beginPath(); g.arc(t.x + 21, t.y - 21, 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }      // 特化過:右上角小圓點(橘色 = 兩次)
       if (t.pause > 0) label('⚠️', t.x + 22, t.y - 22, 18);
+      const SK = GD.skillOf(W, t); if (SK && W.t >= (t.skT || 0)) { ring(t.x, t.y, 32, null, '#ffd400', 3); label(SK.em, t.x - 24, t.y + 20, 17); }      // 點選技能好了:金圈+圖示
     });
     // 英雄
     W.heroes.forEach(h => {

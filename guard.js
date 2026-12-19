@@ -225,6 +225,8 @@ GD.tstat = (t, W) => {
     const f = k => 1 + (tk[k + '.' + D.sc] || 0) + (tk[k + '.all'] || 0);
     Q.dmg *= f('dmg'); Q.rng *= f('rng'); Q.rate /= f('rate'); Q.dur *= f('dur');
     if (Q.place) { Q.place = Q.place.slice(); Q.place[1] = Math.round(Q.place[1] * (1 + (tk.objhp || 0))); if (Q.place[0] === 'cage') Q.place[3] *= 1 - (tk.capT || 0); }
+    ['tg', 'chain', 'pierce'].forEach(k => { Q[k] += tk[k + '.' + t.k] || 0; });      // 科技樹改攻擊方式:加在特化之後
+    if (tk['aoe.' + t.k]) Q.aoe = Math.max(Q.aoe, tk['aoe.' + t.k]);
   }
   return Q;
 };
@@ -512,7 +514,7 @@ GD.init = (L, o = {}) => {
     PD: Object.fromEntries(pests.filter(p => p.td).map(p => [p.id, p])),
     towers: [], pests: [], heroes: [], zones: [], objs: [], ev: [], boostT: -1, quarT: -1,
     wave: -1, waveT: 0, brk: true, hpK: (L.hpK || 1) * (o.hpK || 1), grew: 0, queue: [], cap: { insect: 0, other: 0 }, capBy: {}, react: {}, reactN: 0,
-    spd: 1, accel: 0, slowed: false, built: 0, maxTowers: 0, won: false, lost: false, uid: 0
+    spd: 1, accel: 0, slowed: false, built: 0, maxTowers: 0, won: false, lost: false, uid: 0, log: [], logN: 0
   };
   (o.heroes || []).forEach((id, i) => {
     if (!GD.HEROES[id]) return;
@@ -545,9 +547,18 @@ GD.upgrade = (W, t, pick) => {
 };
 GD.sellVal = (W, t) => Math.floor(t.paid * (GD.SELL + ((W.tk || {}).sell || 0)));
 GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = GD.sellVal(W, t); W.gold += g; return g; };
-/** 發布政策(一關能用的次數有限) */
+/**
+ * 點選技能(guard-tech 03):GD.SKILL[流派] = { n 名稱, em 圖示, d 說明, cd 冷卻秒數, can?(W, t) 這座塔能不能用, fn(W, t) 放出來 };
+ * 點了科技樹的 skill.<流派> 才有;每座塔各自冷卻(t.skT:下次能用的時間)。04~07 各加一個。
+ * @type {Object<string, {n:string, em:string, d:string, cd:number, can?:Function, fn:Function}>}
+ */
+GD.SKILL = {};
+/** 這座塔能放的點選技能(沒有 = null) */
+GD.skillOf = (W, t) => { const K = GD.SKILL[t.D.sc]; return K && W.tk['skill.' + t.D.sc] && (!K.can || K.can(W, t)) ? K : null; };
+/** 發布政策(一關能用的次數有限);不是政策建築就放點選技能 */
 GD.act = (W, t) => {
-  if (!t.D.pol || t.uses <= 0) return false; t.uses--;
+  if (!t.D.pol) { const K = GD.skillOf(W, t); if (!K || W.t < (t.skT || 0)) return false; t.skT = W.t + K.cd; K.fn(W, t); W.ev.push({ k: 'skill', s: t.D.sc, tid: t.id, x: t.x, y: t.y, r: t.stat.rng }); return true; }
+  if (t.uses <= 0) return false; t.uses--;
   if (t.k === 'gen') W.boostT = W.t + 15; else if (t.k === 'quar') W.quarT = W.t + 20;
   W.ev.push({ k: 'policy', p: t.k, x: t.x, y: t.y }); return true;
 };
@@ -635,8 +646,9 @@ GD.place = (W, t, x, y) => {
 GD.repairCost = o => Math.round(o.max * .3);
 GD.repair = (W, o) => { const c = GD.repairCost(o); if (o.hp >= o.max || W.gold < c) return false; W.gold -= c; o.hp = o.max; o.rest = 0; return true; };
 function gdBreak(W, o) {      // 籠子、網子被打壞:關著的害蟲被救出來
-  o.hp = 0; o.rest = 1; const n = o.held.length; o.held.forEach(p => { p.trap = null; }); o.held = [];
+  o.hp = 0; o.rest = 1; const n = o.held.length, run = o.held.concat(W.pests.filter(p => p.eng === o && !o.held.includes(p))); o.held.forEach(p => { p.trap = null; }); o.held = [];
   W.ev.push({ k: 'broken', x: o.x, y: o.y, ok: o.k, n });
+  run.forEach(p => gdOn('esc', W, p, o));      // 關著的和正在咬的都跑掉了
 }
 GD.moveHero = (W, h, x, y) => { h.rx = Math.max(10, Math.min(GD.W - 10, x)); h.ry = Math.max(10, Math.min(GD.H - 10, y)); };
 GD.setSpeed = (W, s) => { W.spd = s; if (s < 1) W.slowed = true; };
@@ -657,6 +669,28 @@ function gdReact(W, r, x, y) {
 /** 現在會不會飛:會飛的害蟲變重(重力塔)就被拉到地上,地面的塔、籠子、英雄都碰得到 */
 const gdFly = p => !!p.P.td.fly && !(p.st.heavy > 0);
 GD.fly = gdFly;
+/**
+ * 共用接點(guard-tech 03):科技樹、新塔的效果往這裡加函式,遊戲在固定的時間點依序呼叫;沒有人加就什麼都不做。
+ *   hit(W, t, p)        塔打到主要目標 p 之後(範圍全打的塔每隻都算;連鎖、穿透、爆炸波及的不算)
+ *   cap(W, p)           害蟲 p 被捉到、算獎勵之前(身上的狀態還在)
+ *   esc(W, p, o)        籠子、網子 o 被咬壞:關著的和正在咬它的害蟲 p 跑掉
+ *   bite(W, p, o, dmg)  害蟲 p 咬了籠子、網子 o 一口(dmg 是這一口的力氣),還沒判斷壞了沒
+ * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[]}}
+ */
+GD.ON = { hit: [], cap: [], esc: [], bite: [] };
+const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };
+/**
+ * 發事件;帶 log:{n 名稱, em 圖示, what 發生了什麼, why 為什麼} 的同時記進特殊事件燈 W.log(spec §11;只在這一關,不存檔)。
+ * 同一波攻勢、同一個名稱只記一筆,後面的把次數 c 加一;W.logN 每記一次加一(畫面用來亮紅點)。
+ * 寫在發事件的地方、不在 GD.step 最後掃:畫面每格會清掉 W.ev,玩家按鈕放的事件會漏記。
+ */
+function gdEv(W, e) {
+  W.ev.push(e); const g = e.log; if (!g) return e;
+  const a = Math.max(1, GD.atkNo(W)), x = W.log.find(q => q.a === a && q.n === g.n);
+  if (x) x.c++; else W.log.push(Object.assign({ a, c: 1 }, g));
+  W.logN++; return e;
+}
+GD.ev = gdEv;
 /** @type {Object<string, GdTrait>} 害蟲特性表(guard_trait.js 填);出場時把 td.traits 裡有定義的放進 p.tr */
 GD.TRAIT = {};
 /** 害蟲身上有沒有哪個特性對 k(bite、seen)說「不」 */
@@ -758,6 +792,13 @@ function gdHit(W, p, dmg, el, src) {
   if (dd > 0) p.hp -= dd;
 }
 GD.hit = gdHit;
+// 打到後分裂(splash.<塔>):旁邊幾隻給一樣的狀態,不扣力氣
+GD.ON.hit.push((W, t, p) => {
+  const n = W.tk['splash.' + t.k]; if (!n || !t.stat.el) return;
+  gdNear(W, p, 70, q => gdOk(t.stat, q, W, t)).slice(0, n).forEach(q => { gdHit(W, q, 0, t.stat.el, null); W.ev.push({ k: 'splash', x: p.x, y: p.y, x2: q.x, y2: q.y, el: t.stat.el }); });
+});
+// 電圍籬、雷鳴花園(帶電的花園鰻):咬下去會被電
+GD.ON.bite.push((W, p, o) => { const t = W.towers.find(q => q.id === o.tid); if (o.shock && (o.wall || (t && GD.powered(W, t)))) gdHit(W, p, 6, 'elec', null); });
 
 /* ---------- 每一步 ---------- */
 function gdSpawn(W, id, ri) {
@@ -785,7 +826,7 @@ function gdFire(W, t) {
   if (t.k === 'music' || Q.pulse) {      // 音樂塔、稻草人:範圍裡的全部一起
     const ps = W.pests.filter(ok); if (!ps.length) return false;
     ps.forEach(p => {
-      gdHit(W, p, dmg, Q.el, t);
+      gdHit(W, p, dmg, Q.el, t); gdOn('hit', W, t, p);
       if (Q.fx.has('choir')) { const c = GD.near(W.routes[p.ri], t.x, t.y).d; if (p.d > c) p.d = Math.max(c, p.d - 25); }      // 大合唱:走過頭的拉回中間
     });
     if (Q.zone) { const n = W.routes.map(R => GD.near(R, t.x, t.y)).sort((a, b) => a.dist - b.dist)[0]; gdZone(W, Q.zone[0], n.x, n.y, Q.zone[1], Q.zone[2]); }      // 艾草煙燻、蚊香:煙在路上
@@ -798,6 +839,7 @@ function gdFire(W, t) {
     W.ev.push({ k: 'shot', tid: t.id, x: t.x, y: t.y, x2: tg.x, y2: tg.y, el: Q.el });
     if (Q.aoe) W.pests.filter(p => gdOk(Q, p, W, t) &&Math.hypot(p.x - tg.x, p.y - tg.y) <= Q.aoe).forEach(p => gdHit(W, p, dmg, Q.el, t));
     else gdHit(W, tg, dmg, Q.el, t);
+    gdOn('hit', W, t, tg);
     if (Q.chain) { let at = tg; const hit = new Set([tg]); for (let i = 0; i < Q.chain; i++) { const q = gdNear(W, at, 90, q => !hit.has(q) && gdOk(Q, q, W, t))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, dmg * .7, Q.el, t); at = q; } }
     if (Q.pierce) W.pests.filter(p => p !== tg && p.ri === tg.ri && gdOk(Q, p, W, t) &&p.d < tg.d && p.d > tg.d - 90).slice(0, Q.pierce).forEach(p => gdHit(W, p, dmg * .7, Q.el, t));
     if (Q.zone) gdZone(W, Q.zone[0], tg.x, tg.y, Q.zone[1], Q.zone[2]);
@@ -888,8 +930,8 @@ GD.step = W => {
       if (!held) {
         p.acd -= dt;
         if (p.acd <= 0) {
-          const e = p.eng; p.acd = 1; e.hp -= P.atk * p.grow * (s.weak > 0 ? .5 : 1);
-          if (e.tid) { const t = W.towers.find(q => q.id === e.tid); if (e.shock && (e.wall || (t && GD.powered(W, t)))) gdHit(W, p, 6, 'elec', null); if (e.hp <= 0) { gdBreak(W, e); p.eng = null; } }      // 電圍籬、帶電的花園鰻:咬下去會被電
+          const e = p.eng, bd = P.atk * p.grow * (s.weak > 0 ? .5 : 1); p.acd = 1; e.hp -= bd;
+          if (e.tid) { gdOn('bite', W, p, e, bd); if (e.hp <= 0) { gdBreak(W, e); p.eng = null; } }      // 咬籠子、網子:反傷(電圍籬…)在 GD.ON.bite
           else if (e.hp <= 0) { e.rest = GD.REST * e.D.restK; e.hp = 0; W.ev.push({ k: 'tired', id: e.id }); }
         }
       }
@@ -929,7 +971,7 @@ GD.step = W => {
   });
   // 捕捉
   W.pests.forEach(p => {
-    if (p.gone || p.hp > 0) return; p.gone = 1;
+    if (p.gone || p.hp > 0) return; p.gone = 1; gdOn('cap', W, p);
     if (p.trap) { p.trap.held = p.trap.held.filter(q => q !== p); p.trap = null; }      // 關在籠子裡時先被塔捉到
     const P = p.P.td; W.cap[P.cls === 'insect' ? 'insect' : 'other']++; W.capBy[p.id] = (W.capBy[p.id] || 0) + 1; W.gold += Math.round(P.reward * W.mod.gold);
     W.ev.push({ k: 'cap', id: p.id, cls: P.cls, x: p.x, y: p.y }); W.heroes.forEach(h => gdEn(W, h, 6));
