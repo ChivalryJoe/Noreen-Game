@@ -5,6 +5,8 @@
 //   node tools/gd_check.js 6 -s     另外列出 48 種最後的特化(12 種塔 × 4)單獨帶過不過得了(只供參考)
 //   node tools/gd_check.js -q       只跑不蓋塔、起手塔、奇效組合(比較快)
 //   node tools/gd_check.js 0        只跑冒險短關
+//   node tools/gd_check.js -t       只跑科技樹中段抽測:照每章做完的點數自動點科技樹(「廣」先點最便宜的、「深」一枝點完再換),
+//                                   再跑每關的奇效組合,印出過不過、心剩幾顆(只印報表,不算問題;可以加關卡編號只看那幾關)
 // 自動建塔的玩家(GD.bot)只帶兩隻 1 級的鰻、不放招;「要調整嗎?」停下來時先把錢用完再開下一波攻勢。每一關要(任何一項不符就算有問題):
 //   1. 不蓋塔、不帶英雄一定輸。
 //   2. 單帶一種起手塔(套用那種塔的流派特色)過得了的種類:普通第 1 關至少 8 種、第 2~3 關至少 4 種;
@@ -55,6 +57,33 @@ const slotsAt = n => Math.min(K.length, 1 + Math.floor(n / 3));      // 這關�
 const LEVELS = GD.LV.map((L, k) => ({ L, id: k + 1, tag: '第 ' + (k + 1) + ' 關', slots: slotsAt(k), min: k === 0 ? 8 : k < 3 ? 4 : 0, max: k < 3 ? 99 : 4 }))
   .concat((GD.LVH || []).map((L, k) => ({ L, id: 'h' + (k + 1), tag: '困難第 ' + (k + 1) + ' 關', slots: slotsAt(GD.LV.filter(M => M.ch <= L.ch).length + k), min: 0, max: 2 })));      // 困難第 k+1 關:前面過了到這章為止的普通關,加上前面的困難關
 const want = V => !pick.size || pick.has(V.id) || (typeof V.id === 'string' && pick.has('h'));
+const ho = (L, p) => { const c = L.combo.find(c => c.t === p); return c && c.h ? { heroAt: c.h } : {}; };      // h:英雄站到哪種塔旁邊
+/** 用 pts 點科技樹(和結構無關,只照 GD.techCost、GD.techCan):deep = 一枝點完再換下一枝,不然先點最便宜的 */
+const techPick = (pts, deep, ch = 99) => {
+  const all = Object.keys(GD.TECH).flatMap((b, bi) => GD.TECH[b].t.flatMap((r, i) => r.map((_, k) => { const id = b + '.' + i + '.' + k; return { id, bi, c: GD.techCost(id) }; })));
+  const ids = []; let left = pts;
+  for (;;) {
+    const ok = all.filter(n => !ids.includes(n.id) && n.c <= left && GD.techCan(ids, n.id, ch)).sort((a, b) => deep ? a.bi - b.bi || a.c - b.c : a.c - b.c || a.bi - b.bi);
+    if (!ok.length) return { ids, left };
+    ids.push(ok[0].id); left -= ok[0].c;
+  }
+};
+if (args.includes('-t')) {      // 科技樹中段抽測:只印報表
+  const per = GD.LV.filter(L => L.ch === 1).length * 3 + (GD.LVH || []).filter(L => L.ch === 1).length * 6, Ls = LEVELS.filter(want);
+  const L0 = Ls[0].L, p0 = L0.combo[0].t, a = run(L0, p0, ho(L0, p0)), b = run(L0, p0, Object.assign({ tk: GD.techFx(techPick(0).ids) }, ho(L0, p0)));
+  if (a.won !== b.won || a.hearts !== b.hearts || a.W.t !== b.W.t) { bad++; console.log('✗ 0 點和沒點科技樹的結果不一樣'); }
+  const sum = {};
+  [1, 2, 3, 4, 5, 6].forEach(c => [0, 1].forEach(deep => {
+    const P = techPick(per * c, deep, c), tk = GD.techFx(P.ids), miss = []; let n = 0, ok = 0, h = 0;
+    Ls.forEach(V => V.L.combo.forEach(({ t: p }) => { const r = run(V.L, p, Object.assign({ tk }, ho(V.L, p))); n++; h += r.hearts; if (r.won) ok++; else miss.push(V.tag + ' ' + nm(p)); }));
+    sum[c + '' + deep] = h;
+    console.log(`  第 ${c} 章做完 ${per * c} 點(${deep ? '深' : '廣'}:${P.ids.length} 個、剩 ${P.left}):奇效組合過 ${ok}/${n},心平均 ${(h / n).toFixed(1)}` + '\n    ' + Object.keys(GD.TECH).map(b => GD.TECH[b].em + P.ids.filter(id => id.startsWith(b + '.')).length).join(' ') + (miss.length ? '\n    沒過:' + miss.join('、') : '') + (verbose ? '\n    ' + P.ids.map(id => GD.techNode(id).n).join(' ') : ''));
+  }));
+  if (sum['60'] < sum['10'] || sum['61'] < sum['11']) console.log('  ⚠ 點數多了,剩下的心反而變少');
+  console.log(`科技樹中段抽測(${Ls.length} 關、每章 ${per} 點);有問題 ${bad} 項;耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
+  process.exitCode = bad ? 1 : 0;
+  return;      // node 的 CommonJS 允許最外層 return:-t 只跑這一段
+}
 LEVELS.filter(want).forEach(({ L, tag: lt, slots, min, max }) => {
   const flags = [], memo = new Map(), sim = (p, o = {}) => { const k = p.join() + JSON.stringify(o); if (!memo.has(k)) memo.set(k, run(L, p, o)); return memo.get(k); };
   // 1. 什麼都不做
@@ -64,16 +93,16 @@ LEVELS.filter(want).forEach(({ L, tag: lt, slots, min, max }) => {
   if (soloWin.length < min) flags.push(`單帶一種塔只有 ${soloWin.length} 種過得了(要 ${min} 種)`);
   if (soloWin.length > max) flags.push(`單帶一種塔有 ${soloWin.length} 種過得了(最多 ${max} 種):${nm(soloWin)}`);
   // 3. 奇效組合:過得了,前進力 ×1.2 也過得了
-  const combos = (L.combo || []).map(c => c.t), ho = p => { const c = L.combo.find(c => c.t === p); return c && c.h ? { heroAt: c.h } : {}; };      // h:英雄站到哪種塔旁邊
+  const combos = (L.combo || []).map(c => c.t);
   if (!combos.length) flags.push('沒有奇效組合');
   combos.forEach(p => {
     if (p.length > slots) flags.push(`奇效組合 ${nm(p)} 有 ${p.length} 種塔,超過塔位 ${slots}`);
-    const r = sim(p, ho(p)), r2 = sim(p, Object.assign({ hpK: 1.2 }, ho(p)));
+    const r = sim(p, ho(L, p)), r2 = sim(p, Object.assign({ hpK: 1.2 }, ho(L, p)));
     if (verbose) console.log('    ✨', nm(p), tag(r), '| ×1.2', tag(r2));
     if (!r.won) flags.push('奇效組合過不了:' + nm(p)); else if (!r2.won) flags.push('奇效組合沒有餘裕(前進力 ×1.2 就輸):' + nm(p));
   });
   if (specs) K.filter(t => GD.SPEC[t].a1).forEach(t => console.log('    ' + GD.TOWERS[t].n + ' ' + ['a1', 'a2', 'b1', 'b2'].map(sp => { const r = run(L, [t], { spec: sp }); return GD.SPEC[t][sp].n + (r.won ? '過' + '⭐'.repeat(1 + r.J.n) : '輸'); }).join('  ')));
-  const head = `${lt}(塔位 ${slots})單塔過 ${soloWin.length}/${K.length}、奇效 ${combos.filter(p => sim(p, ho(p)).won && sim(p, Object.assign({ hpK: 1.2 }, ho(p))).won).length}/${combos.length}`;
+  const head = `${lt}(塔位 ${slots})單塔過 ${soloWin.length}/${K.length}、奇效 ${combos.filter(p => sim(p, ho(L, p)).won && sim(p, Object.assign({ hpK: 1.2 }, ho(L, p))).won).length}/${combos.length}`;
   if (quick) { console.log((flags.length ? '✗ ' : '✓ ') + head + (flags.length ? '\n    ' + flags.join('\n    ') : '')); if (flags.length) bad++; return; }
   // 4. 第 3 顆星的條件:照順序找(奇效組合 → 單塔 → 兩種 → 三種),每種另外試不帶英雄、加速、少蓋幾座;跑過的不重跑
   const OPTS = [{}, { heroes: [] }, { spd: 1.75 }, { spd: 1.5 }, { maxT: 3 }, { maxT: 2 }];
