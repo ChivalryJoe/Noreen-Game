@@ -760,7 +760,7 @@ function gdHit(W, p, dmg, el, src) {
       if (plant) s.shade = Math.max(s.shade, 3 * du); else s.lost = Math.max(s.lost, 1.2 * ctrl * du); break;
     case 'poison':
       s.weak = Math.max(s.weak, 4 * du); gdZone(W, 'poison', p.x, p.y, 50, 3);
-      if (!(fx && fx.has('safe'))) W.towers.forEach(t => { if (t.k === 'natural' && t.pause <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < 100) { t.pause = 3; gdReact(W, 'harm', t.x, t.y, p, src); } });      // 農藥也會傷害益蟲
+      if (!(fx && fx.has('safe')) && !W.tk.balance) W.towers.forEach(t => { if (t.k === 'natural' && t.pause <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < 100) { t.pause = 3; gdReact(W, 'harm', t.x, t.y, p, src); } });      // 農藥也會傷害益蟲
       break;
     case 'weak': s.weak = Math.max(s.weak, 4 * du); break;
     case 'grav': s.heavy = Math.max(s.heavy, 2 * du); break;      // 變重:走得慢,會飛的掉到地上

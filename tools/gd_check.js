@@ -67,7 +67,30 @@ const TT = (() => {
     resonance: () => ab('元素共鳴', tk => { const W = mk(tk), p = stay(put(W, 300)), h0 = p.hp; p.st.wet = 9; for (let i = 0; i < 30; i++) { p.st.stun = Math.max(p.st.stun, .1); GD.step(W); } return Math.round(h0 - p.hp); },
       { resonance: 2 }, (a, b) => a === 0 && b >= 10),
     tri: () => ab('三態變化', tk => { const W = mk(tk), t = at(W, 2, 'water'), p = stay(put(W, 300)); for (let i = 0; i < 3; i++) { p.st.wet = 2; GD.hit(W, p, 0, 'cold', null); } go(W, 1); return [Math.round((W.triK || 0) * 100), t.dm]; },
-      { tri: .02 }, (a, b) => a[0] === 0 && a[1] === 1 && b[0] === 6 && Math.abs(b[1] - 1.06) < 1e-9)
+      { tri: .02 }, (a, b) => a[0] === 0 && a[1] === 1 && b[0] === 6 && Math.abs(b[1] - 1.06) < 1e-9),
+    // 🌿 生態枝:夜盜蟲 armyworm 怕天敵、非洲大蝸牛 giantsnail 不怕(有殼,點和沒點一樣 ×0.7,所以比倍數)
+    ecoTerr: () => ab('天敵地盤', tk => { const W = mk(tk), t = at(W, 1, 'natural'), hit = dx => { const p = put(W, 100); p.x = t.x + dx; p.y = t.y; const h0 = p.hp; GD.hit(W, p, 10, 'x', t); return +(h0 - p.hp).toFixed(3); }; return [hit(30), hit(200)]; },
+      { ecoTerr: .15 }, (a, b) => a[0] === 10 && a[1] === 10 && b[0] === 11.5 && b[1] === 10),
+    'tg.light': () => ab('雙光源', tk => { const { p, q } = shoot('light', tk); return [p.hp < p.max, q.hp < q.max]; }, { 'tg.light': 1 }, (a, b) => a[0] && !a[1] && b[0] && b[1]),
+    lureDmg: () => ab('誘引', tk => { const W = mk(tk), t = at(W, 1, 'natural'), hit = lu => { const p = put(W, 100); p.st.lure = lu; const h0 = p.hp; GD.hit(W, p, 10, 'natural', t); return h0 - p.hp; }; return +(hit(1) / hit(0)).toFixed(3); },
+      { lureDmg: .2 }, (a, b) => a === 1 && b === 1.2),
+    huntWeak: () => ab('認得獵物', tk => { const W = mk(tk), t = at(W, 1, 'natural'), d = nd(W, t), n = stay(put(W, d + 10, 'giantsnail')), w = stay(put(W, d - 10)); t.cd = 0; go(W, 2); return [n.hp < n.max, w.hp < w.max]; },
+      { huntWeak: 1 }, (a, b) => a[0] && !a[1] && !b[0] && b[1]),
+    'vsGrow.eco': () => ab('對付大隻', tk => { const W = mk(tk), t = at(W, 2, 'light'), hit = g => { const p = put(W, 100); p.grow = g; const h0 = p.hp; GD.hit(W, p, 10, 'x', t); return h0 - p.hp; }; return [+(hit(1.5) / hit(1)).toFixed(3), +(hit(1.5) / hit(1)).toFixed(3) && (() => { const p = put(W, 100); p.grow = 1.5; const h0 = p.hp; GD.hit(W, p, 10, 'x', at(W, 3, 'water')); return h0 - p.hp; })()]; },
+      { 'vsGrow.eco': .5 }, (a, b) => a[0] === 1 && b[0] === 1.5 && b[1] === 10),
+    ecoGrow: () => ab('天敵繁殖', tk => { const W = mk(tk), t = at(W, 1, 'natural'), d = nd(W, t), rk = () => { go(W, 2); return +t.rk.toFixed(3); }; { const k = stay(put(W, 0)); k.hp = k.max = 1e9; }      // 留一隻在起點,關卡才不會結束
+      for (let i = 0; i < 5; i++) { const p = stay(put(W, d)); p.hp = .1; t.cd = 0; go(W, 2); }
+      const r5 = rk(); for (let i = 0; i < 35; i++) { const p = put(W, 100); p.by = t; p.hp = 0; } return [r5, rk()]; },
+      { ecoGrow: .05 }, (a, b) => a[0] === 1 && a[1] === 1 && b[0] === 1.05 && b[1] === 1.25),
+    'skill.eco': () => ab('呼叫天敵', tk => { const W = mk(tk), t = at(W, 1, 'natural'), d = nd(W, t), ps = [put(W, d), put(W, d - 20)]; const ok = GD.act(W, t); return [ok, ps.filter(p => p.hp < p.max).length, W.log.length]; },
+      { 'skill.eco': 1 }, (a, b) => !a[0] && a[1] === 0 && b[0] && b[1] === 2 && b[2] === 1),
+    foodWeb: () => ab('食物網', tk => { const W = mk(tk), t = at(W, 1, 'natural'); t.cd = 99; const p = put(W, 300), q = put(W, 330); p.by = t; p.hp = 0; go(W, 1); return [q.hp < q.max, W.log.length]; },
+      { foodWeb: 1 }, (a, b) => !a[0] && a[1] === 0 && b[0] && b[1] === 1),
+    diversity: () => ab('生物多樣性', tk => { const W = mk(tk), t = at(W, 0, 'natural'), w = at(W, 1, 'water'); at(W, 2, 'cold'); at(W, 3, 'heat'); go(W, 1); return [+t.dm.toFixed(3), w.dm, W.log.length]; },
+      { diversity: .08 }, (a, b) => a[0] === 1 && a[1] === 1 && a[2] === 0 && b[0] === 1.32 && b[1] === 1 && b[2] === 1),
+    balance: () => ab('自然平衡', tk => { const W = mk(tk), t = at(W, 1, 'natural'), p = put(W, 100), h0 = p.hp; GD.hit(W, p, 10, 'natural', t); const n = put(W, 100, 'giantsnail'), n0 = n.hp; GD.hit(W, n, 10, 'natural', t);
+      const z = put(W, 100); z.x = t.x + 30; z.y = t.y; GD.hit(W, z, 0, 'poison', null); return [+(h0 - p.hp).toFixed(3), +(n0 - n.hp).toFixed(3), t.pause > 0]; },
+      { balance: 1 }, (a, b) => a[0] === b[0] && +(b[1] / a[1]).toFixed(3) === 1.5 && a[2] && !b[2])
   };
 })();
 Object.assign(vm.runInContext('GT_TEST', ctx), TT);
