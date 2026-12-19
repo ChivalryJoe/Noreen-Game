@@ -606,6 +606,10 @@ function gdReact(W, r, x, y) {
 /** 現在會不會飛:會飛的害蟲變重(重力塔)就被拉到地上,地面的塔、籠子、英雄都碰得到 */
 const gdFly = p => !!p.P.td.fly && !(p.st.heavy > 0);
 GD.fly = gdFly;
+/** @type {Object<string, GdTrait>} 害蟲特性表(guard_trait.js 填);出場時把 td.traits 裡有定義的放進 p.tr */
+GD.TRAIT = {};
+/** 害蟲身上有沒有哪個特性對 k(bite、seen)說「不」 */
+const gdNo = (W, p, k, o) => p.tr.some(T => T[k] && T[k](W, p, o) === false);
 /** 重力區:pull 每秒往中間拉幾像素;weak 中間三分之一沒力氣;crush 中間的停 1 秒(同一隻 3 秒一次) */
 const GD_GRAV = { grav: {}, hole: { pull: 40 }, bhole: { pull: 60, weak: 1 }, crush: { pull: 40, crush: 1 } };
 const gdIn = (W, p, k) => W.zones.find(z => (!k || z.k === k) && Math.hypot(p.x - z.x, p.y - z.y) < z.r);
@@ -693,6 +697,7 @@ function gdHit(W, p, dmg, el, src) {
   if (s.shade > 0) m *= 2;
   if ((P.traits || []).includes('shell') && el !== 'heat') m *= .7;
   if (was.frozen && el !== 'heat') m *= 1 + rx;      // 凍住的時候被打更痛
+  for (const T of p.tr) if (T.hit) m = T.hit(W, p, el, m, src);
   let dd = dmg * m;
   if (dd > 0 && s.sleep > 0 && el !== 'sleep') {      // 睡著被打到就醒
     if (s.sfx && s.sfx.startle) dd *= 2;
@@ -707,9 +712,11 @@ GD.hit = gdHit;
 function gdSpawn(W, id, ri) {
   const P = W.PD[id]; if (!P) return;
   const R = W.routes[ri || 0], [x, y] = GD.at(R, 0);
-  const hp = P.td.hp * W.hpK, p = { uid: ++W.uid, id, P, ri: ri || 0, d: 0, x, y, hp, max: hp, st: gdSt0(), eng: null, acd: 0, trap: null, trapT: 0, hitT: -9, calm: 0, grow: 1 };
+  const hp = P.td.hp * W.hpK, p = { uid: ++W.uid, id, P, ri: ri || 0, d: 0, x, y, hp, max: hp, st: gdSt0(), eng: null, acd: 0, trap: null, trapT: 0, hitT: -9, calm: 0, grow: 1,
+    tr: (P.td.traits || []).map(k => GD.TRAIT[k]).filter(Boolean) };
   if (W.t < W.quarT) p.st.check = 3;      // 檢疫站發布中:剛進來的先停下來被檢查
   W.pests.push(p);
+  for (const T of p.tr) if (T.spawn) T.spawn(W, p);
   W.ev.push({ k: 'spawn', id });
 }
 GD.spawn = gdSpawn;      // 驗證用
@@ -718,10 +725,10 @@ function gdWave(W) {
   wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri }); });
   W.queue.sort((a, b) => a.at - b.at); W.waveT = W.L.gap || 10; W.ev.push({ k: 'wave', i: W.wave });
 }
-const gdOk = (Q, p) => !p.gone && p.hp > 0 && (Q.air || !gdFly(p));
+const gdOk = (Q, p, W, t) => !p.gone && p.hp > 0 && (Q.air || !gdFly(p)) && !gdNo(W, p, 'seen', t);
 /** 塔打一次(t.stat 是數值) */
 function gdFire(W, t) {
-  const Q = t.stat, ok = p => gdOk(Q, p) && Math.hypot(p.x - t.x, p.y - t.y) <= Q.rng;
+  const Q = t.stat, ok = p => gdOk(Q, p, W, t) && Math.hypot(p.x - t.x, p.y - t.y) <= Q.rng;
   if (Q.power && !GD.powered(W, t)) return false;      // 要電的塔沒電就不動
   const dmg = Q.dmg * (Q.power && W.t < W.boostT ? 2 : 1);      // 發電機「全力供電」
   if (t.k === 'music' || Q.pulse) {      // 音樂塔、稻草人:範圍裡的全部一起
@@ -738,10 +745,10 @@ function gdFire(W, t) {
   const tgs = cand.sort((a, b) => b.d - a.d).slice(0, Q.tg);      // 走最遠的那幾隻
   tgs.forEach(tg => {
     W.ev.push({ k: 'shot', tid: t.id, x: t.x, y: t.y, x2: tg.x, y2: tg.y, el: Q.el });
-    if (Q.aoe) W.pests.filter(p => gdOk(Q, p) && Math.hypot(p.x - tg.x, p.y - tg.y) <= Q.aoe).forEach(p => gdHit(W, p, dmg, Q.el, t));
+    if (Q.aoe) W.pests.filter(p => gdOk(Q, p, W, t) &&Math.hypot(p.x - tg.x, p.y - tg.y) <= Q.aoe).forEach(p => gdHit(W, p, dmg, Q.el, t));
     else gdHit(W, tg, dmg, Q.el, t);
-    if (Q.chain) { let at = tg; const hit = new Set([tg]); for (let i = 0; i < Q.chain; i++) { const q = gdNear(W, at, 90, q => !hit.has(q) && gdOk(Q, q))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, dmg * .7, Q.el, t); at = q; } }
-    if (Q.pierce) W.pests.filter(p => p !== tg && p.ri === tg.ri && gdOk(Q, p) && p.d < tg.d && p.d > tg.d - 90).slice(0, Q.pierce).forEach(p => gdHit(W, p, dmg * .7, Q.el, t));
+    if (Q.chain) { let at = tg; const hit = new Set([tg]); for (let i = 0; i < Q.chain; i++) { const q = gdNear(W, at, 90, q => !hit.has(q) && gdOk(Q, q, W, t))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, dmg * .7, Q.el, t); at = q; } }
+    if (Q.pierce) W.pests.filter(p => p !== tg && p.ri === tg.ri && gdOk(Q, p, W, t) &&p.d < tg.d && p.d > tg.d - 90).slice(0, Q.pierce).forEach(p => gdHit(W, p, dmg * .7, Q.el, t));
     if (Q.zone) gdZone(W, Q.zone[0], tg.x, tg.y, Q.zone[1], Q.zone[2]);
   });
   if (Q.tp && W.t - (t.tpT || -9) >= 4) {      // 傳送門:每 4 秒把走最遠的傳回後面(同一隻 5 秒內不再傳)
@@ -809,6 +816,7 @@ GD.step = W => {
       else if (z.k === 'flock' && P.cls === 'insect') p.hp -= 8 * dt;      // 麻雀成群啄昆蟲
     });
     if (p.hp <= 0) return;
+    for (const T of p.tr) if (T.tick) T.tick(W, p, dt);
     // 長大:沒被打到、沒有狀態、不在區域裡、沒被關或擋住,滿 GD.GROW.t 秒就開始長大(被影響就停,不縮回去)
     if (inZ || p.trap || p.eng || W.t - p.hitT < .1 || GD_TICK.some(k => s[k] > 0)) p.calm = 0;
     else if ((p.calm += dt) > GD.GROW.t && p.grow < GD.GROW.max) {
@@ -823,8 +831,8 @@ GD.step = W => {
     const held = s.frozen > 0 || s.stun > 0 || s.dance > 0 || s.sleep > 0 || s.glued > 0 || s.check > 0;
     // 先攻擊旁邊的英雄、擋路的網子、關著同伴的籠子(被擋住就不走)
     if (p.eng && (p.eng.rest > 0 || p.eng.inv > 0 || Math.hypot(p.eng.x - p.x, p.eng.y - p.y) > GD.ENG + 8 || (p.eng.k === 'cage' && !p.eng.held.length))) p.eng = null;
-    if (!p.eng && !held) p.eng = W.heroes.find(h => h.rest <= 0 && h.inv <= 0 && !h.D.fly && Math.hypot(h.x - p.x, h.y - p.y) < GD.ENG) ||
-      W.objs.find(o => o.rest <= 0 && (o.k === 'net' || o.held.length) && Math.hypot(o.x - p.x, o.y - p.y) < GD.ENG) || null;
+    if (!p.eng && !held) p.eng = W.heroes.find(h => h.rest <= 0 && h.inv <= 0 && !h.D.fly && Math.hypot(h.x - p.x, h.y - p.y) < GD.ENG && !gdNo(W, p, 'bite', h)) ||
+      W.objs.find(o => o.rest <= 0 && (o.k === 'net' || o.held.length) && Math.hypot(o.x - p.x, o.y - p.y) < GD.ENG && !gdNo(W, p, 'bite', o)) || null;
     if (p.eng) {
       if (!held) {
         p.acd -= dt;
@@ -840,7 +848,7 @@ GD.step = W => {
     let v = P.spd * W.spd;
     if (s.lure > 0) v = s.lureD != null ? Math.max(-40, Math.min(40, (s.lureD - p.d) / dt)) : 0; else if (s.lost > 0) v = -.6 * P.spd;
     else if (s.bait > 0) v = 0;
-    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .65; if (gdIn(W, p, 'fog')) v *= .5; if (s.fear > 0) v *= P.fly ? .5 : .8; if (s.heavy > 0) v *= .65; }
+    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .65; if (gdIn(W, p, 'fog')) v *= .5; if (s.fear > 0) v *= P.fly ? .5 : .8; if (s.heavy > 0) v *= .65; for (const T of p.tr) if (T.spd) v *= T.spd(W, p); }
     p.d = Math.max(0, p.d + v * dt);
     const R = W.routes[p.ri];
     if (p.d >= R.len) {      // 碰到家門
@@ -864,7 +872,7 @@ GD.step = W => {
     if (!W.pests.some(p => p.eng === h)) h.hp = Math.min(h.D.hp, h.hp + 2 * dt);      // 沒被攻擊時慢慢回力氣
     if (h.reg || h.D.reg0) h.hp = Math.min(h.D.hp, h.hp + (h.reg + h.D.reg0) * dt);
     h.cd -= dt; if (h.cd > 0) return;
-    const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng).sort((a, b) => (b.eng === h) - (a.eng === h) || b.d - a.d)[0];
+    const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng && !gdNo(W, p, 'seen', h)).sort((a, b) => (b.eng === h) - (a.eng === h) || b.d - a.d)[0];
     if (!tg) return; h.cd = h.D.rate * h.am; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg, h.D.el, h);
     if (h.D.chain) gdNear(W, tg, 80).slice(0, h.D.chain).forEach(q => { W.ev.push({ k: 'zap', x: tg.x, y: tg.y, x2: q.x, y2: q.y }); gdHit(W, q, h.D.dmg * .7, h.D.el, h); });      // 連續電擊
   });

@@ -18,13 +18,14 @@
 // 防治派另外驗(不分關):只帶稻草人和發電機,每一種第 9 級都演化得到;沒電選不了要電的;每座塔最多放 2 個籠子或網子;
 //   籠子關住害蟲、時間到算捕捉;籠子被打壞,關著的同伴被救出來;網子擋路;政策用完次數就不能再發布;檢疫站讓剛進來的害蟲停下來。
 // 科技樹另外驗(不分關):6 枝 × 5 層 × 2 個、全部 240 顆星;每個效果都有地方用;全部點亮時心、護盾、價錢、塔、英雄、政策、籠子的加成真的有加上去,而且還是過得了。
+// 特性鉤子另外驗(不分關):guard_trait.js 每個特性都要有單元測試 test 而且通過;假特性 _probe 證明 6 個鉤子都會被呼叫、說「不」時有效。
 // 冒險短關另外驗:三種害蟲組合 × 兩張地圖,不蓋塔一定輸、至少 8 種起手塔過得了、第 3 顆星的條件都拿得到。
 // 全部關卡另外檢查:注音(關卡文字、塔、反應、害蟲名,以及 guard_ui.js 字串裡的每個字都要有注音)。
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ Math, console });
 vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx, { filename: 'pests.js' });      // pests.js 其他部分要用到網頁,只取害蟲資料
-for (const f of ['guard.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
+for (const f of ['guard.js', 'guard_trait.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
 const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q'), specs = args.includes('-s');
 const pick = new Set(args.filter(a => /^(\d+|h\d*)$/.test(a)).map(a => /^\d+$/.test(a) ? Number(a) : a));
@@ -39,7 +40,7 @@ const Zmap = {};
 (function () { let cur = null; for (const ch of ZSTR) { const c = ch.codePointAt(0); if ((c >= 0x3100 && c <= 0x312f) || 'ˊˇˋ˙'.includes(ch)) { if (cur) Zmap[cur] += ch; } else { cur = ch; Zmap[cur] = ''; } } })();
 this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的 ZSTR 解析一樣
   for (const f of ['zhuyin2.js', 'zhuyin3.js', 'zhuyin4.js']) vm.runInContext(rd(f), z, { filename: f });
-  const txt = [['guard.js', 'guard_ui.js'].map(f => fs.existsSync(path.join(root, f)) ? rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '').join('\n')];
+  const txt = [['guard.js', 'guard_trait.js', 'guard_ui.js'].map(f => fs.existsSync(path.join(root, f)) ? rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '').join('\n')];
   GD.LV.concat([GD.advLevel([ctx.PESTS.find(p => p.td)])]).forEach(L => { txt.push(L.t, L.key, L.hint); L.star3.forEach(c => txt.push(GD.star3txt(c))); });
   txt.push(rd('guard_lv.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''));
   ctx.PESTS.filter(p => p.td).forEach(p => txt.push(p.n));
@@ -233,6 +234,36 @@ if (!pick.size) {
   const r0 = run(L, ['water']), r1 = run(L, ['water'], { tk });
   if (!r1.won || r1.hearts < r0.hearts || !Number.isFinite(r1.W.gold)) flags.push('全部點亮以後反而過不了');
   console.log(`${flags.length ? '✗' : '✓'} 科技樹:${ids.length} 個、全部 ${ids.reduce((x, id) => x + GD.techCost(id), 0)} 顆星` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
+// 特性鉤子:每個特性都要有單元測試;假特性 _probe 證明 guard.js 的 6 個鉤子都會呼叫
+if (!pick.size) {
+  const flags = [], ks = Object.keys(GD.TRAIT);
+  ks.forEach(k => { const T = GD.TRAIT[k]; if (typeof T.test !== 'function') flags.push(k + ' 沒有單元測試'); else T.test().forEach(e => flags.push(k + ':' + e)); });
+  const n = {}, no = {}, c = k => { n[k] = (n[k] || 0) + 1; };      // n:每個鉤子被呼叫幾次;no[k] 打開時那個鉤子說「不」
+  GD.TRAIT._probe = { spawn: () => c('spawn'), tick: () => c('tick'), spd: () => (c('spd'), no.spd ? 0 : 1), hit: (W, p, el, m) => (c('hit'), no.hit ? 0 : m), bite: () => (c('bite'), !no.bite), seen: () => (c('seen'), !no.seen) };
+  const aw = ctx.PESTS.find(p => p.id === 'armyworm'), PS = ctx.PESTS.concat([Object.assign({}, aw, { id: '_probe', td: Object.assign({}, aw.td, { traits: ['_probe'] }) })]);
+  const mk = (hero, tower) => {      // 假害蟲放在路上;hero:英雄站在牠旁邊;tower:旁邊蓋一座噴水塔
+    const W = GD.init(GD.LV[0], { pests: PS, heroes: hero ? ['eelA'] : [] }); W.gold = 1e6;
+    const t = tower ? at(W, 2, 'water') : null, R = W.routes[0], d = t ? GD.near(R, t.x, t.y).d : 300;
+    GD.spawn(W, '_probe', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(R, d);
+    if (hero) { const h = W.heroes[0]; h.x = h.rx = p.x; h.y = h.ry = p.y; }
+    return { W, p };
+  };
+  const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
+  { const { W, p } = mk(1, 1); go(W, 30);
+    if (!p.eng) flags.push('沒有停下來咬旁邊的英雄');
+    if (!W.ev.some(e => e.k === 'shot' && e.tid) || !W.ev.some(e => e.k === 'shot' && e.hid)) flags.push('塔或英雄沒有打旁邊的害蟲'); }
+  { const { W, p } = mk(), d0 = p.d; go(W, 30); const d1 = p.d;
+    no.spd = 1; go(W, 30); const d2 = p.d; p.st.lost = 1; go(W, 30); no.spd = 0;
+    if (!(d1 > d0)) flags.push('害蟲沒有往前走'); if (d2 !== d1) flags.push('spd 回 0 害蟲還在走'); if (!(p.d < d2)) flags.push('迷路時套用了特性的走路速度'); }
+  { const { W, p } = mk(), h0 = p.hp; no.hit = 1; GD.hit(W, p, 10, 'water', null); const h1 = p.hp; no.hit = 0; GD.hit(W, p, 10, 'water', null);
+    if (h1 !== h0) flags.push('hit 回 0 還是扣血'); if (!(p.hp < h1)) flags.push('hit 沒有照原本的倍數扣血'); }
+  { no.bite = 1; const { W, p } = mk(1); go(W, 10); no.bite = 0; if (p.eng) flags.push('bite 回 false 還是停下來咬英雄'); }
+  { no.seen = 1; const { W } = mk(1, 1); go(W, 30); no.seen = 0; if (W.ev.some(e => e.k === 'shot')) flags.push('seen 回 false 還是被塔或英雄打'); }
+  const miss = ['spawn', 'tick', 'spd', 'hit', 'bite', 'seen'].filter(k => !n[k]); if (miss.length) flags.push('沒有被呼叫的鉤子:' + miss.join(' '));
+  delete GD.TRAIT._probe;
+  console.log(`${flags.length ? '✗' : '✓'} 特性鉤子:${ks.length} 種特性的單元測試;假特性 6 個鉤子都接上` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 冒險短關

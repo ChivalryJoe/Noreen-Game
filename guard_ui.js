@@ -420,6 +420,8 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
 
   /* ---------- 事件 → 特效 ---------- */
+  /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
+  const GD_EVFX = {};
   function events(now) {
     W.ev.forEach(e => {
       if (e.k === 'shot' || e.k === 'zap' || e.k === 'pulse') fx.push(Object.assign({ t0: now }, e));
@@ -436,6 +438,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       else if (e.k === 'rxGold') { fx.push({ k: 'react', t0: now, x: e.x + 24, y: e.y - 16, em: '+🏅' + e.n }); once('rxg', '理化派:每一種反應第一次發生,多拿 🏅' + e.n, 2600); }
       else if (e.k === 'policy') fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: 120, el: 'policy' });
       else if (e.k === 'wave') { const A = GD.atk(L); if (A.length > 1 && e.i === A[A.length - 1]) toast('最後一波攻勢!', 1600); else if (W.night) toast('🌙 天黑了!', 1600); }
+      else if (GD_EVFX[e.k]) GD_EVFX[e.k](e, now);
     });
     W.ev.length = 0;
   }
