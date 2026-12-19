@@ -589,6 +589,7 @@ GD.magic = (W, h, x, y) => {
     if (p.trap || gdFly(p)) return; const n = GD.near(W.routes[p.ri], h.x, h.y); if (n.dist > 45) return;
     p.d = n.d; [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.eng = h;
   });
+  gdOn('magic', W, h, x, y);
   W.ev.push({ k: 'magic', id: h.id, x: h.id === 'eelA' ? x : h.x, y: h.id === 'eelA' ? y : h.y, r: R }); return true;
 };
 /** 放大絕招(能量滿 100 才行);eelA、eelB 要點地圖選地方 */
@@ -681,9 +682,10 @@ GD.fly = gdFly;
  *   tower(W, t)         每格、每座會攻擊的塔:先把 t.dm(攻擊倍數)、t.rk(範圍倍數)設回 1 再呼叫;t.am(攻擊間隔倍數)已經算好光環
  *   fired(W, t)         塔打了一次、t.cd 設好之後(要多打一下就把 t.cd 改小)
  *   aim(W, t, cand)     塔選目標前:回傳篩過的候選(回傳空的或不回傳 = 不篩)
- * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[]}}
+ *   magic(W, h, x, y)   英雄 h 放了魔法(x、y 是點的地方)
+ * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[], magic:Function[]}}
  */
-GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [] };
+GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [], magic: [] };
 /** 科技樹給每隻害蟲的特性:{ 效果鍵: GD.TRAIT 的名字 },點了那個鍵,出場時就把特性放進 p.tr(guard_tech.js 填) */
 GD.TECH_TR = {};
 const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };

@@ -32,7 +32,7 @@ Object.assign(GD.TRAIT, {
   /** 元素共鳴(resonance):身上有兩種理化狀態(濕、冷、熱、麻),每 N 秒自己反應一次:扣力氣、停一下 */
   reson: {
     tick(W, p) {
-      const s = p.st; if (p.trap || ['wet', 'cold', 'heat', 'stun'].filter(k => s[k] > 0).length < 2 || W.t - (s.resoT || -99) < W.tk.resonance) return;
+      const s = p.st; if (p.trap || ['wet', 'cold', 'heat', 'stun'].filter(k => s[k] > 0).length < 2 || W.t - (s.resoT != null ? s.resoT : -99) < W.tk.resonance) return;
       s.resoT = W.t; p.hp -= 10 * W.mod.rx; s.stun = Math.max(s.stun, .5); p.hitT = W.t;
       W.ev.push({ k: 'reson', x: p.x, y: p.y });
       gtLog(W, '元素共鳴', '🎶', '身上有兩種狀態的害蟲自己反應,被打了一下、停住一下', '科技樹「元素共鳴」:身上有兩種理化塔給的狀態(濕、冷、熱、麻),每 ' + W.tk.resonance + ' 秒自己反應一次', p.x, p.y);
@@ -136,6 +136,91 @@ GD.ON.tower.push((W, t) => {
   t.dm *= 1 + W.dvK;
 });
 ['ecoTerr', 'tg.light', 'lureDmg', 'huntWeak', 'vsGrow.eco', 'ecoGrow', 'skill.eco', 'foodWeb', 'diversity', 'balance'].forEach(k => GD.TECH_TODO.delete(k));
+
+/* ---------- ✨ 奇幻枝(guard-tech 06) ---------- */
+// 控制結束的那一格:上一格還有、這一格沒了(只看 GD_TICK 倒數的狀態)
+const gtEnd = (p, ks, tag) => { const s = p.st, on = ks.filter(k => s[k] > 0), was = p[tag] || []; p[tag] = on; return was.filter(k => !on.includes(k)); };
+Object.assign(GD.TECH_TR, { dizzy: 'dizzy', lostPoison: 'lostPoison', circle: 'circle', fresh: 'fresh' });
+Object.assign(GD.TRAIT, {
+  /** 頭昏昏(dizzy):跳舞、睡著結束後 2 秒,被打更痛 */
+  dizzy: {
+    tick(W, p) { if (gtEnd(p, ['dance', 'sleep'], '_dz').length) p.st.dizzyT = W.t + 2; },
+    hit: (W, p, el, m) => p.st.dizzyT > W.t ? m * (1 + W.tk.dizzy) : m,
+    test: () => gtTest('dizzy')
+  },
+  /** 迷霧陷阱(lostPoison):迷路的害蟲被毒霧打更痛 */
+  lostPoison: {
+    hit: (W, p, el, m) => el === 'poison' && p.st.lost > 0 ? m * (1 + W.tk.lostPoison) : m,
+    test: () => gtTest('lostPoison')
+  },
+  /** ★中 魔法陣(circle):在 3 座奇幻塔圍成的三角形裡,一種控制結束就接下一種(跳舞 → 迷路 → 睡著),每種最多接一次;只接續,不和別的控制同時 */
+  circle: {
+    tick(W, p) {
+      if (p.P.td.plant) return;      // 植物不會跳舞、睡著
+      const ks = gtEnd(p, GT_CTRL, '_mc'); if (!ks.length || GT_CTRL.some(k => p.st[k] > 0) || p.trap || !gtInCircle(W, p)) return;
+      const used = p._mcU = p._mcU || {}, i = GT_CTRL.indexOf(ks[0]); used[ks[0]] = 1;      // 剛結束的那種也算用過
+      const nx = [1, 2].map(j => GT_CTRL[(i + j) % 3]).find(k => !used[k]);
+      if (!nx) return; used[nx] = 1; p.st[nx] = GT_CTRL_T[nx] * W.mod.ctrl; if (nx === 'dance') p.st.danced = W.t; p._mc = [nx];
+      W.ev.push({ k: 'circle', x: p.x, y: p.y });
+      gtLog(W, '魔法陣', '🔯', GT_CTRL_N[ks[0]] + '結束,馬上接著' + GT_CTRL_N[nx], '科技樹「魔法陣」:3 座奇幻塔圍成三角形,陣裡的控制一種結束就接下一種(每種最多一次)', p.x, p.y);
+    },
+    test: () => gtTest('circle')
+  },
+  /** ★★大 新把戲(fresh):睡著、跳舞不會越用越短(每次都像第一次,深眠的第一次加倍也每次都有) */
+  fresh: {
+    hit(W, p, el, m, src) { if ((el === 'music' || el === 'sleep') && gtSc(src, 'magic')) { p.st.danceN = 0; p.st.sleepN = 0; } return m; },
+    test: () => gtTest('fresh')
+  }
+});
+const GT_CTRL = ['dance', 'lost', 'sleep'], GT_CTRL_T = { dance: 1.5, lost: 1.2, sleep: 2 };
+const GT_CTRL_N = { dance: '跳舞', lost: '迷路', sleep: '睡著' };
+/** 害蟲在不在 3 座奇幻塔圍成的三角形裡(每邊最長 320 像素;塔變了才重算三角形) */
+function gtInCircle(W, p) {
+  const ts = W.towers.filter(t => gtSc(t, 'magic')), key = ts.map(t => t.id).join(',');
+  if (W._cirK !== key) {
+    W._cirK = key; W._cir = [];
+    for (let a = 0; a < ts.length; a++) for (let b = a + 1; b < ts.length; b++) for (let c = b + 1; c < ts.length; c++) {
+      const A = ts[a], B = ts[b], C = ts[c];
+      if ([[A, B], [B, C], [A, C]].every(([u, v]) => Math.hypot(u.x - v.x, u.y - v.y) <= 320) && Math.abs((B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y)) > 2000) W._cir.push([A, B, C]);
+    }
+  }
+  const cr = (u, v) => (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x);
+  return W._cir.some(([A, B, C]) => { const d1 = cr(A, B), d2 = cr(B, C), d3 = cr(C, A); return (d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0); });
+}
+// 雙重魔法(cross):同一隻 2 秒內被兩種不同的奇幻塔打到,冒星星、前進力少 5%(同一隻 2 秒最多一次)
+GD.ON.hit.push((W, t, p) => {
+  if (!W.tk.cross || !gtSc(t, 'magic')) return;
+  const m = p._mg = p._mg || {}; m[t.k] = W.t;
+  if (W.t - (p._crossT != null ? p._crossT : -9) > 2 && Object.keys(m).some(k => k !== t.k && W.t - m[k] <= 2)) { p._crossT = W.t; p.hp -= p.max * W.tk.cross; W.ev.push({ k: 'cross', x: p.x, y: p.y }); }
+});
+// 月夜(night.magic):晚上那幾波,奇幻派的塔範圍變大
+GD.ON.tower.push((W, t) => { if (W.night && W.tk['night.magic'] && gtSc(t, 'magic')) t.rk *= 1 + W.tk['night.magic']; });
+// 回音(echo.magic):奇幻派的塔每打 N 下,多一下不用等;★★大 分身術(clone):每座奇幻塔每 N 秒變出分身,一起攻擊 8 秒(遊戲設定)
+GD.ON.fired.push((W, t) => {
+  if (!gtSc(t, 'magic')) return;
+  if (W.tk.clone) {
+    if (!(t.clT > W.t)) {
+      t.clT = W.t + W.tk.clone; t.cloneT = W.t + 8; W.ev.push({ k: 'clone', x: t.x, y: t.y });
+      gtLog(W, '分身術', '👥', GD.tname(t) + '變出分身,8 秒內一起攻擊', '科技樹「分身術」:每座奇幻塔每 ' + W.tk.clone + ' 秒變出一個分身(遊戲設定)', t.x, t.y);
+    }
+    if (t.cloneT > W.t) gdFire(W, t);
+  }
+  if (W.tk['echo.magic'] && (t.echoN = (t.echoN || 0) + 1) % W.tk['echo.magic'] === 0) t.cd = 0;
+});
+// 呼應(heroEcho):英雄放魔法時,旁邊 150 像素內的奇幻塔馬上再打一次
+GD.ON.magic.push((W, h) => {
+  if (!W.tk.heroEcho) return;
+  W.towers.filter(t => gtSc(t, 'magic') && !(t.pause > 0) && Math.hypot(t.x - h.x, t.y - h.y) <= 150).forEach(t => gdFire(W, t));
+});
+// ★中 全場催眠(skill.magic):點睡眠塔或流行音樂塔放,範圍裡全部睡著(或跳舞)2 秒
+GD.SKILL.magic = { n: '全場催眠', em: '💫', d: '範圍裡的害蟲全部睡著(流行音樂塔:跳舞)2 秒', cd: 35, can: (W, t) => t.k === 'sleep' || t.k === 'music',
+  fn: (W, t) => {
+    const r = t.stat.rng * (t.rk || 1), k = t.k === 'sleep' ? 'sleep' : 'dance';
+    W.pests.filter(p => gdOk(t.stat, p, W, t) && !p.P.td.plant && Math.hypot(p.x - t.x, p.y - t.y) <= r).forEach(p => { p.st[k] = Math.max(p.st[k], 2); if (k === 'dance') p.st.danced = W.t; p.hitT = W.t; });
+    W.ev.push({ k: 'pulse', x: t.x, y: t.y, r, el: t.k === 'sleep' ? 'sleep' : 'music' });
+    gtLog(W, '全場催眠', '💫', GD.tname(t) + '讓範圍裡的害蟲全部' + (k === 'sleep' ? '睡著' : '跳舞') + ' 2 秒', '科技樹「全場催眠」:按了這座塔的「💫 全場催眠」', t.x, t.y);
+  } };
+['cross', 'dizzy', 'lostPoison', 'night.magic', 'echo.magic', 'heroEcho', 'skill.magic', 'circle', 'fresh', 'clone'].forEach(k => GD.TECH_TODO.delete(k));
 
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */

@@ -49,6 +49,9 @@ const TT = (() => {
   const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0 }) }); return p; };      // 不走路(只看效果)
   const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
   const nd = (W, t) => GD.near(W.routes[0], t.x, t.y).d;      // 塔旁邊那段路走了多遠
+  const on = (k, ...a) => GD.ON[k].forEach(f => f(...a));      // 直接叫接點
+  const live = W => { const k = stay(put(W, 0)); k.hp = k.max = 1e9; return k; };      // 留一隻在起點,關卡才不會結束(場上沒害蟲就過關了)
+  const logN = W => W.log.reduce((n, l) => n + (l.c || 1), 0);      // 特殊事件燈一共記了幾次(同一波同名的合成一筆)
   const ab = (nm, f, tk, ok) => { const a = f(), b = f(tk); return ok(a, b) ? [] : [nm + ':沒點 ' + JSON.stringify(a) + '、點了 ' + JSON.stringify(b)]; };
   const shoot = (k, tk, wet) => { const W = mk(tk), t = at(W, 2, k), d = nd(W, t), p = put(W, d + 10), q = put(W, d - 30); if (wet) p.st.wet = 3; t.cd = 0; go(W, 2); return { W, t, p, q }; };
   return {
@@ -90,7 +93,37 @@ const TT = (() => {
       { diversity: .08 }, (a, b) => a[0] === 1 && a[1] === 1 && a[2] === 0 && b[0] === 1.32 && b[1] === 1 && b[2] === 1),
     balance: () => ab('自然平衡', tk => { const W = mk(tk), t = at(W, 1, 'natural'), p = put(W, 100), h0 = p.hp; GD.hit(W, p, 10, 'natural', t); const n = put(W, 100, 'giantsnail'), n0 = n.hp; GD.hit(W, n, 10, 'natural', t);
       const z = put(W, 100); z.x = t.x + 30; z.y = t.y; GD.hit(W, z, 0, 'poison', null); return [+(h0 - p.hp).toFixed(3), +(n0 - n.hp).toFixed(3), t.pause > 0]; },
-      { balance: 1 }, (a, b) => a[0] === b[0] && +(b[1] / a[1]).toFixed(3) === 1.5 && a[2] && !b[2])
+      { balance: 1 }, (a, b) => a[0] === b[0] && +(b[1] / a[1]).toFixed(3) === 1.5 && a[2] && !b[2]),
+    // ✨ 奇幻枝(on:直接叫接點;tick:直接叫害蟲身上特性的 tick)
+    cross: () => ab('雙重魔法', tk => { const W = mk(tk), a = at(W, 1, 'sleep'), b = at(W, 3, 'music'), p = put(W, 100), h0 = p.hp; on('hit', W, a, p); on('hit', W, b, p); on('hit', W, a, p); return +((h0 - p.hp) / p.max).toFixed(3); },
+      { cross: .05 }, (a, b) => a === 0 && b === .05),
+    dizzy: () => ab('頭昏昏', tk => { const W = mk(tk), p = stay(put(W, 300)), hit = () => { const h0 = p.hp; GD.hit(W, p, 10, 'x', null); return +(h0 - p.hp).toFixed(3); }; p.st.dance = .05; go(W, 6); const d1 = hit(); go(W, 60 * 3); return [d1, hit()]; },
+      { dizzy: .25 }, (a, b) => a[0] === 10 && a[1] === 10 && b[0] === 12.5 && b[1] === 10),
+    lostPoison: () => ab('迷霧陷阱', tk => { const W = mk(tk), hit = lo => { const p = put(W, 100); p.st.lost = lo; const h0 = p.hp; GD.hit(W, p, 10, 'poison', null); return h0 - p.hp; }; return +(hit(1) / hit(0)).toFixed(3); },
+      { lostPoison: .5 }, (a, b) => a === 1 && b === 1.5),
+    'night.magic': () => ab('月夜', tk => { const W = mk(tk), t = at(W, 1, 'sleep'), w = at(W, 2, 'water'); live(W); W.night = true; go(W, 1); const n = [+t.rk.toFixed(3), w.rk]; W.night = false; go(W, 1); return n.concat(t.rk); },
+      { 'night.magic': .15 }, (a, b) => a.join() === '1,1,1' && b.join() === '1.15,1,1'),
+    'echo.magic': () => ab('回音', tk => { const W = mk(tk), t = at(W, 1, 'dark'), d = nd(W, t); [put(W, d), put(W, d - 10)].forEach(p => { stay(p); p.hp = p.max = 1e6; }); let n = 0; for (let i = 0; i < 60 * 20; i++) { GD.step(W); n += W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length; W.ev.length = 0; } return n; },
+      { 'echo.magic': 4 }, (a, b) => b >= a * 1.2 && b <= a * 1.3),
+    heroEcho: () => ab('呼應', tk => { const W = GD.init(GD.LV[0], { pests: ctx.PESTS, tk: tk || {}, heroes: ['eelA'] }); W.brk = false; W.wave = W.L.waves.length - 1;
+      const t = at(W, 1, 'dark'), far = at(W, 7, 'dark'), d = nd(W, t), h = W.heroes[0]; [put(W, d), put(W, GD.near(W.routes[0], far.x, far.y).d)].forEach(p => { stay(p); p.hp = p.max = 1e6; }); t.cd = far.cd = 99; h.x = t.x + 60; h.y = t.y; h.mcd = 0; h.rest = 0;
+      W.ev.length = 0; const ok = GD.magic(W, h, h.x, h.y); return [ok, W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length, W.ev.filter(e => e.k === 'shot' && e.tid === far.id).length]; },
+      { heroEcho: 1 }, (a, b) => a[0] && b[0] && a[1] === 0 && b[1] === 1 && b[2] === 0),
+    'skill.magic': () => ab('全場催眠', tk => { const W = mk(tk), t = at(W, 1, 'sleep'), m = at(W, 3, 'music'), ps = [put(W, nd(W, t)), put(W, nd(W, t) - 20)], qs = [put(W, nd(W, m))];
+      const ok = GD.act(W, t), ok2 = GD.act(W, m); return [ok, ok2, ps.filter(p => p.st.sleep >= 2).length, qs.filter(p => p.st.dance >= 2).length, logN(W)]; },
+      { 'skill.magic': 1 }, (a, b) => a.join() === 'false,false,0,0,0' && b.join() === 'true,true,2,1,2'),
+    circle: () => ab('魔法陣', tk => { const W = mk(tk); [1, 2, 3].forEach(i => at(W, i, 'sleep')); const tick = p => p.tr.forEach(T => T.tick && T.tick(W, p, GD.DT)), mkp = (x, y) => { const p = put(W, 100); p.x = x; p.y = y; return p; };
+      const p = mkp(310, 377), q = mkp(700, 600), o = [];
+      [p, q].forEach(x => { x.st.dance = 1; tick(x); x.st.dance = 0; tick(x); }); o.push(p.st.lost > 0, q.st.lost > 0);
+      p.st.lost = 0; tick(p); o.push(p.st.sleep > 0); p.st.sleep = 0; tick(p); o.push(p.st.dance > 0 || p.st.lost > 0, W.log.length); return o; },
+      { circle: 1 }, (a, b) => a.join() === 'false,false,false,false,0' && b.join() === 'true,false,true,false,1'),
+    fresh: () => ab('新把戲', tk => { const W = mk(tk), s = at(W, 1, 'sleep'), m = at(W, 3, 'music'), p = put(W, 100), o = [];
+      for (let i = 0; i < 3; i++) { p.st.sleep = 0; GD.hit(W, p, 0, 'sleep', s); o.push(+p.st.sleep.toFixed(3)); }
+      const q = put(W, 100); for (let i = 0; i < 3; i++) { q.st.dance = 0; GD.hit(W, q, 0, 'music', m); o.push(+q.st.dance.toFixed(3)); } return [o[0], o[2], o[3], o[5]]; },
+      { fresh: 1 }, (a, b) => a[1] < a[0] && a[3] < a[2] && b[1] === b[0] && b[3] === b[2] && b[0] === a[0]),
+    clone: () => ab('分身術', tk => { const W = mk(tk), t = at(W, 1, 'dark'), d = nd(W, t); [put(W, d), put(W, d - 10)].forEach(p => { stay(p); p.hp = p.max = 1e6; }); let n = 0, c = 0;
+      for (let i = 0; i < 60 * 8; i++) { GD.step(W); n += W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length; W.ev.length = 0; c += t.cloneT > W.t ? 1 : 0; } return [n, c > 0, W.log.length]; },
+      { clone: 30 }, (a, b) => !a[1] && a[2] === 0 && b[1] && b[2] === 1 && b[0] >= a[0] * 1.8)
   };
 })();
 Object.assign(vm.runInContext('GT_TEST', ctx), TT);
@@ -101,7 +134,7 @@ const Zmap = {};
 (function () { let cur = null; for (const ch of ZSTR) { const c = ch.codePointAt(0); if ((c >= 0x3100 && c <= 0x312f) || 'ˊˇˋ˙'.includes(ch)) { if (cur) Zmap[cur] += ch; } else { cur = ch; Zmap[cur] = ''; } } })();
 this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的 ZSTR 解析一樣
   for (const f of ['zhuyin2.js', 'zhuyin3.js', 'zhuyin4.js']) vm.runInContext(rd(f), z, { filename: f });
-  const txt = [['guard.js', 'guard_trait.js', 'guard_ui.js'].map(f => fs.existsSync(path.join(root, f)) ? rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '').join('\n')];
+  const txt = [['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_ui.js'].map(f => fs.existsSync(path.join(root, f)) ? rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '').join('\n')];
   GD.LV.concat([GD.advLevel([ctx.PESTS.find(p => p.td)])]).forEach(L => { txt.push(L.t, L.key, L.hint); L.star3.forEach(c => txt.push(GD.star3txt(c))); });
   txt.push(rd('guard_lv.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''));
   ctx.PESTS.filter(p => p.td).forEach(p => txt.push(p.n));

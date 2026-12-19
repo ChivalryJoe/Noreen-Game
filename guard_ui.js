@@ -454,7 +454,10 @@ GAMES.guard = (play, done, loc, Ls) => {
   const GD_EVFX = {
     skill: (e, now) => { fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.r || 100, el: 'magic' }); },      // 點選技能
     splash: (e, now) => { fx.push(Object.assign({}, e, { k: 'shot', t0: now })); },      // 打到後分裂
-    reson: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🎶' }); }      // 元素共鳴
+    reson: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🎶' }); },      // 元素共鳴
+    cross: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '✨' }); },      // 雙重魔法
+    circle: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🔯' }); },      // 魔法陣接下一種控制
+    clone: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x + 40, y: e.y - 10, em: '👥' }); SND.pop(); }      // 分身術
   };
   function events(now) {
     W.ev.forEach(e => {
@@ -530,6 +533,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     });
     // 塔
     W.towers.forEach(t => {
+      if (t.cloneT > W.t) { g.save(); g.globalAlpha = .55; ring(t.x + 40, t.y - 14, 21, GD_SC[t.D.sc], '#fff', 2); label(t.D.em, t.x + 40, t.y - 13, 23); g.restore(); }      // 分身術:旁邊半透明的分身
       ring(t.x, t.y, 27, t.pause > 0 ? '#bbb' : GD_SC[t.D.sc], '#fff', 3); label(t.D.em, t.x, t.y + 1, 30);
       if (!t.D.pol) { const w = t.lv > 6 ? 9 : 13; for (let i = 0; i < t.lv; i++) label('⭐', t.x - (t.lv - 1) * w / 2 + i * w, t.y + 32, t.lv > 6 ? 10 : 12); }
       if (t.D.pol) { g.fillStyle = '#7a4a10'; label('×' + t.uses, t.x + 24, t.y + 24, 17); }      // 政策還能發布幾次
