@@ -14,18 +14,20 @@ const gdPass = g => Object.values(mgState().best[g] || {}).filter(b => b && b.s 
 const gdBeat = (g, n) => ((mgState().best[g] || {})[n] || {}).s >= 1;      // 第 n 關過了沒(和 gdPass 同一個算法)
 const gdChDone = c => GD.LV.every((L, i) => L.ch !== c || gdBeat('guard', i + 1));      // 第 c 章的普通關都過了
 const gdHardOpen = () => gdChDone(1);
+const gdChOpen = () => { let c = 1; while (GD.LV.some(L => L.ch === c + 1) && gdChDone(c)) c++; return c; };      // 現在開到第幾章(科技樹的 ch 節點那章開了才出現)
 MG_GATE.guardH = n => { const c = (GD.LVH[n - 1] || GD.LVH[0]).ch; return gdChDone(c) || '第 ' + c + ' 章普通 ' + GD.LV.filter(L => L.ch === c).length + ' 關都過了,才能挑戰這一章的困難關'; };
 MG_EXTRA.guard = sc => { if (!gdHardOpen()) return; const b = put(sc, btn('💀 挑戰困難模式', 0, 700, () => mgList('guardH'), 'go')); b.style.left = 'auto'; b.style.right = '14px'; };
 MG_EXTRA.guardH = sc => { const b = put(sc, btn('↩ 回普通模式', 0, 700, () => mgList('guard'))); b.style.left = 'auto'; b.style.right = '14px'; };
 /**
  * 存檔 S.gd(守護家園自己的紀錄;沒有就補,不升 SAVE_VER)。
- * @typedef {{seenG:number, seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[]}} GdSave
+ * @typedef {{seenG:number, seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[], techV:number, techMsg?:number}} GdSave
  * seenG 看過「長大」的知識卡;seenR 看過知識卡的反應;seenP 在守護家園遇過的害蟲(第一次會跳「要小心的生物」卡,也記進 S.pests);seenT 看過知識卡的防治工具和政策
- * school、towers、team 上次出發選的流派、塔、英雄;heroes 每位英雄的經驗、天賦(每層選了第幾個)、覺醒;tech 點亮的科技樹節點(GD.TECH 的代號)
+ * school、towers、team 上次出發選的流派、塔、英雄;heroes 每位英雄的經驗、天賦(每層選了第幾個)、覺醒;tech 點亮的科技樹節點(GD.TECH 的代號);techV 科技樹版本(GD.TECH_V);techMsg 改版退星星後還沒提示
  */
 const gdSave = () => {
   const G = S.gd = S.gd || {}; G.seenG = G.seenG || 0; G.seenR = G.seenR || {}; G.seenP = G.seenP || {}; G.seenT = G.seenT || {};
-  if (!GD.SCHOOLS[G.school]) G.school = 'phys'; G.towers = G.towers || []; G.team = G.team || null; G.heroes = G.heroes || {}; G.tech = (G.tech || []).filter(GD.techNode); return G;
+  if (!GD.SCHOOLS[G.school]) G.school = 'phys'; G.towers = G.towers || []; G.team = G.team || null; G.heroes = G.heroes || {}; if (G.techV !== GD.TECH_V) { if ((G.tech || []).length) G.techMsg = 1; G.tech = []; G.techV = GD.TECH_V; }      // 科技樹改版:星星全部退回,出發畫面提示一次
+  G.tech = G.tech.filter(GD.techNode); return G;
 };
 const gdAvail = () => ['eelA', 'eelB'].concat(['mochi', 'biscuit', 'dot'].filter(f => (S.friends || []).includes(f)));      // 朋友英雄要先在出門冒險交到朋友
 const gdHeroName = id => GD.HEROES[id].friend ? (FRIENDS[id] || GD.HEROES[id]).n : (S.eels[GD_EEL[id]] || {}).name || GD.HEROES[id].n;
@@ -155,6 +157,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       save(); mk();
       if (gi === 0) once('start', '點路旁邊的草地蓋塔,蓋好按「▶ 開始」', 3600);
     }, '出發!');
+    if (G.techMsg) { delete G.techMsg; save(); toast('科技樹改版了,星星都退回來,可以重新點', 4000); }
     const pb = prepO.querySelector('.pb'), line = () => { const d = document.createElement('div'); d.className = 'gdrow'; d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px'; pb.appendChild(d); return d; };
     const render = () => {
       const SC = GD.SCHOOLS[LO.school]; pb.innerHTML = '';
@@ -181,25 +184,39 @@ GAMES.guard = (play, done, loc, Ls) => {
       return `<div class="row" style="font-size:20px;gap:10px;${got ? 'background:#e6f7e0' : ''}"><span style="flex:none;width:52px;height:52px;font-size:40px;text-align:center;line-height:52px">${pic}</span><div style="flex:1;min-width:0"><b>${got ? '✅ ' + zh(nm + ' → ' + T.n) : zh('❓ → ' + T.n)}</b> ${T.em}<br><span style="font-size:18px">${zh(got ? H.why : '謎語:' + H.q)}</span></div></div>`;
     }).join(''), null, '好了');
   }
-  function techTree(back, br) {      // 科技樹:用遊戲廳守護家園的星星點亮;第 n 層每個花 n+1 顆,要先點亮上一層的;隨時可以免費重置
-    const G = gdSave(), o = overlay('🌳 科技樹', '', back, '好了'), pb = o.querySelector('.pb');
+  function techTree(back, br) {      // 科技樹:用遊戲廳守護家園的星星點亮;每層的成本照 GD.TECH_COST,要先點亮上一層;★中、★★大二選一(可以換);隨時可以免費重置
+    const G = gdSave(), o = overlay('🌳 科技樹', '', back, '好了'), pb = o.querySelector('.pb'), ch = gdChOpen();
     const reset = btn('🔄 重置', 0, 0, () => { if (!G.tech.length) return; G.tech = []; save(); SND.pop(); toast('星星都拿回來了,可以重新點'); render(); }, '');
     o.querySelector('.pf').prepend(reset);
     br = GD.TECH[br] ? br : 'phys';
+    const todo = N => Object.keys(N.fx).some(k => GD.TECH_TODO.has(k));
+    const wow = N => {      // 點亮 ★中、★★大:慶祝+卡(k 是知識句,或「遊戲設定:」開頭的遊戲設定)
+      const cf = document.createElement('div'); cf.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:60'; stage.appendChild(cf); confetti(cf, 40); setTimeout(() => cf.remove(), 6000);
+      setTimeout(() => SND.ok(), 400);
+      const game = /^遊戲設定/.test(N.k);
+      overlay((N.kind === 'big' ? '★★ ' : '★ ') + N.n, gdRow(zh(N.d + (todo(N) ? '(之後開放)' : ''))) + gdRow((game ? '🎮 ' : '📖 ') + zh(N.k), 'background:' + (game ? '#f3e8ff' : '#e8f6ff')), null, '知道了');
+      say(N.n + '。' + N.k);
+    };
     const render = () => {
       const left = gdTechLeft(); pb.innerHTML = '';
-      pb.insertAdjacentHTML('beforeend', gdRow('⭐ ' + zh('科技樹的星星:遊戲廳守護家園拿到 ' + gdStarPts() + ' 顆(困難模式的星星一顆算兩顆),還可以用 ' + left + ' 顆。第 n 層每個要 n+1 顆星,要先點亮上一層;按「🔄 重置」星星全部拿回來。'), 'background:#fff7d6;font-size:20px'));
+      pb.insertAdjacentHTML('beforeend', gdRow('⭐ ' + zh('科技樹的星星:遊戲廳守護家園拿到 ' + gdStarPts() + ' 顆(困難模式的星星一顆算兩顆),還可以用 ' + left + ' 顆。要先點亮上一層;第 4 層 ★ 和第 8 層 ★★ 是大變化,兩個只能選一個(可以換);按「🔄 重置」星星全部拿回來。'), 'background:#fff7d6;font-size:20px'));
       const r = line(); Object.entries(GD.TECH).forEach(([b, B]) => pbtn(r, B.em + ' ' + B.n + ' ' + G.tech.filter(id => id.startsWith(b + '.')).length, () => { br = b; render(); }, b === br ? 'ok' : ''));
       GD.TECH[br].t.forEach((row, i) => {
-        const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:10px;margin:4px 0 10px;align-items:stretch'; pb.appendChild(d);
-        d.insertAdjacentHTML('beforeend', '<div style="flex:none;width:64px;font-size:18px;align-self:center">' + zh('第 ' + (i + 1) + ' 層') + '<br>⭐' + (i + 2) + '</div>');
+        const big = GD.techBig(row[0]), star = row[0].kind === 'big' ? '★★' : big ? '★' : '', d = document.createElement('div');
+        d.style.cssText = 'display:flex;gap:10px;margin:4px 0 10px;align-items:stretch' + (big ? ';border:4px solid #e8b400;border-radius:18px;padding:6px;background:#fff3c4' : ''); pb.appendChild(d);
+        d.insertAdjacentHTML('beforeend', '<div style="flex:none;width:64px;font-size:18px;align-self:center">' + (star ? '<b style="color:#b07800;font-size:22px">' + star + '</b><br>' : '') + zh('第 ' + (i + 1) + ' 層') + '<br>⭐' + GD.TECH_COST[i] + '</div>');
         row.forEach((N, k) => {
-          const id = br + '.' + i + '.' + k, on = G.tech.includes(id), can = GD.techCan(G.tech, id), box = document.createElement('div');
+          const id = br + '.' + i + '.' + k, on = G.tech.includes(id);
+          if (!on && (N.ch || 1) > ch) return;      // 還沒開的章的節點不出現
+          const sib = big && !on && G.tech.find(x => x.startsWith(br + '.' + i + '.')), can = sib ? GD.techCan(G.tech.filter(x => x !== sib), id, ch) : GD.techCan(G.tech, id, ch), box = document.createElement('div');
           box.style.cssText = 'flex:1 1 0;min-width:0;font-size:19px;padding:6px 10px;border-radius:14px;background:' + (on ? '#d9f5c8' : can ? '#fff' : '#eee') + (can || on ? '' : ';opacity:.6'); d.appendChild(box);
-          box.innerHTML = '<b>' + (on ? '✅ ' : '') + zh(N.n) + '</b><br>' + zh(N.d);
+          box.innerHTML = '<b>' + (on ? '✅ ' : '') + zh(N.n) + '</b><br>' + zh(N.d + (todo(N) ? '(之後開放)' : ''));
           if (!on && can) {
-            const c = GD.techCost(id), b = btn('點亮 ⭐' + c, 0, 0, () => { if (gdTechLeft() < c) { toast('星星不夠:在遊戲廳玩守護家園拿星星', 2400); return; } G.tech.push(id); save(); SND.ok(); render(); }, left >= c ? 'ok' : '');
-            b.style.cssText += ';position:relative;left:auto;top:auto;font-size:18px;padding:2px 12px;margin-top:6px' + (left >= c ? '' : ';opacity:.5'); box.appendChild(b);
+            const c = GD.techCost(id), ok = sib || left >= c, b = btn(sib ? '🔁 換成這個' : '點亮 ⭐' + c, 0, 0, () => {
+              if (!sib && gdTechLeft() < c) { toast('星星不夠:在遊戲廳玩守護家園拿星星', 2400); return; }
+              if (sib) G.tech = G.tech.filter(x => x !== sib); G.tech.push(id); save(); SND.ok(); render(); if (big) wow(N);
+            }, ok ? 'ok' : '');
+            b.style.cssText += ';position:relative;left:auto;top:auto;font-size:18px;padding:2px 12px;margin-top:6px' + (ok ? '' : ';opacity:.5'); box.appendChild(b);
           }
         });
       });

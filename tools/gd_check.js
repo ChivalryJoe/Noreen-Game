@@ -20,7 +20,9 @@
 // 英雄另外驗(不分關):5 位英雄的魔法、大絕招都放得出來、有效果;天賦、覺醒全部點滿數值正常;經驗和等級對得上。
 // 防治派另外驗(不分關):只帶稻草人和發電機,每一種第 9 級都演化得到;沒電選不了要電的;每座塔最多放 2 個籠子或網子;
 //   籠子關住害蟲、時間到算捕捉;籠子被打壞,關著的同伴被救出來;網子擋路;政策用完次數就不能再發布;檢疫站讓剛進來的害蟲停下來。
-// 科技樹另外驗(不分關):6 枝 × 5 層 × 2 個、全部 240 顆星;每個效果都有地方用;全部點亮時心、護盾、價錢、塔、英雄、政策、籠子的加成真的有加上去,而且還是過得了。
+// 科技樹另外驗(不分關):6 枝 × 8 層,普通層一個數值一個小機制(加上那章開了才出現的),第 4、8 層 ★中、★★大二選一;
+//   6 章做完 468 點最多 2 個大、或 1 個大 3 個中,剩下的點不夠再拿一個中;關卡的總點數不超過 468;每個效果都有地方用(還沒做好的列 GD.TECH_TODO);
+//   全部的效果加起來時心、價錢、塔、英雄、政策、籠子的加成真的有加上去,而且還是過得了。
 // 特性鉤子另外驗(不分關):guard_trait.js 每個特性都要有單元測試 test 而且通過;假特性 _probe 證明 6 個鉤子都會被呼叫、說「不」時有效。
 // 冒險短關另外驗:三種害蟲組合 × 兩張地圖,不蓋塔一定輸、至少 8 種起手塔過得了、第 3 顆星的條件都拿得到。
 // 全部關卡另外檢查:注音(關卡文字、塔、反應、害蟲名,以及 guard_ui.js 字串裡的每個字都要有注音)。
@@ -245,15 +247,28 @@ if (!pick.size) {
 }
 // 科技樹
 if (!pick.size) {
-  const flags = [], ids = Object.keys(GD.TECH).flatMap(b => GD.TECH[b].t.flatMap((r, i) => r.map((_, k) => b + '.' + i + '.' + k)));
-  if (ids.length !== 60 || ids.reduce((a, id) => a + GD.techCost(id), 0) !== 240) flags.push('科技樹不是 6 枝 × 5 層 × 2 個、共 240 顆星');
-  const USED = /^((dmg|rng|rate|dur|cost)\.(phys|eco|magic|ctl|all)|rx|rxGold|gold|natural|ctrl|xp|ult|hhp|hdmg|hspd|hrest|hmcd|en0|gold0|gold0p|hearts|shield|sell|pol|objhp|capT)$/;      // GD.init、GD.tstat、GD.cost 認得的效果
-  ids.forEach(id => { const N = GD.techNode(id); if (!N || !N.n || !N.d) flags.push(id + ' 少了名字或說明'); else Object.keys(N.fx).forEach(k => { if (!USED.test(k)) flags.push(id + ' 的效果 ' + k + ' 沒有地方用'); }); });
+  const flags = [], ids = Object.keys(GD.TECH).flatMap(b => GD.TECH[b].t.flatMap((r, i) => r.map((_, k) => b + '.' + i + '.' + k))), C = GD.TECH_COST, MAX = 468;      // MAX:6 章做完的點數
+  Object.entries(GD.TECH).forEach(([b, B]) => { if (B.t.length !== 8) flags.push(b + ' 不是 8 層'); B.t.forEach((r, i) => {
+    const big = i === 3 || i === 7, ks = r.filter(N => !N.ch).map(N => N.kind).sort().join();
+    if (ks !== (big ? (i === 3 ? 'mid,mid' : 'big,big') : 'mech,num')) flags.push(b + ' 第 ' + (i + 1) + ' 層不是' + (big ? '兩個 ★' : '一個數值一個小機制') + '(' + ks + ')');
+    if (big && r.some(N => N.ch)) flags.push(b + ' 第 ' + (i + 1) + ' 層:★ 層不放 ch 節點'); }); });
+  const mid = C.slice(0, 4).reduce((x, y) => x + y), bigC = C.reduce((x, y) => x + y);      // 每層點一個走到 ★中、★★大
+  for (let nb = 0; nb <= 6; nb++) for (let nm = 0; nb + nm <= 6; nm++) { const c = nb * bigC + nm * mid;      // nb 個大、另外 nm 個中
+    if (c <= MAX && (nb > 2 || (nb === 2 && nm > 0) || (nb === 1 && nm > 3))) flags.push(MAX + ' 點拿得到 ' + nb + ' 個大 ' + nm + ' 個中(' + c + ' 點)'); }
+  if (MAX - 2 * bigC >= mid || MAX - bigC - 3 * mid >= mid) flags.push('2 個大或 1 個大 3 個中以後,剩下的點還夠再拿一個中');
+  const lvPts = GD.LV.length * 3 + (GD.LVH || []).length * 6; if (lvPts > MAX) flags.push('關卡的總點數 ' + lvPts + ' 超過 ' + MAX + ':加關卡要先重訂科技樹的成本');
+  const USED = /^((dmg|rng|rate|dur|cost)\.(phys|eco|magic|ctl|all)|rx|rxGold|gold|natural|ctrl|xp|ult|hhp|hdmg|hspd|hrest|hmcd|en0|gold0|gold0p|hearts|shield|sell|pol|objhp|capT|(tg|chain|pierce|aoe|splash|vsGrow|night|echo)\.\w+|skill\.(phys|eco|magic|ctl)|rxExpand|capIce|capPuddle|rxChain|resonance|tri|ecoTerr|lureDmg|huntWeak|ecoGrow|foodWeb|diversity|balance|cross|dizzy|lostPoison|heroEcho|circle|fresh|clone|poke|thorn|autoCage|escHurt|repair|wallDmg|polStun|ipm|smartGen|combo|hdash|swim|coopMag|xpShare|heroAura|ultKeep|mag2|relay|ultCombo|revive|move|record|upDisc|interest|waveShield|homeRegen|growGold|firstBuild|rally|slot)$/;      // GD.init、GD.tstat、GD.cost 認得的效果,加上 spec §5 的新鍵
+  const fxKeys = new Set();
+  ids.forEach(id => { const N = GD.techNode(id); if (!N || !N.n || !N.d || !N.kind) flags.push(id + ' 少了名字、說明或種類'); else { if (GD.techBig(N) && !N.k) flags.push(id + ' 是 ★ 卻沒有卡(k)'); Object.keys(N.fx).forEach(k => { fxKeys.add(k); if (!USED.test(k)) flags.push(id + ' 的效果 ' + k + ' 沒有地方用'); }); } });
+  GD.TECH_TODO.forEach(k => { if (!fxKeys.has(k)) flags.push('GD.TECH_TODO 的 ' + k + ' 沒有節點用(做好了要拿掉)'); });
   if (GD.techCan([], 'phys.1.0') || !GD.techCan(['phys.0.1'], 'phys.1.0') || GD.techCan(['eco.0.0'], 'phys.1.0')) flags.push('上一層沒點亮也能點下一層');
+  if (!GD.techCan(['phys.2.0'], 'phys.3.1') || GD.techCan(['phys.2.0', 'phys.3.0'], 'phys.3.1') || !GD.techCan(['phys.2.0', 'phys.0.0', 'phys.0.1'], 'phys.0.1')) flags.push('★ 層沒有二選一(或普通層不能兩個都點)');
+  const chN = ids.filter(id => GD.techNode(id).ch); chN.forEach(id => { const N = GD.techNode(id), pre = [id.split('.')[0] + '.' + (+id.split('.')[1] - 1) + '.0'];
+    if (GD.techCan(pre, id, N.ch - 1) || !GD.techCan(pre, id, N.ch)) flags.push(id + ' 不是第 ' + N.ch + ' 章開了才能點'); });
   const tk = GD.techFx(ids), L = GD.LV[0], mk = t => { const W = GD.init(L, { pests: ctx.PESTS, heroes: EELS, tk: t }); return W; }, W0 = mk({}), W1 = mk(tk);
-  if (W1.maxHearts !== W0.maxHearts + 1 || W1.shield !== W0.shield + 1 || W1.gold !== W0.gold + 50) flags.push('家的心、護盾、開場除害獎勵沒加上去');
+  if (W1.maxHearts !== W0.maxHearts + 1 || W1.gold !== W0.gold + 50) flags.push('家的心、開場除害獎勵沒加上去');
   if (!(GD.cost(W1, 'water', 1) < GD.cost(W0, 'water', 1))) flags.push('蓋塔沒有變便宜');
-  if (W1.heroes[0].en !== 30 || !(W1.heroes[0].D.hp > W0.heroes[0].D.hp) || !(W1.heroes[0].D.mcd < W0.heroes[0].D.mcd)) flags.push('英雄的開場能量、力氣、魔法冷卻沒加上去');
+  if (!(W1.heroes[0].D.hp > W0.heroes[0].D.hp) || !(W1.heroes[0].D.mcd < W0.heroes[0].D.mcd)) flags.push('英雄的力氣、魔法冷卻沒加上去');
   if (!(W1.mod.rx > W0.mod.rx && W1.mod.natural > W0.mod.natural && W1.mod.gold > W0.mod.gold)) flags.push('反應、天敵、除害獎勵的加成沒加上去');
   W0.gold = W1.gold = 1e6;
   const a = at(W0, 0, 'water'), b = at(W1, 0, 'water');
@@ -263,8 +278,8 @@ if (!pick.size) {
   const cage = W => { const t = at(W, 2, 'scare'); GD.upgrade(W, t); GD.upgrade(W, t, 'c'); return t.stat.place; }, c0 = cage(W0), c1 = cage(W1);
   if (!(c1[1] > c0[1] && c1[3] < c0[3])) flags.push('籠子的力氣、送走的時間沒加上去');
   const r0 = run(L, ['water']), r1 = run(L, ['water'], { tk });
-  if (!r1.won || r1.hearts < r0.hearts || !Number.isFinite(r1.W.gold)) flags.push('全部點亮以後反而過不了');
-  console.log(`${flags.length ? '✗' : '✓'} 科技樹:${ids.length} 個、全部 ${ids.reduce((x, id) => x + GD.techCost(id), 0)} 顆星` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (!r1.won || r1.hearts < r0.hearts || !Number.isFinite(r1.W.gold)) flags.push('全部的效果加起來反而過不了');
+  console.log(`${flags.length ? '✗' : '✓'} 科技樹:${ids.length} 個(★ ${ids.filter(id => GD.techBig(GD.techNode(id))).length}、ch ${chN.length});走到中 ${mid}、走到大 ${bigC};${MAX} 點最多 2 大或 1 大 3 中;關卡共 ${lvPts} 點;還沒做好的效果 ${GD.TECH_TODO.size} 個` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 特性鉤子:每個特性都要有單元測試;假特性 _probe 證明 guard.js 的 6 個鉤子都會呼叫
