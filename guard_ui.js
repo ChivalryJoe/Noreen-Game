@@ -4,15 +4,17 @@
    每關開始先出「出發畫面」:選流派、帶哪些塔(塔位)、帶哪些英雄;英雄天賦也在這裡選。點英雄 → 選單裡放魔法、大絕招。
    防治派:點會放東西的塔 →「放籠子/網子」→ 點範圍裡的路;點壞掉的籠子、網子可以修;點政策建築發布政策。
    每波攻勢打完停下來,出「要調整嗎?」橫幅和「▶ 下一波」;長大的害蟲畫大一點加 💪;失敗畫面列出這一關的奇效組合。
-   困難模式 GAMES.guardH:同一個畫面,關卡換成 GD.LVH;普通 6 關都過了才開(關卡表右下「💀 挑戰困難模式」)。
+   困難模式 GAMES.guardH:同一個畫面,關卡換成 GD.LVH;照章開:第 1 章普通關都過了,關卡表右下出現「💀 挑戰困難模式」;每一章的困難關要那一章的普通關都過了。
    規則在 guard.js(GD),地圖和關卡在 guard_lv.js。這個檔只管畫面和觸控。 */
 MGL.guard = GD.LV.map((L, i) => ({ gi: i, t: L.t }));
-MGL.guardH = GD.LVH.map((L, i) => ({ gi: i, t: L.t, hard: 1 }));      // 困難模式:普通 6 關都過了才開(MG_GATE.guardH)
+MGL.guardH = GD.LVH.map((L, i) => ({ gi: i, t: L.t, hard: 1 }));      // 困難模式:照章開(MG_GATE.guardH)
 // 第 3 顆星的條件不主動顯示(每關不同),要在遊戲裡點「⭐ 說明」才看得到
 STAR_RULES.guard = STAR_RULES.guardH = ['守住家園,過關', '家的心剩一半以上', '做到一個小挑戰(在遊戲裡點「⭐ 說明」看)'];
 const gdPass = g => Object.values(mgState().best[g] || {}).filter(b => b && b.s >= 1).length;      // 過了幾關
-const gdHardOpen = () => gdPass('guard') >= GD.LV.length;
-MG_GATE.guardH = () => gdHardOpen() || '普通模式 ' + GD.LV.length + ' 關都過了,才能挑戰困難模式';
+const gdBeat = (g, n) => ((mgState().best[g] || {})[n] || {}).s >= 1;      // 第 n 關過了沒(和 gdPass 同一個算法)
+const gdChDone = c => GD.LV.every((L, i) => L.ch !== c || gdBeat('guard', i + 1));      // 第 c 章的普通關都過了
+const gdHardOpen = () => gdChDone(1);
+MG_GATE.guardH = n => { const c = (GD.LVH[n - 1] || GD.LVH[0]).ch; return gdChDone(c) || '第 ' + c + ' 章普通 ' + GD.LV.filter(L => L.ch === c).length + ' 關都過了,才能挑戰這一章的困難關'; };
 MG_EXTRA.guard = sc => { if (!gdHardOpen()) return; const b = put(sc, btn('💀 挑戰困難模式', 0, 700, () => mgList('guardH'), 'go')); b.style.left = 'auto'; b.style.right = '14px'; };
 MG_EXTRA.guardH = sc => { const b = put(sc, btn('↩ 回普通模式', 0, 700, () => mgList('guard'))); b.style.left = 'auto'; b.style.right = '14px'; };
 /**

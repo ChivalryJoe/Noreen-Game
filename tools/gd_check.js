@@ -11,7 +11,8 @@
 //      普通第 4~6 關最多 4 種、困難最多 2 種(混搭多種塔要比較輕鬆;超過就列出過關的塔)。
 //   3. 奇效組合(L.combo)每一組都過得了,害蟲前進力再 ×1.2 也過得了(有餘裕);每組塔的種類不超過那一關的塔位。
 //   4. 第 3 顆星的每個條件(star3)都找得到一種過關又做到它的玩法,而且帶的塔不超過那一關的塔位。
-//      塔位照順序玩:普通第 1~3 關 1 個、第 4~6 關 2 個;困難第 1~3 關 3 個、4~6 關 4 個、7~9 關 5 個、第 10 關 6 個。
+//      塔位照順序玩(困難關在那一章的普通關都過了才打):1 + floor(這關之前過了幾關 ÷ 3),最多全部的塔(K.length);
+//      第 1 章算出來是普通 1、1、1、2、2、2,困難 3、3、3、4、4、4、5、5、5、6。
 //   5. 同樣的玩法跑兩次,結果完全一樣。
 // 攻勢、長大另外驗(不分關):一開始停著等「開始」、攻勢打完停下來問「要調整嗎?」;長大 5 秒後才開始、最多 GD.GROW.max 倍、被影響就停。
 // 英雄另外驗(不分關):5 位英雄的魔法、大絕招都放得出來、有效果;天賦、覺醒全部點滿數值正常;經驗和等級對得上。
@@ -50,8 +51,9 @@ this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的
 
 let bad = 0; const t0 = Date.now();
 const nm = p => p.map(t => GD.TOWERS[t].em + GD.TOWERS[t].n).join('+');
-const LEVELS = GD.LV.map((L, k) => ({ L, id: k + 1, tag: '第 ' + (k + 1) + ' 關', slots: k < 3 ? 1 : 2, min: k === 0 ? 8 : k < 3 ? 4 : 0, max: k < 3 ? 99 : 4 }))
-  .concat((GD.LVH || []).map((L, k) => ({ L, id: 'h' + (k + 1), tag: '困難第 ' + (k + 1) + ' 關', slots: [3, 3, 3, 4, 4, 4, 5, 5, 5, 6][k], min: 0, max: 2 })));
+const slotsAt = n => Math.min(K.length, 1 + Math.floor(n / 3));      // 這關之前過了 n 關時的塔位
+const LEVELS = GD.LV.map((L, k) => ({ L, id: k + 1, tag: '第 ' + (k + 1) + ' 關', slots: slotsAt(k), min: k === 0 ? 8 : k < 3 ? 4 : 0, max: k < 3 ? 99 : 4 }))
+  .concat((GD.LVH || []).map((L, k) => ({ L, id: 'h' + (k + 1), tag: '困難第 ' + (k + 1) + ' 關', slots: slotsAt(GD.LV.filter(M => M.ch <= L.ch).length + k), min: 0, max: 2 })));      // 困難第 k+1 關:前面過了到這章為止的普通關,加上前面的困難關
 const want = V => !pick.size || pick.has(V.id) || (typeof V.id === 'string' && pick.has('h'));
 LEVELS.filter(want).forEach(({ L, tag: lt, slots, min, max }) => {
   const flags = [], memo = new Map(), sim = (p, o = {}) => { const k = p.join() + JSON.stringify(o); if (!memo.has(k)) memo.set(k, run(L, p, o)); return memo.get(k); };

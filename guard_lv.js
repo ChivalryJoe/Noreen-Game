@@ -3,7 +3,7 @@
    困難模式:GD.LVH(第 1~6 關用 GD.hard 從普通關放大,第 7~10 關另外設計;farm3 兩條路在家門前會合)。
    地圖:routes 路線(折線,最後一點是家門口)、home 家、rally 英雄一開始站的地方、fields 背景的菜園(畫面用)。
    關卡:waves 每一波 { g: [[害蟲, 隻數, 間隔秒, 延遲秒, 第幾條路線]], night 晚上, brk 新的攻勢(前面停下來問「要調整嗎?」;第一波一定是) };
-   gold 開場的除害獎勵;hpK 害蟲前進力的倍率;gap 同一波攻勢裡波和波之間幾秒;big 每章最後的大挑戰;key 失敗時給的關鍵提示;hint 按 💡 的提示;
+   ch 第幾章(普通、困難都要寫;困難模式照章開,見 guard_ui.js 的 MG_GATE.guardH);gold 開場的除害獎勵;hpK 害蟲前進力的倍率;gap 同一波攻勢裡波和波之間幾秒;big 每章最後的大挑戰;key 失敗時給的關鍵提示;hint 按 💡 的提示;
    star3 第 3 顆星的條件(做到任何一個就有,見 GD.star3txt);combo 奇效組合 [{ t 帶哪些塔(第一種是起手塔), r 會發生的反應, h 英雄要站哪種塔旁邊 }](失敗畫面提醒;gd_check 驗證過得了、前進力 ×1.2 也過得了)。 */
 GD.MAPS = {
   farm: {
@@ -23,7 +23,7 @@ GD.MAPS = {
 };
 GD.LV = [
   {
-    t: '害蟲沿著路走向小鰻的家。點路旁邊的草地蓋塔,把牠們捉起來!', map: 'farm', gold: 220, hpK: .9,
+    ch: 1, t: '害蟲沿著路走向小鰻的家。點路旁邊的草地蓋塔,把牠們捉起來!', map: 'farm', gold: 220, hpK: .9,
     waves: [
       { g: [['giantsnail', 3, 3]] },
       { g: [['giantsnail', 4, 2.5]] },
@@ -37,7 +37,7 @@ GD.LV = [
     star3: [{ k: 'react', n: 5 }, { k: 'towers', max: 3 }, { k: 'accel', n: 60 }]
   },
   {
-    t: '晚上會有很多斜紋夜盜蟲。燈光把牠吸過來,再電一下,就是「捕蚊燈」!', map: 'farm', gold: 220,
+    ch: 1, t: '晚上會有很多斜紋夜盜蟲。燈光把牠吸過來,再電一下,就是「捕蚊燈」!', map: 'farm', gold: 220,
     waves: [
       { g: [['armyworm', 6, 1.2]], night: 1 },
       { g: [['armyworm', 8, 1]], night: 1 },
@@ -52,7 +52,7 @@ GD.LV = [
     star3: [{ k: 'react1', r: 'zapper', n: 5 }, { k: 'towers', max: 4 }, { k: 'accel', n: 120 }]
   },
   {
-    t: '非洲大蝸牛的殼很硬,只有熱不怕殼。濕濕的害蟲碰到冷,會結冰喔!', map: 'farm', gold: 240, hpK: .95,
+    ch: 1, t: '非洲大蝸牛的殼很硬,只有熱不怕殼。濕濕的害蟲碰到冷,會結冰喔!', map: 'farm', gold: 240, hpK: .95,
     waves: [
       { g: [['giantsnail', 5, 2]] },
       { g: [['giantsnail', 7, 1.8]] },
@@ -68,7 +68,7 @@ GD.LV = [
     star3: [{ k: 'nohero' }, { k: 'towers', max: 5 }, { k: 'accel', n: 180 }]
   },
   {
-    t: '新的路線:路變長了,彎也變多。塔升到第 3 級,可以選一種「特化」!', map: 'farm2', gold: 260, hpK: 1.42,
+    ch: 1, t: '新的路線:路變長了,彎也變多。塔升到第 3 級,可以選一種「特化」!', map: 'farm2', gold: 260, hpK: 1.42,
     waves: [
       { g: [['armyworm', 10, 1]], night: 1 },
       { g: [['giantsnail', 6, 1.8]] },
@@ -84,7 +84,7 @@ GD.LV = [
     star3: [{ k: 'react', n: 20 }, { k: 'towers', max: 5 }, { k: 'accel', n: 200 }]
   },
   {
-    t: '害蟲越來越多了!試試看不同的特化組合。', map: 'farm', gold: 270, hpK: 1.43,
+    ch: 1, t: '害蟲越來越多了!試試看不同的特化組合。', map: 'farm', gold: 270, hpK: 1.43,
     waves: [
       { g: [['armyworm', 14, .8]], night: 1 },
       { g: [['giantsnail', 8, 1.4]] },
@@ -101,7 +101,7 @@ GD.LV = [
     star3: [{ k: 'react1', r: 'steam', n: 10 }, { k: 'react1', r: 'hotwind', n: 6 }, { k: 'accel', n: 260 }]
   },
   {
-    t: '第一章大挑戰:斜紋夜盜蟲和非洲大蝸牛一起大進攻!', map: 'farm2', gold: 300, hpK: 1.25, big: 1,
+    ch: 1, t: '第一章大挑戰:斜紋夜盜蟲和非洲大蝸牛一起大進攻!', map: 'farm2', gold: 300, hpK: 1.25, big: 1,
     waves: [
       { g: [['armyworm', 14, .8]], night: 1 },
       { g: [['giantsnail', 10, 1.3]] },
@@ -152,7 +152,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
   GD.hard(GD.LV[5], { k: 1.5, n: 1.3, gold: 380, x: { t: '困難第 6 關:第一章大挑戰,困難版!', big: 1, combo: [{ t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water', 'elec', 'wind'], r: 'steam' }],
     key: '困難的大挑戰要三、四種塔一起用:火焰塔、風車塔、噴水塔,再加閃電塔。', star3: [{ k: 'react', n: 100 }, { k: 'towers', max: 9 }, { k: 'full' }, { k: 'accel', n: 360 }] } }),
   {
-    t: '困難第 7 關「兩條路」:害蟲從上下兩條路一起來,在家門前會合。英雄要分兩邊顧!', map: 'farm3', gold: 360, hpK: 1.1, hard: 1,
+    ch: 1, t: '困難第 7 關「兩條路」:害蟲從上下兩條路一起來,在家門前會合。英雄要分兩邊顧!', map: 'farm3', gold: 360, hpK: 1.1, hard: 1,
     waves: [
       { g: [[S, 4, 2, 0, 0], [A, 6, 1.1, 0, 1]], night: 1 },
       { g: [[A, 8, .9, 0, 0], [S, 5, 1.8, 0, 1]], night: 1 },
@@ -167,7 +167,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
     combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }], star3: [{ k: 'react', n: 60 }, { k: 'towers', max: 9 }, { k: 'accel', n: 260 }]
   },
   {
-    t: '困難第 8 關「一整晚」:整關都是晚上,斜紋夜盜蟲大軍來了!', map: 'farm2', gold: 380, hpK: 3.2, hard: 1,
+    ch: 1, t: '困難第 8 關「一整晚」:整關都是晚上,斜紋夜盜蟲大軍來了!', map: 'farm2', gold: 380, hpK: 3.2, hard: 1,
     waves: [
       { g: [[A, 16, .7]], night: 1 },
       { g: [[A, 20, .6]], night: 1 },
@@ -183,7 +183,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
     combo: [{ t: ['natural', 'wind'] }, { t: ['natural', 'heat', 'wind'], r: 'hotwind' }], star3: [{ k: 'react', n: 40 }, { k: 'towers', max: 9 }, { k: 'accel', n: 260 }]
   },
   {
-    t: '困難第 9 關「硬殼大軍」:非洲大蝸牛從上面那條路一直來,夜盜蟲從下面偷偷溜過來!', map: 'farm3', gold: 400, hpK: 1.2, hard: 1,
+    ch: 1, t: '困難第 9 關「硬殼大軍」:非洲大蝸牛從上面那條路一直來,夜盜蟲從下面偷偷溜過來!', map: 'farm3', gold: 400, hpK: 1.2, hard: 1,
     waves: [
       { g: [[S, 8, 1.6, 0, 0]] },
       { g: [[S, 10, 1.4, 0, 0], [A, 8, .9, 6, 1]], night: 1 },
@@ -198,7 +198,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
     combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }], star3: [{ k: 'nohero' }, { k: 'towers', max: 9 }, { k: 'accel', n: 280 }]
   },
   {
-    t: '困難第 10 關:大挑戰!兩條路、五波攻勢,所有害蟲一起來!', map: 'farm3', gold: 420, hpK: 1.1, hard: 1, big: 1,
+    ch: 1, t: '困難第 10 關:大挑戰!兩條路、五波攻勢,所有害蟲一起來!', map: 'farm3', gold: 420, hpK: 1.1, hard: 1, big: 1,
     waves: [
       { g: [[A, 12, .8, 0, 0], [S, 6, 1.6, 0, 1]], night: 1 },
       { g: [[S, 8, 1.4, 0, 0], [A, 12, .8, 0, 1]], night: 1 },
