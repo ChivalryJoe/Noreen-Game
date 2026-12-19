@@ -410,7 +410,7 @@ GD.TECH = {
   ] },
   ctl: { n: '防治派', em: '👒', t: [
     [{ n: '稻草人戴帽子', d: '防治派的塔範圍 +10%', fx: { 'rng.ctl': .1 }, kind: 'num' },
-     { n: '竹竿', d: '稻草人用竹竿戳靠近的害蟲（40 像素內），每 2 秒戳一下', fx: { poke: 2 }, kind: 'mech' }],
+     { n: '竹竿', d: '稻草人用竹竿戳靠近的害蟲（80 像素內），每 2 秒戳一下', fx: { poke: 2 }, kind: 'mech' }],
     [{ n: '結實的竹子', d: '籠子、網子的力氣 +20%', fx: { objhp: .2 }, kind: 'num' },
      { n: '竹刺', d: '咬網子、籠子的害蟲被刺到：咬的力氣一半彈回去（長大的彈兩倍）', fx: { thorn: .5 }, kind: 'mech' }],
     [{ n: '改良工具', d: '防治派的塔攻擊 +10%', fx: { 'dmg.ctl': .1 }, kind: 'num' },
@@ -561,6 +561,7 @@ GD.act = (W, t) => {
   if (!t.D.pol) { const K = GD.skillOf(W, t); if (!K || W.t < (t.skT || 0)) return false; t.skT = W.t + K.cd; K.fn(W, t); W.ev.push({ k: 'skill', s: t.D.sc, tid: t.id, x: t.x, y: t.y, r: t.stat.rng }); return true; }
   if (t.uses <= 0) return false; t.uses--;
   if (t.k === 'gen') W.boostT = W.t + 15; else if (t.k === 'quar') W.quarT = W.t + 20;
+  gdOn('policy', W, t);
   W.ev.push({ k: 'policy', p: t.k, x: t.x, y: t.y }); return true;
 };
 
@@ -683,9 +684,11 @@ GD.fly = gdFly;
  *   fired(W, t)         塔打了一次、t.cd 設好之後(要多打一下就把 t.cd 改小)
  *   aim(W, t, cand)     塔選目標前:回傳篩過的候選(回傳空的或不回傳 = 不篩)
  *   magic(W, h, x, y)   英雄 h 放了魔法(x、y 是點的地方)
- * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[], magic:Function[]}}
+ *   policy(W, t)        發布了政策 t(t.uses 已經扣掉)
+ *   step(W, dt)         每格,捕捉之前(要直接捉走就把 p.hp 設成 0)
+ * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[], magic:Function[], policy:Function[], step:Function[]}}
  */
-GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [], magic: [] };
+GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [], magic: [], policy: [], step: [] };
 /** 科技樹給每隻害蟲的特性:{ 效果鍵: GD.TRAIT 的名字 },點了那個鍵,出場時就把特性放進 p.tr(guard_tech.js 填) */
 GD.TECH_TR = {};
 const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };
@@ -981,6 +984,7 @@ GD.step = W => {
     if (!tg) return; h.cd = h.D.rate * h.am; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg, h.D.el, h);
     if (h.D.chain) gdNear(W, tg, 80).slice(0, h.D.chain).forEach(q => { W.ev.push({ k: 'zap', x: tg.x, y: tg.y, x2: q.x, y2: q.y }); gdHit(W, q, h.D.dmg * .7, h.D.el, h); });      // 連續電擊
   });
+  gdOn('step', W, dt);
   // 捕捉
   W.pests.forEach(p => {
     if (p.gone || p.hp > 0) return; p.gone = 1; gdOn('cap', W, p);

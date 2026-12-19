@@ -123,7 +123,34 @@ const TT = (() => {
       { fresh: 1 }, (a, b) => a[1] < a[0] && a[3] < a[2] && b[1] === b[0] && b[3] === b[2] && b[0] === a[0]),
     clone: () => ab('分身術', tk => { const W = mk(tk), t = at(W, 1, 'dark'), d = nd(W, t); [put(W, d), put(W, d - 10)].forEach(p => { stay(p); p.hp = p.max = 1e6; }); let n = 0, c = 0;
       for (let i = 0; i < 60 * 8; i++) { GD.step(W); n += W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length; W.ev.length = 0; c += t.cloneT > W.t ? 1 : 0; } return [n, c > 0, W.log.length]; },
-      { clone: 30 }, (a, b) => !a[1] && a[2] === 0 && b[1] && b[2] === 1 && b[0] >= a[0] * 1.8)
+      { clone: 30 }, (a, b) => !a[1] && a[2] === 0 && b[1] && b[2] === 1 && b[0] >= a[0] * 1.8),
+    // 👒 防治枝
+    poke: () => ab('竹竿', tk => { const W = mk(tk), R = W.routes[0], n = GD.near(R, 180, 330), t = GD.build(W, 180 + (n.x - 180) * .25, 330 + (n.y - 330) * .25, 'scare'), p = stay(put(W, n.d)); p.hp = p.max = 1e6; go(W, Math.round(2.1 * 60)); return +(1e6 - p.hp).toFixed(3); },
+      { poke: 2 }, (a, b) => +(b - a).toFixed(3) === 6),
+    thorn: () => ab('竹刺', tk => { const W = mk(tk), o = { k: 'net', tid: 1 }, hit = g => { const p = put(W, 100); p.grow = g; const h0 = p.hp; on('bite', W, p, o, 10); return +(h0 - p.hp).toFixed(3); }; return [hit(1), hit(1.5)]; },
+      { thorn: .5 }, (a, b) => a.join() === '0,0' && b.join() === '5,10'),
+    autoCage: () => ab('自動捕捉籠', tk => { const W = mk(tk), t = at(W, 1, 'scare'); live(W); const n = () => W.objs.filter(o => o.auto).length, o = [];
+      go(W, 20 * 60 + 2); o.push(n()); const c = W.objs.find(q => q.auto); o.push(!!c && c.max === 20 && c.cap === 1 && Math.hypot(c.x - t.x, c.y - t.y) <= t.stat.rng + 1);
+      go(W, 40 * 60); o.push(n()); GD.sell(W, t); go(W, 1); o.push(n()); return o; },
+      { autoCage: 20 }, (a, b) => a.join() === '0,false,0,0' && b.join() === '1,true,2,0'),
+    escHurt: () => ab('腳受傷', tk => { const W = mk(tk), p = stay(put(W, 300)); on('esc', W, p, {}); go(W, 60); return +((p.max - p.hp) / p.max).toFixed(3); },
+      { escHurt: .02 }, (a, b) => a === 0 && b === .02),
+    repair: () => ab('自己補網', tk => { const W = mk(tk); live(W); const o = { id: 901, tid: 1, k: 'net', hp: 50, max: 100, rest: 0, held: [], x: -99, y: -99 }, o2 = Object.assign({}, o, { id: 902, hp: 0, rest: 1, held: [] }); W.objs.push(o, o2);
+      go(W, 60); const h = +o.hp.toFixed(1); go(W, 51 * 60); return [h, o2.rest]; },
+      { repair: .02 }, (a, b) => a.join() === '50,1' && b.join() === '52,0'),
+    wallDmg: () => ab('城牆', tk => { const W = mk(tk), t = at(W, 2, 'water'), hit = (eng, src) => { const p = put(W, 100); p.eng = eng; const h0 = p.hp; GD.hit(W, p, 10, null, src); return h0 - p.hp; };
+      return [+(hit({ k: 'net' }, t) / hit(null, t)).toFixed(3), +(hit({ k: 'cage' }, t) / hit(null, t)).toFixed(3)]; },
+      { wallDmg: .2 }, (a, b) => a.join() === '1,1' && b.join() === '1.2,1'),
+    'skill.ctl': () => ab('稻草人大喊', tk => { const W = mk(tk), t = at(W, 1, 'scare'), p = put(W, nd(W, t)), d0 = p.d; const ok = GD.act(W, t); return [ok, +(d0 - p.d).toFixed(3), logN(W)]; },
+      { 'skill.ctl': 1 }, (a, b) => a.join() === 'false,0,0' && b.join() === 'true,80,1'),
+    polStun: () => ab('政策宣導', tk => { const W = mk(tk), g = at(W, 4, 'gen'), p = put(W, 300); const ok = GD.act(W, g); return [ok, p.st.stun, logN(W)]; },
+      { polStun: 1 }, (a, b) => a.join() === 'true,0,0' && b.join() === 'true,1,1'),
+    ipm: () => ab('綜合防治', tk => { const W = mk(tk), t = at(W, 1, 'scare'), d = nd(W, t), mkp = (ks, k) => { const p = stay(put(W, d)); p._hk = Object.fromEntries(ks.map(x => [x, 1])); p.hp = p.max * k; return p; };
+      const p = mkp(['water', 'cold', 'heat'], .25), q = mkp(['water', 'cold'], .25), r = mkp(['water', 'cold', 'heat'], .5), z = put(W, 50); live(W); on('hit', W, { k: 'water' }, z);
+      t.cd = 99; go(W, 1); return [p.gone === 1, q.gone === 1, r.gone === 1, !!(z._hk && z._hk.water)]; },
+      { ipm: .3 }, (a, b) => a.join() === 'false,false,false,false' && b.join() === 'true,false,false,true'),
+    smartGen: () => ab('智慧農業', tk => { const W = mk(tk), g = at(W, 4, 'gen'); live(W); GD.act(W, g); const u0 = g.uses; go(W, 41 * 60); return [u0, g.uses, logN(W)]; },
+      { smartGen: 40 }, (a, b) => a.join() === '0,0,0' && b.join() === '0,1,1')
   };
 })();
 Object.assign(vm.runInContext('GT_TEST', ctx), TT);

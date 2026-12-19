@@ -222,6 +222,83 @@ GD.SKILL.magic = { n: '全場催眠', em: '💫', d: '範圍裡的害蟲全部�
   } };
 ['cross', 'dizzy', 'lostPoison', 'night.magic', 'echo.magic', 'heroEcho', 'skill.magic', 'circle', 'fresh', 'clone'].forEach(k => GD.TECH_TODO.delete(k));
 
+/* ---------- 👒 防治枝(guard-tech 07) ---------- */
+// 政策宣導的「每種政策多發布 1 次」是 pol 鍵(guard.js GD.build 已經有);受傷都不畫血
+Object.assign(GD.TECH_TR, { escHurt: 'legHurt', wallDmg: 'wall' });
+Object.assign(GD.TRAIT, {
+  /** 腳受傷(escHurt):從籠子、網子逃出去以後,每秒少一點前進力 */
+  legHurt: {
+    tick(W, p, dt) { if (p._leg) p.hp -= p.max * W.tk.escHurt * dt; },
+    test: () => gtTest('escHurt')
+  },
+  /** 城牆(wallDmg):被網子擋住(正在咬網子)的害蟲,被所有塔打更痛 */
+  wall: {
+    hit: (W, p, el, m, src) => p.eng && p.eng.k === 'net' && src && src.stat ? m * (1 + W.tk.wallDmg) : m,
+    test: () => gtTest('wallDmg')
+  }
+});
+GD.ON.esc.push((W, p) => { if (W.tk.escHurt) p._leg = 1; });
+// 竹刺(thorn):咬網子、籠子的害蟲,咬的力氣一部分彈回去(長大的彈兩倍)
+GD.ON.bite.push((W, p, o, bd) => { if (W.tk.thorn) p.hp -= bd * W.tk.thorn * (p.grow > 1.15 ? 2 : 1); });
+// 竹竿(poke):稻草人每 N 秒戳一下 80 像素內最前面的害蟲(塔離路中心至少 52 像素)
+GD.ON.tower.push((W, t) => {
+  if (!W.tk.poke || t.k !== 'scare' || t.pause > 0 || W.t - (t.pokeT != null ? t.pokeT : -99) < W.tk.poke) return;
+  const p = W.pests.filter(p => gdOk(t.stat, p, W, t) && Math.hypot(p.x - t.x, p.y - t.y) <= 80).sort((a, b) => b.d - a.d)[0]; if (!p) return;
+  t.pokeT = W.t; W.ev.push({ k: 'shot', tid: t.id, x: t.x, y: t.y, x2: p.x, y2: p.y, el: 'scare' }); gdHit(W, p, Math.max(3, t.stat.dmg * 2), null, t);
+});
+// 綜合防治(ipm)要知道每隻被哪幾種塔打過
+GD.ON.hit.push((W, t, p) => { if (W.tk.ipm) (p._hk = p._hk || {})[t.k] = 1; });
+/** 自動捕捉籠:放在最前面那隻害蟲前方的路上(範圍裡沒有害蟲就放在塔旁邊的路上);tid 是負的,不算稻草人自己的籠子 */
+function gtAutoCage(W, t) {
+  const R = t.stat.rng * (t.rk || 1), mine = W.objs.filter(o => o.tid === -t.id), ps = W.pests.filter(p => !p.gone && !gdFly(p) && Math.hypot(p.x - t.x, p.y - t.y) <= R).sort((a, b) => b.d - a.d);
+  let ri, d; if (ps[0]) { ri = ps[0].ri; d = ps[0].d + 30; const [x, y] = GD.at(W.routes[ri], d); if (Math.hypot(x - t.x, y - t.y) > R) d = ps[0].d; } else { const n = W.routes.map((Q, i) => Object.assign(GD.near(Q, t.x, t.y), { ri: i })).sort((a, b) => a.dist - b.dist)[0]; ri = n.ri; d = n.d; }
+  const [x, y] = GD.at(W.routes[ri], d);
+  let o = mine.length >= 2 ? mine.find(q => !q.held.length) : null; if (mine.length >= 2 && !o) return null;
+  if (!o) { o = { id: ++W.uid, tid: -t.id, k: 'cage', held: [], cap: 1, capT: 6, cr: 22, shock: false, auto: 1 }; W.objs.push(o); }
+  Object.assign(o, { ri, d, x, y, hp: 20, max: 20, rest: 0 }); W.pests.forEach(p => { if (p.eng === o) p.eng = null; }); W.ev.push({ k: 'trap', x, y });
+  return o;
+}
+GD.ON.step.push((W, dt) => {
+  // 自動捕捉籠(autoCage):每 N 秒放一個小籠子(力氣 20、關 1 隻;每座稻草人最多 2 個);稻草人賣掉了就收回
+  if (W.tk.autoCage) {
+    W.towers.forEach(t => { if (t.k === 'scare' && !(t.pause > 0) && W.t >= (t.acT != null ? t.acT : (t.acT = W.t + W.tk.autoCage))) { t.acT = W.t + W.tk.autoCage; gtAutoCage(W, t); } });
+    W.objs.filter(o => o.auto && !W.towers.some(t => t.id === -o.tid)).forEach(o => gdObjDel(W, o));
+  }
+  // 自己補網(repair):網子、籠子每秒修回一點力氣;壞掉的修滿了就能再用
+  if (W.tk.repair) W.objs.forEach(o => { if (o.hp < o.max) { o.hp = Math.min(o.max, o.hp + o.max * W.tk.repair * dt); if (o.rest > 0 && o.hp >= o.max) o.rest = 0; } });
+  // ★★大 綜合防治(ipm):稻草人範圍裡、被 3 種塔打過、力氣剩三成以下的,直接捉走
+  if (W.tk.ipm) W.towers.forEach(t => {
+    if (t.k !== 'scare') return; const R = t.stat.rng * (t.rk || 1);
+    W.pests.forEach(p => {
+      if (p.gone || p.hp <= 0 || p.hp > p.max * W.tk.ipm || Object.keys(p._hk || {}).length < 3 || Math.hypot(p.x - t.x, p.y - t.y) > R) return;
+      p.hp = 0; W.ev.push({ k: 'shot', tid: t.id, x: t.x, y: t.y, x2: p.x, y2: p.y, el: 'scare' });
+      gtLog(W, '綜合防治', '🧺', '被 ' + Object.keys(p._hk).length + ' 種塔打過、力氣剩三成以下的害蟲,稻草人直接捉走', '科技樹「綜合防治」:很多種方法一起用,稻草人範圍裡的就直接捉走', p.x, p.y);
+    });
+  });
+  // ★★大 智慧農業(smartGen):發電機「全力供電」用完,N 秒後自己充好一次
+  if (W.tk.smartGen) W.towers.forEach(t => {
+    if (t.k !== 'gen') return;
+    if (t.uses > 0) { t.sgT = null; return; }
+    if (t.sgT == null) t.sgT = W.t + W.tk.smartGen;
+    else if (W.t >= t.sgT) { t.uses = 1; t.sgT = null; gtLog(W, '智慧農業', '🔋', '發電機自己充好電,又可以「全力供電」了', '科技樹「智慧農業」:全力供電用完,' + W.tk.smartGen + ' 秒後自己充好一次', t.x, t.y); }
+  });
+});
+// ★中 政策宣導(polStun):發布政策時,全場害蟲停 1 秒
+GD.ON.policy.push(W => {
+  if (!W.tk.polStun) return;
+  W.pests.forEach(p => { if (!p.gone && !p.P.td.plant) p.st.stun = Math.max(p.st.stun, W.tk.polStun); });
+  gtLog(W, '政策宣導', '📢', '發布政策,全場害蟲停 ' + W.tk.polStun + ' 秒', '科技樹「政策宣導」:發布政策的時候,害蟲都停下來');
+});
+// ★中 稻草人大喊(skill.ctl):點稻草人放,範圍裡的害蟲往回跑一段
+GD.SKILL.ctl = { n: '大喊', em: '📣', d: '範圍裡的害蟲往回跑一段', cd: 25, can: (W, t) => t.k === 'scare',
+  fn: (W, t) => {
+    const r = t.stat.rng * (t.rk || 1);
+    W.pests.filter(p => gdOk(t.stat, p, W, t) && !p.trap && !p.P.td.plant && Math.hypot(p.x - t.x, p.y - t.y) <= r).forEach(p => { p.d = Math.max(0, p.d - 80); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.eng = null; p.hitT = W.t; });
+    W.ev.push({ k: 'pulse', x: t.x, y: t.y, r, el: 'scare' });
+    gtLog(W, '稻草人大喊', '📣', GD.tname(t) + '大喊一聲,範圍裡的害蟲往回跑', '科技樹「稻草人大喊」:按了這座稻草人的「📣 大喊」', t.x, t.y);
+  } };
+['poke', 'thorn', 'autoCage', 'escHurt', 'repair', 'wallDmg', 'skill.ctl', 'polStun', 'ipm', 'smartGen'].forEach(k => GD.TECH_TODO.delete(k));
+
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */
 const GT_TEST = {};
