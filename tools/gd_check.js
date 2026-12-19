@@ -23,6 +23,7 @@
 // 科技樹另外驗(不分關):6 枝 × 8 層,普通層一個數值一個小機制(加上那章開了才出現的),第 4、8 層 ★中、★★大二選一;
 //   6 章做完 468 點最多 2 個大、或 1 個大 3 個中,剩下的點不夠再拿一個中;關卡的總點數不超過 468;每個效果都有地方用(還沒做好的列 GD.TECH_TODO);
 //   全部的效果加起來時心、價錢、塔、英雄、政策、籠子的加成真的有加上去,而且還是過得了。
+// 科技樹各枝另外驗(不分關):每個效果鍵都有「點和沒點」的單元測試(TT;guard_tech.js 的特性 test 也叫這裡的)。
 // 特性鉤子另外驗(不分關):guard_trait.js 每個特性都要有單元測試 test 而且通過;假特性 _probe 證明 6 個鉤子都會被呼叫、說「不」時有效。
 // 共用機制另外驗(不分關,用測試專用的假鍵):科技樹改攻擊方式加在特化之後;打到後分裂;hit、cap、esc、bite 四個接點都會呼叫;
 //   電圍籬的反傷數值不變;點選技能有冷卻;特殊事件燈同一波同一個名稱只記一筆。
@@ -32,7 +33,7 @@ const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ Math, console });
 vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx, { filename: 'pests.js' });      // pests.js 其他部分要用到網頁,只取害蟲資料
-for (const f of ['guard.js', 'guard_trait.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
+for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
 const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q'), specs = args.includes('-s');
 const pick = new Set(args.filter(a => /^(\d+|h\d*)$/.test(a)).map(a => /^\d+$/.test(a) ? Number(a) : a));
@@ -40,6 +41,36 @@ const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);
 const SPOTS = [[160, 200], [180, 330], [360, 300], [390, 500], [600, 290], [710, 290], [650, 90], [880, 260], [900, 470]], at = (W, i, k) => GD.build(W, ...SPOTS[i], k);      // 單元測試蓋塔的固定位置(田園地圖路旁)
 const run = (L, towers, o = {}) => GD.sim(L, Object.assign({ towers, heroes: EELS, pests: ctx.PESTS, mod: towers.length ? GD.SCHOOLS[GD.TOWERS[towers[0]].sc].mod : {} }, o));      // 第一種塔是起手塔:套用它那一派的特色
 const tag = r => (r.won ? '過 ' + '⭐'.repeat(1 + r.J.n) : '輸') + ' ❤' + r.hearts + ' 反應' + r.W.reactN + ' 塔' + r.W.maxTowers + ' 加速' + Math.round(r.W.accel);
+
+// 科技樹各枝的單元測試:每個效果鍵一個,回傳問題清單(空的 = 通過);比較「點了」和「沒點」
+const TT = (() => {
+  const L = GD.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
+  const put = (W, d, id = 'armyworm') => { GD.spawn(W, id, 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
+  const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0 }) }); return p; };      // 不走路(只看效果)
+  const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
+  const nd = (W, t) => GD.near(W.routes[0], t.x, t.y).d;      // 塔旁邊那段路走了多遠
+  const ab = (nm, f, tk, ok) => { const a = f(), b = f(tk); return ok(a, b) ? [] : [nm + ':沒點 ' + JSON.stringify(a) + '、點了 ' + JSON.stringify(b)]; };
+  const shoot = (k, tk, wet) => { const W = mk(tk), t = at(W, 2, k), d = nd(W, t), p = put(W, d + 10), q = put(W, d - 30); if (wet) p.st.wet = 3; t.cd = 0; go(W, 2); return { W, t, p, q }; };
+  return {
+    'splash.water': () => ab('水花四濺', tk => { const { p, q } = shoot('water', tk); return [p.st.wet > 0, q.st.wet > 0]; }, { 'splash.water': 2 }, (a, b) => a[0] && b[0] && !a[1] && b[1]),
+    rxExpand: () => ab('熱脹冷縮', tk => { const W = mk(tk), p = put(W, 300), q = put(W, 360); p.st.cold = 2; q.st.heat = 2; const h0 = p.hp; GD.hit(W, p, 10, 'heat', null); GD.hit(W, q, 0, 'cold', null); GD.hit(W, p, 10, 'heat', null);
+      return [W.react.expand || 0, Math.round(h0 - p.hp), W.log.length]; }, { rxExpand: 1 }, (a, b) => a[0] === 0 && b[0] === 2 && b[1] > a[1] && b[2] === 1),
+    capIce: () => ab('碎冰', tk => { const W = mk(tk), p = put(W, 300), q = put(W, 320); p.st.frozen = 2; p.hp = 0; go(W, 1); return q.st.cold > 0 || q.st.frozen > 0; }, { capIce: 1 }, (a, b) => !a && b),
+    'chain.elec': () => ab('跳躍電流', tk => { const { p, q } = shoot('elec', tk); return [p.st.stun > 0, q.st.stun > 0]; }, { 'chain.elec': 1 }, (a, b) => a[0] && b[0] && !a[1] && b[1]),
+    capPuddle: () => ab('水窪', tk => { const W = mk(tk), p = put(W, 300), q = put(W, 255); p.st.wet = 2; p.hp = 0; go(W, 1); const z = W.zones.some(z => z.k === 'puddle');
+      for (let i = 0; i < 300 && !(q.st.wet > 0); i++) GD.step(W); return [z, q.st.wet > 0]; }, { capPuddle: 4 }, (a, b) => !a[0] && !a[1] && b[0] && b[1]),
+    'pierce.cold': () => ab('寒流', tk => { const { p, q } = shoot('cold', tk); return [p.st.cold > 0, q.st.cold > 0]; }, { 'pierce.cold': 2 }, (a, b) => a[0] && b[0] && !a[1] && b[1]),
+    'skill.phys': () => ab('加倍實驗', tk => { const W = mk(tk), t = at(W, 2, 'water'), d = nd(W, t); [put(W, d), put(W, d - 10)].forEach(p => { stay(p); p.hp = p.max = 1e6; });
+      const ok = GD.act(W, t); let n = 0; for (let i = 0; i < 60 * 5; i++) { GD.step(W); n += W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length; W.ev.length = 0; } return [ok, n, W.log.length]; },
+      { 'skill.phys': 1 }, (a, b) => !a[0] && b[0] && b[1] >= a[1] * 1.7 && b[2] === 1),
+    rxChain: () => ab('連鎖反應', tk => { const { W, p, q } = shoot('cold', tk, 1); return [p.st.frozen > 0, q.st.frozen > 0, W.log.some(x => x.n === '連鎖反應')]; }, { rxChain: 1 }, (a, b) => a[0] && b[0] && !a[1] && b[1] && b[2]),
+    resonance: () => ab('元素共鳴', tk => { const W = mk(tk), p = stay(put(W, 300)), h0 = p.hp; p.st.wet = 9; for (let i = 0; i < 30; i++) { p.st.stun = Math.max(p.st.stun, .1); GD.step(W); } return Math.round(h0 - p.hp); },
+      { resonance: 2 }, (a, b) => a === 0 && b >= 10),
+    tri: () => ab('三態變化', tk => { const W = mk(tk), t = at(W, 2, 'water'), p = stay(put(W, 300)); for (let i = 0; i < 3; i++) { p.st.wet = 2; GD.hit(W, p, 0, 'cold', null); } go(W, 1); return [Math.round((W.triK || 0) * 100), t.dm]; },
+      { tri: .02 }, (a, b) => a[0] === 0 && a[1] === 1 && b[0] === 6 && Math.abs(b[1] - 1.06) < 1e-9)
+  };
+})();
+Object.assign(vm.runInContext('GT_TEST', ctx), TT);
 
 function zhuyinMissing() {
   const z = vm.createContext({ Math, console }); vm.runInContext(rd('zhuyin.js') + `
@@ -337,6 +368,15 @@ if (!pick.size) {
       for (let i = 0; i < 600 && o.rest <= 0; i++) GD.step(W); if (!(n.esc >= 2)) flags.push('籠子被咬壞:關著的和咬的沒有都叫 esc(' + (n.esc || 0) + ')'); }
     Object.entries(pr).forEach(([k, f]) => { GD.ON[k] = GD.ON[k].filter(x => x !== f); });
     ['hit', 'cap', 'bite'].forEach(k => { if (!n[k]) flags.push('接點 ' + k + ' 沒有被呼叫(或參數不對)'); }); }
+  { const n = {}, c = (k, ok) => { n[k] = (n[k] || 0) + (ok ? 1 : 0); }, pr = { rx: (W, r, p, src) => c('rx', r === 'freeze' && p && src && src.k === 'cold'), tower: (W, t) => c('tower', t.dm === 1 && t.rk === 1), fired: (W, t) => c('fired', t.cd > 0), aim: (W, t, cand) => { c('aim', cand.length > 0); } };
+    Object.entries(pr).forEach(([k, f]) => GD.ON[k].push(f));
+    { const W = mk(), t = at(W, 2, 'cold'), p = put(W, GD.near(W.routes[0], t.x, t.y).d); p.st.wet = 3; t.cd = 0; go(W, 2); }
+    Object.entries(pr).forEach(([k, f]) => { GD.ON[k] = GD.ON[k].filter(x => x !== f); });
+    Object.keys(pr).forEach(k => { if (!n[k]) flags.push('接點 ' + k + ' 沒有被呼叫(或參數不對)'); });
+    const boost = (dm, rk) => { const f = (W, t) => { t.dm = dm; t.rk = rk; }; GD.ON.tower.push(f); const W = mk(), t = at(W, 2, 'water'), d = GD.near(W.routes[0], t.x, t.y).d, p = put(W, d + 60), h0 = p.hp; t.cd = 0; go(W, 2); GD.ON.tower = GD.ON.tower.filter(x => x !== f); return h0 - p.hp; };
+    const b0 = boost(1, 1), b1 = boost(1, 3), b2 = boost(2, 3); if (!(b1 > 0) || !(Math.abs(b2 - 2 * b1) < 1e-6)) flags.push('接點 tower 的 t.dm、t.rk 沒有用上(' + [b0, b1, b2].map(Math.round) + ')');
+    let k = 0; GD.TECH_TR._probe = '_probeT'; GD.TRAIT._probeT = { spawn: () => { k++; } }; put(mk(), 100); const k0 = k; put(mk({ _probe: 1 }), 100);
+    delete GD.TECH_TR._probe; delete GD.TRAIT._probeT; if (k0 !== 0 || k !== 1) flags.push('科技樹給害蟲的特性(GD.TECH_TR)沒有照點了沒掛上'); }
   { const shock = on => { const W = mk(), R = W.routes[0], d = 300, [x, y] = GD.at(R, d); W.objs.push({ id: ++W.uid, tid: -1, k: 'net', ri: 0, d, x, y, hp: 1e4, max: 1e4, rest: 0, held: [], wall: 1, shock: on });
       const p = put(W, d - 10), h0 = p.hp; for (let i = 0; i < 90; i++) GD.step(W); return Math.round((h0 - p.hp) * 10) / 10; };
     const a = shock(1), b = shock(0); if (b !== 0 || !(a > 0) || a % 6 !== 0) flags.push('電圍籬的反傷不對(帶電 ' + a + '、不帶電 ' + b + ')'); }
@@ -352,7 +392,15 @@ if (!pick.size) {
     if (W.log.length !== 2 || W.log[0].c !== 2 || W.log[0].a !== 1 || W.logN !== 3) flags.push('特殊事件燈:同一波同一個名稱沒有合併(' + JSON.stringify(W.log) + ')');
     if (A.length > 1) { W.wave = A[1]; e('甲'); if (W.log.length !== 3 || W.log[2].a !== 2) flags.push('特殊事件燈:下一波沒有另記一筆'); }
     if (GD.init(L, { pests: ctx.PESTS }).log.length) flags.push('開局的特殊事件燈不是空的'); }
-  console.log(`${flags.length ? '✗' : '✓'} 共用機制:改攻擊方式、分裂、4 個接點、電圍籬、點選技能、特殊事件燈` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  console.log(`${flags.length ? '✗' : '✓'} 共用機制:改攻擊方式、分裂、${Object.keys(GD.ON).length} 個接點、科技樹給害蟲的特性、電圍籬、點選技能、特殊事件燈` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
+// 科技樹各枝:每個效果鍵「點和沒點」的差別
+if (!pick.size) {
+  const flags = [], ks = Object.keys(TT); ks.forEach(k => TT[k]().forEach(e => flags.push(e)));
+  const miss = [...new Set(Object.values(GD.TECH).flatMap(B => B.t.flat().flatMap(N => Object.keys(N.fx))))].filter(k => !GD.TECH_TODO.has(k) && !TT[k] && !/^((dmg|rng|rate|dur|cost)\.(phys|eco|magic|ctl|all)|rx|gold|natural|ctrl|xp|ult|hhp|hdmg|hrest|hmcd|gold0|hearts|sell|pol|objhp|capT)$/.test(k));      // 數值鍵在「科技樹」那段驗
+  if (miss.length) flags.push('做好了(不在 GD.TECH_TODO)卻沒有單元測試:' + miss.join(' '));
+  console.log(`${flags.length ? '✗' : '✓'} 科技樹各枝:${ks.length} 個效果的單元測試;還沒做好的 ${GD.TECH_TODO.size} 個` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 冒險短關

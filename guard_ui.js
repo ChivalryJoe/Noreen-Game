@@ -74,7 +74,7 @@ const GD_SCR = { phys: '#2f7fd0', eco: '#3f8f24', magic: '#7b4fcf', ctl: '#c2711
 const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5', grav: '#7b4fcf' };
 const GD_ST = [['frozen', '🧊'], ['wet', '💧'], ['cold', '❄️'], ['heat', '🔥'], ['stun', '⚡'], ['glued', '📌'], ['sticky', '🕸️'], ['weak', '🧪'], ['lure', '✨'], ['lost', '❓'], ['shade', '🌑'], ['dance', '🎵'], ['sleep', '💤'], ['check', '🛂'], ['bait', '💗'], ['fear', '😱'], ['heavy', '🪐']];
 const GD_EEL = { eelA: 'a', eelB: 'b' };      // 英雄代號 → S.eels 的鍵
-const GD_ZONE = { fog: 'rgba(255,255,255,.45)', poison: 'rgba(120,200,60,.32)', frost: 'rgba(200,240,255,.45)', glue: 'rgba(240,225,170,.5)', hot: 'rgba(255,140,60,.3)', flock: 'rgba(160,120,60,.22)', grav: 'rgba(110,80,200,.22)', hole: 'rgba(70,40,150,.3)', bhole: 'rgba(30,10,70,.4)', crush: 'rgba(90,50,170,.35)' };
+const GD_ZONE = { fog: 'rgba(255,255,255,.45)', poison: 'rgba(120,200,60,.32)', frost: 'rgba(200,240,255,.45)', glue: 'rgba(240,225,170,.5)', hot: 'rgba(255,140,60,.3)', flock: 'rgba(160,120,60,.22)', grav: 'rgba(110,80,200,.22)', hole: 'rgba(70,40,150,.3)', bhole: 'rgba(30,10,70,.4)', crush: 'rgba(90,50,170,.35)', puddle: 'rgba(80,160,255,.38)' };
 // 視窗裡的一列字:.row 是 flex,字直接放進去會被標點切成好幾欄,外面再包一層才會正常換行
 const gdRow = (html, st = '') => `<div class="row" style="font-size:22px;${st}"><div style="flex:1;min-width:0">${html}</div></div>`;
 const GD_GROW_K = '昆蟲的外殼硬硬的,不會跟著長大。幼蟲吃得夠多,就會蛻皮,換上一件更大的新外殼;每蛻一次皮,就長大一齡。';      // 守護家園知識句清單.md 查證過
@@ -453,7 +453,8 @@ GAMES.guard = (play, done, loc, Ls) => {
   /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
   const GD_EVFX = {
     skill: (e, now) => { fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.r || 100, el: 'magic' }); },      // 點選技能
-    splash: (e, now) => { fx.push(Object.assign({}, e, { k: 'shot', t0: now })); }      // 打到後分裂
+    splash: (e, now) => { fx.push(Object.assign({}, e, { k: 'shot', t0: now })); },      // 打到後分裂
+    reson: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🎶' }); }      // 元素共鳴
   };
   function events(now) {
     W.ev.forEach(e => {
@@ -510,7 +511,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     W.zones.forEach(z => ring(z.x, z.y, z.r, GD_ZONE[z.k]));
     if (W.night) { g.fillStyle = 'rgba(20,30,90,.34)'; g.fillRect(0, 0, BW, BH); W.towers.filter(t => t.k === 'light').forEach(t => ring(t.x, t.y, t.stat.rng, 'rgba(255,245,160,.18)')); }
     // 範圍一直淡淡畫出來:塔(流派色)、英雄攻擊(白)、英雄不用瞄準的招式(虛線,好了比較亮);要蓋塔的地方、選中的塔更清楚
-    W.towers.forEach(t => { if (t.stat.rng && t !== selTower) { g.globalAlpha = .6; ring(t.x, t.y, t.stat.rng, null, GD_SCR[t.D.sc], 2); } });
+    W.towers.forEach(t => { if (t.stat.rng && t !== selTower) { g.globalAlpha = .6; ring(t.x, t.y, t.stat.rng * (t.rk || 1), null, GD_SCR[t.D.sc], 2); } });      // t.rk:科技樹這一格的範圍倍數
     W.heroes.forEach(h => {
       if (h.rest > 0) return; const cy = h.y - 8 + (h.D.fly ? -18 : 0);
       g.globalAlpha = .6; ring(h.x, cy, h.D.rng, null, '#ffffff', 1.5);
@@ -518,7 +519,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     });
     g.globalAlpha = 1;
     if (selPt) { ring(selPt[0], selPt[1], 110, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.75)', 2, [8, 8]); ring(selPt[0], selPt[1], 26, 'rgba(255,255,255,.45)', '#ffb300', 3, [6, 6]); }
-    if (selTower && selTower.stat.rng) ring(selTower.x, selTower.y, selTower.stat.rng, placing ? 'rgba(255,220,0,.16)' : 'rgba(255,255,255,.14)', placing ? '#ffd400' : 'rgba(255,255,255,.8)', placing ? 4 : 2);
+    if (selTower && selTower.stat.rng) ring(selTower.x, selTower.y, selTower.stat.rng * (selTower.rk || 1), placing ? 'rgba(255,220,0,.16)' : 'rgba(255,255,255,.14)', placing ? '#ffd400' : 'rgba(255,255,255,.8)', placing ? 4 : 2);
     if (W.t < W.boostT) W.towers.filter(t => t.stat.power).forEach(t => ring(t.x, t.y, 34, 'rgba(255,230,0,.35)'));      // 全力供電
     // 路上的籠子、網子
     W.objs.forEach(o => {
