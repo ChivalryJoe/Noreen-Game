@@ -387,6 +387,20 @@ const TW = (() => {
         if (c9 !== full || c10 !== Math.round(GD.TOWERS.water.cost[0] * W.mod.cost * .9) || after !== full) f.push('數蟲折扣不對:' + [full, c9, c10, after]); }
       { const s = mon(null, { tk: 1 }); if (!(s.p._hk && s.p._hk.monitor)) f.push('綜合防治沒算到標記'); }
       return f;
+    },
+    respec: () => {      // 效果重複整理(guard-tech 15):濕濕的霧、沾毒、夢遊亂撞、驅避
+      const f = [], tw = (k, sp) => { const W = mk(), t = at(W, 1, k); t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); return { W, t, d: GD.near(W.routes[0], t.x, t.y).d }; };
+      const walk = p => { p.hp = p.max = 1e6; p.calm = -1e9; p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { atk: 0 }) }); return p; };
+      { const { W, t, d } = tw('water', ['b', 'b1']), p = walk(put(W, d)); t.cd = 0; go(W, 1); const z = W.zones.find(z => z.k === 'mist'); p.st.wet = 0; go(W, 1);
+        const q = walk(put(W, p.d)); const d0 = q.d; go(W, 30); if (!z || !(p.st.wet > 0) || !(q.st.wet > 0) || q.d - d0 < q.P.td.spd * W.spd * .5 * .95) f.push('濕濕的霧不對:' + [!!z, p.st.wet, q.st.wet, q.d - d0]); }
+      { const { W, t, d } = tw('poison', ['a', 'a2']), p = stay(put(W, d)); t.cd = 0; go(W, 1); W.zones.length = 0; t.pause = 1e9; const q = stay(put(W, 0)); q.d = p.d - 20; [q.x, q.y] = GD.at(W.routes[0], q.d); go(W, 2);
+        const r = stay(put(W, p.d - 90)); go(W, 2); if (!(p.toxT > 0) || !(q.st.weak > 0) || r.st.weak > 0 || p.st.sticky > 0) f.push('沾毒不對:' + [p.toxT, q.st.weak, r.st.weak, p.st.sticky]); }
+      { const { W, t, d } = tw('sleep', ['a', 'a1']), p = stay(put(W, d)), q = stay(put(W, d - 20)); t.cd = 0; go(W, 1); t.pause = 1e9; const s = p.st.sleep > 0 ? p : q, o = s === p ? q : p, h0 = o.hp, d0 = s.d; go(W, 62);
+        if (!(s.st.sleep > 0) || h0 - o.hp !== 12 || s.d !== d0) f.push('夢遊亂撞不對:' + [s.st.sleep, h0 - o.hp, s.d - d0]); }
+      { const { W, t } = tw('scare', ['r', 'r1']), p = walk(put(W, 300)); t.pause = 1e9; W.zones.push({ k: 'smoke', x: p.x, y: p.y, r: 2000, t: 99, t0: 99 }, { k: 'smoke', x: p.x, y: p.y, r: 2000, t: 99, t0: 99 });
+        const d0 = p.d; go(W, 30); const back = p.d - d0; go(W, 270); const net = p.d - d0;
+        const u = at(W, 2, 'scare'); u.lv = 3; u.p1 = 'r'; if (GD.tstat(u, W).zone[0] !== 'smoke' || t.stat.zone[0] !== 'smoke' || !(back < 0) || !(net > 0)) f.push('驅避不對:' + [t.stat.zone[0], back, net]); }
+      return f;
     }
   };
 })();
@@ -737,8 +751,8 @@ if (!pick.size) {
 }
 // 新塔:每座新塔的單元測試(TW;掛在特性上的由「特性鉤子」那段跑)
 if (!pick.size) {
-  const ks = Object.keys(TW).filter(k => !GD.TRAIT[k]), flags = ks.flatMap(k => TW[k]().map(e => GD.TOWERS[k].n + ':' + e));
-  console.log(`${flags.length ? '✗' : '✓'} 新塔:${Object.keys(TW).length} 組新塔的單元測試(油塔掛在特性 oily、音樂塔家族掛在 groove)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  const ks = Object.keys(TW).filter(k => !GD.TRAIT[k]), flags = ks.flatMap(k => TW[k]().map(e => (GD.TOWERS[k] ? GD.TOWERS[k].n : '特化整理') + ':' + e));
+  console.log(`${flags.length ? '✗' : '✓'} 新塔:${Object.keys(TW).length} 組新塔、特化整理的單元測試(油塔掛在特性 oily、音樂塔家族掛在 groove)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 科技樹各枝:每個效果鍵「點和沒點」的差別

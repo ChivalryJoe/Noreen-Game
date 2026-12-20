@@ -84,7 +84,7 @@ GD.SPEC = {
     a1: { n: '消防水砲', d: '像消防車的水砲,把害蟲沖回去', dm: 1.3, push: 24 },
     a2: { n: '水刀', d: '細細的高壓水柱,一次穿過好幾隻', pierce: 3 },
     b: { n: '灑水器', d: '像澆花的灑水器,一次弄濕一大片', dm: .8, aoe: 55 },
-    b1: { n: '細水霧', d: '噴出細細的水霧,霧裡的害蟲走得很慢', aoe: 60, zone: ['fog', 55, 3] },
+    b1: { n: '濕濕的霧', d: '噴出細細的水霧,霧裡的害蟲一直濕濕的(好結冰、好導電)', aoe: 60, zone: ['mist', 55, 3] },
     b2: { n: '大水球', d: '丟出大水球,砸中的地方全部濕透', aoe: 75, dm: 1.5, rt: 1.3 }
   },
   cold: {
@@ -154,7 +154,7 @@ GD.SPEC = {
   poison: {
     a: { n: '濃霧', d: '毒霧更大、更久', zone: ['poison', 65, 4], dm: 1.3 },
     a1: { n: '毒雲', d: '毒霧變成一大片雲', zone: ['poison', 80, 5] },
-    a2: { n: '黏毒', d: '毒霧黏黏的,害蟲變慢', el2: 'sticky' },
+    a2: { n: '沾毒', d: '中毒的害蟲身上帶著毒霧走,旁邊的害蟲也被毒到', fx: 'carry' },
     b: { n: '毒刺', d: '射出毒刺只打一隻,不會傷到益蟲', aoe: 0, dm: 2.2, fx: 'safe' },
     b1: { n: '雙毒刺', d: '一次射兩根毒刺', tg: 2 },
     b2: { n: '除草毒刺', d: '專門對付會蔓延的壞植物', vs: { plant: 3 } }
@@ -169,7 +169,7 @@ GD.SPEC = {
   },
   sleep: {
     a: { n: '催眠霧', d: '一次讓一片害蟲睡著,時間短一點', aoe: 50, dur: .6 },
-    a1: { n: '夢遊', d: '睡著的害蟲慢慢往回走', fx: 'walk' },
+    a1: { n: '夢遊亂撞', d: '睡著的害蟲一邊睡一邊亂撞,撞到旁邊的害蟲讓牠受傷', fx: 'bump' },
     a2: { n: '打呵欠', d: '旁邊的害蟲看了也想睡', fx: 'yawn' },
     b: { n: '嚇一跳', d: '被叫醒那一下,傷害加倍', fx: 'startle' },
     b1: { n: '深眠', d: '第一次睡的時間加倍', fx: 'deep' },
@@ -231,7 +231,7 @@ GD.SPEC = {
   scare: {
     f: { n: '火把誘蟲', d: '晚上點火把,害蟲被火光吸過來,也被烤得很熱', pulse: 0, el: 'heat', el2: 'light', aoe: 35, dm: 1.8,
       k: '一千三百年前的唐朝鬧蝗災,宰相姚崇知道蝗蟲會往火光飛,就叫大家晚上在田邊生火,火旁邊挖坑,把飛來的蝗蟲燒掉、埋起來。' },
-    r: { n: '艾草煙燻', d: '燒艾草冒出煙,煙裡的害蟲走得很慢', zone: ['fog', 60, 3], dm: 1.2,
+    r: { n: '驅避', d: '燒艾草冒出煙,煙裡的害蟲聞到會一陣一陣往後退', zone: ['smoke', 60, 3], dm: 1.2,
       k: '艾草有特別的香味,裡面的揮發油會讓蚊蟲不想靠近。所以端午節的時候,很多人家會在門口掛艾草和菖蒲。' },
     c: { n: '竹編籠', d: '在路上放竹籠,走進去的害蟲被關住,過幾秒就送走', place: ['cage', 30, 1, 6, 22],
       k: '用竹子編的籠子又輕又透氣,以前的人常用竹籠捉魚蝦、裝雞鴨。籠子捉到的動物還活著。' },
@@ -239,7 +239,7 @@ GD.SPEC = {
       k: '以前日本的稻田裡有「誘蛾燈」:晚上點燈,燈下放一盆加了油的水,被燈光吸引的蛾撞到燈掉進水裡,就飛不起來了。從一百多年前一直用到大約八十年前。' },
     f2: { n: '黃色黏板', d: '黃色的黏板,把喜歡黃色的小蟲黏住,會飛的也跑不掉', el: 'sticky', air: true, aoe: 40, dur: 1.5, vs: { insect: 1.6, fly: 1.5 },
       k: '蚜蟲、粉蝨這些小蟲喜歡黃色。農夫在田裡掛黃色黏板,小蟲飛過來就被黏住,可以少用一些農藥。' },
-    r1: { n: '蚊香', d: '點蚊香,一大片的害蟲都不想往前走', rg: 1.5, zone: ['fog', 80, 4], vs: { fly: 2 },
+    r1: { n: '蚊香', d: '點蚊香,一大片的害蟲聞到會一陣一陣往後退', rg: 1.5, zone: ['smoke', 80, 4], vs: { fly: 2 },
       k: '漩渦形的蚊香是日本人上山英一郎做出來的。一開始的蚊香是直直一根,四十分鐘就燒完;他的太太看到蛇盤成一圈,想到把蚊香捲成漩渦,就能燒得更久。' },
     r2: { n: '防蟲網', d: '在路上放網子擋住害蟲;網子被咬壞了,可以花除害獎勵修', place: ['net', 120],
       k: '在菜園外面圍上細細的網子,蟲就飛不進去,這是不用農藥的防治方法。不過太小的蟲還是可能從網眼鑽進去,所以農夫還會搭配黃色黏板。' },
@@ -789,7 +789,12 @@ const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };
  *   n 名稱;c 畫面顏色;air 飛的也算(預設不算,區域在地上);tick?(W, p, z, dt) 害蟲在區域裡每格;spd?(W, p, z) 在區域裡走路的倍數
  * @type {Object<string, {n:string, c:string, air?:boolean, tick?:Function, spd?:Function}>}
  */
-GD.ZONE = {};
+GD.ZONE = {
+  // 噴水塔「濕濕的霧」:一直濕(不變慢)
+  mist: { n: '水霧', c: 'rgba(120,200,255,.28)', air: true, tick: (W, p) => { p.st.wet = Math.max(p.st.wet, 1); } },
+  // 稻草人「驅避」:每 2.5 秒往後退 1 秒(走路的一半);退的比走的少,不會永遠走不到。兩片煙疊在一起只算一次(負負得正)
+  smoke: { n: '驅避煙', c: 'rgba(150,160,110,.32)', air: true, spd: (W, p) => { if (p.repS === W.t) return 1; p.repS = W.t; if (!(W.t - p.repT < 2.5)) p.repT = W.t; return W.t - p.repT < 1 ? -.5 : 1; } }
+};
 const gdZoneOn = (Z, p) => Z.air || !gdFly(p);
 /** 塔「累了停一下」:停 sec 秒不攻擊(和天敵塔被農藥暫停一樣用 t.pause),畫面冒 💦 */
 GD.tire = (W, t, sec) => { t.pause = Math.max(t.pause, sec); t.tiredT = W.t + sec; W.ev.push({ k: 'tire', id: t.id, x: t.x, y: t.y }); };
@@ -880,6 +885,7 @@ function gdHit(W, p, dmg, el, src) {
       if (plant) s.shade = Math.max(s.shade, 3 * du); else s.lost = Math.max(s.lost, 1.2 * ctrl * du); break;
     case 'poison':
       s.weak = Math.max(s.weak, 4 * du); gdZone(W, 'poison', p.x, p.y, 50, 3);
+      if (fx && fx.has('carry')) p.toxT = 4;      // 沾毒:帶著毒霧走
       if (!(fx && fx.has('safe')) && !W.tk.balance) W.towers.forEach(t => { if (t.k === 'natural' && t.pause <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < 100) { t.pause = 3; gdReact(W, 'harm', t.x, t.y, p, src); } });      // 農藥也會傷害益蟲
       break;
     case 'weak': s.weak = Math.max(s.weak, 4 * du); break;
@@ -899,7 +905,7 @@ function gdHit(W, p, dmg, el, src) {
         if (fx && fx.has('deep') && s.sleepN === 0) d *= 2;
         if (s.dance > 0 || W.t - s.danced < 2) { d *= 1.5; gdReact(W, 'tired', p.x, p.y, p, src); }
         s.sleep = Math.max(.5, d); s.sleepN++;
-        if (fx) s.sfx = { startle: fx.has('startle'), scare: fx.has('scare'), walk: fx.has('walk') };
+        if (fx) s.sfx = { startle: fx.has('startle'), scare: fx.has('scare'), bump: fx.has('bump') };
         if (fx && fx.has('yawn')) gdNear(W, p, 60, q => q.st.sleep <= 0 && !q.P.td.plant).forEach(q => { q.st.sleep = 1; });
       }
       break;
@@ -1052,7 +1058,10 @@ GD.step = W => {
       p.trapT -= dt; if (p.trapT <= 0) { p.hp = 0; p.trap.held = p.trap.held.filter(q => q !== p); p.trap = null; }
       return;
     }
-    if (s.sleep > 0 && s.sfx && s.sfx.walk) { p.d = Math.max(0, p.d - .3 * P.spd * dt); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); }      // 夢遊:睡著慢慢往回走
+    if (s.sleep > 0 && s.sfx && s.sfx.bump && !(W.t < p.bumpT)) {      // 夢遊亂撞:每秒撞一次旁邊的
+      p.bumpT = W.t + 1; const q = gdNear(W, p, 40)[0]; if (q) { gdHit(W, q, 6, 'bump', null); W.ev.push({ k: 'bump', x: q.x, y: q.y }); }
+    }
+    if (p.toxT > 0) { p.toxT -= dt; gdNear(W, p, 40).forEach(q => { q.st.weak = Math.max(q.st.weak, 1); }); }      // 沾毒
     const held = s.frozen > 0 || s.stun > 0 || s.dance > 0 || s.sleep > 0 || s.glued > 0 || s.check > 0;
     // 先攻擊旁邊的英雄、擋路的網子、關著同伴的籠子(被擋住就不走)
     if (p.eng && (p.eng.rest > 0 || p.eng.inv > 0 || Math.hypot(p.eng.x - p.x, p.eng.y - p.y) > GD.ENG + 8 || (p.eng.k === 'cage' && !p.eng.held.length))) p.eng = null;

@@ -481,6 +481,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     revive: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💪' }); },      // 不倒的英雄
     mc: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: e.em + e.n }); if (!mechCard(e)) once('mc:' + e.n, e.em + ' ' + e.n + '!', 2400); },      // 音樂塔組合效果
     miss: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: 'Miss' }); },      // 快慢混搭打空
+    bump: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💥' }); },      // 夢遊亂撞
     jazz: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: '🎷×3' }); }      // 爵士即興
   };
   function events(now) {
