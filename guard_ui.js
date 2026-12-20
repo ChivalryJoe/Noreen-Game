@@ -34,7 +34,7 @@ const gdAvail = () => ['eelA', 'eelB'].concat(['mochi', 'biscuit', 'dot'].filter
 const gdMagTxt = h => { const N = GD.magN(h), n = GD.magLeft(h), w = GD.magWait(h); return '✨' + (N > 1 ? '●'.repeat(n) + '○'.repeat(N - n) : '') + (n < N && w > 0 ? ' ' + Math.ceil(w) : ''); };
 const gdHeroName = id => GD.HEROES[id].friend ? (FRIENDS[id] || GD.HEROES[id]).n : (S.eels[GD_EEL[id]] || {}).name || GD.HEROES[id].n;
 const gdCare = id => { const e = GD_EEL[id] && S.eels[GD_EEL[id]]; return !!e && e.mood >= 70 && e.hunger >= 70; };      // 照顧加成:心情、飽足都 70 以上
-const gdSlots = () => 1 + Math.floor((gdPass('guard') + gdPass('guardH')) / 3);      // 塔位:守護家園(普通、困難)每過 3 關多 1 個
+const gdSlots = () => GD.slots(gdPass('guard') + gdPass('guardH'), gdTk());      // 塔位:每過 3 關多 1 個,加科技樹「好鄰居」
 const GD_ATK = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);
 // 隱藏獎勵:交到這位朋友(by),或用這種食材(food)做,這種塔就不佔塔位,可以多帶一種。
 // q 還沒拿到時看到的謎語;why 拿到後揭曉的知識句(守護家園知識句清單.md 查證過)
@@ -97,7 +97,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   const free = k => gdFree(k, LO.chili), used = list => gdUsed(list, LO.chili);
   let chiliPaid = false;      // 這次從遊戲廳進來已經用掉一個辣椒(失敗重來、換隊伍都不再扣)
   const allow = () => LO.towers.concat(GD.SCHOOLS[LO.school].pol || []);
-  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set(), logB = null;
+  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, moving = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set(), logB = null;
   play.innerHTML = `<div id="gdbar" style="position:absolute;left:12px;top:0;width:1000px;height:42px;display:flex;align-items:center;gap:22px;font-size:22px;white-space:nowrap"></div>` +
     `<canvas id="cv" style="position:absolute;left:12px;top:46px;touch-action:none;border-radius:14px"></canvas>` +
     `<div id="gdbrk" style="position:absolute;left:162px;top:54px;width:700px;box-sizing:border-box;padding:8px 18px;font-size:22px;text-align:center;background:rgba(255,251,232,.95);border:4px solid #ffd27a;border-radius:20px;box-shadow:0 4px 12px rgba(60,40,0,.2);pointer-events:none;display:none"></div>` +
@@ -258,19 +258,20 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
 
   /* ---------- 選單 ---------- */
-  function closePanel() { if (panel) { panel.remove(); panel = null; } selPt = null; selTower = null; placing = null; }
+  function closePanel() { if (panel) { panel.remove(); panel = null; } selPt = null; selTower = null; placing = null; moving = null; }
   function openPanel(x, title) {      // 側邊欄:放在點的東西的另一側,不擋住它;內容太長就捲
     closePanel(); const d = document.createElement('div');
     d.style.cssText = `position:absolute;${x > BW / 2 ? 'left:24px' : 'right:24px'};top:54px;width:460px;max-height:548px;overflow-y:auto;box-sizing:border-box;z-index:5;background:rgba(255,251,232,.97);border:4px solid #f1e1b0;border-radius:22px;padding:10px 14px;box-shadow:0 6px 18px rgba(60,40,0,.25)`;
     d.innerHTML = `<div style="display:flex;align-items:flex-start;gap:12px;font-size:21px;line-height:1.6;margin-bottom:8px"><span style="flex:1;min-width:0">${zh(title)}</span><span style="flex:none">🏅 ${W.gold}</span></div><div class="gdrow" style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
     play.appendChild(d); panel = d; return d.querySelector('.gdrow');
   }
+  const tag = (k, lv, c) => (c < GD.cost(W, k, lv, 1) ? ' 🏷️' : '');      // 有升級優惠、開工優惠時,價錢後面標 🏷️
   const pbtn = (row, label, fn, cls = '', dim = false) => { const b = btn(label, 0, 0, fn, cls); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px' + (dim ? ';opacity:.45' : ''); row.appendChild(b); return b; };
   function buildPanel(x, y) {
     const row = openPanel(x, '蓋哪一種塔?'); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';      // 兩欄:十幾種塔不用捲
     W.allow.forEach(k => {
       const T = GD.TOWERS[k], c = GD.cost(W, k, 1);
-      pbtn(row, `${T.em} ${T.n} 🏅${c}`, () => {
+      pbtn(row, `${T.em} ${T.n} 🏅${c}${tag(k, 1, c)}`, () => {
         if (W.gold < c) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
         if (GD.build(W, x, y, k)) { SND.ok(); closePanel(); if (!toolCard(k, T)) toast(T.n + ':' + T.d, 2400); }
       }, '', W.gold < c).style.cssText += ';font-size:17px;padding:4px 6px;width:100%;box-sizing:border-box';
@@ -290,13 +291,14 @@ GAMES.guard = (play, done, loc, Ls) => {
     if (P) {      // 升到第 3、6、9 級:選一種特化(稻草人第 3 級三選一)
       P.forEach(pk => {
         const Q = GD.SPEC[t.k][pk], ok = GD.canPick(W, t, pk), box = document.createElement('div'); box.style.cssText = 'flex:1 1 100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:19px'; row.appendChild(box);
-        pbtn(box, '⬆ ' + Q.n + ' 🏅' + c, () => up(pk), 'ok', W.gold < c || !ok); const d = document.createElement('div'); d.innerHTML = zh(Q.d) + (ok ? '' : ' 🔌'); box.appendChild(d);
+        pbtn(box, '⬆ ' + Q.n + ' 🏅' + c + tag(t.k, t.lv + 1, c), () => up(pk), 'ok', W.gold < c || !ok); const d = document.createElement('div'); d.innerHTML = zh(Q.d) + (ok ? '' : ' 🔌'); box.appendChild(d);
       });
       row.insertAdjacentHTML('beforeend', '<div style="flex-basis:100%;height:0"></div>');
     } else if (t.lv < mx) pbtn(row, '⬆ 升級 🏅' + c, () => up(), 'ok', W.gold < c);
     else pbtn(row, '⭐ 已經是最高級', () => { }, '', true);
     const SK = GD.skillOf(W, t);
     if (SK) { const w = Math.ceil((t.skT || 0) - W.t); pbtn(row, SK.em + ' ' + SK.n + (w > 0 ? ' ' + w + ' 秒' : ''), () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(SK.n + '!'); toast(SK.d, 2400); } else toast(SK.n + '還要等 ' + Math.ceil(t.skT - W.t) + ' 秒', 1600); }, 'ok', w > 0); }      // 科技樹的點選技能(冷卻中變灰)
+    if (W.tk.move) { const mc = GD.moveCost(W, t); pbtn(row, '🚚 搬家 ' + (mc ? '🏅' + mc : '免費'), () => { if (W.gold < mc) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; } const tt = t; closePanel(); moving = tt; selTower = tt; toast('點路旁邊的空地,把塔搬過去(再點一次這座塔就不搬了)', 2600); }, '', W.gold < mc); }      // 科技樹「搬家」
     if (t.stat.place) pbtn(row, '📍 搬' + (t.stat.place[0] === 'cage' ? '籠子' : '網子'), () => { const tt = t; closePanel(); placing = tt; selTower = tt; toast('點範圍裡的路,把' + (tt.stat.place[0] === 'cage' ? '籠子' : '網子') + '搬過去', 2400); });
     pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
@@ -355,6 +357,11 @@ GAMES.guard = (play, done, loc, Ls) => {
     if (aim) { Object.assign(aim, { x, y, down: 1 }); try { cv.setPointerCapture(e.pointerId); } catch (_) { } return; }      // 魔法、大絕招選地方:按住出現範圍圈、跟著手指,放開才放
     const h = W.heroes.find(h => h.rest <= 0 && Math.hypot(h.x - x, h.y - 8 - (h.D.fly ? -18 : 0) - y) < 36);
     if (h) { SND.pop(); if (sel === h) { closePanel(); sel = null; } else heroBubble(h); return; }
+    if (moving) {      // 搬家:點空地;再點一次這座塔就取消
+      const t = moving; if (Math.hypot(t.x - x, t.y - y) < 32) { closePanel(); return; }
+      if (GD.move(W, t, x, y)) { SND.pop(); closePanel(); toast('搬好了!'); } else toast('要點路旁邊的空地(不能壓到路、別的塔和家)', 2400);
+      return;
+    }
     if (placing) {      // 搬籠子或網子:要點在塔的範圍裡的路上
       const t = placing; if (GD.place(W, t, x, y)) { SND.pop(); closePanel(); } else toast('要點在塔範圍裡的路上(關著害蟲的籠子不能搬)', 2400);
       return;
@@ -454,6 +461,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 事件 → 特效 ---------- */
   /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
   const GD_EVFX = {
+    gold: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x + 24, y: e.y - 16, em: '+🏅' + e.n }); once('gold:' + e.w, e.w + '!多拿 🏅' + e.n, 2400); },      // 家園枝多拿的除害獎勵
     skill: (e, now) => { fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.r || 100, el: 'magic' }); },      // 點選技能
     splash: (e, now) => { fx.push(Object.assign({}, e, { k: 'shot', t0: now })); },      // 打到後分裂
     reson: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🎶' }); },      // 元素共鳴
@@ -471,7 +479,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       else if (e.k === 'spawn') pestCard(e.id);
       else if (e.k === 'grow') growCard();
       else if (e.k === 'cap') { const P = W.PD[e.id]; fx.push({ k: 'cap', t0: now, x: e.x, y: e.y, em: P.em, box: e.cls === 'insect' ? '🫙' : '🥅', g: Math.round(P.td.reward * W.mod.gold) }); SND.eel(); }
-      else if (e.k === 'leak') { perfMiss(); fx.push({ k: 'leak', t0: now }); SND.soft(); if (e.blocked) toast('再生護盾擋住了一次!'); else once('leak', '害蟲碰到家門,少一顆心!'); }
+      else if (e.k === 'leak') { perfMiss(); fx.push({ k: 'leak', t0: now }); SND.soft(); if (e.blocked) toast(e.blocked === 2 ? '家的護盾擋住了!' : '再生護盾擋住了一次!'); else once('leak', '害蟲碰到家門,少一顆心!'); }
       else if (e.k === 'tired') { const h = W.heroes.find(h => h.id === e.id); once('t:' + e.id, heroName(h) + '累了,回家休息一下再回來'); }
       else if (e.k === 'broken') { SND.soft(); once('broken', (e.ok === 'cage' ? '籠子' : '網子') + '被打壞了' + (e.n ? ',關著的害蟲跑出來了' : '') + '!點它可以修', 2800); }
       else if (e.k === 'magic' || e.k === 'ult') fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: Math.max(e.r || 0, 40), el: e.k });

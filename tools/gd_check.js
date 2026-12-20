@@ -54,6 +54,8 @@ const TT = (() => {
   const logN = W => W.log.reduce((n, l) => n + (l.c || 1), 0);
   const mkH = (tk, ids) => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {}, heroes: ids }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 帶英雄
   const calm = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0, atk: 0 }) }); return p; };      // 不走路、不咬人
+  const real = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; return W; };      // 照關卡從頭開始(還沒按開始)
+  const brk = W => { W.queue.length = 0; W.pests.length = 0; if (W.wave < 1) W.wave = 1; GD.step(W); };      // 這波攻勢打完(要先按過開始):下一波是新的攻勢,場上清空走一格就停下來
   const hs = (h, x, y) => { h.x = h.rx = x; h.y = h.ry = y; h.mcd = 0; h.rest = 0; };      // 英雄放在 (x,y) 不走動      // 特殊事件燈一共記了幾次(同一波同名的合成一筆)
   const ab = (nm, f, tk, ok) => { const a = f(), b = f(tk); return ok(a, b) ? [] : [nm + ':沒點 ' + JSON.stringify(a) + '、點了 ' + JSON.stringify(b)]; };
   const shoot = (k, tk, wet) => { const W = mk(tk), t = at(W, 2, k), d = nd(W, t), p = put(W, d + 10), q = put(W, d - 30); if (wet) p.st.wet = 3; t.cd = 0; go(W, 2); return { W, t, p, q }; };
@@ -174,6 +176,28 @@ const TT = (() => {
     relay: () => ab('接力', tk => { const W = mkH(tk, ['eelA', 'eelB']), [A, B] = W.heroes, p = put(W, 300); p.hp = p.max = 1e6; stay(p); hs(A, 900, 700); A.cd = 1e9; hs(B, p.x, p.y); B.hp = .01;
       for (let i = 0; i < 60 * 5 && !(B.rest > 0); i++) GD.step(W); return [B.rest > 0, Math.round(A.en), logN(W)]; },
       { relay: 30 }, (a, b) => a[0] && b[0] && b[1] - a[1] === 30 && a[2] === 0 && b[2] === 1),
+    // 🏡 家園枝(real = 照關卡從頭開始,走真的「開始」「要調整嗎?」流程;第 1 關的攻勢從第 0、2、4 波開始)
+    move: () => ab('搬家', tk => { const W = mk(tk), t = at(W, 1, 'water'), g0 = W.gold, a = GD.move(W, t, ...SPOTS[2]), c1 = g0 - W.gold, b = GD.move(W, t, ...SPOTS[1]), c2 = g0 - W.gold - c1;
+      on('atk', W, 2); const g1 = W.gold, c = GD.move(W, t, ...SPOTS[2]), bad = GD.move(W, t, ...GD.at(W.routes[0], 300)); return [a, b, c, c1, c2, g1 - W.gold, bad, t.x === SPOTS[2][0]]; },
+      { move: .1 }, (a, b) => !a[0] && !a[1] && !a[2] && !a[7] && b[0] && b[1] && b[2] && b[3] === 0 && b[4] > 0 && b[5] === 0 && !b[6] && b[7]),
+    record: () => ab('觀察紀錄', tk => { const W = mk(tk); live(W); const g = []; for (let i = 0; i < 10; i++) { const p = put(W, 300); p.hp = 0; const g0 = W.gold; go(W, 1); g.push(W.gold - g0); }
+      W.react.steam = 1; let g0 = W.gold; on('rx', W, 'steam', null, null); const r1 = W.gold - g0; W.react.steam = 2; g0 = W.gold; on('rx', W, 'steam', null, null); return [g[0] - g[1], g[9] - g[1], g[5] - g[1], r1, W.gold - g0]; },
+      { record: 10 }, (a, b) => a.every(x => x === 0) && b[0] === 10 && b[1] === 10 && b[2] === 0 && b[3] === 10 && b[4] === 0),
+    upDisc: () => ab('升級優惠', tk => { const W = mk(tk); return [2, 3, 6, 9].map(lv => GD.cost(W, 'water', lv)).concat(GD.cost(W, 'water', 3, 1)); }, { upDisc: .3 },
+      (a, b) => a[0] === b[0] && [1, 2, 3].every(i => Math.abs(b[i] - a[i] * .7) <= 1) && b[4] === a[1]),
+    homeRegen: () => ab('整理家園', tk => { const W = real(tk); GD.callWave(W); W.hearts = W.maxHearts - 1; brk(W); const h1 = W.hearts; W.hearts = W.maxHearts; on('brk', W); return [+(h1 - W.maxHearts + 1).toFixed(1), W.hearts - W.maxHearts]; },
+      { homeRegen: .2 }, (a, b) => a[0] === 0 && a[1] === 0 && b[0] === .2 && b[1] === 0),
+    growGold: () => ab('大隻獎金', tk => { const W = mk(tk); live(W); const p = put(W, 300); p.grow = 1.5; p.hp = 0; let g0 = W.gold; go(W, 1); const a1 = W.gold - g0, q = put(W, 300); q.hp = 0; g0 = W.gold; go(W, 1); return [a1, W.gold - g0]; },
+      { growGold: .5 }, (a, b) => a[0] === a[1] && b[1] === a[1] && b[0] === a[0] + Math.round(a[0] * .5)),
+    firstBuild: () => ab('開工優惠', tk => { const W = real(tk), t0 = at(W, 1, 'water'); GD.callWave(W); const t1 = at(W, 2, 'water'), t2 = at(W, 3, 'water'); brk(W); GD.callWave(W); const t3 = at(W, 4, 'water'); return [t0, t1, t2, t3].map(t => t.paid); },
+      { firstBuild: .3 }, (a, b) => a.every(x => x === a[0]) && b[0] === a[0] && b[2] === a[0] && Math.abs(b[1] - a[0] * .7) <= 1 && b[3] === b[1]),
+    interest: () => ab('存款利息', tk => { const W = real(tk); GD.callWave(W); W.gold = 200; brk(W); const a1 = W.gold - 200; W.gold = 1000; GD.callWave(W); W.wave = 3; brk(W); return [a1, W.gold - 1000, logN(W)]; },
+      { interest: .1 }, (a, b) => a.join() === '0,0,0' && b.join() === '20,30,2'),
+    waveShield: () => ab('家的護盾', tk => { const W = real(tk); GD.callWave(W); W.queue.length = 0; live(W); const h0 = W.hearts, end = () => { const p = put(W, W.routes[0].len - 1); go(W, 90); return +(h0 - W.hearts).toFixed(1); };
+      const l1 = end(), l2 = end(); on('atk', W, 2); return [l1, l2, end(), logN(W)]; }, { waveShield: 1 }, (a, b) => a[0] > 0 && a[1] === a[0] * 2 && b[0] === 0 && b[1] === a[0] && b[2] === a[0] && b[3] === 2),
+    rally: () => ab('全家出動', tk => { const W = mk(tk); live(W); const t = at(W, 1, 'water'); W.hearts = 3; go(W, 1); const d3 = [t.dm, t.am]; W.hearts = 2; go(W, 1); go(W, 1); return d3.concat(t.dm, +t.am.toFixed(3), logN(W)); },
+      { rally: 2 }, (a, b) => a.join() === '1,1,1,1,0' && b.join() === '1,1,1.3,0.833,1'),
+    slot: () => ab('好鄰居', tk => [0, 3, 5].map(n => GD.slots(n, tk)), { slot: 1 }, (a, b) => a.join() === '1,2,2' && b.join() === '2,3,3'),
     revive: () => ab('不倒的英雄', tk => { const W = mkH(tk, ['eelB']), B = W.heroes[0], p = put(W, 300); p.hp = p.max = 1e6; stay(p); hs(B, p.x, p.y);
       const down = () => { const r0 = B.revived; B.hp = .01; for (let i = 0; i < 60 * 5 && !(B.rest > 0) && B.revived === r0; i++) GD.step(W); }; down(); const o = [B.rest > 0, +(B.hp / B.D.hp).toFixed(2)];
       if (!o[0]) { B.inv = 0; down(); } o.push(B.rest > 0, logN(W)); return o; },

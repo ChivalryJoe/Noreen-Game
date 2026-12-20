@@ -526,7 +526,15 @@ GD.init = (L, o = {}) => {
   });
   return W;
 };
-GD.cost = (W, k, lv) => { const T = GD.TOWERS[k], tk = W.tk || {}; return Math.round(GD.lvCost(T, lv) * W.mod.cost * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0))); };
+/** 蓋(lv 1)或升到第 lv 級的價錢;raw = 不算升級優惠、開工優惠(畫面用來標 🏷️、搬家用來算價錢) */
+GD.cost = (W, k, lv, raw) => {
+  const T = GD.TOWERS[k], tk = W.tk || {}; let c = GD.lvCost(T, lv) * W.mod.cost * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0));
+  if (!raw && lv > 1 && lv % 3 === 0) c *= 1 - (tk.upDisc || 0);      // 升級優惠:升到選特化的那一級
+  if (!raw && lv === 1 && W.fb) c *= 1 - (tk.firstBuild || 0);      // 開工優惠:這波攻勢開始後的第一座塔(W.fb 由 guard_tech.js 設)
+  return Math.round(c);
+};
+/** 塔位:守護家園(普通、困難)每過 3 關多 1 個,科技樹「好鄰居」再多 slot 個 */
+GD.slots = (pass, tk) => 1 + Math.floor(pass / 3) + ((tk || {}).slot || 0);
 GD.waves = L => L.waves.length;
 
 /* ---------- 玩家操作 ---------- */
@@ -537,7 +545,7 @@ GD.build = (W, x, y, k) => {
   if (!W.allow.includes(k) || !GD.canBuild(W, x, y)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
   W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
-  t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); return t;
+  t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; return t;
 };
 /** 升一級;升到第 3、6、9 級要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
 GD.upgrade = (W, t, pick) => {
@@ -547,6 +555,16 @@ GD.upgrade = (W, t, pick) => {
   W.gold -= c; t.paid += c; t.lv++; if (P) t[t.lv === 3 ? 'p1' : t.lv === 6 ? 'p2' : 'p3'] = pick; t.stat = GD.tstat(t, W); gdObjSync(W, t); return true;
 };
 GD.sellVal = (W, t) => Math.floor(t.paid * (GD.SELL + ((W.tk || {}).sell || 0)));
+/** 搬家(科技樹 move):每波攻勢第一次免費(W.mvN 是這波搬了幾次,guard_tech.js 歸零),之後花蓋塔價錢的 move 倍 */
+GD.moveCost = (W, t) => W.mvN ? Math.max(1, Math.round(GD.cost(W, t.k, 1, 1) * (W.tk.move || 0))) : 0;
+/** 把塔 t 搬到 (x, y):那裡要能蓋塔(不算自己);籠子、網子收回再照新位置自動放 */
+GD.move = (W, t, x, y) => {
+  const i = W.towers.indexOf(t); if (!W.tk.move || i < 0) return false;
+  W.towers.splice(i, 1); const ok = GD.canBuild(W, x, y); W.towers.splice(i, 0, t);
+  const c = GD.moveCost(W, t); if (!ok || W.gold < c) return false;
+  W.gold -= c; W.mvN = (W.mvN || 0) + 1; t.x = x; t.y = y;
+  W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); gdObjSync(W, t); W.ev.push({ k: 'move', id: t.id, c }); return true;
+};
 GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = GD.sellVal(W, t); W.gold += g; return g; };
 /**
  * 點選技能(guard-tech 03):GD.SKILL[流派] = { n 名稱, em 圖示, d 說明, cd 冷卻秒數, can?(W, t) 這座塔能不能用, fn(W, t) 放出來 };
@@ -695,9 +713,12 @@ GD.fly = gdFly;
  *   hero(W, h)          每格、每位沒在休息的英雄:先把 h.dm(普通攻擊倍數)、h.vk(走路倍數)設回 1 再呼叫
  *   ult(W, h, x, y)     英雄 h 放了大絕招(h.en 已經歸零)
  *   tired(W, h)         英雄 h 累倒了(h.rest 已經設好;要它站起來就把 h.rest 設回 0)
- * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[], magic:Function[], policy:Function[], step:Function[], hero:Function[], ult:Function[], tired:Function[]}}
+ *   atk(W, n)           第 n 波攻勢開始(n 從 1 算,和畫面上的「第 n 波攻勢」一樣)
+ *   brk(W)              一波攻勢打完、停下來問「要調整嗎?」(最後一波打完是過關,不呼叫)
+ *   leak(W, p)          害蟲 p 碰到家門、扣心之前:有人回傳 true 就擋下來不扣心
+ * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[], magic:Function[], policy:Function[], step:Function[], hero:Function[], ult:Function[], tired:Function[], atk:Function[], brk:Function[], leak:Function[]}}
  */
-GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [], magic: [], policy: [], step: [], hero: [], ult: [], tired: [] };
+GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [], magic: [], policy: [], step: [], hero: [], ult: [], tired: [], atk: [], brk: [], leak: [] };
 /** 科技樹給每隻害蟲的特性:{ 效果鍵: GD.TRAIT 的名字 },點了那個鍵,出場時就把特性放進 p.tr(guard_tech.js 填) */
 GD.TECH_TR = {};
 const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };
@@ -838,6 +859,7 @@ function gdWave(W) {
   W.wave++; const wv = W.L.waves[W.wave]; W.night = !!wv.night;
   wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri }); });
   W.queue.sort((a, b) => a.at - b.at); W.waveT = W.L.gap || 10; W.ev.push({ k: 'wave', i: W.wave });
+  if (W.wave === 0 || wv.brk) gdOn('atk', W, GD.atkNo(W));
 }
 const gdOk = (Q, p, W, t) => !p.gone && p.hp > 0 && (Q.air || !gdFly(p)) && !gdNo(W, p, 'seen', t);
 /** 塔打一次(t.stat 是數值) */
@@ -880,7 +902,7 @@ GD.step = W => {
   if (W.spd > 1 && !W.brk) W.accel += dt * (W.spd - 1) / .25;      // 「要調整嗎?」停著的時候不算加速秒數
   // 波次:這一波都出來了,倒數到 0 就放下一波;下一波是新的攻勢,就等場上清空後停下來問「要調整嗎?」
   if (!W.brk && !W.queue.length && W.wave < W.L.waves.length - 1) {
-    if (W.L.waves[W.wave + 1].brk) { if (!W.pests.length) W.brk = true; }
+    if (W.L.waves[W.wave + 1].brk) { if (!W.pests.length) { W.brk = true; gdOn('brk', W); } }
     else { W.waveT -= dt; if (W.waveT <= 0) gdWave(W); }
   }
   while (W.queue.length && W.queue[0].at <= W.t) { const q = W.queue.shift(); gdSpawn(W, q.id, q.ri); }
@@ -970,7 +992,8 @@ GD.step = W => {
     const R = W.routes[p.ri];
     if (p.d >= R.len) {      // 碰到家門
       p.gone = 1;
-      if (W.shield > 0) { W.shield--; W.ev.push({ k: 'leak', id: p.id, blocked: 1 }); }
+      if (GD.ON.leak.some(f => f(W, p))) W.ev.push({ k: 'leak', id: p.id, blocked: 2 });      // 科技樹擋下來(家的護盾)
+      else if (W.shield > 0) { W.shield--; W.ev.push({ k: 'leak', id: p.id, blocked: 1 }); }
       else { W.hearts = Math.round((W.hearts - (P.home || 1)) * 10) / 10; W.ev.push({ k: 'leak', id: p.id }); if (W.hearts <= 0) { W.hearts = 0; W.lost = true; W.ev.push({ k: 'lost' }); } }
       return;
     }

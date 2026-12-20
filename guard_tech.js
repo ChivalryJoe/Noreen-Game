@@ -174,9 +174,9 @@ Object.assign(GD.TRAIT, {
 });
 const GT_CTRL = ['dance', 'lost', 'sleep'], GT_CTRL_T = { dance: 1.5, lost: 1.2, sleep: 2 };
 const GT_CTRL_N = { dance: '跳舞', lost: '迷路', sleep: '睡著' };
-/** 害蟲在不在 3 座奇幻塔圍成的三角形裡(每邊最長 320 像素;塔變了才重算三角形) */
+/** 害蟲在不在 3 座奇幻塔圍成的三角形裡(每邊最長 320 像素;塔變了、搬家了才重算三角形) */
 function gtInCircle(W, p) {
-  const ts = W.towers.filter(t => gtSc(t, 'magic')), key = ts.map(t => t.id).join(',');
+  const ts = W.towers.filter(t => gtSc(t, 'magic')), key = ts.map(t => t.id + '@' + t.x + ',' + t.y).join(';');
   if (W._cirK !== key) {
     W._cirK = key; W._cir = [];
     for (let a = 0; a < ts.length; a++) for (let b = a + 1; b < ts.length; b++) for (let c = b + 1; c < ts.length; c++) {
@@ -365,6 +365,47 @@ GD.ON.ult.push((W, h) => {
 /** 英雄的名字(沒有自訂名字時用圖鑑名) */
 const gtHName = h => (typeof gdHeroName === 'function' ? gdHeroName(h.id) : GD.HEROES[h.id].n);
 ['combo', 'hdash', 'coopMag', 'xpShare', 'heroAura', 'ultKeep', 'mag2', 'relay', 'ultCombo', 'revive'].forEach(k => GD.TECH_TODO.delete(k));
+
+/* ---------- 🏡 家園枝(guard-tech 09) ---------- */
+// 搬家(move):GD.move、GD.moveCost 在 guard.js;每波攻勢第一次免費,第 2 波攻勢起歸零(開始前的準備時間算第 1 波,和畫面一樣)
+// 開工優惠(firstBuild):每波攻勢開始後蓋的第一座塔便宜(GD.cost 看 W.fb,GD.build 用掉);家的護盾每波攻勢重來
+GD.ON.atk.push((W, n) => { if (n > 1) W.mvN = 0; if (W.tk.firstBuild) W.fb = 1; W.wsUsed = 0; });
+// ★中 家的護盾(waveShield):每波攻勢第一隻碰到家的害蟲不扣心
+GD.ON.leak.push((W, p) => {
+  if (!W.tk.waveShield || W.wsUsed) return false;
+  W.wsUsed = 1; gtLog(W, '家的護盾', '🛡️', p.P.n + '碰到家門,被家的護盾擋住,沒有少心', '科技樹「家的護盾」:每波攻勢第一隻碰到家的害蟲不扣心', ...W.M.home);
+  return true;
+});
+// 整理家園(homeRegen)、★中 存款利息(interest,一次最多 +30):每波攻勢打完
+GD.ON.brk.push(W => {
+  const tk = W.tk, [x, y] = W.M.home;
+  if (tk.homeRegen && W.hearts < W.maxHearts) {
+    W.hearts = Math.min(W.maxHearts, Math.round((W.hearts + tk.homeRegen) * 10) / 10);
+    gtLog(W, '整理家園', '🧹', '這波攻勢打完,家回 ' + tk.homeRegen + ' 顆心', '科技樹「整理家園」:每波攻勢打完,家回 ' + tk.homeRegen + ' 顆心(不超過上限)', x, y);
+  }
+  const n = tk.interest ? Math.min(30, Math.floor(W.gold * tk.interest)) : 0;
+  if (n > 0) {
+    gtLog(W, '存款利息', '🏦', '這波攻勢打完,手上有 🏅' + W.gold + ',利息多給 🏅' + n, '科技樹「存款利息」:每波攻勢結束,手上的除害獎勵多 ' + Math.round(tk.interest * 100) + '%(一次最多 +30)', x, y);
+    W.gold += n; W.ev.push({ k: 'gold', n, w: '存款利息', x, y });
+  }
+});
+// 觀察紀錄(record):每種害蟲第一次捉到、每捉滿 10 隻,每種反應第一次發生、每發生滿 10 次,多拿 🏅(一關一直累積)
+const gtRec = (W, n, x, y) => { if (n !== 1 && n % 10) return; W.gold += W.tk.record; W.ev.push({ k: 'gold', n: W.tk.record, w: '觀察紀錄', x, y }); };
+GD.ON.cap.push((W, p) => {
+  if (W.tk.record) gtRec(W, (W.capBy[p.id] || 0) + 1, p.x, p.y);      // cap 在算捉到幾隻之前呼叫
+  if (W.tk.growGold && p.grow > 1.15) {      // 大隻獎金(growGold):捉到長大的,除害獎勵多拿
+    const n = Math.round(p.P.td.reward * W.mod.gold * W.tk.growGold); W.gold += n; W.ev.push({ k: 'gold', n, w: '大隻獎金', x: p.x, y: p.y - 20 });
+  }
+});
+GD.ON.rx.push((W, r, p) => { if (W.tk.record) gtRec(W, W.react[r], ...(p ? [p.x, p.y] : W.M.home)); });
+// ★★大 全家出動(rally):心剩 rally 顆以下,全部的塔攻擊 +30%、攻擊變快 20%;第一次發動記進特殊事件燈
+GD.ON.tower.push((W, t) => {
+  const r = W.tk.rally; if (!r || W.hearts > r) return;
+  t.dm *= 1.3; t.am /= 1.2;
+  if (!W.rallyOn) { W.rallyOn = 1; gtLog(W, '全家出動', '💪', '家只剩 ' + W.hearts + ' 顆心,全部的塔一起拚', '科技樹「全家出動」:心剩 ' + r + ' 顆以下,全部的塔攻擊 +30%、攻擊變快 20%', ...W.M.home); }
+});
+// 升級優惠(upDisc)在 GD.cost;★★大 好鄰居(slot)在 GD.slots(帶出門的塔位,不進關卡)
+['move', 'record', 'upDisc', 'homeRegen', 'growGold', 'firstBuild', 'interest', 'waveShield', 'rally', 'slot'].forEach(k => GD.TECH_TODO.delete(k));
 
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */
