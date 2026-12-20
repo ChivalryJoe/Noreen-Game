@@ -37,7 +37,7 @@ GD.TOWERS = {
   light: { n: '燈光塔', em: '💡', sc: 'eco', el: 'light', cost: [50, 60, 80], rng: 120, rate: 1.2, dmg: [5, 8, 11], d: '喜歡光的害蟲會被吸過來繞圈圈' },
   dark: { n: '暗影塔', em: '🌑', sc: 'magic', el: 'dark', cost: [60, 70, 90], rng: 100, rate: 1.5, dmg: [6, 9, 13], d: '害蟲在暗處迷路,往回走' },
   poison: { n: '毒霧塔', em: '🧪', sc: 'magic', el: 'poison', cost: [60, 70, 90], rng: 110, rate: 1.4, dmg: [1.5, 2, 3], aoe: 50, d: '毒霧讓害蟲慢慢沒力氣' },
-  music: { n: '音樂塔', em: '🎵', sc: 'magic', el: 'music', cost: [60, 70, 90], rng: 110, rate: 4, dmg: [0, 0, 0], d: '範圍裡的害蟲停下來跳舞,沒有傷害' },
+  music: { n: '流行音樂塔', em: '🎤', sc: 'magic', el: 'music', cost: [60, 70, 90], rng: 110, rate: 4, dmg: [0, 0, 0], d: '範圍裡的害蟲停下來跳舞,沒有傷害;範圍裡的塔攻擊變快 20%' },
   sleep: { n: '睡眠塔', em: '💤', sc: 'magic', el: 'sleep', cost: [60, 70, 90], rng: 120, rate: 3, dmg: [0, 0, 0], d: '讓一隻害蟲睡著;被打到就醒' },
   grav: { n: '重力塔', em: '🪐', sc: 'magic', el: 'grav', cost: [60, 70, 90], rng: 110, rate: 1.5, dmg: [2, 3, 6], aoe: 40, zone: ['grav', 35, 3], d: '放出重力區,區裡的害蟲變重、走得慢;會飛的被拉到地上',
     k: '地球的重力把東西往下拉,所以東西會掉到地上。月球的重力大約只有地球的六分之一,在月球上量體重,只剩地球上的六分之一。' },
@@ -51,6 +51,13 @@ GD.TOWERS = {
   habitat: { n: '天敵棲地', em: '🌼', sc: 'eco', el: 'natural', cost: [60, 70, 90], rng: 120, rate: 1, dmg: [0, 0, 0], idle: 1, buff: { am: .15, to: 'natural' },
     d: '種花、留草給天敵住:範圍裡的天敵塔打得快一點,打怕天敵的害蟲更痛;每 20 秒養出一隻小天敵(瓢蟲),沿著路巡邏咬一下',
     k: '在田邊種花、留一些草,讓天敵有東西吃、有地方住,牠們就比較會留下來幫忙吃害蟲。台灣也會把基徵草蛉這些天敵養很多,再放到田裡。' },
+  // 音樂塔家族(guard-tech 13):和流行音樂塔(music)疊在一起有組合效果,規則在 guard_tech.js
+  blues: { n: '藍調塔', em: '🎷', sc: 'magic', el: 'blues', cost: [60, 70, 90], rng: 110, rate: 1, dmg: [0, 0, 0], idle: 1,
+    d: '慢慢的歌:範圍裡的害蟲走路變慢;範圍裡的塔給的狀態留得久 30%,英雄每秒回 2 力氣',
+    k: '搖滾樂是從藍調、節奏藍調這些美國非裔音樂發展出來的,在 1950 年代開始流行。' },
+  rock: { n: '搖滾塔', em: '🎸', sc: 'magic', el: 'rock', cost: [60, 70, 90], rng: 100, rate: 2, dmg: [3, 5, 8], pulse: 1,
+    d: '大聲的歌:每 2 秒範圍裡的害蟲受一點傷、被震退;範圍裡的塔和英雄攻擊 +15%。會吵醒睡著的害蟲',
+    k: '太大聲的音樂聽太久會傷害耳朵,而且傷了就好不回來。所以音量越大,能聽的時間就要越短。' },
   gen: { n: '發電機', em: '🔋', sc: 'ctl', pol: 1, max: 1, uses: 1, cost: [80], rng: 240, act: '全力供電', ad: '要電的塔 15 秒攻擊加倍', d: '範圍裡要電的塔有電可以用',
     k: '發電機把轉動的力量變成電:線圈在磁鐵旁邊轉動,就會產生電流。風力、水力、火力發電,都是想辦法讓發電機轉起來。' },
   quar: { n: '檢疫站', em: '🛂', sc: 'ctl', pol: 1, max: 1, uses: 2, cost: [70], rng: 0, act: '開始檢疫', ad: '20 秒內,剛進來的害蟲先停下來被檢查 3 秒', d: '發布「開始檢疫」,剛進來的害蟲先停下來',
@@ -150,11 +157,11 @@ GD.SPEC = {
     b2: { n: '除草毒刺', d: '專門對付會蔓延的壞植物', vs: { plant: 3 } }
   },
   music: {
-    a: { n: '進行曲', d: '範圍裡的塔打得更快,英雄慢慢回力氣', fx: 'march' },
-    a1: { n: '鼓號樂隊', d: '英雄攻擊也變快', fx: 'band' },
-    a2: { n: '安可', d: '跳完再多跳一小段', fx: 'encore' },
-    b: { n: '圓舞曲', d: '害蟲轉圈圈,跳完往回走一小段', fx: 'waltz' },
-    b1: { n: '搖籃曲', d: '跳完直接睡著', fx: 'lullaby' },
+    a: { n: '鼓號樂隊', d: '範圍裡的英雄攻擊也變快', fx: 'band' },
+    a1: { n: '副歌', d: '每 10 秒唱到副歌:範圍裡的塔 2 秒內攻擊快一倍', fx: 'chorus', k: '副歌是一首歌裡會重複好幾次、最好記的那一段,很多歌的歌名就在副歌裡。' },
+    a2: { n: '螢光棒應援', d: '範圍裡的英雄被咬,少掉的力氣少 30%', fx: 'glow', k: '螢光棒裡有一根小玻璃管,折一下玻璃管就破了,兩種液體混在一起發生化學反應,就會發光,不用電池。' },
+    b: { n: '安可', d: '跳完再多跳一小段', fx: 'encore' },
+    b1: { n: '圓舞曲', d: '害蟲轉圈圈,跳完往回走一小段', fx: 'waltz' },
     b2: { n: '大合唱', d: '範圍變大,把害蟲拉到中間', fx: 'choir', rg: 1.3 }
   },
   sleep: {
@@ -193,6 +200,22 @@ GD.SPEC = {
     b: { n: '昆蟲旅館', d: '小天敵養得更快(每 14 秒一隻)', fx: 'hotel', k: '昆蟲旅館是用空心的竹子、蘆葦或鑽了洞的木頭做成的,給獨居的蜂住進去產卵。' },
     b1: { n: '寄生蜂卵片', d: '在旁邊的路上放卵片:走過的害蟲沒力氣', fx: 'egg', k: '台灣大約四十年前就開始用赤眼卵寄生蜂對付玉米螟:把裝著蜂卵的卵片釘在玉米葉背面,小蜂出來後去找害蟲的卵產卵,害蟲的卵就孵不出來。現在也會用無人機投放「蜂球」。' },
     b2: { n: '鳥巢箱', d: '每 15 秒鳥飛來啄一片昆蟲;範圍裡有「鳥類朋友」天敵塔,一次啄 2 下', fx: 'bird', k: '在果園掛巢箱,讓吃蟲的鳥來住。荷蘭的研究發現,有大山雀在果園裡養小鳥的地方,蘋果被毛毛蟲咬的情形少了一半。' }
+  },
+  blues: {
+    a: { n: '慢板', d: '害蟲走得更慢(×0.45)', fx: 'adagio', k: '樂譜上常用義大利文寫速度:Adagio(慢板)是慢慢的,Allegro(快板)是快快的。' },
+    a1: { n: '深情獨奏', d: '只對走最前面的一隻:慢到幾乎停住(×0.15),被打 ×1.3', fx: 'solo' },
+    a2: { n: '越聽越憂鬱', d: '待越久越慢:每 2 秒多一層,最多 4 層', fx: 'blue' },
+    b: { n: '休息時間', d: '範圍裡的英雄回力氣更快(每秒 4)', fx: 'rest' },
+    b1: { n: '爵士即興', d: '每 6 秒挑一座範圍裡的塔,牠的下一下攻擊 ×3', fx: 'jazz', k: '爵士樂一百多年前在美國紐奧良出現,融合了藍調等音樂;樂手常常當場「即興」演奏,每次聽都不太一樣。' },
+    b2: { n: '延長音', d: '範圍裡的塔給的狀態再 +50%', fx: 'hold' }
+  },
+  rock: {
+    a: { n: '音箱加大', d: '範圍變大、震退更遠', rg: 1.25, fx: 'amp', k: '電吉他的琴身是實心的,不插電時聲音很小;拾音器把琴弦的振動變成電的訊號,送到音箱放大,才會很大聲。' },
+    a1: { n: '重低音', d: '每 4 秒一次震波:範圍裡全部再受一次重一點的傷(不會麻)', fx: 'bass' },
+    a2: { n: '吉他獨奏', d: '只打走最前面的一隻,攻擊 ×2.5', pulse: 0, dm: 2.5 },
+    b: { n: '熱血', d: '範圍裡的塔攻擊力再 +25%', fx: 'fire' },
+    b1: { n: '搖滾樂團', d: '範圍裡每多一座塔,加成再 +5%(最多 +25%)', fx: 'crew' },
+    b2: { n: '耳塞', d: '不會吵醒睡著的害蟲(也不會打牠)', fx: 'plug' }
   },
   scare: {
     f: { n: '火把誘蟲', d: '晚上點火把,害蟲被火光吸過來,也被烤得很熱', pulse: 0, el: 'heat', el2: 'light', aoe: 35, dm: 1.8,
@@ -610,7 +633,7 @@ GD.act = (W, t) => {
 };
 
 /* ---------- 英雄的魔法、大絕招 ---------- */
-const gdEn = (W, h, n) => { h.en = Math.min(100, h.en + n * h.D.ultK * W.mod.ult * (h.care ? 1.2 : 1)); };      // 大絕招能量(照顧得好的小鰻充得快)
+const gdEn = (W, h, n) => { h.en = Math.min(100, h.en + n * h.D.ultK * W.mod.ult * (h.care ? 1.2 : 1) * (h.uk || 1)); };      // 大絕招能量(照顧得好的小鰻充得快)
 const gdSnap = (W, x, y) => W.routes.map((R, ri) => Object.assign(GD.near(R, x, y), { ri })).sort((a, b) => a.dist - b.dist)[0];      // 離 (x,y) 最近的路
 /** 魔法、大絕招的範圍(像素,還要乘天賦的 big):要瞄準的是落點周圍,其他是英雄身邊;0 = 沒有範圍。畫面畫範圍圈也用這張表 */
 GD.SKR = { eelA: { mag: 70, ult: 55 }, eelB: { mag: 200, ult: 30 }, mochi: { mag: 90, ult: 120 }, biscuit: { mag: 120, ult: 150 }, dot: { mag: 100, ult: 150 } };
@@ -736,7 +759,7 @@ GD.fly = gdFly;
  *   magic(W, h, x, y)   英雄 h 放了魔法(x、y 是點的地方)
  *   policy(W, t)        發布了政策 t(t.uses 已經扣掉)
  *   step(W, dt)         每格,捕捉之前(要直接捉走就把 p.hp 設成 0)
- *   hero(W, h)          每格、每位沒在休息的英雄:先把 h.dm(普通攻擊倍數)、h.vk(走路倍數)設回 1 再呼叫
+ *   hero(W, h)          每格、每位沒在休息的英雄:先把 h.dm(普通攻擊倍數)、h.vk(走路倍數)設回 1 再呼叫;h.am(攻擊間隔倍數)、h.uk(大絕招充能倍數)、h.bk(被咬少掉力氣的倍數)是 1,h.reg(每秒回力氣)是 0
  *   ult(W, h, x, y)     英雄 h 放了大絕招(h.en 已經歸零)
  *   tired(W, h)         英雄 h 累倒了(h.rest 已經設好;要它站起來就把 h.rest 設回 0)
  *   atk(W, n)           第 n 波攻勢開始(n 從 1 算,和畫面上的「第 n 波攻勢」一樣)
@@ -856,7 +879,7 @@ function gdHit(W, p, dmg, el, src) {
     case 'music':
       if (plant || s.frozen > 0 || s.sleep > 0) break;
       s.dance = Math.max(s.dance, (1.5 * ctrl * Math.pow(.5, s.danceN) + (fx && fx.has('encore') ? .8 : 0)) * (src && src.lv ? 1 + (src.lv - 1) * .2 : 1));
-      s.danceN++; s.danced = W.t; if (fx && (fx.has('waltz') || fx.has('lullaby'))) s.mfx = { waltz: fx.has('waltz'), lullaby: fx.has('lullaby') }; break;
+      s.danceN++; s.danced = W.t; if (fx && fx.has('waltz')) s.mfx = { waltz: 1 }; break;
     case 'sleep':
       if (plant) break;
       {
@@ -958,10 +981,10 @@ GD.step = W => {
   while (W.queue.length && W.queue[0].at <= W.t) { const q = W.queue.shift(); gdSpawn(W, q.id, q.ri); }
   // 區域(霧、毒霧、霜、黏液、熱石)
   W.zones.forEach(z => { z.t -= dt; }); W.zones = W.zones.filter(z => z.t > 0);
-  // 光環:發電的風車、進行曲讓範圍裡的塔打得快;進行曲讓英雄回力氣,鼓號樂隊讓英雄打得快
-  const auras = W.towers.filter(a => a.pause <= 0 && (a.stat.aura || a.stat.fx.has('march') || a.stat.fx.has('band')));
-  W.towers.forEach(t => { t.am = 1; auras.forEach(a => { if (a !== t && Math.hypot(a.x - t.x, a.y - t.y) <= a.stat.rng) t.am = Math.min(t.am, a.stat.aura || .8); }); });
-  W.heroes.forEach(h => { h.am = 1; h.reg = 0; auras.forEach(a => { if (a.k === 'music' && Math.hypot(a.x - h.x, a.y - h.y) <= a.stat.rng) { h.reg = 4; if (a.stat.fx.has('band')) h.am = .75; } }); });
+  // 光環:發電的風車讓範圍裡的塔打得快(音樂塔家族的加成在 guard_tech.js 的 tower、hero 接點)
+  const auras = W.towers.filter(a => a.pause <= 0 && a.stat.aura);
+  W.towers.forEach(t => { t.am = 1; auras.forEach(a => { if (a !== t && Math.hypot(a.x - t.x, a.y - t.y) <= a.stat.rng) t.am = Math.min(t.am, a.stat.aura); }); });
+  W.heroes.forEach(h => { h.am = 1; h.reg = 0; h.uk = 1; h.bk = 1; });
   // 英雄:走向集合點;沒力氣就回家休息
   const home = W.M.home;
   W.heroes.forEach(h => {
@@ -986,7 +1009,7 @@ GD.step = W => {
   W.pests.forEach(p => {
     const s = p.st, P = p.P.td, danced = s.dance > 0;
     for (const k of GD_TICK) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
-    if (danced && s.dance <= 0 && s.mfx) { if (s.mfx.lullaby) s.sleep = Math.max(s.sleep, 1.5); else if (s.mfx.waltz) s.lost = Math.max(s.lost, 1); s.mfx = null; }      // 跳完舞:搖籃曲睡著、圓舞曲往回走
+    if (danced && s.dance <= 0 && s.mfx) { if (s.mfx.waltz) s.lost = Math.max(s.lost, 1); s.mfx = null; }      // 跳完舞:圓舞曲往回走
     if (s.heat > 0) p.hp -= 3 * dt;
     if (s.weak > 0) p.hp -= ((P.traits || []).includes('shell') ? 1 : 2) * dt;      // 沒力氣:慢慢扣;有殼的縮進殼裡,扣得比較慢
     let inZ = false;
@@ -1027,7 +1050,7 @@ GD.step = W => {
       if (!held) {
         p.acd -= dt;
         if (p.acd <= 0) {
-          const e = p.eng, bd = P.atk * p.grow * (s.weak > 0 ? .5 : 1); p.acd = 1; e.hp -= bd;
+          const e = p.eng, bd = P.atk * p.grow * (s.weak > 0 ? .5 : 1); p.acd = 1; e.hp -= bd * (e.bk || 1);
           if (e.tid) { gdOn('bite', W, p, e, bd); if (e.hp <= 0) { gdBreak(W, e); p.eng = null; } }      // 咬籠子、網子:反傷(電圍籬…)在 GD.ON.bite
           else if (e.hp <= 0) { e.rest = GD.REST * e.D.restK; e.hp = 0; W.ev.push({ k: 'tired', id: e.id }); gdOn('tired', W, e); }
         }

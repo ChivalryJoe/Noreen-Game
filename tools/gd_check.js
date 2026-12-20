@@ -289,6 +289,82 @@ const TW = (() => {
           const d = road(W, t), p = stay(put(W, d)), q = stay(put(W, d - 30)), h0 = p.hp; go(W, 894); const a = h0 - p.hp; go(W, 12); return [a, h0 - p.hp, h0 - q.hp]; };
         const a = bird(0), b = bird(1); if (a[0] !== 0 || !(a[1] > 0) || a[2] !== a[1] || Math.abs(b[1] - 2 * a[1]) > .01) f.push('鳥巢箱不對:' + a + '|' + b); }
       return f;
+    },
+    groove: () => {      // 音樂塔家族(guard-tech 13;掛在特性 groove)
+      const f = [], G = GD.TRAIT.groove, r4 = x => +x.toFixed(4);
+      const spot = (W, c) => { for (let r = 40; r <= 85; r += 5) for (let i = 0; i < 24; i++) { const x = c[0] + r * Math.cos(i * Math.PI / 12), y = c[1] + r * Math.sin(i * Math.PI / 12); if (GD.canBuild(W, x, y)) return [x, y]; } };
+      const bt = (W, c, k, sp) => { const t = GD.build(W, ...spot(W, c), k); if (sp) { t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); } return t; };      // 在 c 旁邊 40~85 像素蓋(音樂塔都罩得到 c)
+      const road = W => { const d = GD.near(W.routes[0], 180, 330).d; return [d, GD.at(W.routes[0], d)]; };      // SPOTS[1] 旁邊那段路
+      const evN = (W, k, n) => W.ev.filter(e => e.k === k && (!n || e.n === n)).length;
+      if (GD.TOWERS.music.n !== '流行音樂塔' || GD.TOWERS.music.em !== '🎤' || Object.values(GD.SPEC.music).some(s => s.fx === 'march' || s.fx === 'lullaby') || !['chorus', 'glow'].every(x => Object.values(GD.SPEC.music).some(s => s.fx === x)))
+        f.push('流行音樂塔改名、特化不對');
+      { // 塔:單一效果、同種疊加(+50%,最多 2 倍)、組合效果取代單一效果
+        const tw = (ks, sp = {}) => { const W = mk(), t = at(W, 1, 'water'); stay(put(W, 0)); ks.forEach(k => bt(W, [t.x, t.y], k, sp[k])); go(W, 1); return [r4(t.am), r4(t.sk), r4(t.dm), t.rk].join(); };
+        const want = { music: '0.8333,1,1,1', 'music,music': '0.7692,1,1,1', 'music,music,music': '0.7143,1,1,1', blues: '1,1.3,1,1', rock: '1,1,1.15,1', 'music,rock': '0.625,1,1,1', 'music,blues': '0.8333,1.3,1,1',
+          'blues,rock': '1,1.3,1.15,1', 'music,blues,rock': '0.5618,1.39,1,0.8' };
+        Object.entries(want).forEach(([k, w]) => { const r = tw(k.split(',')); if (r !== w) f.push('塔在 ' + k + ' 範圍裡:' + r + '(應該 ' + w + ')'); });
+        const sp = [[{ blues: ['b', 'b2'] }, '1,1.8,1,1', '延長音'], [{ rock: ['b', 'b1'] }, '1,1,1.4,1', '熱血']];
+        sp.forEach(([s, w, n]) => { const r = tw(Object.keys(s), s); if (r !== w) f.push(n + '不對:' + r); });
+        const W = mk(), t = at(W, 1, 'rock'); t.lv = 6; t.p1 = 'b'; t.p2 = 'b1'; t.stat = GD.tstat(t, W); stay(put(W, 0)); const ws = [0, 1, 2].map(() => bt(W, [t.x, t.y], 'water')); go(W, 1);
+        if (ws.some(w => r4(w.dm) !== 1.5)) f.push('搖滾樂團:3 座塔應該 +10%(' + ws.map(w => r4(w.dm)) + ')'); }
+      { // 狂歡派對:8 秒停 2 秒(💦);場上冒名稱、這一波只記一次特殊事件燈
+        const W = mk(), t = at(W, 1, 'water'); stay(put(W, 0)); bt(W, [t.x, t.y], 'music'); bt(W, [t.x, t.y], 'rock'); go(W, 470); const a = t.pause > 0; go(W, 20);
+        if (a || !(t.pause > 0 && t.tiredT > W.t) || evN(W, 'mc', '狂歡派對') !== 1 || W.log.filter(l => l.n === '狂歡派對').length !== 1) f.push('狂歡派對累了停一下不對:' + [a, t.pause, evN(W, 'mc', '狂歡派對')]); }
+      { // 快慢混搭:每 5 下有 1 下打空
+        const W = mk(), [d] = road(W), t = at(W, 1, 'water'); stay(put(W, d)); bt(W, [t.x, t.y], 'music').cd = 1e9; bt(W, [t.x, t.y], 'blues'); go(W, 1200);
+        const sh = W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length, ms = evN(W, 'miss'); if (!(ms >= 2 && sh >= ms * 4 && sh <= ms * 4 + 4)) f.push('快慢混搭打空不對:打 ' + sh + ' 空 ' + ms); }
+      { // 英雄:單一效果(鼓號樂隊、螢光棒應援、休息時間)和組合效果(狂歡派對力氣慢慢少、藍調搖滾、音樂祭)
+        const hero = (ks, sp = {}) => { const W = mk(['eelA']), h = W.heroes[0], c = [180, 330]; stay(put(W, 0)); h.x = h.rx = c[0]; h.y = h.ry = c[1]; ks.forEach(k => bt(W, c, k, sp[k])); h.hp = h.D.hp; go(W, 60);
+          return [r4(h.am), r4(h.dm), r4(h.uk), h.bk, h.vk, h.reg, +(h.hp < h.D.hp - .5)].join(); };
+        const want = [[['music'], {}, '1,1,1,1,1,0,0'], [['music'], { music: ['a', 'a2'] }, '0.7692,1,1,0.7,1,0,0'], [['blues'], {}, '1,1,1,1,1,2,0'], [['blues'], { blues: ['b', 'b1'] }, '1,1,1,1,1,4,0'],
+          [['rock'], {}, '1,1.15,1,1,1,0,0'], [['music', 'rock'], {}, '1,1.4,1,1,1,0,1'], [['blues', 'rock'], {}, '1,1,1.5,1,0.6,0,0'], [['music', 'blues'], {}, '1,1,1,1,1,2,0'], [['music', 'blues', 'rock'], {}, '1,1.52,1.65,1,1,0,1']];
+        want.forEach(([ks, sp, w]) => { const r = hero(ks, sp); if (r !== w) f.push('英雄在 ' + ks + JSON.stringify(sp) + ' 範圍裡:' + r + '(應該 ' + w + ')'); }); }
+      { // 螢光棒應援:被咬少掉的力氣 ×0.7;藍調搖滾:大絕招充能 ×1.5(倍數真的用上)
+        const bite = sp => { const W = mk(['eelA']), h = W.heroes[0], [d, c] = road(W), p = put(W, d); p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0 }) }); p.hp = p.max = 1e6; p.calm = -1e9;
+          h.x = h.rx = c[0]; h.y = h.ry = c[1]; bt(W, c, 'music', sp).cd = 1e9; h.hp = h.D.hp; go(W, 90); return h.D.hp - h.hp; };
+        const a = bite(null), b = bite(['a', 'a2']); if (!(a > 0) || Math.abs(b / a - .7) > .02) f.push('螢光棒應援被咬不對:' + [a, b]);
+        const en = ks => { const W = mk(['eelA']), h = W.heroes[0], c = [180, 330]; stay(put(W, 0)); h.x = h.rx = c[0]; h.y = h.ry = c[1]; ks.forEach(k => bt(W, c, k)); go(W, 2); const e0 = h.en, p = stay(put(W, 300)); GD.hit(W, p, 0, 'water', null); GD.hit(W, p, 0, 'cold', null); return h.en - e0; };
+        const e1 = en([]), e2 = en(['blues', 'rock']); if (!(e1 > 0) || Math.abs(e2 / e1 - 1.5) > .01) f.push('藍調搖滾大絕招充能不對:' + [e1, e2]); }
+      { // 害蟲:藍調變慢(慢板、深情獨奏只一隻、越聽越憂鬱、同種疊加);組合裡不再變慢
+        const pv = (ks, sp = {}, o = {}) => { const W = mk(), [d, c] = road(W), p = stay(put(W, d)), q = o.q ? stay(put(W, d - 15)) : null; ks.forEach(k => bt(W, c, k, sp[k])); W.towers.forEach(t => { t.cd = 1e9; }); go(W, 1); if (o.bl) p.bluT = o.bl;
+          return [r4(G.spd(W, p))].concat(q ? r4(G.spd(W, q)) : []).join(); };
+        const want = [[['blues'], {}, {}, '0.6'], [['blues', 'blues'], {}, {}, '0.4'], [['blues'], { blues: ['a', 'a2'] }, {}, '0.45'], [['blues'], { blues: ['a', 'a2'] }, { bl: 8.2 }, '0.2349'],
+          [['blues'], { blues: ['a', 'a1'] }, { q: 1 }, '0.15,1'], [['music', 'blues'], {}, {}, '1'], [['blues', 'rock'], {}, {}, '1']];
+        want.forEach(([ks, sp, o, w]) => { const r = pv(ks, sp, o); if (r !== w) f.push('害蟲在 ' + ks + JSON.stringify(sp) + ' 範圍裡走路 ×' + r + '(應該 ' + w + ')'); }); }
+      { // 搖滾:只在搖滾範圍裡震退 10(音箱加大 20);組合裡不震退
+        const kb = (ks, sp = {}) => { const W = mk(), [d, c] = road(W), p = stay(put(W, d)); ks.forEach(k => bt(W, c, k, sp[k])); W.towers.forEach(t => { t.cd = t.k === 'rock' ? 0 : 1e9; }); go(W, 1); return +(d - p.d).toFixed(2); };
+        const r = [kb(['rock']), kb(['rock'], { rock: ['a', 'a2'] }), kb(['music', 'rock'])]; if (r.join() !== '10,20,0') f.push('搖滾震退不對:' + r); }
+      { // 跳到腳軟:跳完趴下 2 秒、被打 ×1.5、不走
+        const W = mk(), [d, c] = road(W), p = stay(put(W, d)); bt(W, c, 'music'); bt(W, c, 'rock'); W.towers.forEach(t => { t.cd = 1e9; }); go(W, 1); p.st.dance = .1; go(W, 10);
+        if (!(p.flop > 1.8) || G.spd(W, p) !== 0 || r4(G.hit(W, p, 'water', 1, null)) !== 1.5 || evN(W, 'mc', '跳到腳軟') !== 1) f.push('跳到腳軟不對:' + [p.flop, G.spd(W, p), evN(W, 'mc', '跳到腳軟')]); }
+      { // 舞會傳染:流行+藍調裡跳舞,傳給旁邊在範圍外面的;只有流行不傳
+        const sp = bl => { const W = mk(), [d, c] = road(W), p = stay(put(W, d)), m = bt(W, c, 'music'); if (bl) bt(W, c, 'blues'); m.stat.rng = Math.hypot(m.x - c[0], m.y - c[1]) + 4;
+          const q = [d + 50, d - 50].map(e => stay(put(W, e))).find(q => Math.hypot(q.x - m.x, q.y - m.y) > m.stat.rng && Math.hypot(q.x - p.x, q.y - p.y) < 60);
+          W.towers.forEach(t => { t.cd = t === m ? 0 : 1e9; }); go(W, 1); return [p.st.dance > 0, !!q && q.st.dance > 0].join(); };
+        const r = [sp(1), sp(0)]; if (r.join('|') !== 'true,true|true,false') f.push('舞會傳染不對:' + r.join('|')); }
+      { // 沒力氣(藍調+搖滾):沒力氣狀態、被打 ×1.2;暈頭轉向(三種):忽前忽後、被打 ×1.44
+        const W = mk(), [d, c] = road(W), p = stay(put(W, d)); bt(W, c, 'blues'); bt(W, c, 'rock'); W.towers.forEach(t => { t.cd = 1e9; }); go(W, 2);
+        if (!(p.st.weak > 0) || r4(G.hit(W, p, 'water', 1, null)) !== 1.2) f.push('沒力氣不對');
+        const W2 = mk(), [d2, c2] = road(W2), q = stay(put(W2, d2)); ['music', 'blues', 'rock'].forEach(k => bt(W2, c2, k)); W2.towers.forEach(t => { t.cd = 1e9; }); go(W2, 2); go(W2, 15);      // 取每半秒的中間,避開小數誤差
+        const v = []; for (let i = 0; i < 4; i++) { v.push(G.spd(W2, q)); go(W2, 30); } v.push(G.spd(W2, q)); go(W2, 120); v.push(G.spd(W2, q));
+        if (v.join() !== '1,-0.8,1,-0.8,1,1' || r4(G.hit(W2, q, 'water', 1, null)) !== 1.44 || evN(W2, 'mc', '暈頭轉向') !== 1) f.push('暈頭轉向不對:' + v + '|' + G.hit(W2, q, 'water', 1, null)); }
+      { // 搖滾吵醒:睡眠塔催眠的才弄巧成拙;耳塞不吵醒也不打;別的原因睡著的吵醒不算
+        const wake = (o = {}) => { const W = mk(), [d, c] = road(W), p = stay(put(W, d)), s = bt(W, c, 'sleep'), r = bt(W, c, 'rock', o.plug ? ['b', 'b2'] : null);
+          W.towers.forEach(t => { t.cd = t === s && !o.self ? 0 : 1e9; }); go(W, 1); if (o.self) GD.hit(W, p, 0, 'sleep', null); s.cd = 1e9; const z = p.st.sleep > 0, h0 = p.hp; r.cd = 0; go(W, 1);
+          return [z, p.st.sleep > 0, p.hp < h0, evN(W, 'oops'), W.log.filter(l => l.n === '弄巧成拙').length].join(); };
+        const r = [wake(), wake({ plug: 1 }), wake({ self: 1 })]; if (r.join('|') !== 'true,false,true,1,1|true,true,false,0,0|true,false,true,0,0') f.push('搖滾吵醒不對:' + r.join('|')); }
+      { // 副歌:每 10 秒範圍裡的塔 2 秒內攻擊快一倍
+        const W = mk(), t = at(W, 1, 'water'); stay(put(W, 0)); bt(W, [t.x, t.y], 'music', ['a', 'a1']); go(W, 599); const a = r4(t.am); go(W, 4); const b = r4(t.am); go(W, 125); const c = r4(t.am);
+        if ([a, b, c].join() !== '0.8333,0.4167,0.8333') f.push('副歌不對:' + [a, b, c]); }
+      { // 爵士即興:每 6 秒挑一座範圍裡的塔,下一下 ×3
+        const W = mk(), [d] = road(W), t = at(W, 1, 'water'); stay(put(W, d)); t.cd = 1e9; bt(W, [t.x, t.y], 'blues', ['b', 'b1']); go(W, 359); const a = t.dm; go(W, 4); const b = t.dm; t.cd = 0; go(W, 1); go(W, 1);
+        if ([a, b, t.dm, evN(W, 'jazz')].join() !== '1,3,1,1') f.push('爵士即興不對:' + [a, b, t.dm, evN(W, 'jazz')]); }
+      { // 重低音:每 4 秒多一次 2 倍的傷;吉他獨奏只打最前面一隻 ×2.5
+        const W = mk(), [d, c] = road(W), p = stay(put(W, d)), r = bt(W, c, 'rock', ['a', 'a1']); r.cd = 0; let h0 = p.hp; go(W, 1); const a = h0 - p.hp; h0 = p.hp; go(W, 121); const b = h0 - p.hp;
+        if (Math.abs(a - 3 * r.stat.dmg) > .01 || Math.abs(b - r.stat.dmg) > .01) f.push('重低音不對:' + [a, b, r.stat.dmg]);
+        const W2 = mk(), [d2, c2] = road(W2), p1 = stay(put(W2, d2)), p2 = stay(put(W2, d2 - 15)), g = bt(W2, c2, 'rock', ['a', 'a2']); g.cd = 0; go(W2, 1);
+        if (Math.abs(p1.max - p1.hp - GD.lvDmg(g.D, 6) * 2.5) > .01 || p2.hp !== p2.max) f.push('吉他獨奏不對:' + [p1.max - p1.hp, p2.max - p2.hp]); }
+      return f;
     }
   };
 })();
@@ -640,7 +716,7 @@ if (!pick.size) {
 // 新塔:每座新塔的單元測試(TW;掛在特性上的由「特性鉤子」那段跑)
 if (!pick.size) {
   const ks = Object.keys(TW).filter(k => !GD.TRAIT[k]), flags = ks.flatMap(k => TW[k]().map(e => GD.TOWERS[k].n + ':' + e));
-  console.log(`${flags.length ? '✗' : '✓'} 新塔:${Object.keys(TW).length} 座新塔的單元測試(油塔掛在特性 oily)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  console.log(`${flags.length ? '✗' : '✓'} 新塔:${Object.keys(TW).length} 組新塔的單元測試(油塔掛在特性 oily、音樂塔家族掛在 groove)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 科技樹各枝:每個效果鍵「點和沒點」的差別

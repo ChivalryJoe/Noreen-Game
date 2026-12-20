@@ -1,4 +1,4 @@
-/* 守護家園 科技樹的效果和新塔(油塔、天敵棲地…)的規則。設計:.scratch/guard-tech/spec.md §3、§4、§5、§6。
+/* 守護家園 科技樹的效果和新塔(油塔、天敵棲地、音樂塔家族…)的規則。設計:.scratch/guard-tech/spec.md §3、§4、§5、§6。
  * 只放規則,不碰畫面:接 guard.js 的接點 GD.ON、點選技能 GD.SKILL、科技樹給害蟲的特性 GD.TECH_TR(特性放在 GD.TRAIT,gd_check 會跑每個 test)。
  * 要讓孩子回頭看「發生了什麼、為什麼」的,用 GD.ev 發帶 log 的事件(特殊事件燈)。每個效果做好,就從 GD.TECH_TODO 拿掉。
  * node 的 tools/gd_check.js 會載入這個檔,每個效果鍵在那裡都有「點和沒點」的單元測試。 */
@@ -521,6 +521,174 @@ GD.ON.step.push((W, dt) => {
   W.bugs = W.bugs.filter(b => b.ttl > 0);
 });
 
+/* ---------- 🎤🎷🎸 音樂塔家族(guard-tech 13) ----------
+ * 塔、英雄、害蟲在幾種音樂塔的範圍裡:只有一種 → 單一效果(同種每多一座 +50%,最多 2 倍,GD.buffK);
+ * 兩種以上 → 改用組合效果,不是兩個單一效果一起算(組合沒寫到塔或英雄的,塔或英雄照單一效果)。音樂塔自己不吃音樂的加成。 */
+const GT_MU = { music: 1, blues: 2, rock: 4 };
+/**
+ * 組合效果(spec §6),鍵是位元相加(1 流行、2 藍調、4 搖滾)。n、em、d 對塔和英雄(t、h 有寫才算);pn、pem、pd 對害蟲
+ * @type {Object<number, {n:string, em:string, d:string, t?:number, h?:number, pn:string, pem:string, pd:string}>}
+ */
+const GT_MC = {
+  5: { n: '狂歡派對', em: '🎉', d: '範圍裡的塔攻擊變快 60%、英雄攻擊 +40%;可是跳太嗨會累:塔每 8 秒停 2 秒,英雄的力氣慢慢變少', t: 1, h: 1,
+    pn: '跳到腳軟', pem: '😵', pd: '害蟲跳完舞趴下 2 秒,這時候被打更痛(×1.5)' },
+  3: { n: '快慢混搭', em: '🎶', d: '範圍裡的塔攻擊變快 20%、給的狀態留得久 30%;可是拍子對不上:每 5 下有 1 下打空', t: 1,
+    pn: '舞會傳染', pem: '💃', pd: '害蟲跳舞會傳給旁邊、在範圍外面的害蟲' },
+  6: { n: '藍調搖滾', em: '🎼', d: '範圍裡的英雄大絕招充得快 50%、魔法冷卻快一點;可是聽到入迷:英雄走路變慢', h: 1,
+    pn: '沒力氣', pem: '🥱', pd: '害蟲聽得無精打采:咬英雄和網子的力氣減半,被打更痛(×1.2)' },
+  7: { n: '音樂祭', em: '🎪', d: '狂歡派對、快慢混搭、藍調搖滾的好處都再 ×1.3;可是耳朵嗡嗡:塔的範圍小 20%、英雄的力氣慢慢變少', t: 1, h: 1,
+    pn: '暈頭轉向', pem: '💫', pd: '害蟲 3 秒內方向全亂、忽前忽後;跳到腳軟、舞會傳染、沒力氣都會發生,而且再 ×1.2' }
+};
+const gtMuN = m => Object.keys(GT_MU).filter(k => m & GT_MU[k]).map(k => GD.TOWERS[k].n).join('、');
+/** (x, y) 在哪幾種音樂塔的範圍裡:{ m 位元, n { 代號: 座數 }, ts 那些音樂塔 };暫停的不算 */
+function gtMu(W, x, y) {
+  if (W._muT !== W.t) { W._muT = W.t; W._mu = W.towers.filter(a => GT_MU[a.k] && a.pause <= 0); }
+  const r = { m: 0, n: {}, ts: [] };
+  for (const a of W._mu) if (Math.hypot(a.x - x, a.y - y) <= a.stat.rng) { r.m |= GT_MU[a.k]; r.n[a.k] = (r.n[a.k] || 0) + 1; r.ts.push(a); }
+  return r;
+}
+const gtMuP = (W, p) => (p._muT === W.t ? p._mu : (p._muT = W.t, p._mu = gtMu(W, p.x, p.y)));      // 害蟲一格算一次
+const gtMK = (r, k) => GD.buffK(r.n[k] || 1);      // 同種疊加
+const gtMHas = (r, k, fx) => r.ts.some(a => a.k === k && a.stat.fx.has(fx));
+const gtMx = (r, k, f) => Math.max(...r.ts.filter(a => a.k === k).map(f));      // 同一種:取最強的那座
+const gtMulti = m => !!(m & (m - 1));      // 兩種以上
+/** 組合效果在 (x, y) 發生:場上冒名稱(同一個名稱 3 秒一次)、每波第一次記進特殊事件燈;第一次看到跳機制卡(畫面記在 S.gd.seenM) */
+function gtMc(W, m, x, y, pest) {
+  const C = GT_MC[m], n = pest ? C.pn : C.n, T = W._mcT = W._mcT || {};
+  if (T[n] != null && W.t - T[n] < 3) return; T[n] = W.t;
+  const L = W._mcL = W._mcL || {}, a = GD.atkNo(W), e = { k: 'mc', m, pest: pest ? 1 : 0, n, em: pest ? C.pem : C.em, x, y };
+  if (L[n] !== a) { L[n] = a; e.log = { n, em: e.em, what: pest ? C.pd : C.d, why: (pest ? '害蟲' : '塔或英雄') + '同時在' + gtMuN(m) + '的範圍裡' }; }
+  GD.ev(W, e);
+}
+/** 深情獨奏:這座藍調塔範圍裡走最前面的那隻 */
+function gtSoloOf(W, a) {
+  if (a._soT !== W.t) { a._soT = W.t; a._so = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - a.x, p.y - a.y) <= a.stat.rng).sort((x, y) => y.d - x.d)[0] || null; }
+  return a._so;
+}
+/** 只在藍調範圍裡的害蟲走路倍數:慢板 ×0.45、深情獨奏只對一隻 ×0.15、越聽越憂鬱每 2 秒多一層(×0.85,最多 4 層);同種疊加,最慢 ×0.1 */
+function gtBlue(W, p, r) {
+  let f = 1;
+  r.ts.forEach(a => {
+    const F = a.stat.fx; if (F.has('solo')) { if (gtSoloOf(W, a) === p) f = Math.min(f, .15); return; }
+    let v = F.has('adagio') ? .45 : .6; if (F.has('blue')) v *= Math.pow(.85, Math.min(4, Math.floor((p.bluT || 0) / 2)));
+    f = Math.min(f, v);
+  });
+  return f < 1 ? Math.max(.1, 1 - (1 - f) * gtMK(r, 'blues')) : 1;
+}
+/** 搖滾樂團:範圍裡每多一座塔(不算音樂塔)+5%,最多 +25% */
+const gtCrew = (W, a) => Math.min(.25, .05 * Math.max(0, W.towers.filter(q => q !== a && !GT_MU[q.k] && !q.D.pol && Math.hypot(q.x - a.x, q.y - a.y) <= a.stat.rng).length - 1));
+/** 音樂塔自己(每格):範圍裡的害蟲掛上 groove 特性;副歌每 10 秒、爵士即興每 6 秒 */
+function gtMuSelf(W, t) {
+  const Q = t.stat, G = GD.TRAIT.groove;
+  W.pests.forEach(p => { if (!p.gone && !p.tr.includes(G) && Math.hypot(p.x - t.x, p.y - t.y) <= Q.rng) p.tr.push(G); });
+  if (t.pause > 0) return;
+  if (Q.fx.has('chorus')) { if (t.chN == null) t.chN = W.t + 10; if (W.t >= t.chN) { t.chN = W.t + 10; t.chE = W.t + 2; W.ev.push({ k: 'pulse', x: t.x, y: t.y, r: Q.rng, el: 'music' }); } }
+  if (Q.fx.has('jazz')) {
+    if (t.jzN == null) t.jzN = W.t + 6;
+    if (W.t >= t.jzN) {
+      t.jzN = W.t + 6; const c = W.towers.filter(q => !GT_MU[q.k] && !q.D.pol && !q.D.idle && Math.hypot(q.x - t.x, q.y - t.y) <= Q.rng);
+      if (c.length) { const q = c[(t.jzI = (t.jzI || 0) + 1) % c.length]; q.jz = 1; W.ev.push({ k: 'jazz', x: q.x, y: q.y }); }      // 輪流挑(同樣的情況結果一樣,方便驗證)
+    }
+  }
+}
+/** 快慢混搭:每 5 下有 1 下打空(這一格本來要打、範圍裡也有目標,就把這一下算掉) */
+function gtMiss(W, t) {
+  if (t.pause > 0 || t.cd - GD.DT > 0) return;
+  const rg = t.stat.rng * t.rk; if (!W.pests.some(p => gdOk(t.stat, p, W, t) && Math.hypot(p.x - t.x, p.y - t.y) <= rg)) return;
+  t.mxN = (t.mxN || 0) + 1; if (t.mxN % 5) return;
+  t.cd = t.stat.rate * t.am; W.ev.push({ k: 'miss', x: t.x, y: t.y });
+}
+// 塔:單一效果、組合效果、副歌、爵士即興
+GD.ON.tower.push((W, t) => {
+  if (GT_MU[t.k]) { gtMuSelf(W, t); return; }
+  if (t.jz) t.dm *= 3;      // 爵士即興:下一下 ×3(打出去就用掉)
+  const r = gtMu(W, t.x, t.y), m = r.m, C = gtMulti(m) && GT_MC[m].t ? GT_MC[m] : null;
+  if (r.ts.some(a => a.chE > W.t)) t.am /= 2;      // 副歌:2 秒內攻擊快一倍
+  if (m !== t._mc && C) gtMc(W, m, t.x, t.y); t._mc = m;
+  if (m !== 5) t.pyT = 0;
+  if (!m) return;
+  if (C) {
+    const k = m === 7 ? 1.3 : 1;
+    if (m === 3) { t.am /= 1.2; t.sk *= 1.3; gtMiss(W, t); return; }
+    t.am /= 1 + .6 * k;
+    if (m === 7) { t.sk *= 1 + .3 * k; t.rk *= .8; return; }
+    if (t.pause <= 0) { if (!t.pyT) t.pyT = W.t; else if (W.t - t.pyT >= 8) { GD.tire(W, t, 2); t.pyT = W.t + 2; } }      // 狂歡派對:跳太嗨,8 秒停 2 秒
+    return;
+  }
+  if (m & 1) t.am /= 1 + .2 * gtMK(r, 'music');
+  if (m & 2) t.sk *= 1 + gtMx(r, 'blues', a => a.stat.fx.has('hold') ? .8 : .3) * gtMK(r, 'blues');
+  if (m & 4) t.dm *= 1 + gtMx(r, 'rock', a => .15 + (a.stat.fx.has('fire') ? .25 : 0) + (a.stat.fx.has('crew') ? gtCrew(W, a) : 0)) * gtMK(r, 'rock');
+});
+// 英雄:單一效果(鼓號樂隊、螢光棒應援、藍調回力氣、搖滾攻擊)或組合效果
+GD.ON.hero.push((W, h) => {
+  const r = gtMu(W, h.x, h.y), m = r.m, C = gtMulti(m) && GT_MC[m].h ? GT_MC[m] : null;
+  if (m !== h._mc && C) gtMc(W, m, h.x, h.y); h._mc = m;
+  if (!m) return;
+  const dt = GD.DT;
+  if (C) {
+    const k = m === 7 ? 1.3 : 1;
+    if ((m & 5) === 5) { h.dm *= 1 + .4 * k; if (h.hp > 1) h.hp = Math.max(1, h.hp - 3 * dt); }      // 狂歡派對、音樂祭:力氣慢慢變少(本來沒被咬每秒回 2)
+    if ((m & 6) === 6) { h.uk *= 1 + .5 * k; if (h.mcd > 0) h.mcd -= .5 * k * dt; if (m === 6) h.vk *= .6; }      // 藍調搖滾:聽到入迷走得慢
+    return;
+  }
+  if (m & 1) { if (gtMHas(r, 'music', 'band')) h.am /= 1 + .3 * gtMK(r, 'music'); if (gtMHas(r, 'music', 'glow')) h.bk *= .7; }
+  if (m & 2) h.reg += (gtMHas(r, 'blues', 'rest') ? 4 : 2) * gtMK(r, 'blues');
+  if (m & 4) h.dm *= 1 + .15 * gtMK(r, 'rock');
+});
+// 打到之後:睡眠塔催眠的記下來;只在搖滾範圍的震退;流行+藍調的跳舞傳出去
+GD.ON.hit.push((W, t, p) => {
+  if (t.k === 'sleep' && p.st.sleep > 0) p.zzT = W.t + p.st.sleep;
+  if (t.k === 'rock' && gtMuP(W, p).m === 4) gdPush(W, p, t.stat.fx.has('amp') ? 20 : 10);
+  if (t.k === 'music' && p.st.dance > 0) {
+    const m = gtMuP(W, p).m; if ((m & 3) !== 3) return;
+    gdNear(W, p, m === 7 ? 72 : 60, q => !q.P.td.plant && q.st.dance <= 0 && Math.hypot(q.x - t.x, q.y - t.y) > t.stat.rng)
+      .forEach(q => { gdHit(W, q, 0, 'music', null); W.ev.push({ k: 'splash', x: p.x, y: p.y, x2: q.x, y2: q.y, el: 'music' }); });
+  }
+});
+// 重低音:每 4 秒範圍裡全部再受一次 2 倍的傷(不會麻)
+GD.ON.fired.push((W, t) => {
+  if (t.jz) t.jz = 0;
+  if (t.k !== 'rock' || !t.stat.fx.has('bass') || W.t < (t.bsN || 0)) return;
+  t.bsN = W.t + 4; const rg = t.stat.rng * t.rk;
+  W.pests.filter(p => gdOk(t.stat, p, W, t) && Math.hypot(p.x - t.x, p.y - t.y) <= rg).forEach(p => gdHit(W, p, t.stat.dmg * t.dm * 2, 'rock', t));
+  W.ev.push({ k: 'pulse', x: t.x, y: t.y, r: rg, el: 'rock' });
+});
+Object.assign(GD.TRAIT, {
+  /** 在音樂塔範圍裡過的害蟲(音樂塔掛上):藍調變慢、組合效果(跳到腳軟 p.flop、沒力氣、暈頭轉向 p.dzT)、搖滾吵醒睡著的 */
+  groove: {
+    tick(W, p, dt) {
+      const m = gtMuP(W, p).m, s = p.st, k = m === 7 ? 1.2 : 1;
+      if (m !== p._mc && GT_MC[m]) gtMc(W, m, p.x, p.y, 1); p._mc = m;
+      if (p.flop > 0) p.flop -= dt;
+      if ((m & 5) === 5 && p._dn && s.dance <= 0) p.flop = 2 * k;      // 跳到腳軟:跳完趴下
+      p._dn = s.dance > 0;
+      if ((m & 6) === 6) s.weak = Math.max(s.weak, .25);      // 沒力氣:咬人力氣減半
+      if (m === 7 && !(W.t - p.dzT < 8)) p.dzT = W.t;      // 暈頭轉向:3 秒(同一隻 8 秒一次)
+      p.bluT = m === 2 ? (p.bluT || 0) + dt : 0;      // 越聽越憂鬱:一直待在藍調裡的時間
+    },
+    spd(W, p) {
+      if (p.flop > 0) return 0;
+      if (W.t - p.dzT < 3) return Math.floor((W.t - p.dzT) / .5) % 2 ? -.8 : 1;      // 忽前忽後
+      const r = gtMuP(W, p); return r.m === 2 ? gtBlue(W, p, r) : 1;
+    },
+    hit(W, p, el, m, src) {
+      if (el === 'rock' && p.st.sleep > 0) {
+        if (src && src.stat && src.stat.fx.has('plug')) return 0;      // 耳塞:不吵醒,也不打
+        if (p.zzT > W.t) {      // 吵醒的是你的睡眠塔催眠的
+          W.ev.push({ k: 'oops', x: p.x, y: p.y, w: '搖滾塔把睡著的' + p.P.n + '吵醒了' });
+          gtLog(W, '弄巧成拙', '😵', '搖滾塔把睡眠塔催眠的' + p.P.n + '吵醒了', '搖滾樂很大聲,睡著的也會被吵醒(搖滾塔選「耳塞」就不會)', p.x, p.y); p.zzT = 0;
+        }
+      }
+      const c = gtMuP(W, p).m, k = c === 7 ? 1.2 : 1;
+      if (p.flop > 0) m *= 1.5 * k;
+      if ((c & 6) === 6) m *= 1.2 * k;
+      if (c === 2 && gtMuP(W, p).ts.some(a => a.stat.fx.has('solo') && gtSoloOf(W, a) === p)) m *= 1.3;
+      return m;
+    },
+    bite: (W, p) => !(p.flop > 0),      // 趴著不會去咬
+    test: () => gtTest('groove')
+  }
+});
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */
 const GT_TEST = {};

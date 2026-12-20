@@ -20,12 +20,12 @@ MG_EXTRA.guard = sc => { if (!gdHardOpen()) return; const b = put(sc, btn('💀 
 MG_EXTRA.guardH = sc => { const b = put(sc, btn('↩ 回普通模式', 0, 700, () => mgList('guard'))); b.style.left = 'auto'; b.style.right = '14px'; };
 /**
  * 存檔 S.gd(守護家園自己的紀錄;沒有就補,不升 SAVE_VER)。
- * @typedef {{seenG:number, seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[], techV:number, techMsg?:number}} GdSave
- * seenG 看過「長大」的知識卡;seenR 看過知識卡的反應;seenP 在守護家園遇過的害蟲(第一次會跳「要小心的生物」卡,也記進 S.pests);seenT 看過知識卡的防治工具和政策
+ * @typedef {{seenG:number, seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, seenM:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[], techV:number, techMsg?:number}} GdSave
+ * seenG 看過「長大」的知識卡;seenR 看過知識卡的反應;seenP 在守護家園遇過的害蟲(第一次會跳「要小心的生物」卡,也記進 S.pests);seenT 看過知識卡的防治工具和政策;seenM 看過機制卡的音樂塔組合效果(名稱)
  * school、towers、team 上次出發選的流派、塔、英雄;heroes 每位英雄的經驗、天賦(每層選了第幾個)、覺醒;tech 點亮的科技樹節點(GD.TECH 的代號);techV 科技樹版本(GD.TECH_V);techMsg 改版退星星後還沒提示
  */
 const gdSave = () => {
-  const G = S.gd = S.gd || {}; G.seenG = G.seenG || 0; G.seenR = G.seenR || {}; G.seenP = G.seenP || {}; G.seenT = G.seenT || {};
+  const G = S.gd = S.gd || {}; G.seenG = G.seenG || 0; G.seenR = G.seenR || {}; G.seenP = G.seenP || {}; G.seenT = G.seenT || {}; G.seenM = G.seenM || {};
   if (!GD.SCHOOLS[G.school]) G.school = 'phys'; G.towers = G.towers || []; G.team = G.team || null; G.heroes = G.heroes || {}; if (G.techV !== GD.TECH_V) { if ((G.tech || []).length) G.techMsg = 1; G.tech = []; G.techV = GD.TECH_V; }      // 科技樹改版:星星全部退回,出發畫面提示一次
   G.tech = G.tech.filter(GD.techNode); return G;
 };
@@ -73,7 +73,7 @@ const GD_SPD = [.5, .75, 1, 1.25, 1.5, 1.75];
 let gdSlowNote = false;      // 調慢的提醒:同一次開遊戲只說一次
 const GD_SC = { phys: '#9fd3ff', eco: '#b9e8a2', magic: '#dcc6ff', ctl: '#ffd9a8' };
 const GD_SCR = { phys: '#2f7fd0', eco: '#3f8f24', magic: '#7b4fcf', ctl: '#c2711a' };      // 範圍圈的線(比塔的底色深,草地上才看得到)
-const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5', grav: '#7b4fcf', oil: '#8a5a1a', habitat: '#f6c343', bird: '#8d6e63' };
+const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5', grav: '#7b4fcf', oil: '#8a5a1a', habitat: '#f6c343', bird: '#8d6e63', blues: '#4f6fd0', rock: '#e5533d' };
 const GD_ST = [['frozen', '🧊'], ['wet', '💧'], ['cold', '❄️'], ['heat', '🔥'], ['stun', '⚡'], ['glued', '📌'], ['sticky', '🕸️'], ['weak', '🧪'], ['lure', '✨'], ['lost', '❓'], ['shade', '🌑'], ['dance', '🎵'], ['sleep', '💤'], ['check', '🛂'], ['bait', '💗'], ['fear', '😱'], ['heavy', '🪐']];
 const GD_EEL = { eelA: 'a', eelB: 'b' };      // 英雄代號 → S.eels 的鍵
 const GD_ZONE = { fog: 'rgba(255,255,255,.45)', poison: 'rgba(120,200,60,.32)', frost: 'rgba(200,240,255,.45)', glue: 'rgba(240,225,170,.5)', hot: 'rgba(255,140,60,.3)', flock: 'rgba(160,120,60,.22)', grav: 'rgba(110,80,200,.22)', hole: 'rgba(70,40,150,.3)', bhole: 'rgba(30,10,70,.4)', crush: 'rgba(90,50,170,.35)', puddle: 'rgba(80,160,255,.38)' };
@@ -268,13 +268,13 @@ GAMES.guard = (play, done, loc, Ls) => {
   const tag = (k, lv, c) => (c < GD.cost(W, k, lv, 1) ? ' 🏷️' : '');      // 有升級優惠、開工優惠時,價錢後面標 🏷️
   const pbtn = (row, label, fn, cls = '', dim = false) => { const b = btn(label, 0, 0, fn, cls); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px' + (dim ? ';opacity:.45' : ''); row.appendChild(b); return b; };
   function buildPanel(x, y) {
-    const row = openPanel(x, '蓋哪一種塔?'); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';      // 兩欄:十幾種塔不用捲
+    const row = openPanel(x, '蓋哪一種塔?'); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px';      // 兩欄:十幾種塔不用捲;名字太長的在格子裡換行
     W.allow.forEach(k => {
       const T = GD.TOWERS[k], c = GD.cost(W, k, 1);
-      pbtn(row, `${T.em} ${T.n} 🏅${c}${tag(k, 1, c)}`, () => {
+      pbtn(row, `${T.em} ${T.n} 🏅\u2060${c}${tag(k, 1, c)}`, () => {
         if (W.gold < c) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
         if (GD.build(W, x, y, k)) { SND.ok(); closePanel(); if (!toolCard(k, T)) toast(T.n + ':' + T.d, 2400); }
-      }, '', W.gold < c).style.cssText += ';font-size:17px;padding:4px 6px;width:100%;box-sizing:border-box';
+      }, '', W.gold < c).style.cssText += ';font-size:16px;padding:2px 2px;width:100%;box-sizing:border-box;white-space:normal';
     });
   }
   function towerPanel(t) {
@@ -458,6 +458,12 @@ GAMES.guard = (play, done, loc, Ls) => {
     card('🔬 ' + R.em + ' ' + R.n, gdRow(zh('剛剛發生了:' + R.d)) + gdRow('📖 ' + zh(R.k), 'background:#e8f6ff'), R.n + '。' + R.k); return true;
   }
 
+  function mechCard(e) {      // 音樂塔組合效果:第一次發生跳機制卡
+    const G = gdSave(), C = GT_MC[e.m], d = e.pest ? C.pd : C.d; if (G.seenM[e.n]) return false; G.seenM[e.n] = 1; save();
+    card('🎵 ' + e.em + ' ' + e.n, gdRow(zh('剛剛發生了:' + (e.pest ? '害蟲' : '塔或英雄') + '同時在' + gtMuN(e.m) + '的範圍裡。')) + gdRow(zh(d), 'background:#fff7d6') +
+      gdRow(zh('兩種以上的音樂塔範圍疊在一起,不是兩種效果一起算,而是變成新的組合效果:有好處,也可能有壞處。'), 'font-size:19px'), e.n + '。' + d); return true;
+  }
+
   /* ---------- 事件 → 特效 ---------- */
   /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
   const GD_EVFX = {
@@ -472,7 +478,10 @@ GAMES.guard = (play, done, loc, Ls) => {
     circle: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🔯' }); },      // 魔法陣接下一種控制
     clone: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x + 40, y: e.y - 10, em: '👥' }); SND.pop(); },      // 分身術
     combo: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💥' }); SND.ok(); toast('合體大絕招「' + e.n + '」!', 2400); },      // 合體大絕招
-    revive: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💪' }); }      // 不倒的英雄
+    revive: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💪' }); },      // 不倒的英雄
+    mc: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: e.em + e.n }); if (!mechCard(e)) once('mc:' + e.n, e.em + ' ' + e.n + '!', 2400); },      // 音樂塔組合效果
+    miss: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: 'Miss' }); },      // 快慢混搭打空
+    jazz: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: '🎷×3' }); }      // 爵士即興
   };
   function events(now) {
     W.ev.forEach(e => {
@@ -581,7 +590,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       if (p.grow > 1.15) label('💪', p.x + sz * .55, y + sz * .3, 16);      // 長大了
       if (s.frozen > 0) { g.fillStyle = 'rgba(170,225,255,.55)'; rr(g, p.x - sz * .62, y - sz * .62, sz * 1.24, sz * 1.24, 8); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
       if (p.hp < p.max) barAt(p.x, y - sz * .5 - 12, p.hp / p.max, 34);
-      const ic = [...new Set((p.burnT > 0 ? ['🔥'] : p.oilT > 0 ? ['🛢️'] : []).concat(GD_ST.filter(([k]) => s[k] > 0).map(a => a[1])))].slice(0, 3);      // 燃燒、沾油(油塔)排最前面
+      const ic = [...new Set((p.burnT > 0 ? ['🔥'] : p.oilT > 0 ? ['🛢️'] : []).concat(p.flop > 0 ? ['😵'] : W.t - p.dzT < 3 ? ['💫'] : []).concat(GD_ST.filter(([k]) => s[k] > 0).map(a => a[1])))].slice(0, 3);      // 燃燒、沾油(油塔)排最前面
       ic.forEach((e, i) => label(e, p.x - (ic.length - 1) * 9 + i * 18, y - sz * .5 - 26, 15));
     });
     // 特效
@@ -590,7 +599,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       const a = 1 - t / D;
       if (f.k === 'shot') { g.globalAlpha = a; g.strokeStyle = GD_EL[f.el] || '#fff'; g.lineWidth = 4; line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); ring(f.x2, f.y2, 6, GD_EL[f.el] || '#fff'); g.globalAlpha = 1; }
       else if (f.k === 'zap') { g.globalAlpha = a; g.strokeStyle = '#ffe14a'; g.lineWidth = 3; const mx = (f.x + f.x2) / 2 + (Math.sin(f.t0) * 12), my = (f.y + f.y2) / 2 + (Math.cos(f.t0) * 12); line(g, [[f.x, f.y], [mx, my], [f.x2, f.y2]]); g.stroke(); g.globalAlpha = 1; }
-      else if (f.k === 'pulse') { const em = { music: '🎵', policy: '📜', magic: '✨', ult: '💥', oil: '🛢️', bird: '🐦' }[f.el]; g.globalAlpha = a * .8; ring(f.x, f.y, f.r * (t / D), null, GD_EL[f.el] || '#ffd400', 3); if (em) label(em, f.x + 20, f.y - 30 - t / 20, 20); g.globalAlpha = 1; }
+      else if (f.k === 'pulse') { const em = { music: '🎵', policy: '📜', magic: '✨', ult: '💥', oil: '🛢️', bird: '🐦', rock: '🎸' }[f.el]; g.globalAlpha = a * .8; ring(f.x, f.y, f.r * (t / D), null, GD_EL[f.el] || '#ffd400', 3); if (em) label(em, f.x + 20, f.y - 30 - t / 20, 20); g.globalAlpha = 1; }
       else if (f.k === 'react') { g.globalAlpha = Math.min(1, a * 2); label(f.em, f.x, f.y - 30 - t / 30, 30); g.globalAlpha = 1; }
       else if (f.k === 'cap') {      // 捕蟲盒(昆蟲)或網子(其他動物)罩住,縮小飄到家門口的大人那裡
         const [hx, hy] = M.home, u = Math.max(0, (t - 380) / 720), x = f.x + (hx - 4 - f.x) * u, y = f.y + (hy + 50 - f.y) * u, sc = 1 - u * .7;
