@@ -299,6 +299,73 @@ GD.SKILL.ctl = { n: '大喊', em: '📣', d: '範圍裡的害蟲往回跑一段'
   } };
 ['poke', 'thorn', 'autoCage', 'escHurt', 'repair', 'wallDmg', 'skill.ctl', 'polStun', 'ipm', 'smartGen'].forEach(k => GD.TECH_TODO.delete(k));
 
+/* ---------- 🦸 英雄枝(guard-tech 08) ---------- */
+// guard.js 的接點:hero(每格,先把 h.dm 攻擊倍數、h.vk 走路倍數設回 1)、h.mk 下一次魔法的效果倍數、D.mN 魔法能存幾次(魔法連發 mag2 在 GD.init)、magic、ult、tired
+// 連續技(combo):每第 N 下普通攻擊 ×2(h.atkN 是已經打了幾下)
+GD.ON.hero.push((W, h) => { if (W.tk.combo && (h.atkN || 0) % W.tk.combo === W.tk.combo - 1) h.dm *= 2; });
+// 快步走(hdash):被叫去新的地方時(玩家點路),走到之前走路變快
+const gtMove = GD.moveHero;
+GD.moveHero = (W, h, x, y) => { gtMove(W, h, x, y); h.cmd = 1; };
+GD.ON.hero.push((W, h) => { if (!h.cmd) return; if (Math.hypot(h.rx - h.x, h.ry - h.y) <= 1) h.cmd = 0; else if (W.tk.hdash) h.vk *= 1 + W.tk.hdash; });
+// 加油打氣(heroAura):英雄旁邊 80 像素內的塔攻擊變大
+GD.ON.tower.push((W, t) => { if (W.tk.heroAura && W.heroes.some(h => h.rest <= 0 && Math.hypot(h.x - t.x, h.y - t.y) <= 80)) t.dm *= 1 + W.tk.heroAura; });
+// 合作魔法(coopMag):一位英雄放魔法後 3 秒內,別的英雄放的魔法效果 ×1.5(h.mk;雷魔法的傷害和麻、醫療回的力氣、麻雀待的時間)
+GD.ON.magic.push((W, h) => {
+  if (!W.tk.coopMag) return;
+  if (h.mk > 1) gtLog(W, '合作魔法', '🤝', gtHName(h) + '的魔法變強了(×' + (1 + W.tk.coopMag) + ')', '科技樹「合作魔法」:兩位英雄 3 秒內接連放魔法,第二個魔法效果變強', h.x, h.y);
+  h.mk = 1; W.heroes.forEach(q => { if (q !== h) { q.mk = 1 + W.tk.coopMag; q.mkT = W.t + 3; } });
+});
+GD.ON.hero.push((W, h) => { if (h.mk > 1 && W.t > h.mkT) h.mk = 1; });
+/** 經驗分享(xpShare):沒帶出門的英雄拿到的經驗(add 是帶出門的英雄拿的) */
+GD.xpShare = (W, add) => Math.round(add * ((W.tk || {}).xpShare || 0));
+// 大絕招連發(ultKeep):放完大絕招馬上有一些能量
+GD.ON.ult.push((W, h) => { if (W.tk.ultKeep) h.en = Math.max(h.en, W.tk.ultKeep); });
+// ★中 接力(relay):一位英雄累倒,其他英雄的大絕招能量變多
+GD.ON.tired.push((W, h) => {
+  if (!W.tk.relay || h.rest <= 0) return;      // 不倒的英雄先站起來了就不算累倒
+  const qs = W.heroes.filter(q => q !== h && q.rest <= 0); if (!qs.length) return;
+  qs.forEach(q => { q.en = Math.min(100, q.en + W.tk.relay); });
+  gtLog(W, '接力', '🏃', gtHName(h) + '累倒了,其他英雄的大絕招能量 +' + W.tk.relay, '科技樹「接力」:一位英雄累倒,其他英雄接著加油(遊戲設定)', h.x, h.y);
+});
+// ★★大 不倒的英雄(revive):每位英雄每關第一次累倒時,原地站起來、回一部分力氣(要排在接力前面,在 guard_tech 先 unshift)
+GD.ON.tired.unshift((W, h) => {
+  if (!W.tk.revive || h.revived) return;
+  h.revived = 1; h.rest = 0; h.hp = h.D.hp * W.tk.revive; h.inv = 1; W.pests.forEach(p => { if (p.eng === h) p.eng = null; });
+  W.ev.push({ k: 'revive', x: h.x, y: h.y });
+  gtLog(W, '不倒的英雄', '💪', gtHName(h) + '累倒了又站起來,回了一半力氣', '科技樹「不倒的英雄」:每位英雄每關第一次累倒時,原地站起來(遊戲設定)', h.x, h.y);
+});
+/**
+ * ★★大 合體大絕招(ultCombo):兩位英雄 N 秒內接連放大絕招,多一個合體效果(遊戲設定;放在第二位的身邊,範圍 150)。
+ * 鍵是兩位英雄的代號照字母排序用 + 連起來;n 名稱、d 說明、fn(W, h 第二位, ps 範圍裡的害蟲)
+ * @type {Object<string, {n:string, d:string, fn:function(object, object, object[]):void}>}
+ */
+const GT_COMBO = {
+  'eelA+eelB': { n: '通電沙洞', d: '全場害蟲麻 1.5 秒', fn: W => W.pests.forEach(p => { if (!p.P.td.plant) p.st.stun = Math.max(p.st.stun, 1.5); }) },
+  'eelA+mochi': { n: '雷雨麻雀', d: '旁邊的害蟲變濕、麻 2 秒', fn: (W, h, ps) => ps.forEach(p => { p.st.wet = Math.max(p.st.wet, 3); p.st.stun = Math.max(p.st.stun, 2); }) },
+  'biscuit+eelA': { n: '導電水花', d: '旁邊的害蟲變濕,再被電一下', fn: (W, h, ps) => ps.forEach(p => { p.st.wet = Math.max(p.st.wet, 3); gdHit(W, p, 20, 'elec', h); }) },
+  'dot+eelA': { n: '閃電衝鋒', d: '旁邊的害蟲往回推、麻 1 秒', fn: (W, h, ps) => ps.forEach(p => { gtBack(W, p, 60); p.st.stun = Math.max(p.st.stun, 1); }) },
+  'eelB+mochi': { n: '暖暖沙浴', d: '英雄全部回滿力氣,3 秒不會被咬', fn: W => W.heroes.forEach(q => { if (q.rest <= 0) { q.hp = q.D.hp; q.inv = 3; } }) },
+  'biscuit+eelB': { n: '生命之泉', d: '家回 1 顆心', fn: W => { W.hearts = Math.min(W.maxHearts, Math.round((W.hearts + 1) * 10) / 10); } },
+  'dot+eelB': { n: '沙中伏擊', d: '旁邊的害蟲被沙子黏住 4 秒', fn: (W, h, ps) => ps.forEach(p => { if (!gdFly(p)) p.st.sticky = Math.max(p.st.sticky, 4); }) },
+  'biscuit+mochi': { n: '泥巴浴', d: '旁邊的路變成泥巴,走過的害蟲被黏住', fn: (W, h) => { const n = W.routes.map(R => GD.near(R, h.x, h.y)).sort((a, b) => a.dist - b.dist)[0]; gdZone(W, 'glue', n.x, n.y, 90, 6); } },
+  'dot+mochi': { n: '嚇跑大隊', d: '旁邊的害蟲嚇一跳 4 秒、往回推', fn: (W, h, ps) => ps.forEach(p => { p.st.fear = Math.max(p.st.fear, 4); gtBack(W, p, 40); }) },
+  'biscuit+dot': { n: '大浪', d: '旁邊地上的害蟲被浪推回去一大段', fn: (W, h, ps) => ps.forEach(p => gtBack(W, p, 100)) }
+};
+/** 往回推 n(關著的、會飛的不推) */
+const gtBack = (W, p, n) => { if (p.trap || gdFly(p)) return; p.d = Math.max(0, p.d - n); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.eng = null; };
+GD.ON.ult.push((W, h) => {
+  if (!W.tk.ultCombo) return;
+  const q = W.heroes.find(q => q !== h && q.ultT != null && W.t - q.ultT <= W.tk.ultCombo);
+  if (!q) { h.ultT = W.t; return; }
+  const C = GT_COMBO[[q.id, h.id].sort().join('+')]; q.ultT = h.ultT = null; if (!C) return;
+  C.fn(W, h, W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= 150));
+  W.ev.push({ k: 'combo', n: C.n, x: h.x, y: h.y, r: 150 });
+  gtLog(W, '合體大絕招', '💥', gtHName(q) + '+' + gtHName(h) + '「' + C.n + '」:' + C.d, '科技樹「合體大絕招」:兩位英雄 ' + W.tk.ultCombo + ' 秒內接連放大絕招(遊戲設定)', h.x, h.y);
+});
+/** 英雄的名字(沒有自訂名字時用圖鑑名) */
+const gtHName = h => (typeof gdHeroName === 'function' ? gdHeroName(h.id) : GD.HEROES[h.id].n);
+['combo', 'hdash', 'coopMag', 'xpShare', 'heroAura', 'ultKeep', 'mag2', 'relay', 'ultCombo', 'revive'].forEach(k => GD.TECH_TODO.delete(k));
+
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */
 const GT_TEST = {};

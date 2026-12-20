@@ -519,7 +519,7 @@ GD.init = (L, o = {}) => {
   };
   (o.heroes || []).forEach((id, i) => {
     if (!GD.HEROES[id]) return;
-    const D = GD.heroStat(id, (o.heroRec || {})[id]); D.hp *= 1 + v('hhp'); D.dmg *= 1 + v('hdmg'); D.spd *= 1 + v('hspd'); D.restK *= 1 - v('hrest'); D.mcd *= 1 - v('hmcd');
+    const D = GD.heroStat(id, (o.heroRec || {})[id]); D.hp *= 1 + v('hhp'); D.dmg *= 1 + v('hdmg'); D.spd *= 1 + v('hspd'); D.restK *= 1 - v('hrest'); D.mcd *= 1 - v('hmcd'); D.mN = 1 + v('mag2');      // mN:魔法能存幾次
     const R = W.routes[0], rp = M.rally && M.rally[i] ? M.rally[i] : GD.at(R, R.len * (.35 + i * .12));
     W.heroes.push({ id, D, x: rp[0], y: rp[1], rx: rp[0], ry: rp[1], hp: D.hp, rest: 0, cd: 0, am: 1, reg: 0, stat: { vs: D.vs, fx: D.fx, dur: D.dur },
       en: Math.min(100, v('en0')), mcd: 0, inv: 0, regT: 0, guardT: 0, care: !!(o.care && o.care[id]) });
@@ -571,20 +571,25 @@ const gdSnap = (W, x, y) => W.routes.map((R, ri) => Object.assign(GD.near(R, x, 
 /** 魔法、大絕招的範圍(像素,還要乘天賦的 big):要瞄準的是落點周圍,其他是英雄身邊;0 = 沒有範圍。畫面畫範圍圈也用這張表 */
 GD.SKR = { eelA: { mag: 70, ult: 55 }, eelB: { mag: 200, ult: 30 }, mochi: { mag: 90, ult: 120 }, biscuit: { mag: 120, ult: 150 }, dot: { mag: 100, ult: 150 } };
 GD.skillR = (h, kind) => (h.id === 'biscuit' && kind === 'mag' && !h.D.fx.has('healAll') ? 0 : GD.SKR[h.id][kind] * (h.id === 'eelA' && kind === 'ult' ? 1 : h.D.big));      // 餅乾的再生只補自己;整片花園的寬度不跟著變
-/** 放魔法(冷卻好了才行);eelA 的雷魔法落在 (x,y),其他的放在英雄身邊 */
+/** 魔法:能存幾次(D.mN,魔法連發是 2)、現在有幾次可以放、下一次還要等幾秒(h.mcd 是還欠的冷卻秒數,一次 D.mcd) */
+GD.magN = h => h.D.mN || 1;
+GD.magLeft = h => h.D.mcd ? Math.max(0, GD.magN(h) - Math.ceil(Math.max(0, h.mcd) / h.D.mcd - 1e-9)) : GD.magN(h);
+GD.magReady = h => h.rest <= 0 && GD.magLeft(h) > 0;
+GD.magWait = h => h.mcd > 0 && h.D.mcd ? h.mcd - h.D.mcd * (Math.ceil(h.mcd / h.D.mcd - 1e-9) - 1) : 0;
+/** 放魔法(冷卻好了才行);eelA 的雷魔法落在 (x,y),其他的放在英雄身邊;h.mk 是這一次的效果倍數(合作魔法) */
 GD.magic = (W, h, x, y) => {
-  if (h.rest > 0 || h.mcd > 0) return false;
+  if (!GD.magReady(h)) return false;
   const D = h.D, K = D.big, R = GD.skillR(h, 'mag'), near = r => W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= r);
-  h.mcd = D.mcd;
+  h.mcd = Math.max(0, h.mcd) + D.mcd; const mk = h.mk || 1;
   if (h.id === 'eelA') {
     const ps = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - x, p.y - y) <= R);
-    ps.forEach(p => { gdHit(W, p, D.dmg * 1.2, 'elec', h); p.st.stun = Math.max(p.st.stun, 2 * W.mod.ctrl); });
+    ps.forEach(p => { gdHit(W, p, D.dmg * 1.2 * mk, 'elec', h); p.st.stun = Math.max(p.st.stun, 2 * W.mod.ctrl * mk); });
     if (D.fx.has('storm') && ps[0]) { let at = ps[0]; const hit = new Set(ps); for (let i = 0; i < 5; i++) { const q = gdNear(W, at, 120, q => !hit.has(q))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, D.dmg, 'elec', h); q.st.stun = Math.max(q.st.stun, 1); at = q; } }
   } else if (h.id === 'eelB') {      // 醫療魔法:範圍裡的英雄回力氣(畫面冒綠色 +數字)
-    const hs = []; W.heroes.forEach(q => { if (q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= R) { const n = Math.min(q.D.hp - q.hp, 40 * D.heal); q.hp += n; hs.push({ id: q.id, n: Math.round(n) }); } });
+    const hs = []; W.heroes.forEach(q => { if (q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= R) { const n = Math.min(q.D.hp - q.hp, 40 * D.heal * mk); q.hp += n; hs.push({ id: q.id, n: Math.round(n) }); } });
     W.hearts = Math.min(W.maxHearts, Math.round((W.hearts + .2) * 10) / 10);      // 家回 0.2 顆心:放 5 次補滿 1 顆
     W.ev.push({ k: 'heal', x: h.x, y: h.y, r: R, hs });
-  } else if (h.id === 'mochi') gdZone(W, 'flock', h.x, h.y, R, 5 * K);
+  } else if (h.id === 'mochi') gdZone(W, 'flock', h.x, h.y, R, 5 * K * mk);
   else if (h.id === 'biscuit') { h.regT = 5; if (D.fx.has('healAll')) W.heroes.forEach(q => { if (q !== h && q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= R) q.regT = 5; }); }
   else if (h.id === 'dot') near(R).forEach(p => {      // 揮螯威嚇:把旁邊路上的害蟲拉過來打自己
     if (p.trap || gdFly(p)) return; const n = GD.near(W.routes[p.ri], h.x, h.y); if (n.dist > 45) return;
@@ -615,6 +620,7 @@ GD.ult = (W, h, x, y) => {
     p.d = Math.max(0, p.d - 60 * K); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); if (p.eng === h) p.eng = null;
     gdHit(W, p, D.dmg * 1.5, null, h); if (D.fx.has('wave')) p.st.stun = Math.max(p.st.stun, 1);
   });
+  gdOn('ult', W, h, x, y);
   W.ev.push({ k: 'ult', id: h.id, x: h.x, y: h.y, r: R }); return true;
 };
 
@@ -686,9 +692,12 @@ GD.fly = gdFly;
  *   magic(W, h, x, y)   英雄 h 放了魔法(x、y 是點的地方)
  *   policy(W, t)        發布了政策 t(t.uses 已經扣掉)
  *   step(W, dt)         每格,捕捉之前(要直接捉走就把 p.hp 設成 0)
- * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[], magic:Function[], policy:Function[], step:Function[]}}
+ *   hero(W, h)          每格、每位沒在休息的英雄:先把 h.dm(普通攻擊倍數)、h.vk(走路倍數)設回 1 再呼叫
+ *   ult(W, h, x, y)     英雄 h 放了大絕招(h.en 已經歸零)
+ *   tired(W, h)         英雄 h 累倒了(h.rest 已經設好;要它站起來就把 h.rest 設回 0)
+ * @type {{hit:Function[], cap:Function[], esc:Function[], bite:Function[], rx:Function[], tower:Function[], fired:Function[], aim:Function[], magic:Function[], policy:Function[], step:Function[], hero:Function[], ult:Function[], tired:Function[]}}
  */
-GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [], magic: [], policy: [], step: [] };
+GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim: [], magic: [], policy: [], step: [], hero: [], ult: [], tired: [] };
 /** 科技樹給每隻害蟲的特性:{ 效果鍵: GD.TRAIT 的名字 },點了那個鍵,出場時就把特性放進 p.tr(guard_tech.js 填) */
 GD.TECH_TR = {};
 const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };
@@ -886,9 +895,10 @@ GD.step = W => {
   W.heroes.forEach(h => {
     if (h.mcd > 0) h.mcd -= dt; if (h.inv > 0) h.inv -= dt;
     if (h.rest > 0) { h.rest -= dt; h.x = home[0]; h.y = home[1]; if (h.rest <= 0) h.hp = h.D.hp; return; }
+    h.dm = 1; h.vk = 1; gdOn('hero', W, h);
     if (h.regT > 0) { h.regT -= dt; h.hp = Math.min(h.D.hp, h.hp + h.D.hp / 5 * dt); }      // 再生:5 秒回滿
     if (h.guardT > 0) { h.guardT -= dt; h.hp = Math.min(h.D.hp, h.hp + 8 * dt); }      // 水中守護
-    const dx = h.rx - h.x, dy = h.ry - h.y, d = Math.hypot(dx, dy), v = GD.HERO_SPD * h.D.spd * dt;
+    const dx = h.rx - h.x, dy = h.ry - h.y, d = Math.hypot(dx, dy), v = GD.HERO_SPD * h.D.spd * h.vk * dt;
     if (d > 1) { h.x += dx / d * Math.min(v, d); h.y += dy / d * Math.min(v, d); }
   });
   W.objs.forEach(o => { if (o.ttl != null) o.ttl -= dt; }); W.objs.filter(o => o.ttl != null && o.ttl <= 0).forEach(o => gdObjDel(W, o));      // 整片花園:時間到縮回沙裡
@@ -946,7 +956,7 @@ GD.step = W => {
         if (p.acd <= 0) {
           const e = p.eng, bd = P.atk * p.grow * (s.weak > 0 ? .5 : 1); p.acd = 1; e.hp -= bd;
           if (e.tid) { gdOn('bite', W, p, e, bd); if (e.hp <= 0) { gdBreak(W, e); p.eng = null; } }      // 咬籠子、網子:反傷(電圍籬…)在 GD.ON.bite
-          else if (e.hp <= 0) { e.rest = GD.REST * e.D.restK; e.hp = 0; W.ev.push({ k: 'tired', id: e.id }); }
+          else if (e.hp <= 0) { e.rest = GD.REST * e.D.restK; e.hp = 0; W.ev.push({ k: 'tired', id: e.id }); gdOn('tired', W, e); }
         }
       }
       return;
@@ -981,7 +991,7 @@ GD.step = W => {
     if (h.reg || h.D.reg0) h.hp = Math.min(h.D.hp, h.hp + (h.reg + h.D.reg0) * dt);
     h.cd -= dt; if (h.cd > 0) return;
     const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng && !gdNo(W, p, 'seen', h)).sort((a, b) => (b.eng === h) - (a.eng === h) || b.d - a.d)[0];
-    if (!tg) return; h.cd = h.D.rate * h.am; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg, h.D.el, h);
+    if (!tg) return; h.cd = h.D.rate * h.am; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg * (h.dm || 1), h.D.el, h); h.atkN = (h.atkN || 0) + 1;
     if (h.D.chain) gdNear(W, tg, 80).slice(0, h.D.chain).forEach(q => { W.ev.push({ k: 'zap', x: tg.x, y: tg.y, x2: q.x, y2: q.y }); gdHit(W, q, h.D.dmg * .7, h.D.el, h); });      // 連續電擊
   });
   gdOn('step', W, dt);

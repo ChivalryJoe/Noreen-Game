@@ -51,7 +51,10 @@ const TT = (() => {
   const nd = (W, t) => GD.near(W.routes[0], t.x, t.y).d;      // 塔旁邊那段路走了多遠
   const on = (k, ...a) => GD.ON[k].forEach(f => f(...a));      // 直接叫接點
   const live = W => { const k = stay(put(W, 0)); k.hp = k.max = 1e9; return k; };      // 留一隻在起點,關卡才不會結束(場上沒害蟲就過關了)
-  const logN = W => W.log.reduce((n, l) => n + (l.c || 1), 0);      // 特殊事件燈一共記了幾次(同一波同名的合成一筆)
+  const logN = W => W.log.reduce((n, l) => n + (l.c || 1), 0);
+  const mkH = (tk, ids) => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {}, heroes: ids }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 帶英雄
+  const calm = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0, atk: 0 }) }); return p; };      // 不走路、不咬人
+  const hs = (h, x, y) => { h.x = h.rx = x; h.y = h.ry = y; h.mcd = 0; h.rest = 0; };      // 英雄放在 (x,y) 不走動      // 特殊事件燈一共記了幾次(同一波同名的合成一筆)
   const ab = (nm, f, tk, ok) => { const a = f(), b = f(tk); return ok(a, b) ? [] : [nm + ':沒點 ' + JSON.stringify(a) + '、點了 ' + JSON.stringify(b)]; };
   const shoot = (k, tk, wet) => { const W = mk(tk), t = at(W, 2, k), d = nd(W, t), p = put(W, d + 10), q = put(W, d - 30); if (wet) p.st.wet = 3; t.cd = 0; go(W, 2); return { W, t, p, q }; };
   return {
@@ -150,7 +153,34 @@ const TT = (() => {
       t.cd = 99; go(W, 1); return [p.gone === 1, q.gone === 1, r.gone === 1, !!(z._hk && z._hk.water)]; },
       { ipm: .3 }, (a, b) => a.join() === 'false,false,false,false' && b.join() === 'true,false,false,true'),
     smartGen: () => ab('智慧農業', tk => { const W = mk(tk), g = at(W, 4, 'gen'); live(W); GD.act(W, g); const u0 = g.uses; go(W, 41 * 60); return [u0, g.uses, logN(W)]; },
-      { smartGen: 40 }, (a, b) => a.join() === '0,0,0' && b.join() === '0,1,1')
+      { smartGen: 40 }, (a, b) => a.join() === '0,0,0' && b.join() === '0,1,1'),
+    // 🦸 英雄枝(calm:不走路、不咬人;hs:英雄放在 (x,y) 不走動)
+    combo: () => ab('連續技', tk => { const W = mkH(tk, ['eelA']), h = W.heroes[0], p = calm(put(W, 300)); p.hp = p.max = 1e6; hs(h, p.x + 20, p.y); const o = [];
+      for (let i = 0; i < 60 * 10 && o.length < 3; i++) { const h0 = p.hp; GD.step(W); if (W.ev.some(e => e.k === 'shot' && e.hid === h.id)) o.push(+(h0 - p.hp).toFixed(3)); W.ev.length = 0; } return o.map(x => +(x / o[0]).toFixed(3)); },
+      { combo: 3 }, (a, b) => a.join() === '1,1,1' && b.join() === '1,1,2'),
+    hdash: () => ab('快步走', tk => { const mv = cmd => { const W = mkH(tk, ['eelA']), h = W.heroes[0]; live(W); hs(h, 200, 600); if (cmd) GD.moveHero(W, h, 700, 600); else { h.rx = 700; } go(W, 30); return h.x - 200; };
+      return [mv(1), mv(0)]; }, { hdash: .5 }, (a, b) => +(b[0] / a[0]).toFixed(3) === 1.5 && b[1] === a[1]),
+    heroAura: () => ab('加油打氣', tk => { const dm = dx => { const W = mkH(tk, ['eelA']), t = at(W, 1, 'water'), h = W.heroes[0]; live(W); hs(h, t.x + dx, t.y); go(W, 1); return +t.dm.toFixed(3); }; return [dm(60), dm(200)]; },
+      { heroAura: .1 }, (a, b) => a.join() === '1,1' && b.join() === '1.1,1'),
+    coopMag: () => ab('合作魔法', tk => { const z = wait => { const W = mkH(tk, ['eelA', 'eelB']), [A, B] = W.heroes, p = calm(put(W, 300)); p.hp = p.max = 1e6; live(W);
+        GD.magic(W, B, B.x, B.y); go(W, wait * 60); A.mcd = 0; const h0 = p.hp; GD.magic(W, A, p.x, p.y); return [h0 - p.hp, logN(W)]; }, n = z(1), f = z(4); return [+(n[0] / f[0]).toFixed(3), n[1], f[1]]; },
+      { coopMag: .5 }, (a, b) => a.join() === '1,0,0' && b.join() === '1.5,1,0'),
+    xpShare: () => ab('經驗分享', tk => GD.xpShare(mk(tk), 100), { xpShare: .5 }, (a, b) => a === 0 && b === 50),
+    ultKeep: () => ab('大絕招連發', tk => { const W = mkH(tk, ['eelB']), h = W.heroes[0]; h.en = 100; const ok = GD.ult(W, h, h.x, h.y); return [ok, h.en]; },
+      { ultKeep: 25 }, (a, b) => a.join() === 'true,0' && b.join() === 'true,25'),
+    mag2: () => ab('魔法連發', tk => { const W = mkH(tk, ['eelB']), h = W.heroes[0]; live(W); const o = [GD.magN(h), GD.magic(W, h, h.x, h.y), GD.magic(W, h, h.x, h.y), GD.magic(W, h, h.x, h.y)];
+      go(W, Math.ceil(h.D.mcd * 60) + 2); o.push(GD.magLeft(h)); return o; },
+      { mag2: 1 }, (a, b) => a.join() === '1,true,false,false,1' && b.join() === '2,true,true,false,1'),
+    relay: () => ab('接力', tk => { const W = mkH(tk, ['eelA', 'eelB']), [A, B] = W.heroes, p = put(W, 300); p.hp = p.max = 1e6; stay(p); hs(A, 900, 700); A.cd = 1e9; hs(B, p.x, p.y); B.hp = .01;
+      for (let i = 0; i < 60 * 5 && !(B.rest > 0); i++) GD.step(W); return [B.rest > 0, Math.round(A.en), logN(W)]; },
+      { relay: 30 }, (a, b) => a[0] && b[0] && b[1] - a[1] === 30 && a[2] === 0 && b[2] === 1),
+    revive: () => ab('不倒的英雄', tk => { const W = mkH(tk, ['eelB']), B = W.heroes[0], p = put(W, 300); p.hp = p.max = 1e6; stay(p); hs(B, p.x, p.y);
+      const down = () => { const r0 = B.revived; B.hp = .01; for (let i = 0; i < 60 * 5 && !(B.rest > 0) && B.revived === r0; i++) GD.step(W); }; down(); const o = [B.rest > 0, +(B.hp / B.D.hp).toFixed(2)];
+      if (!o[0]) { B.inv = 0; down(); } o.push(B.rest > 0, logN(W)); return o; },
+      { revive: .5 }, (a, b) => a.join() === 'true,0,true,0' && b.join() === 'false,0.5,true,1'),
+    ultCombo: () => ab('合體大絕招', tk => { const z = wait => { const W = mkH(tk, ['eelA', 'eelB']), [A, B] = W.heroes, p = calm(put(W, 30)); live(W); A.en = B.en = 100;
+        GD.ult(W, A, A.x, A.y); go(W, wait * 60); GD.ult(W, B, B.x, B.y); return [p.st.stun >= 1.4, W.log.some(l => l.n === '合體大絕招')]; }; return z(1).concat(z(6)); },
+      { ultCombo: 5 }, (a, b) => a.join() === 'false,false,false,false' && b.join() === 'true,true,false,false')
   };
 })();
 Object.assign(vm.runInContext('GT_TEST', ctx), TT);

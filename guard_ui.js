@@ -30,6 +30,8 @@ const gdSave = () => {
   G.tech = G.tech.filter(GD.techNode); return G;
 };
 const gdAvail = () => ['eelA', 'eelB'].concat(['mochi', 'biscuit', 'dot'].filter(f => (S.friends || []).includes(f)));      // 朋友英雄要先在出門冒險交到朋友
+/** 英雄魔法鈕的字:只能存 1 次 = ✨(冷卻中加秒數);魔法連發存 2 次 = ✨●○(實心是可以放的格子)加下一格的秒數 */
+const gdMagTxt = h => { const N = GD.magN(h), n = GD.magLeft(h), w = GD.magWait(h); return '✨' + (N > 1 ? '●'.repeat(n) + '○'.repeat(N - n) : '') + (n < N && w > 0 ? ' ' + Math.ceil(w) : ''); };
 const gdHeroName = id => GD.HEROES[id].friend ? (FRIENDS[id] || GD.HEROES[id]).n : (S.eels[GD_EEL[id]] || {}).name || GD.HEROES[id].n;
 const gdCare = id => { const e = GD_EEL[id] && S.eels[GD_EEL[id]]; return !!e && e.mood >= 70 && e.hunger >= 70; };      // 照顧加成:心情、飽足都 70 以上
 const gdSlots = () => 1 + Math.floor((gdPass('guard') + gdPass('guardH')) / 3);      // 塔位:守護家園(普通、困難)每過 3 關多 1 個
@@ -245,10 +247,10 @@ GAMES.guard = (play, done, loc, Ls) => {
     };
     render();
   }
-  function gdXP(won) {      // 打完一關:帶去的英雄都拿經驗(輸了也有一點)
-    const G = gdSave(), tot = W.cap.insect + W.cap.other;
-    const out = LO.team.map(id => {
-      const R = G.heroes[id] = G.heroes[id] || { xp: 0, tal: [], awake: null }, a = GD.heroLv(R.xp), add = Math.round((won ? 50 + tot : 10 + Math.floor(tot / 2)) * W.mod.xp);
+  function gdXP(won) {      // 打完一關:帶去的英雄都拿經驗(輸了也有一點);科技樹「經驗分享」:沒帶出門的也拿一部分
+    const G = gdSave(), tot = W.cap.insect + W.cap.other, add0 = Math.round((won ? 50 + tot : 10 + Math.floor(tot / 2)) * W.mod.xp), sh = GD.xpShare(W, add0);
+    const out = LO.team.concat(sh > 0 ? gdAvail().filter(id => !LO.team.includes(id)) : []).map(id => {
+      const R = G.heroes[id] = G.heroes[id] || { xp: 0, tal: [], awake: null }, a = GD.heroLv(R.xp), add = LO.team.includes(id) ? add0 : sh;
       R.xp += add; const b = GD.heroLv(R.xp);
       return gdHeroName(id) + ' 經驗 +' + add + (b > a ? ',升到 Lv' + b + ' 了!' + (GD.heroDue(id, R) ? '出發前可以選新的天賦。' : '') : '');
     });
@@ -308,10 +310,10 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
   function bubbleSync() {      // 圓鈕的字(魔法冷卻秒數、大絕招能量)和位置跟著英雄,夾在地圖裡
     if (!panel || !panel.classList.contains('gdbub') || !sel) return;
-    const h = sel, cy = h.y - 8 + (h.D.fly ? -18 : 0), lab = { mag: '✨' + (h.mcd > 0 ? ' ' + Math.ceil(h.mcd) : ''), ult: '💥 ' + Math.floor(h.en) + '%', info: 'ℹ️', x: '✖' }, off = { mag: [-62, -64], ult: [62, -64], info: [-62, 52], x: [62, 52] };
+    const h = sel, cy = h.y - 8 + (h.D.fly ? -18 : 0), lab = { mag: gdMagTxt(h), ult: '💥 ' + Math.floor(h.en) + '%', info: 'ℹ️', x: '✖' }, off = { mag: [-62, -64], ult: [62, -64], info: [-62, 52], x: [62, 52] };
     panel.querySelectorAll('.btn').forEach(b => {
       const k = b.dataset.k; if (b.dataset.l !== lab[k]) { b.dataset.l = lab[k]; b.innerHTML = iconLabel(lab[k]); }
-      b.style.opacity = (k === 'mag' && h.mcd > 0) || (k === 'ult' && h.en < 100) ? .55 : 1;
+      b.style.opacity = (k === 'mag' && !GD.magReady(h)) || (k === 'ult' && h.en < 100) ? .55 : 1;
       const w = b.offsetWidth || 64, ht = b.offsetHeight || 52;
       b.style.left = Math.max(14, Math.min(1010 - w, 12 + h.x + off[k][0] - w / 2)) + 'px'; b.style.top = Math.max(48, Math.min(604 - ht, 46 + cy + off[k][1] - ht / 2)) + 'px';
     });
@@ -324,7 +326,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
   function cast(h, kind) {
     const A = kind === 'mag' ? h.D.mag : h.D.ult;
-    if (kind === 'mag' && h.mcd > 0) { toast(A.n + '還要等 ' + Math.ceil(h.mcd) + ' 秒', 1600); return; }
+    if (kind === 'mag' && !GD.magReady(h)) { toast(A.n + '還要等 ' + Math.ceil(GD.magWait(h)) + ' 秒', 1600); return; }
     if (kind === 'ult' && h.en < 100) { toast('能量還沒滿:捉害蟲、發生反應都會充能量', 2200); return; }
     if (A.aim) { closePanel(); aim = { h, kind }; toast('手指按住地圖選地方,放開就放「' + A.n + '」', 2600); return; }
     doCast(h, kind, h.x, h.y);
@@ -457,7 +459,9 @@ GAMES.guard = (play, done, loc, Ls) => {
     reson: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🎶' }); },      // 元素共鳴
     cross: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '✨' }); },      // 雙重魔法
     circle: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🔯' }); },      // 魔法陣接下一種控制
-    clone: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x + 40, y: e.y - 10, em: '👥' }); SND.pop(); }      // 分身術
+    clone: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x + 40, y: e.y - 10, em: '👥' }); SND.pop(); },      // 分身術
+    combo: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💥' }); SND.ok(); toast('合體大絕招「' + e.n + '」!', 2400); },      // 合體大絕招
+    revive: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💪' }); }      // 不倒的英雄
   };
   function events(now) {
     W.ev.forEach(e => {
@@ -518,7 +522,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     W.heroes.forEach(h => {
       if (h.rest > 0) return; const cy = h.y - 8 + (h.D.fly ? -18 : 0);
       g.globalAlpha = .6; ring(h.x, cy, h.D.rng, null, '#ffffff', 1.5);
-      [['mag', h.mcd <= 0, '#2fb4e8'], ['ult', h.en >= 100, '#ff9f1a']].forEach(([k, ok, c]) => { const r = GD.skillR(h, k); if (r && !(k === 'mag' ? h.D.mag : h.D.ult).aim) { g.globalAlpha = ok ? .9 : .3; ring(h.x, cy, r, null, c, 2.5, [8, 7]); } });
+      [['mag', GD.magReady(h), '#2fb4e8'], ['ult', h.en >= 100, '#ff9f1a']].forEach(([k, ok, c]) => { const r = GD.skillR(h, k); if (r && !(k === 'mag' ? h.D.mag : h.D.ult).aim) { g.globalAlpha = ok ? .9 : .3; ring(h.x, cy, r, null, c, 2.5, [8, 7]); } });
     });
     g.globalAlpha = 1;
     if (selPt) { ring(selPt[0], selPt[1], 110, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.75)', 2, [8, 8]); ring(selPt[0], selPt[1], 26, 'rgba(255,255,255,.45)', '#ffb300', 3, [6, 6]); }
@@ -554,7 +558,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       g.restore();
       if (h.rest <= 0 && h.en > 0) { g.beginPath(); g.arc(h.x, cy, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.en / 100); g.strokeStyle = '#ffb300'; g.lineWidth = 4; g.stroke(); }      // 大絕招能量
       if (h.rest > 0) label('💤' + Math.ceil(h.rest), h.x, h.y - 46, 18); else if (h.hp < h.D.hp) barAt(h.x, cy - 38, h.hp / h.D.hp);
-      if (h.rest <= 0 && h.mcd <= 0) label('✨', h.x + 28, cy - 24, 16);      // 魔法可以放了
+      if (GD.magReady(h)) label('✨', h.x + 28, cy - 24, 16);      // 魔法可以放了
     });
     // 害蟲
     W.pests.forEach(p => {
