@@ -208,7 +208,58 @@ const TT = (() => {
       { ultCombo: 5 }, (a, b) => a.join() === 'false,false,false,false' && b.join() === 'true,true,false,false')
   };
 })();
-Object.assign(vm.runInContext('GT_TEST', ctx), TT);
+// 新塔的單元測試(guard_tech.js 新塔特性的 test 叫這裡的;回傳問題清單)
+const TW = (() => {
+  const L = GD.LV[0], mk = heroes => { const W = GD.init(L, { pests: ctx.PESTS, heroes: heroes || [] }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };
+  const put = (W, d) => { GD.spawn(W, 'armyworm', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
+  const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0, atk: 0 }) }); p.hp = p.max = 1e6; return p; };
+  const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
+  const oilT = (W, sp) => { const t = at(W, 1, 'oil'); if (sp) { t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); } return t; };      // 油塔(sp = [第 3 級, 第 6 級特化])
+  const oily = (W, p, by) => { W.zones.push({ k: 'oil', x: p.x, y: p.y, r: 45, t: 9, t0: 9, by }); go(W, 1); return p; };      // 腳下一灘油,走一格就沾上
+  return {
+    oily: () => {
+      const f = [];
+      { // 油塔潑油:範圍裡有害蟲才潑,潑在走最前面那隻腳下;油區裡走快 ×1.15、沾油
+        const W = mk(), t = oilT(W), d = GD.near(W.routes[0], t.x, t.y).d, p = put(W, d); t.cd = 0; go(W, 2);
+        const z = W.zones.find(z => z.k === 'oil'); if (!z || z.by !== t || Math.hypot(z.x - p.x, z.y - p.y) > 5) f.push('油塔沒有在害蟲腳下潑油');
+        go(W, 1); if (!(p.oilT > 0) || !p.tr.includes(GD.TRAIT.oily)) f.push('走過油區沒有沾油');
+        const walk = oil => { const W = mk(), p = put(W, 300); if (oil) W.zones.push({ k: 'oil', x: p.x, y: p.y, r: 200, t: 9, t0: 9 }); go(W, 30); return p.d - 300; };
+        const a = walk(0), b = walk(1); if (Math.abs(b / a - 1.15) > .02) f.push('油區裡沒有走快 ×1.15(' + [a, b].map(x => x.toFixed(1)) + ')');
+        const W2 = mk(); oilT(W2).cd = 0; go(W2, 3); if (W2.zones.length) f.push('範圍裡沒有害蟲也潑油'); }
+      { // 燃燒:這一下 ×2、燒 3 秒每秒 6、燒到旁邊;第一次記進特殊事件燈
+        const burn = o => { const W = mk(), p = stay(put(W, 300)), q = stay(put(W, 330)); if (o) oily(W, p); const h0 = p.hp; GD.hit(W, p, 10, 'heat', null); const h1 = p.hp; go(W, 60);
+          return { hit: h0 - h1, more: h1 - p.hp, burnT: p.burnT, rx: W.react.burn || 0, q: q.st.heat > 0, log: W.log.filter(l => l.n === '燃燒').length }; };
+        const a = burn(0), b = burn(1);
+        if (a.rx || a.q || b.rx !== 1 || !b.q || b.log !== 1 || Math.abs(b.hit - 2 * a.hit) > .01 || !(b.more - a.more > 5.5 && b.more - a.more < 6.5)) f.push('燃燒不對:' + JSON.stringify([a, b])); }
+      { // 油火噴濺:燒著的被水打到,火不熄;旁邊有天敵塔、英雄才算弄巧成拙
+        const fire = (tw, hero) => { const W = mk(hero ? ['eelA'] : []), t = tw ? at(W, 1, 'natural') : null, d = t ? GD.near(W.routes[0], t.x, t.y).d : 300, p = stay(put(W, d)); oily(W, p);
+          const h = W.heroes[0]; if (h) { h.x = h.rx = p.x + 20; h.y = h.ry = p.y; }
+          GD.hit(W, p, 10, 'heat', null); const hp0 = h ? h.hp : 0; GD.hit(W, p, 5, 'water', null);
+          return [W.react.oilfire || 0, p.burnT > 0, W.ev.some(e => e.k === 'oops'), W.log.some(l => l.n === '弄巧成拙'), t ? +(t.pause >= 2.9 && t.tiredT > W.t) : -1, h ? hp0 - h.hp : -1].join(); };
+        const r = [fire(0, 0), fire(1, 0), fire(0, 1)];
+        if (r.join('|') !== '1,true,false,false,-1,-1|1,true,true,true,1,-1|1,true,true,true,-1,15') f.push('油火噴濺不對:' + r.join('|')); }
+      { // 油凝固:油區變硬(不再變快、不再沾油),害蟲沒有停住
+        const W = mk(), p = put(W, 300); W.zones.push({ k: 'oil', x: p.x, y: p.y, r: 200, t: 9, t0: 9 }); go(W, 1); GD.hit(W, p, 0, 'cold', null);
+        const z = W.zones[0], d0 = p.d; go(W, 30);
+        if (z.k !== 'oilS' || p.oilT > 0 || W.react.solid !== 1 || p.st.frozen > 0 || !(p.d - d0 > 5)) f.push('油凝固不對:' + [z.k, p.oilT, W.react.solid, p.st.frozen, (p.d - d0).toFixed(1)]); }
+      { // 特化:好燒的油、慢燃(燒完留熱地)、火線、浮油、油水分離、潤滑油
+        const sp = (s, fn) => { const W = mk(), t = oilT(W, s); return fn(W, t); };
+        const bt = s => sp(s, (W, t) => { const p = stay(put(W, 300)); oily(W, p, t); GD.hit(W, p, 1, 'heat', null); const r = [p.burnT, p.burnD]; go(W, Math.round(p.burnT * 60) + 2); return r.concat(+W.zones.some(z => z.k === 'hot')); });
+        const a = bt(['a', 'a1']), c = bt(['a', 'a2']);
+        if (a.join() !== '4.5,9,0' || c.join() !== '9,4.5,1') f.push('好燒的油、慢燃不對:' + a + '|' + c);
+        const fuse = s => sp(s, (W, t) => { const p = stay(put(W, 200)), q = stay(put(W, 400)); oily(W, p, t); oily(W, q, t); GD.hit(W, p, 1, 'heat', null); return [q.burnT > 0, W.react.burn]; });
+        if (fuse(['a', 'a1']).join() !== 'true,1' || fuse(['a', 'a2']).join() !== 'false,1') f.push('火線不對');
+        const flo = s => sp(s, (W, t) => { const p = stay(put(W, 300)); oily(W, p, t); const z = W.zones[0]; GD.hit(W, p, 1, 'water', null); GD.hit(W, p, 1, 'water', null); return z.r; });
+        if (flo(['b', 'b2']) !== 67.5 || flo(['a', 'a1']) !== 45) f.push('浮油不對');
+        const spl = s => sp(s, (W, t) => { const p = stay(put(W, 300)); oily(W, p, t); GD.hit(W, p, 1, 'water', null); return W.zones.filter(z => z.k === 'oil' && z.r === 70).length; });      // 新的油區和腳下那灘合起來,半徑變 70
+        if (spl(['b', 'b1']) !== 1 || spl(['b', 'b2']) !== 0) f.push('油水分離不對');
+        const lub = s => sp(s, (W, t) => { const xy = [[60, 0], [-60, 0], [0, 60], [0, -60], [45, 45], [-45, 45], [45, -45], [-45, -45]].map(([a, b]) => [t.x + a, t.y + b]).find(([x, y]) => GD.canBuild(W, x, y)), n = GD.build(W, ...xy, 'water'); stay(put(W, 0)); go(W, 1); return +n.am.toFixed(4); });
+        if (lub(['b', 'b2']) !== .8333 || lub(['b', 'b1']) !== 1) f.push('潤滑油不對'); }
+      return f;
+    }
+  };
+})();
+Object.assign(vm.runInContext('GT_TEST', ctx), TT, TW);
 
 function zhuyinMissing() {
   const z = vm.createContext({ Math, console }); vm.runInContext(rd('zhuyin.js') + `

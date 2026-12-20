@@ -1,4 +1,4 @@
-/* 守護家園 科技樹的效果(規則)。設計:.scratch/guard-tech/spec.md §3、§4、§5。
+/* 守護家園 科技樹的效果和新塔(油塔…)的規則。設計:.scratch/guard-tech/spec.md §3、§4、§5、§6。
  * 只放規則,不碰畫面:接 guard.js 的接點 GD.ON、點選技能 GD.SKILL、科技樹給害蟲的特性 GD.TECH_TR(特性放在 GD.TRAIT,gd_check 會跑每個 test)。
  * 要讓孩子回頭看「發生了什麼、為什麼」的,用 GD.ev 發帶 log 的事件(特殊事件燈)。每個效果做好,就從 GD.TECH_TODO 拿掉。
  * node 的 tools/gd_check.js 會載入這個檔,每個效果鍵在那裡都有「點和沒點」的單元測試。 */
@@ -406,6 +406,69 @@ GD.ON.tower.push((W, t) => {
 });
 // 升級優惠(upDisc)在 GD.cost;★★大 好鄰居(slot)在 GD.slots(帶出門的塔位,不進關卡)
 ['move', 'record', 'upDisc', 'homeRegen', 'growGold', 'firstBuild', 'interest', 'waveShield', 'rally', 'slot'].forEach(k => GD.TECH_TODO.delete(k));
+
+/* ---------- 🛢️ 油塔(guard-tech 11):新塔的規則也放這裡,用同一套接點、特性、特殊事件燈 ---------- */
+// 油區:走過的害蟲身上沾油、走快 ×1.15;凝固的油(oilS)只剩畫面,沒有作用
+Object.assign(GD.ZONE, {
+  oil: { n: '油區', c: 'rgba(120,80,20,.35)', tick: (W, p, z) => gtOilOn(p, z.by), spd: () => 1.15 },
+  oilS: { n: '凝固的油', c: 'rgba(250,245,225,.7)' }
+});
+/** 讓害蟲沾油 2 秒(by 是潑油的油塔,特化看它);沾油、燃燒的規則在特性 oily,第一次沾油才掛上 */
+function gtOilOn(p, by) { p.oilT = Math.max(p.oilT || 0, 2); if (by) p.oilBy = by; if (!p.tr.includes(GD.TRAIT.oily)) p.tr.push(GD.TRAIT.oily); }
+const gtOilFx = (p, f) => !!(p.oilBy && p.oilBy.stat.fx.has(f));
+const gtWho = src => (!src ? '水' : src.stat ? GD.tname(src) : src.D ? gtHName(src) : '水');
+// 油塔打了一次(範圍裡有地上的害蟲):在走最前面那隻的腳下潑一灘油
+GD.ON.fired.push((W, t) => {
+  if (!t.D.oil) return;
+  const rg = t.stat.rng * (t.rk || 1), ps = W.pests.filter(p => !p.gone && p.hp > 0 && !GD.fly(p) && Math.hypot(p.x - t.x, p.y - t.y) <= rg).sort((a, b) => b.d - a.d);
+  if (ps.length) gdZone(W, 'oil', ps[0].x, ps[0].y, t.D.oil[0], t.D.oil[1]).by = t;
+});
+/** 點著沾油的害蟲 p:燒 3 秒(每秒 6)、燒到旁邊 50 像素;好燒的油 ×1.5、慢燃小一半但久一倍;火線:同一座油塔潑過油的一起燒。只有第一隻算一次反應 */
+function gtBurn(W, p, src, quiet) {
+  if (p.burnT > 0) return;
+  const hot = gtOilFx(p, 'hotoil'), slow = gtOilFx(p, 'slowburn'), by = p.oilBy;
+  p.burnT = 3 * (hot ? 1.5 : 1) * (slow ? 2 : 1); p.burnD = 6 * (hot ? 1.5 : 1) * (slow ? .5 : 1); p.burnHot = slow; p.oilT = 0;
+  if (!quiet) gdReact(W, 'burn', p.x, p.y, p, src);
+  gdNear(W, p, 50).forEach(q => { q.st.heat = Math.max(q.st.heat, 2); if (q.oilT > 0) gtBurn(W, q, src, 1); });
+  if (by && by.stat.fx.has('fuse')) W.pests.forEach(q => { if (q.oilT > 0 && q.oilBy === by && !q.gone) gtBurn(W, q, src, 1); });
+}
+/** 油火噴濺:火不熄,熱油往旁邊 100 像素噴,對害蟲沒有額外效果;燙到英雄(力氣 −15)、天敵塔和天敵棲地(累了停 3 秒)才算弄巧成拙 */
+function gtOilFire(W, p, src) {
+  gdReact(W, 'oilfire', p.x, p.y, p, src);
+  const near = o => Math.hypot(o.x - p.x, o.y - p.y) < 100, hs = W.heroes.filter(h => h.rest <= 0 && near(h)), ts = W.towers.filter(t => (t.k === 'natural' || t.k === 'habitat') && near(t));
+  hs.forEach(h => { h.hp = Math.max(1, h.hp - 15); }); ts.forEach(t => GD.tire(W, t, 3));
+  if (!hs.length && !ts.length) return;
+  const who = hs.map(gtHName).concat(ts.map(t => GD.tname(t))).join('、');
+  W.ev.push({ k: 'oops', x: p.x, y: p.y, w: '熱油噴到' + who });
+  gtLog(W, '弄巧成拙', '😵', '熱油噴到' + who, '燒著的' + p.P.n + '被' + gtWho(src) + '的水打到:油鍋起火不能潑水,水一下子變成水蒸氣,把熱油噴出來', p.x, p.y);
+}
+Object.assign(GD.TRAIT, {
+  /** 沾油(p.oilT 秒)、燃燒(p.burnT 秒、每秒 p.burnD):沾油+🔥 燃燒、燃燒中+💧 油火噴濺、沾油+❄️ 油凝固;浮油、油水分離看潑油那座塔的特化 */
+  oily: {
+    tick(W, p, dt) {
+      if (p.oilT > 0) p.oilT -= dt;
+      if (p.burnT > 0) { p.hp -= p.burnD * dt; p.burnT -= dt; if (p.burnT <= 0 && p.burnHot) gdZone(W, 'hot', p.x, p.y, 40, 4); }      // 慢燃:燒完留一片熱地
+    },
+    hit(W, p, el, m, src) {
+      if (el === 'heat' && p.oilT > 0 && !(p.burnT > 0)) { gtBurn(W, p, src); return m * 2; }
+      if (el === 'water') {
+        const z = W.zones.find(z => z.k === 'oil' && !z.fl && z.by && z.by.stat.fx.has('float') && Math.hypot(p.x - z.x, p.y - z.y) < z.r);
+        if (z) { z.fl = 1; z.r *= 1.5; }      // 浮油:油區變大(一灘只變一次)
+        if (p.oilT > 0 && gtOilFx(p, 'split')) { gdZone(W, 'oil', p.x, p.y, 70, 5).by = p.oilBy; p.oilT = 0; }      // 油水分離
+        if (p.burnT > 0) gtOilFire(W, p, src);
+      }
+      if (el === 'cold' && p.oilT > 0) {
+        p.oilT = 0; W.zones.forEach(z => { if (z.k === 'oil' && Math.hypot(p.x - z.x, p.y - z.y) < z.r) z.k = 'oilS'; });
+        gdReact(W, 'solid', p.x, p.y, p, src);
+      }
+      return m;
+    },
+    test: () => gtTest('oily')
+  }
+});
+// 三個新反應第一次發生記進特殊事件燈
+const GT_NEWRX = { burn: '沾油的害蟲碰到火', oilfire: '燒著的油被水打到', solid: '沾油的害蟲被冷到' };
+GD.ON.rx.push((W, r, p) => { if (GT_NEWRX[r] && W.react[r] === 1) { const R = GD.REACT[r]; gtLog(W, R.n, R.em, R.d, '新反應(油塔):' + GT_NEWRX[r], ...(p ? [p.x, p.y] : W.M.home)); } });
 
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */
