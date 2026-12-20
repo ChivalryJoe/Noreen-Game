@@ -73,7 +73,7 @@ const GD_SPD = [.5, .75, 1, 1.25, 1.5, 1.75];
 let gdSlowNote = false;      // 調慢的提醒:同一次開遊戲只說一次
 const GD_SC = { phys: '#9fd3ff', eco: '#b9e8a2', magic: '#dcc6ff', ctl: '#ffd9a8' };
 const GD_SCR = { phys: '#2f7fd0', eco: '#3f8f24', magic: '#7b4fcf', ctl: '#c2711a' };      // 範圍圈的線(比塔的底色深,草地上才看得到)
-const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5', grav: '#7b4fcf', oil: '#8a5a1a', habitat: '#f6c343', bird: '#8d6e63', blues: '#4f6fd0', rock: '#e5533d' };
+const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5', grav: '#7b4fcf', oil: '#8a5a1a', habitat: '#f6c343', bird: '#8d6e63', blues: '#4f6fd0', rock: '#e5533d', monitor: '#2aa39a' };
 const GD_ST = [['frozen', '🧊'], ['wet', '💧'], ['cold', '❄️'], ['heat', '🔥'], ['stun', '⚡'], ['glued', '📌'], ['sticky', '🕸️'], ['weak', '🧪'], ['lure', '✨'], ['lost', '❓'], ['shade', '🌑'], ['dance', '🎵'], ['sleep', '💤'], ['check', '🛂'], ['bait', '💗'], ['fear', '😱'], ['heavy', '🪐']];
 const GD_EEL = { eelA: 'a', eelB: 'b' };      // 英雄代號 → S.eels 的鍵
 const GD_ZONE = { fog: 'rgba(255,255,255,.45)', poison: 'rgba(120,200,60,.32)', frost: 'rgba(200,240,255,.45)', glue: 'rgba(240,225,170,.5)', hot: 'rgba(255,140,60,.3)', flock: 'rgba(160,120,60,.22)', grav: 'rgba(110,80,200,.22)', hole: 'rgba(70,40,150,.3)', bhole: 'rgba(30,10,70,.4)', crush: 'rgba(90,50,170,.35)', puddle: 'rgba(80,160,255,.38)' };
@@ -590,7 +590,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       if (p.grow > 1.15) label('💪', p.x + sz * .55, y + sz * .3, 16);      // 長大了
       if (s.frozen > 0) { g.fillStyle = 'rgba(170,225,255,.55)'; rr(g, p.x - sz * .62, y - sz * .62, sz * 1.24, sz * 1.24, 8); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
       if (p.hp < p.max) barAt(p.x, y - sz * .5 - 12, p.hp / p.max, 34);
-      const ic = [...new Set((p.burnT > 0 ? ['🔥'] : p.oilT > 0 ? ['🛢️'] : []).concat(p.flop > 0 ? ['😵'] : W.t - p.dzT < 3 ? ['💫'] : []).concat(GD_ST.filter(([k]) => s[k] > 0).map(a => a[1])))].slice(0, 3);      // 燃燒、沾油(油塔)排最前面
+      const ic = [...new Set((p.burnT > 0 ? ['🔥'] : p.oilT > 0 ? ['🛢️'] : []).concat(p.mkT > W.t ? ['📡'] : []).concat(p.flop > 0 ? ['😵'] : W.t - p.dzT < 3 ? ['💫'] : []).concat(GD_ST.filter(([k]) => s[k] > 0).map(a => a[1])))].slice(0, 3);      // 燃燒、沾油(油塔)排最前面
       ic.forEach((e, i) => label(e, p.x - (ic.length - 1) * 9 + i * 18, y - sz * .5 - 26, 15));
     });
     // 特效

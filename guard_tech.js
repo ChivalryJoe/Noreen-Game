@@ -689,6 +689,40 @@ Object.assign(GD.TRAIT, {
     test: () => gtTest('groove')
   }
 });
+/* ---------- 📡 監測站(guard-tech 14) ----------
+ * 範圍裡的害蟲「被標記」(p.mkT 到什麼時候、p.mkF 是哪些特化);塔打標記的 ×1.2。標記算「被一種塔打過」(綜合防治)。 */
+/** 這一下本來就特別有效嗎?(弱點分析) */
+const gtEff = (p, el, src) => {
+  const P = p.P.td, V = (src && (src.stat ? src.stat.vs : src.D && src.D.vs)) || {}, tr = P.traits || [];
+  return (el === 'natural' && (P.weak || []).includes('natural')) || (V.fly > 1 && P.fly) || (V.shell > 1 && tr.includes('shell')) || (V.insect > 1 && P.cls === 'insect') || (V.plant > 1 && !!P.plant) ||
+    (V.frozen > 1 && p.st.frozen > 0) || (V.wet > 1 && p.st.wet > 0) || (V.sticky > 1 && p.st.sticky > 0);
+};
+GD.ON.tower.push((W, t) => {
+  if (t.k === 'scare' && W.towers.some(m => m.k === 'monitor' && m.pause <= 0 && m.stat.fx.has('hotspot') && m.hotN >= 3 && Math.hypot(m.x - t.x, m.y - t.y) <= m.stat.rng)) t.dm *= 1.3;      // 熱點
+  if (t.k !== 'monitor' || t.pause > 0) return;
+  const F = t.stat.fx, G = GD.TRAIT.marked, ps = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - t.x, p.y - t.y) <= t.stat.rng);
+  t.hotN = ps.length;
+  ps.forEach(p => {
+    if (!(p.mkT > W.t)) { p.mkF = new Set(); W.ev.push({ k: 'mark', x: p.x, y: p.y }); }
+    p.mkT = Math.max(p.mkT || 0, W.t + (F.has('longmk') ? 7 : 4)); F.forEach(x => p.mkF.add(x));
+    if (!p.tr.includes(G)) p.tr.push(G);
+    if (W.tk.ipm) (p._hk = p._hk || {}).monitor = 1;
+    if (F.has('count') && !p.mkC) { p.mkC = 1; W.mkN = (W.mkN || 0) + 1; if (W.mkN % 10 === 0) { W.mkDisc = 1; gtLog(W, '數蟲', '📋', '監測站數到第 ' + W.mkN + ' 隻:下一座塔便宜 10%', '知道有多少蟲,才知道要花多少力氣防治', t.x, t.y); } }
+  });
+});
+Object.assign(GD.TRAIT, {
+  /** 被監測站標記 */
+  marked: {
+    hit(W, p, el, m, src) {
+      if (!(p.mkT > W.t) || !src) return m;
+      if (src.k) { if (src.stat) m *= 1.2 * (p.mkF.has('weakpt') && gtEff(p, el, src) ? 1.2 : 1); }      // 塔有代號 k;英雄沒有(但也有 stat)
+      else if (p.mkF.has('share')) m *= 1.2;
+      return m;
+    },
+    test: () => gtTest('marked')
+  }
+});
+
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */
 const GT_TEST = {};

@@ -365,6 +365,28 @@ const TW = (() => {
         const W2 = mk(), [d2, c2] = road(W2), p1 = stay(put(W2, d2)), p2 = stay(put(W2, d2 - 15)), g = bt(W2, c2, 'rock', ['a', 'a2']); g.cd = 0; go(W2, 1);
         if (Math.abs(p1.max - p1.hp - GD.lvDmg(g.D, 6) * 2.5) > .01 || p2.hp !== p2.max) f.push('吉他獨奏不對:' + [p1.max - p1.hp, p2.max - p2.hp]); }
       return f;
+    },
+    marked: () => {      // 監測站(guard-tech 14)
+      const f = [], r4 = x => +x.toFixed(4), G = GD.TRAIT.marked;
+      const mon = (sp, o = {}) => { const W = mk(o.h ? ['eelA'] : []), t = at(W, 1, 'monitor'); if (sp) { t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); }
+        const d = GD.near(W.routes[0], t.x, t.y).d, p = stay(put(W, d)); if (o.tk) W.tk.ipm = .3; go(W, 2); return { W, t, p, d }; };
+      const mul = (p, src, el = 'x', W) => r4(G.hit(W, p, el, 1, src));
+      { const { W, t, p } = mon(null, { h: 1 }); if (!(p.mkT > W.t) || p.hitT !== -9 || !(t.cd > .9) || !p.tr.includes(G)) f.push('沒有標記害蟲,或監測站自己出手了');
+        const w = at(W, 2, 'water'), h = W.heroes[0]; if (mul(p, w, 'water', W) !== 1.2 || mul(p, h, 'water', W) !== 1 || mul(p, null, 'water', W) !== 1) f.push('標記倍數不對');
+        p.d = 0; go(W, 230); const a = p.mkT > W.t; go(W, 20); if (!a || p.mkT > W.t || mul(p, w, 'water', W) !== 1) f.push('標記不是 4 秒'); }
+      { const s = mon(['a', 'a1']), w = at(s.W, 2, 'water'), sh = { k: 'water', stat: { vs: { insect: 1.5 } } };
+        if (mul(s.p, w, 'water', s.W) !== 1.2 || mul(s.p, sh, 'x', s.W) !== 1.44) f.push('弱點分析不對:' + [mul(s.p, w, 'water', s.W), mul(s.p, sh, 'x', s.W)]); }
+      { const s = mon(['b', 'b2'], { h: 1 }); if (mul(s.p, s.W.heroes[0], 'x', s.W) !== 1.2) f.push('共享資料不對'); }
+      { const W = mk(), t = at(W, 1, 'monitor'); t.lv = 3; t.p1 = 'b'; t.stat = GD.tstat(t, W); const d = GD.near(W.routes[0], t.x, t.y).d, p = stay(put(W, d)); go(W, 2); p.d = 0; go(W, 370); if (!(p.mkT > W.t)) f.push('標記更久不是 7 秒'); }
+      { const a = mon(['a', 'a1']), b = mon(['b', 'b1']); if (!(a.t.stat.rng > b.t.stat.rng * 1.29)) f.push('看得更遠範圍沒有變大'); }
+      { const sc = (sp, n = 2) => { const { W, t, d } = mon(sp); const xy = [[60, 0], [-60, 0], [0, 60], [0, -60], [45, 45], [-45, 45], [45, -45], [-45, -45]].map(([a, b]) => [t.x + a, t.y + b]).find(([x, y]) => GD.canBuild(W, x, y)), s = GD.build(W, ...xy, 'scare');
+          stay(put(W, d - 10)); if (n > 1) stay(put(W, d + 10)); go(W, 2); return r4(s.dm); };
+        if (sc(['a', 'a2']) !== 1.3 || sc(['a', 'a1']) !== 1 || sc(['a', 'a2'], 1) !== 1) f.push('熱點不對:' + [sc(['a', 'a2']), sc(['a', 'a1']), sc(['a', 'a2'], 1)]); }
+      { const W = mk(), t = at(W, 1, 'monitor'); t.lv = 6; t.p1 = 'b'; t.p2 = 'b1'; t.stat = GD.tstat(t, W); const d = GD.near(W.routes[0], t.x, t.y).d, full = GD.cost(W, 'water', 1);
+        for (let i = 0; i < 9; i++) stay(put(W, d)); go(W, 2); const c9 = GD.cost(W, 'water', 1); stay(put(W, d)); go(W, 2); const c10 = GD.cost(W, 'water', 1); at(W, 2, 'water'); const after = GD.cost(W, 'water', 1);
+        if (c9 !== full || c10 !== Math.round(GD.TOWERS.water.cost[0] * W.mod.cost * .9) || after !== full) f.push('數蟲折扣不對:' + [full, c9, c10, after]); }
+      { const s = mon(null, { tk: 1 }); if (!(s.p._hk && s.p._hk.monitor)) f.push('綜合防治沒算到標記'); }
+      return f;
     }
   };
 })();

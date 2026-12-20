@@ -58,6 +58,9 @@ GD.TOWERS = {
   rock: { n: '搖滾塔', em: '🎸', sc: 'magic', el: 'rock', cost: [60, 70, 90], rng: 100, rate: 2, dmg: [3, 5, 8], pulse: 1,
     d: '大聲的歌:每 2 秒範圍裡的害蟲受一點傷、被震退;範圍裡的塔和英雄攻擊 +15%。會吵醒睡著的害蟲',
     k: '太大聲的音樂聽太久會傷害耳朵,而且傷了就好不回來。所以音量越大,能聽的時間就要越短。' },
+  monitor: { n: '監測站', em: '📡', sc: 'ctl', el: 'monitor', cost: [50, 60, 80], rng: 130, rate: 1, dmg: [0, 0, 0], idle: 1,
+    d: '不攻擊:範圍裡的害蟲會被標記 4 秒,所有塔打標記的害蟲多 20%',
+    k: '防治害蟲的第一步是「監測」:定期到田裡看看有哪些害蟲、有多少隻,數量多到會造成損失才需要防治,這樣可以少用農藥。' },
   gen: { n: '發電機', em: '🔋', sc: 'ctl', pol: 1, max: 1, uses: 1, cost: [80], rng: 240, act: '全力供電', ad: '要電的塔 15 秒攻擊加倍', d: '範圍裡要電的塔有電可以用',
     k: '發電機把轉動的力量變成電:線圈在磁鐵旁邊轉動,就會產生電流。風力、水力、火力發電,都是想辦法讓發電機轉起來。' },
   quar: { n: '檢疫站', em: '🛂', sc: 'ctl', pol: 1, max: 1, uses: 2, cost: [70], rng: 0, act: '開始檢疫', ad: '20 秒內,剛進來的害蟲先停下來被檢查 3 秒', d: '發布「開始檢疫」,剛進來的害蟲先停下來',
@@ -216,6 +219,14 @@ GD.SPEC = {
     b: { n: '熱血', d: '範圍裡的塔攻擊力再 +25%', fx: 'fire' },
     b1: { n: '搖滾樂團', d: '範圍裡每多一座塔,加成再 +5%(最多 +25%)', fx: 'crew' },
     b2: { n: '耳塞', d: '不會吵醒睡著的害蟲(也不會打牠)', fx: 'plug' }
+  },
+  monitor: {
+    a: { n: '看得更遠', d: '範圍變大', rg: 1.3 },
+    a1: { n: '弱點分析', d: '標記的害蟲,本來就特別有效的打法再 ×1.2', fx: 'weakpt' },
+    a2: { n: '熱點', d: '範圍裡標記到 3 隻以上時,範圍裡的稻草人攻擊 +30%', fx: 'hotspot' },
+    b: { n: '標記更久', d: '標記 7 秒', fx: 'longmk' },
+    b1: { n: '數蟲', d: '每標記 10 隻害蟲,下一座塔便宜 10%', fx: 'count', k: '田那麼大,不可能每一隻蟲都數。農夫會在田裡不同的地方挑幾棵作物來數,用來估計整片田大約有多少蟲,這叫做「抽樣」。' },
+    b2: { n: '共享資料', d: '英雄打標記的害蟲也多 20%', fx: 'share' }
   },
   scare: {
     f: { n: '火把誘蟲', d: '晚上點火把,害蟲被火光吸過來,也被烤得很熱', pulse: 0, el: 'heat', el2: 'light', aoe: 35, dm: 1.8,
@@ -580,6 +591,7 @@ GD.cost = (W, k, lv, raw) => {
   const T = GD.TOWERS[k], tk = W.tk || {}; let c = GD.lvCost(T, lv) * W.mod.cost * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0));
   if (!raw && lv > 1 && lv % 3 === 0) c *= 1 - (tk.upDisc || 0);      // 升級優惠:升到選特化的那一級
   if (!raw && lv === 1 && W.fb) c *= 1 - (tk.firstBuild || 0);      // 開工優惠:這波攻勢開始後的第一座塔(W.fb 由 guard_tech.js 設)
+  if (!raw && lv === 1 && W.mkDisc) c *= .9;      // 監測站「數蟲」
   return Math.round(c);
 };
 /** 塔位:守護家園(普通、困難)每過 3 關多 1 個,科技樹「好鄰居」再多 slot 個 */
@@ -594,7 +606,7 @@ GD.build = (W, x, y, k) => {
   if (!W.allow.includes(k) || !GD.canBuild(W, x, y)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
   W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
-  t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; return t;
+  t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; W.mkDisc = 0; return t;
 };
 /** 升一級;升到第 3、6、9 級要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
 GD.upgrade = (W, t, pick) => {
