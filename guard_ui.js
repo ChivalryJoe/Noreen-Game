@@ -461,6 +461,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 事件 → 特效 ---------- */
   /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
   const GD_EVFX = {
+    tire: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 30, em: '💦' }); once('tire', '塔累了,停一下就會繼續', 2400); },      // 塔累了停一下
     gold: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x + 24, y: e.y - 16, em: '+🏅' + e.n }); once('gold:' + e.w, e.w + '!多拿 🏅' + e.n, 2400); },      // 家園枝多拿的除害獎勵
     skill: (e, now) => { fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.r || 100, el: 'magic' }); },      // 點選技能
     splash: (e, now) => { fx.push(Object.assign({}, e, { k: 'shot', t0: now })); },      // 打到後分裂
@@ -523,7 +524,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   function draw(now) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.drawImage(bg, 0, 0, BW, BH);
-    W.zones.forEach(z => ring(z.x, z.y, z.r, GD_ZONE[z.k]));
+    W.zones.forEach(z => ring(z.x, z.y, z.r, GD_ZONE[z.k] || (GD.ZONE[z.k] || {}).c));
     if (W.night) { g.fillStyle = 'rgba(20,30,90,.34)'; g.fillRect(0, 0, BW, BH); W.towers.filter(t => t.k === 'light').forEach(t => ring(t.x, t.y, t.stat.rng, 'rgba(255,245,160,.18)')); }
     // 範圍一直淡淡畫出來:塔(流派色)、英雄攻擊(白)、英雄不用瞄準的招式(虛線,好了比較亮);要蓋塔的地方、選中的塔更清楚
     W.towers.forEach(t => { if (t.stat.rng && t !== selTower) { g.globalAlpha = .6; ring(t.x, t.y, t.stat.rng * (t.rk || 1), null, GD_SCR[t.D.sc], 2); } });      // t.rk:科技樹這一格的範圍倍數
@@ -551,7 +552,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       if (t.D.pol) { g.fillStyle = '#7a4a10'; label('×' + t.uses, t.x + 24, t.y + 24, 17); }      // 政策還能發布幾次
       if (t.stat.power && !GD.powered(W, t)) label('🔌', t.x - 22, t.y - 22, 18);
       if (t.p1) { g.fillStyle = t.p3 ? '#e8483c' : t.p2 ? '#ff9a2e' : '#ffd23d'; g.beginPath(); g.arc(t.x + 21, t.y - 21, 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }      // 特化過:右上角小圓點(橘色 = 兩次)
-      if (t.pause > 0) label('⚠️', t.x + 22, t.y - 22, 18);
+      if (t.pause > 0) label(W.t < (t.tiredT || 0) ? '💦' : '⚠️', t.x + 22, t.y - 22, 18);      // 💦 累了停一下(GD.tire)
       const SK = GD.skillOf(W, t); if (SK && W.t >= (t.skT || 0)) { ring(t.x, t.y, 32, null, '#ffd400', 3); label(SK.em, t.x - 24, t.y + 20, 17); }      // 點選技能好了:金圈+圖示
     });
     // 英雄

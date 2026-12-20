@@ -38,6 +38,7 @@ vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
 const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), quick = args.includes('-q'), specs = args.includes('-s');
 const pick = new Set(args.filter(a => /^(\d+|h\d*)$/.test(a)).map(a => /^\d+$/.test(a) ? Number(a) : a));
 const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);      // 政策建築不攻擊,不算起手塔
+const KA = K.filter(k => GD.TOWERS[k].dmg.some(d => d > 0));      // 有攻擊力的塔:單塔過關只算這些(音樂、睡眠和新的輔助塔自己打不死害蟲)
 const SPOTS = [[160, 200], [180, 330], [360, 300], [390, 500], [600, 290], [710, 290], [650, 90], [880, 260], [900, 470]], at = (W, i, k) => GD.build(W, ...SPOTS[i], k);      // 單元測試蓋塔的固定位置(田園地圖路旁)
 const run = (L, towers, o = {}) => GD.sim(L, Object.assign({ towers, heroes: EELS, pests: ctx.PESTS, mod: towers.length ? GD.SCHOOLS[GD.TOWERS[towers[0]].sc].mod : {} }, o));      // 第一種塔是起手塔:套用它那一派的特色
 const tag = r => (r.won ? '過 ' + '⭐'.repeat(1 + r.J.n) : '輸') + ' ❤' + r.hearts + ' 反應' + r.W.reactN + ' 塔' + r.W.maxTowers + ' 加速' + Math.round(r.W.accel);
@@ -261,7 +262,7 @@ LEVELS.filter(want).forEach(({ L, tag: lt, slots, min, max }) => {
   // 1. 什麼都不做
   const idle = run(L, [], { heroes: [] }); if (idle.won) flags.push('不蓋塔也過了');
   // 2. 每一種起手塔
-  const soloWin = K.filter(t => { const r = sim([t]); if (verbose) console.log('   ', GD.TOWERS[t].n.padEnd(4, ' '), tag(r)); return r.won; });
+  const soloWin = KA.filter(t => { const r = sim([t]); if (verbose) console.log('   ', GD.TOWERS[t].n.padEnd(4, ' '), tag(r)); return r.won; });
   if (soloWin.length < min) flags.push(`單帶一種塔只有 ${soloWin.length} 種過得了(要 ${min} 種)`);
   if (soloWin.length > max) flags.push(`單帶一種塔有 ${soloWin.length} 種過得了(最多 ${max} 種):${nm(soloWin)}`);
   // 3. 奇效組合:過得了,前進力 ×1.2 也過得了
@@ -274,7 +275,7 @@ LEVELS.filter(want).forEach(({ L, tag: lt, slots, min, max }) => {
     if (!r.won) flags.push('奇效組合過不了:' + nm(p)); else if (!r2.won) flags.push('奇效組合沒有餘裕(前進力 ×1.2 就輸):' + nm(p));
   });
   if (specs) K.filter(t => GD.SPEC[t].a1).forEach(t => console.log('    ' + GD.TOWERS[t].n + ' ' + ['a1', 'a2', 'b1', 'b2'].map(sp => { const r = run(L, [t], { spec: sp }); return GD.SPEC[t][sp].n + (r.won ? '過' + '⭐'.repeat(1 + r.J.n) : '輸'); }).join('  ')));
-  const head = `${lt}(塔位 ${slots})單塔過 ${soloWin.length}/${K.length}、奇效 ${combos.filter(p => sim(p, ho(L, p)).won && sim(p, Object.assign({ hpK: 1.2 }, ho(L, p))).won).length}/${combos.length}`;
+  const head = `${lt}(塔位 ${slots})單塔過 ${soloWin.length}/${KA.length}、奇效 ${combos.filter(p => sim(p, ho(L, p)).won && sim(p, Object.assign({ hpK: 1.2 }, ho(L, p))).won).length}/${combos.length}`;
   if (quick) { console.log((flags.length ? '✗ ' : '✓ ') + head + (flags.length ? '\n    ' + flags.join('\n    ') : '')); if (flags.length) bad++; return; }
   // 4. 第 3 顆星的條件:照順序找(奇效組合 → 單塔 → 兩種 → 三種),每種另外試不帶英雄、加速、少蓋幾座;跑過的不重跑
   const OPTS = [{}, { heroes: [] }, { spd: 1.75 }, { spd: 1.5 }, { maxT: 3 }, { maxT: 2 }];
@@ -529,7 +530,27 @@ if (!pick.size) {
     if (W.log.length !== 2 || W.log[0].c !== 2 || W.log[0].a !== 1 || W.logN !== 3) flags.push('特殊事件燈:同一波同一個名稱沒有合併(' + JSON.stringify(W.log) + ')');
     if (A.length > 1) { W.wave = A[1]; e('甲'); if (W.log.length !== 3 || W.log[2].a !== 2) flags.push('特殊事件燈:下一波沒有另記一筆'); }
     if (GD.init(L, { pests: ctx.PESTS }).log.length) flags.push('開局的特殊事件燈不是空的'); }
-  console.log(`${flags.length ? '✗' : '✓'} 共用機制:改攻擊方式、分裂、${Object.keys(GD.ON).length} 個接點、科技樹給害蟲的特性、電圍籬、點選技能、特殊事件燈` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  { // 新塔共用(guard-tech 10):累了停一下、塔對塔加成(同種疊加上限)、t.sk 讓狀態留得久、區域表
+    const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0 }) }); p.hp = p.max = 1e9; return p; };
+    { const W = mk(), t = at(W, 2, 'water'), p = stay(put(W, GD.near(W.routes[0], t.x, t.y).d)); GD.tire(W, t, 2); go(W, 60); const h1 = p.hp; go(W, 90);
+      if (h1 !== 1e9 || !(p.hp < h1) || !W.ev.some(e => e.k === 'tire' && e.id === t.id) || Math.abs(t.tiredT - 2) > .05) flags.push('塔累了停一下:停的時候還在打,或停完沒有繼續(' + [h1, p.hp, t.tiredT] + ')'); }
+    { const W = mk(), t = at(W, 2, 'water'), src = (k, buff, dx = 30) => { const a = { id: ++W.uid, k, D: { pol: 1 }, x: t.x + dx, y: t.y, pause: 0, stat: { buff, rng: 100, fx: new Set() } }; W.towers.push(a); return a; };
+      stay(put(W, 0));      // 場上留一隻,關卡才不會結束
+      const get = () => { GD.step(W); return [t.dm, +t.am.toFixed(4), t.sk].map(x => +x.toFixed(4)); }, r = [];
+      src('fa', { dm: .2 }); r.push(get()); src('fa', { dm: .2 }); r.push(get()); src('fa', { dm: .2 }); r.push(get()); src('fa', { dm: .1 }); r.push(get());
+      src('fb', { am: .2, sk: .5 }); r.push(get()); src('fc', { dm: 1 }, 150); src('fd', { dm: 1, to: 'elec' }); src('fe', { dm: 1 }).pause = 1; r.push(get());
+      const want = [[1.2, 1, 1], [1.3, 1, 1], [1.4, 1, 1], [1.4, 1, 1], [1.4, .8333, 1.5], [1.4, .8333, 1.5]];
+      if (JSON.stringify(r) !== JSON.stringify(want)) flags.push('塔對塔加成不對:' + JSON.stringify(r)); }
+    { const wet = sk => { const W = mk(), t = at(W, 2, 'water'), p = stay(put(W, GD.near(W.routes[0], t.x, t.y).d)); if (sk) W.towers.push({ id: 99, k: 'fb', D: { pol: 1 }, x: t.x + 30, y: t.y, pause: 0, stat: { buff: { sk }, rng: 100, fx: new Set() } }); t.cd = 0; go(W, 1); return p.st.wet; };
+      const a = wet(0), b = wet(.5); if (!(a > 0) || Math.abs(b / a - 1.5) > .02) flags.push('t.sk 沒有讓狀態留得久(' + [a, b] + ')'); }
+    { GD.TOWERS.water.buff = { dm: .1 }; const b = at(mk(), 0, 'water').stat.buff; delete GD.TOWERS.water.buff; if (!b || b.dm !== .1) flags.push('塔的 buff 沒有放進 stat'); }
+    { GD.ZONE._t = { n: '測試', c: '#000', tick: (W, p, z, dt) => { p._zt = (p._zt || 0) + dt; }, spd: () => 2 };
+      const walk = (z, fly) => { const W = mk(), p = put(W, 300); if (fly) p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { fly: 1 }) });      // 第 1 章沒有會飛的害蟲:測試自己讓牠飛
+      if (z) W.zones.push({ k: '_t', x: p.x, y: p.y, r: 80, t: 5, t0: 5 }); go(W, 30); return [+(p.d - 300).toFixed(2), +(p._zt || 0).toFixed(2)]; };
+      const a = walk(0), b = walk(1), c = walk(0, 1), e = walk(1, 1); delete GD.ZONE._t;
+      if (!(a[0] > 0) || Math.abs(b[0] / a[0] - 2) > .05 || b[1] !== .5 || a[1] !== 0 || c[0] !== e[0] || e[1] !== 0) flags.push('區域表不對(沒有 ' + a + '、有 ' + b + '、飛的 ' + c + '/' + e + ')'); }
+  }
+  console.log(`${flags.length ? '✗' : '✓'} 共用機制:改攻擊方式、分裂、${Object.keys(GD.ON).length} 個接點、科技樹給害蟲的特性、電圍籬、點選技能、特殊事件燈、累了停一下、塔對塔加成、區域表` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 科技樹各枝:每個效果鍵「點和沒點」的差別

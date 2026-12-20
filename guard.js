@@ -213,10 +213,10 @@ GD.EVO9 = { f1: ['lamp', 'laser'], f2: ['phero', 'lamp'], r1: ['spray', 'drone']
 /** 塔現在的數值(蓋好、升級後重算一次,存在 t.stat) */
 GD.tstat = (t, W) => {
   const D = t.D, sp = GD.SPEC[t.k] || {}, nodes = t.p3 ? [sp[t.p3]] : [sp[t.p1], sp[t.p2]].filter(Boolean);      // 第 9 級演化成新工具:只算那一個節點
-  const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: D.zone || null, tp: null, aura: 0, el2: null, place: null, power: 0, vs: Object.assign({}, D.vs), fx: new Set() };
+  const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: D.zone || null, tp: null, aura: 0, el2: null, place: null, power: 0, buff: D.buff || null, vs: Object.assign({}, D.vs), fx: new Set() };
   nodes.forEach(N => {
     if (N.dm) Q.dmg *= N.dm; if (N.rt) Q.rate *= N.rt; if (N.rg) Q.rng *= N.rg; if (N.dur) Q.dur *= N.dur;
-    ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air', 'pulse', 'el', 'place', 'power', 'tp'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
+    ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air', 'pulse', 'el', 'place', 'power', 'tp', 'buff'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
     Object.entries(N.vs || {}).forEach(([k, v]) => { Q.vs[k] = (Q.vs[k] || 1) * v; });
     if (N.fx) Q.fx.add(N.fx);
   });
@@ -704,7 +704,7 @@ GD.fly = gdFly;
  *   esc(W, p, o)        籠子、網子 o 被咬壞:關著的和正在咬它的害蟲 p 跑掉
  *   bite(W, p, o, dmg)  害蟲 p 咬了籠子、網子 o 一口(dmg 是這一口的力氣),還沒判斷壞了沒
  *   rx(W, r, p, src)    發生反應 r(在害蟲 p 身上,src 引起的;p、src 可能是 null)
- *   tower(W, t)         每格、每座會攻擊的塔:先把 t.dm(攻擊倍數)、t.rk(範圍倍數)設回 1 再呼叫;t.am(攻擊間隔倍數)已經算好光環
+ *   tower(W, t)         每格、每座會攻擊的塔:先把 t.dm(攻擊倍數)、t.rk(範圍倍數)、t.sk(給的狀態時間倍數)設回 1 再呼叫;t.am(攻擊間隔倍數)已經算好光環
  *   fired(W, t)         塔打了一次、t.cd 設好之後(要多打一下就把 t.cd 改小)
  *   aim(W, t, cand)     塔選目標前:回傳篩過的候選(回傳空的或不回傳 = 不篩)
  *   magic(W, h, x, y)   英雄 h 放了魔法(x、y 是點的地方)
@@ -722,6 +722,30 @@ GD.ON = { hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired: [], aim
 /** 科技樹給每隻害蟲的特性:{ 效果鍵: GD.TRAIT 的名字 },點了那個鍵,出場時就把特性放進 p.tr(guard_tech.js 填) */
 GD.TECH_TR = {};
 const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };
+/**
+ * 新塔共用(guard-tech 10)
+ * 地上區域的新種類:W.zones 裡的 k 是這張表的鍵就照表作用(舊的霧、毒霧、霜、黏液、熱石、麻雀、重力照舊寫在 GD.step)。
+ *   n 名稱;c 畫面顏色;air 飛的也算(預設不算,區域在地上);tick?(W, p, z, dt) 害蟲在區域裡每格;spd?(W, p, z) 在區域裡走路的倍數
+ * @type {Object<string, {n:string, c:string, air?:boolean, tick?:Function, spd?:Function}>}
+ */
+GD.ZONE = {};
+const gdZoneOn = (Z, p) => Z.air || !gdFly(p);
+/** 塔「累了停一下」:停 sec 秒不攻擊(和天敵塔被農藥暫停一樣用 t.pause),畫面冒 💦 */
+GD.tire = (W, t, sec) => { t.pause = Math.max(t.pause, sec); t.tiredT = W.t + sec; W.ev.push({ k: 'tire', id: t.id, x: t.x, y: t.y }); };
+/**
+ * 塔對塔的範圍加成:塔的 stat.buff = { am?: 攻擊變快(.2 = 快 20%), dm?: 攻擊 +, sk?: 給的狀態留得久 +, to?: 只給這種塔(代號) }。
+ * 範圍裡別的塔吃加成;同一種來源塔(代號一樣)有 n 座,效果 × GD.buffK(n)(每多一座 +50%,最多 2 倍),不同種相乘;暫停、累了的不給。
+ */
+GD.buffK = n => Math.min(2, 1 + .5 * (n - 1));
+GD.ON.tower.push((W, t) => {
+  if (W._bfT !== W.t) { W._bfT = W.t; W._bf = W.towers.filter(a => a.stat.buff && a.pause <= 0); }
+  if (!W._bf.length) return;
+  const by = {}; W._bf.forEach(a => { if (a !== t && (!a.stat.buff.to || a.stat.buff.to === t.k) && Math.hypot(a.x - t.x, a.y - t.y) <= a.stat.rng) (by[a.k] = by[a.k] || []).push(a.stat.buff); });
+  Object.values(by).forEach(g => {
+    const m = GD.buffK(g.length), v = k => Math.max(...g.map(B => B[k] || 0)) * m;      // 同一種:取最強的那座
+    t.am /= 1 + v('am'); t.dm *= 1 + v('dm'); t.sk *= 1 + v('sk');
+  });
+});
 /**
  * 發事件;帶 log:{n 名稱, em 圖示, what 發生了什麼, why 為什麼} 的同時記進特殊事件燈 W.log(spec §11;只在這一關,不存檔)。
  * 同一波攻勢、同一個名稱只記一筆,後面的把次數 c 加一;W.logN 每記一次加一(畫面用來亮紅點)。
@@ -749,7 +773,7 @@ function gdPush(W, p, n) { if (!gdFly(p) && W.t - p.st.pushed > 2) { p.d = Math.
 function gdHit(W, p, dmg, el, src) {
   if (p.gone) return;
   p.hitT = W.t;      // 被影響了:不會長大
-  const s = p.st, rx = W.mod.rx, P = p.P.td, ctrl = W.mod.ctrl, plant = !!P.plant, Q = src && src.stat, fx = Q ? Q.fx : null, du = Q ? Q.dur : 1;
+  const s = p.st, rx = W.mod.rx, P = p.P.td, ctrl = W.mod.ctrl, plant = !!P.plant, Q = src && src.stat, fx = Q ? Q.fx : null, du = Q ? Q.dur * (src.sk || 1) : 1;
   const was = { frozen: s.frozen > 0, wet: s.wet > 0, sticky: s.sticky > 0 };
   let m = 1;
   switch (el) {
@@ -953,6 +977,7 @@ GD.step = W => {
       if (z.k === 'poison') s.weak = Math.max(s.weak, .5); else if (z.k === 'frost' && !s.frozen) s.cold = Math.max(s.cold, .5);
       else if (z.k === 'glue' && !gdFly(p)) s.sticky = Math.max(s.sticky, .5); else if (z.k === 'hot') s.heat = Math.max(s.heat, .5);
       else if (z.k === 'flock' && P.cls === 'insect') p.hp -= 8 * dt;      // 麻雀成群啄昆蟲
+      else { const Z = GD.ZONE[z.k]; if (Z && Z.tick && gdZoneOn(Z, p)) Z.tick(W, p, z, dt); }      // 新的區域種類照表
     });
     if (p.hp <= 0) return;
     for (const T of p.tr) if (T.tick) T.tick(W, p, dt);
@@ -987,7 +1012,8 @@ GD.step = W => {
     let v = P.spd * W.spd;
     if (s.lure > 0) v = s.lureD != null ? Math.max(-40, Math.min(40, (s.lureD - p.d) / dt)) : 0; else if (s.lost > 0) v = -.6 * P.spd;
     else if (s.bait > 0) v = 0;
-    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .65; if (gdIn(W, p, 'fog')) v *= .5; if (s.fear > 0) v *= P.fly ? .5 : .8; if (s.heavy > 0) v *= .65; for (const T of p.tr) if (T.spd) v *= T.spd(W, p); }
+    else { if (s.cold > 0) v *= .6; if (s.sticky > 0) v *= .65; if (gdIn(W, p, 'fog')) v *= .5; if (s.fear > 0) v *= P.fly ? .5 : .8; if (s.heavy > 0) v *= .65; for (const T of p.tr) if (T.spd) v *= T.spd(W, p);
+      for (const z of W.zones) { const Z = GD.ZONE[z.k]; if (Z && Z.spd && gdZoneOn(Z, p) && Math.hypot(p.x - z.x, p.y - z.y) < z.r) v *= Z.spd(W, p, z); } }
     p.d = Math.max(0, p.d + v * dt);
     const R = W.routes[p.ri];
     if (p.d >= R.len) {      // 碰到家門
@@ -1002,7 +1028,7 @@ GD.step = W => {
   // 塔
   W.towers.forEach(t => {
     if (t.D.pol) return;      // 政策建築不攻擊
-    t.dm = 1; t.rk = 1; gdOn('tower', W, t);
+    t.dm = 1; t.rk = 1; t.sk = 1; gdOn('tower', W, t);
     if (t.pause > 0) { t.pause -= dt; return; }
     t.cd -= dt; if (t.cd > 0) return;
     if (gdFire(W, t)) { t.cd = t.stat.rate * t.am; gdOn('fired', W, t); }
