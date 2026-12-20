@@ -1,4 +1,4 @@
-/* 守護家園 科技樹的效果和新塔(油塔…)的規則。設計:.scratch/guard-tech/spec.md §3、§4、§5、§6。
+/* 守護家園 科技樹的效果和新塔(油塔、天敵棲地…)的規則。設計:.scratch/guard-tech/spec.md §3、§4、§5、§6。
  * 只放規則,不碰畫面:接 guard.js 的接點 GD.ON、點選技能 GD.SKILL、科技樹給害蟲的特性 GD.TECH_TR(特性放在 GD.TRAIT,gd_check 會跑每個 test)。
  * 要讓孩子回頭看「發生了什麼、為什麼」的,用 GD.ev 發帶 log 的事件(特殊事件燈)。每個效果做好,就從 GD.TECH_TODO 拿掉。
  * node 的 tools/gd_check.js 會載入這個檔,每個效果鍵在那裡都有「點和沒點」的單元測試。 */
@@ -469,6 +469,57 @@ Object.assign(GD.TRAIT, {
 // 三個新反應第一次發生記進特殊事件燈
 const GT_NEWRX = { burn: '沾油的害蟲碰到火', oilfire: '燒著的油被水打到', solid: '沾油的害蟲被冷到' };
 GD.ON.rx.push((W, r, p) => { if (GT_NEWRX[r] && W.react[r] === 1) { const R = GD.REACT[r]; gtLog(W, R.n, R.em, R.d, '新反應(油塔):' + GT_NEWRX[r], ...(p ? [p.x, p.y] : W.M.home)); } });
+
+/* ---------- 🌼 天敵棲地(guard-tech 12) ---------- */
+// 不攻擊的塔(idle):每格把冷卻設回 1,永遠不會打(只給加成、做自己的事)
+GD.ON.tower.push((W, t) => { if (t.D.idle) t.cd = 1; });
+/** o(塔或英雄)在不在一座沒暫停的天敵棲地範圍裡(f:那座要有這個特化) */
+const gtHab = (W, o, f) => W.towers.some(a => a.k === 'habitat' && a.pause <= 0 && (!f || a.stat.fx.has(f)) && Math.hypot(a.x - o.x, a.y - o.y) <= a.stat.rng);
+/** 離 (x, y) 最近的路上那一點 { x, y, d, ri };塔搬家才重算 */
+function gtRoad(W, t) {
+  const k = t.x + ',' + t.y; if (t._rdK === k) return t._rd;
+  t._rdK = k; return (t._rd = W.routes.map((R, ri) => Object.assign(GD.near(R, t.x, t.y), { ri })).sort((a, b) => a.dist - b.dist)[0]);
+}
+// 「怕牠」倍數 +0.5:範圍裡的天敵塔打到怕天敵的害蟲,多扣攻擊的一半
+GD.ON.hit.push((W, t, p) => { if (t.k === 'natural' && (p.P.td.weak || []).includes('natural') && gtHab(W, t)) p.hp -= t.stat.dmg * (t.dm || 1) * .5; });
+// 花蜜補給:範圍裡的英雄每秒回 2 力氣
+GD.ON.hero.push((W, h) => { if (h.hp < h.D.hp && gtHab(W, h, 'nectar')) h.hp = Math.min(h.D.hp, h.hp + 2 * GD.DT); });
+// 寄生蜂卵片:走過的害蟲沒力氣
+GD.ZONE.egg = { n: '寄生蜂卵片', c: 'rgba(255,225,110,.38)', tick: (W, p) => { p.st.weak = Math.max(p.st.weak, .5); } };
+/**
+ * 小天敵 W.bugs[]:{ x, y, ri, d, dir 1 往家 / −1 往入口, ttl 剩幾秒, pz 暫停秒數, harm 誤傷過了, by 哪座天敵棲地 }。
+ * 從棲地旁邊的路上出發,往害蟲來的方向走(走到底就回頭),碰到地上的害蟲咬一下(天敵,12)就不見;15 秒沒咬到也不見;走進毒霧暫停 3 秒(誤傷天敵)。
+ */
+GD.ON.step.push((W, dt) => {
+  const hs = W.towers.filter(t => t.k === 'habitat'); if (!hs.length && !(W.bugs && W.bugs.length)) return;
+  W.bugs = W.bugs || [];
+  hs.forEach(t => {
+    if (t.pause > 0) return;
+    const fx = t.stat.fx, cyc = fx.has('hotel') ? 14 : 20, n = gtRoad(W, t);
+    if (t.bgT == null) t.bgT = W.t + cyc;
+    if (W.t >= t.bgT) { t.bgT = W.t + cyc; W.bugs.push({ x: n.x, y: n.y, ri: n.ri, d: n.d, dir: -1, ttl: 15, pz: 0, harm: 0, by: t }); W.ev.push({ k: 'bug', x: n.x, y: n.y }); }
+    if (fx.has('egg')) gdZone(W, 'egg', n.x, n.y, 40, 2);      // 寄生蜂卵片:一直放在旁邊的路上(賣掉 2 秒後不見)
+    if (fx.has('bird') && W.t >= (t.brT != null ? t.brT : (t.brT = W.t + 15))) {      // 鳥巢箱:每 15 秒啄一片昆蟲
+      const ins = W.pests.filter(p => !p.gone && p.hp > 0 && p.P.td.cls === 'insect' && Math.hypot(p.x - t.x, p.y - t.y) <= t.stat.rng).sort((a, b) => b.d - a.d);
+      if (ins.length) {
+        const c = ins[0], k = W.towers.some(q => q.k === 'natural' && q.p2 === 'b2' && Math.hypot(q.x - t.x, q.y - t.y) <= t.stat.rng) ? 2 : 1;
+        for (let i = 0; i < k; i++) ins.filter(p => Math.hypot(p.x - c.x, p.y - c.y) < 50).forEach(p => gdHit(W, p, 15, 'natural', t));
+        t.brT = W.t + 15; W.ev.push({ k: 'pulse', x: c.x, y: c.y, r: 50, el: 'bird' });
+      }
+    }
+  });
+  W.bugs.forEach(b => {
+    b.ttl -= dt;
+    if (b.pz > 0) { b.pz -= dt; return; }
+    if (W.zones.some(z => z.k === 'poison' && Math.hypot(b.x - z.x, b.y - z.y) < z.r)) { b.pz = 3; if (!b.harm) { b.harm = 1; gdReact(W, 'harm', b.x, b.y, null, null); } return; }      // 和毒霧同場:誤傷天敵
+    const p = W.pests.find(p => !p.gone && p.hp > 0 && !GD.fly(p) && Math.hypot(p.x - b.x, p.y - b.y) < 22);
+    if (p) { gdHit(W, p, 12, 'natural', W.towers.includes(b.by) ? b.by : null); b.ttl = 0; W.ev.push({ k: 'bug', x: b.x, y: b.y }); return; }
+    const R = W.routes[b.ri]; b.d += b.dir * 40 * dt;
+    if (b.d <= 0) { b.d = 0; b.dir = 1; } else if (b.d >= R.len) { b.d = R.len; b.dir = -1; }
+    [b.x, b.y] = GD.at(R, b.d);
+  });
+  W.bugs = W.bugs.filter(b => b.ttl > 0);
+});
 
 /* ---------- 單元測試(特性的 test 和 gd_check 共用) ---------- */
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */

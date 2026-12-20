@@ -73,7 +73,7 @@ const GD_SPD = [.5, .75, 1, 1.25, 1.5, 1.75];
 let gdSlowNote = false;      // 調慢的提醒:同一次開遊戲只說一次
 const GD_SC = { phys: '#9fd3ff', eco: '#b9e8a2', magic: '#dcc6ff', ctl: '#ffd9a8' };
 const GD_SCR = { phys: '#2f7fd0', eco: '#3f8f24', magic: '#7b4fcf', ctl: '#c2711a' };      // 範圍圈的線(比塔的底色深,草地上才看得到)
-const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5', grav: '#7b4fcf', oil: '#8a5a1a' };
+const GD_EL = { water: '#3d9bff', cold: '#8fe3ff', heat: '#ff7a2a', elec: '#ffd400', wind: '#ffffff', natural: '#e8483c', sticky: '#f4f4f4', light: '#fff59d', dark: '#4b2f7c', poison: '#79c043', music: '#ff8fd0', sleep: '#b9a6ff', scare: '#c9a35b', phero: '#ff9ad5', grav: '#7b4fcf', oil: '#8a5a1a', habitat: '#f6c343', bird: '#8d6e63' };
 const GD_ST = [['frozen', '🧊'], ['wet', '💧'], ['cold', '❄️'], ['heat', '🔥'], ['stun', '⚡'], ['glued', '📌'], ['sticky', '🕸️'], ['weak', '🧪'], ['lure', '✨'], ['lost', '❓'], ['shade', '🌑'], ['dance', '🎵'], ['sleep', '💤'], ['check', '🛂'], ['bait', '💗'], ['fear', '😱'], ['heavy', '🪐']];
 const GD_EEL = { eelA: 'a', eelB: 'b' };      // 英雄代號 → S.eels 的鍵
 const GD_ZONE = { fog: 'rgba(255,255,255,.45)', poison: 'rgba(120,200,60,.32)', frost: 'rgba(200,240,255,.45)', glue: 'rgba(240,225,170,.5)', hot: 'rgba(255,140,60,.3)', flock: 'rgba(160,120,60,.22)', grav: 'rgba(110,80,200,.22)', hole: 'rgba(70,40,150,.3)', bhole: 'rgba(30,10,70,.4)', crush: 'rgba(90,50,170,.35)', puddle: 'rgba(80,160,255,.38)' };
@@ -461,6 +461,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 事件 → 特效 ---------- */
   /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
   const GD_EVFX = {
+    bug: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 20, em: '🐞' }); },      // 小天敵出發、咬一下
     oops: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 30, em: '😵' }); SND.soft(); toast('😵 弄巧成拙!' + e.w, 2600); },      // 弄巧成拙(油火噴濺燙到友方…)
     tire: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 30, em: '💦' }); once('tire', '塔累了,停一下就會繼續', 2400); },      // 塔累了停一下
     gold: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x + 24, y: e.y - 16, em: '+🏅' + e.n }); once('gold:' + e.w, e.w + '!多拿 🏅' + e.n, 2400); },      // 家園枝多拿的除害獎勵
@@ -545,6 +546,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       label(o.k === 'cage' ? '🧺' : o.shock ? '⚡' : '🥅', o.x, o.y, 30); g.restore();
       if (o.rest > 0) label('🔧', o.x + 16, o.y - 16, 16); else if (o.hp < o.max) barAt(o.x, o.y - 26, o.hp / o.max, 30);
     });
+    (W.bugs || []).forEach(b => { g.save(); if (b.pz > 0) g.globalAlpha = .4; label('🐞', b.x, b.y - 4, 20); g.restore(); });      // 天敵棲地養的小天敵
     // 塔
     W.towers.forEach(t => {
       if (t.cloneT > W.t) { g.save(); g.globalAlpha = .55; ring(t.x + 40, t.y - 14, 21, GD_SC[t.D.sc], '#fff', 2); label(t.D.em, t.x + 40, t.y - 13, 23); g.restore(); }      // 分身術:旁邊半透明的分身
@@ -588,7 +590,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       const a = 1 - t / D;
       if (f.k === 'shot') { g.globalAlpha = a; g.strokeStyle = GD_EL[f.el] || '#fff'; g.lineWidth = 4; line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); ring(f.x2, f.y2, 6, GD_EL[f.el] || '#fff'); g.globalAlpha = 1; }
       else if (f.k === 'zap') { g.globalAlpha = a; g.strokeStyle = '#ffe14a'; g.lineWidth = 3; const mx = (f.x + f.x2) / 2 + (Math.sin(f.t0) * 12), my = (f.y + f.y2) / 2 + (Math.cos(f.t0) * 12); line(g, [[f.x, f.y], [mx, my], [f.x2, f.y2]]); g.stroke(); g.globalAlpha = 1; }
-      else if (f.k === 'pulse') { const em = { music: '🎵', policy: '📜', magic: '✨', ult: '💥', oil: '🛢️' }[f.el]; g.globalAlpha = a * .8; ring(f.x, f.y, f.r * (t / D), null, GD_EL[f.el] || '#ffd400', 3); if (em) label(em, f.x + 20, f.y - 30 - t / 20, 20); g.globalAlpha = 1; }
+      else if (f.k === 'pulse') { const em = { music: '🎵', policy: '📜', magic: '✨', ult: '💥', oil: '🛢️', bird: '🐦' }[f.el]; g.globalAlpha = a * .8; ring(f.x, f.y, f.r * (t / D), null, GD_EL[f.el] || '#ffd400', 3); if (em) label(em, f.x + 20, f.y - 30 - t / 20, 20); g.globalAlpha = 1; }
       else if (f.k === 'react') { g.globalAlpha = Math.min(1, a * 2); label(f.em, f.x, f.y - 30 - t / 30, 30); g.globalAlpha = 1; }
       else if (f.k === 'cap') {      // 捕蟲盒(昆蟲)或網子(其他動物)罩住,縮小飄到家門口的大人那裡
         const [hx, hy] = M.home, u = Math.max(0, (t - 380) / 720), x = f.x + (hx - 4 - f.x) * u, y = f.y + (hy + 50 - f.y) * u, sc = 1 - u * .7;

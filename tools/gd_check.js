@@ -212,7 +212,7 @@ const TT = (() => {
 const TW = (() => {
   const L = GD.LV[0], mk = heroes => { const W = GD.init(L, { pests: ctx.PESTS, heroes: heroes || [] }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };
   const put = (W, d) => { GD.spawn(W, 'armyworm', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
-  const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0, atk: 0 }) }); p.hp = p.max = 1e6; return p; };
+  const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0, atk: 0 }) }); p.hp = p.max = 1e6; p.calm = -1e9; return p; };      // 不走、不咬、不會長大
   const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
   const oilT = (W, sp) => { const t = at(W, 1, 'oil'); if (sp) { t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); } return t; };      // 油塔(sp = [第 3 級, 第 6 級特化])
   const oily = (W, p, by) => { W.zones.push({ k: 'oil', x: p.x, y: p.y, r: 45, t: 9, t0: 9, by }); go(W, 1); return p; };      // 腳下一灘油,走一格就沾上
@@ -255,6 +255,39 @@ const TW = (() => {
         if (spl(['b', 'b1']) !== 1 || spl(['b', 'b2']) !== 0) f.push('油水分離不對');
         const lub = s => sp(s, (W, t) => { const xy = [[60, 0], [-60, 0], [0, 60], [0, -60], [45, 45], [-45, 45], [45, -45], [-45, -45]].map(([a, b]) => [t.x + a, t.y + b]).find(([x, y]) => GD.canBuild(W, x, y)), n = GD.build(W, ...xy, 'water'); stay(put(W, 0)); go(W, 1); return +n.am.toFixed(4); });
         if (lub(['b', 'b2']) !== .8333 || lub(['b', 'b1']) !== 1) f.push('潤滑油不對'); }
+      return f;
+    },
+    habitat: () => {
+      const f = [], hab = (W, sp) => { const t = at(W, 1, 'habitat'); if (sp) { t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); } return t; };
+      const nb = (W, t, k) => { const xy = [[70, 0], [-70, 0], [0, 70], [0, -70], [55, 55], [-55, 55], [55, -55], [-55, -55], [90, 30], [-90, 30], [90, -30], [-90, -30]].map(([a, b]) => [t.x + a, t.y + b]).find(([x, y]) => GD.canBuild(W, x, y)); return GD.build(W, ...xy, k); };
+      const road = (W, t) => GD.near(W.routes[0], t.x, t.y).d;
+      { // 不攻擊;範圍裡的天敵塔打得快 15%(別種塔不算)
+        const W = mk(), t = hab(W), p = stay(put(W, road(W, t))); go(W, 60); if (p.hitT !== -9 || !(t.cd > .9)) f.push('天敵棲地自己出手了(' + [p.hitT, t.cd] + ')');
+        const n = nb(W, t, 'natural'), w = nb(W, t, 'water'); go(W, 1); if (+n.am.toFixed(4) !== .8696 || w.am !== 1) f.push('天敵塔沒有變快 15%(或別種塔也變快):' + [n.am, w.am]); }
+      { // 「怕牠」倍數 +0.5:天敵塔打怕天敵的害蟲多扣攻擊的一半
+        const shot = h => { const W = mk(), t = at(W, 1, 'natural'); if (h) nb(W, t, 'habitat'); const p = stay(put(W, road(W, t))); t.cd = 0; const h0 = p.hp; go(W, 1); return [h0 - p.hp, t.stat.dmg]; };
+        const a = shot(0), b = shot(1); if (!(a[0] > 0) || Math.abs(b[0] - a[0] - b[1] * .5) > .01) f.push('怕牠倍數沒有 +0.5:' + a + '|' + b); }
+      { // 小天敵:20 秒才出來,往入口走,咬到地上的害蟲一下就不見;昆蟲旅館 14 秒
+        const W = mk(), t = hab(W); stay(put(W, 0)); go(W, 1194); const n0 = (W.bugs || []).length; go(W, 12); const b = W.bugs[0];
+        if (n0 !== 0 || !b) f.push('小天敵不是 20 秒出來(' + n0 + ')');
+        else { const p = stay(put(W, b.d - 60)), h0 = p.hp; go(W, 150); if (W.bugs.length || !(h0 - p.hp >= 12) || !W.ev.some(e => e.k === 'bug')) f.push('小天敵沒有咬一下就不見:' + [W.bugs.length, h0 - p.hp]); }
+        const W2 = mk(), t2 = hab(W2, ['b', 'b2']); stay(put(W2, 0)); go(W2, 846); if ((W2.bugs || []).length !== 1) f.push('昆蟲旅館不是 14 秒一隻'); }
+      { // 和毒霧同場:小天敵暫停 3 秒、誤傷天敵(一隻只算一次)
+        const W = mk(), t = hab(W); stay(put(W, 0)); t.bgT = 0; go(W, 1); const b = W.bugs[0], d0 = b.d; W.zones.push({ k: 'poison', x: b.x, y: b.y, r: 50, t: 2, t0: 2 }); go(W, 150);
+        if (W.react.harm !== 1 || b.d !== d0 || !(b.pz > 0)) f.push('小天敵沒有被毒霧暫停:' + [W.react.harm, d0 - b.d, b.pz]); }
+      { // 蜜源植物範圍 ×1.3;多種花:天敵塔攻擊 +20%;花蜜補給:範圍裡的英雄每秒回 2
+        const W = mk(), a = hab(W, ['a', 'a1']), W2 = mk(), b = hab(W2, ['b', 'b1']); if (Math.abs(a.stat.rng / b.stat.rng - 1.3) > 1e-9) f.push('蜜源植物範圍沒有變大');
+        const n = nb(W, a, 'natural'); go(W, 1); if (+n.dm.toFixed(4) !== 1.2) f.push('多種花:天敵塔攻擊沒有 +20%(' + n.dm + ')');
+        const reg = sp => { const W = mk(['eelA']), t = hab(W, sp), h = W.heroes[0]; stay(put(W, 0)); h.x = h.rx = t.x; h.y = h.ry = t.y + 20; h.hp = 10; go(W, 60); return +(h.hp - 10).toFixed(2); };
+        const r1 = reg(['a', 'a2']), r0 = reg(['a', 'a1']); if (Math.abs(r1 - r0 - 2) > .05) f.push('花蜜補給不對:' + [r0, r1]); }
+      { // 寄生蜂卵片:旁邊的路上放卵片,走過的沒力氣
+        const egg = sp => { const W = mk(), t = hab(W, sp), p = stay(put(W, road(W, t))); go(W, 2); return [W.zones.some(z => z.k === 'egg'), p.st.weak > 0]; };
+        if (egg(['b', 'b1']).join() !== 'true,true' || egg(['b', 'b2']).join() !== 'false,false') f.push('寄生蜂卵片不對'); }
+      { // 鳥巢箱:每 15 秒啄一片昆蟲;範圍裡有「鳥類朋友」天敵塔啄 2 下
+        const bird = fr => { const W = mk(), t = hab(W, ['b', 'b2']); t.bgT = 1e9;      // 不讓小天敵來咬
+          if (fr) { const n = nb(W, t, 'natural'); n.lv = 6; n.p1 = 'b'; n.p2 = 'b2'; n.stat = GD.tstat(n, W); n.pause = 1e9; }
+          const d = road(W, t), p = stay(put(W, d)), q = stay(put(W, d - 30)), h0 = p.hp; go(W, 894); const a = h0 - p.hp; go(W, 12); return [a, h0 - p.hp, h0 - q.hp]; };
+        const a = bird(0), b = bird(1); if (a[0] !== 0 || !(a[1] > 0) || a[2] !== a[1] || Math.abs(b[1] - 2 * a[1]) > .01) f.push('鳥巢箱不對:' + a + '|' + b); }
       return f;
     }
   };
@@ -602,6 +635,12 @@ if (!pick.size) {
       if (!(a[0] > 0) || Math.abs(b[0] / a[0] - 2) > .05 || b[1] !== .5 || a[1] !== 0 || c[0] !== e[0] || e[1] !== 0) flags.push('區域表不對(沒有 ' + a + '、有 ' + b + '、飛的 ' + c + '/' + e + ')'); }
   }
   console.log(`${flags.length ? '✗' : '✓'} 共用機制:改攻擊方式、分裂、${Object.keys(GD.ON).length} 個接點、科技樹給害蟲的特性、電圍籬、點選技能、特殊事件燈、累了停一下、塔對塔加成、區域表` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
+  if (flags.length) bad++;
+}
+// 新塔:每座新塔的單元測試(TW;掛在特性上的由「特性鉤子」那段跑)
+if (!pick.size) {
+  const ks = Object.keys(TW).filter(k => !GD.TRAIT[k]), flags = ks.flatMap(k => TW[k]().map(e => GD.TOWERS[k].n + ':' + e));
+  console.log(`${flags.length ? '✗' : '✓'} 新塔:${Object.keys(TW).length} 座新塔的單元測試(油塔掛在特性 oily)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 科技樹各枝:每個效果鍵「點和沒點」的差別
