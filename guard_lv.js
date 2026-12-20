@@ -80,7 +80,7 @@ GD.LV = [
     ],
     key: '噴水塔加閃電塔:濕濕的害蟲會導電,一次電好幾隻。火焰塔加噴水塔也很好用,會冒出蒸氣霧。',
     hint: '在中間兩個轉彎各蓋一座塔,先升到第 3 級:噴水塔選「灑水器」、閃電塔選「連鎖閃電」,濕的害蟲一次電好幾隻。',
-    combo: [{ t: ['water', 'elec'], r: 'conduct' }, { t: ['heat', 'water'], r: 'steam' }],
+    combo: [{ t: ['water', 'elec'], r: 'conduct' }, { t: ['heat', 'water'], r: 'steam' }, { t: ['heat','oil'], r: 'burn' }],
     star3: [{ k: 'react', n: 20 }, { k: 'towers', max: 5 }, { k: 'accel', n: 200 }]
   },
   {
@@ -116,7 +116,7 @@ GD.LV = [
     ],
     key: '大挑戰要兩種塔一起用:火焰塔配風車塔(熱風),或火焰塔配噴水塔(蒸氣霧)。',
     hint: '大蝸牛和夜盜蟲一起來。火焰塔不怕殼,一定要帶;再配風車塔把熱吹開,或配噴水塔冒出蒸氣霧。小鰻站在家門前的最後一個轉彎幫忙擋。',
-    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }],
+    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }, { t: ['heat','oil'], r: 'burn' }],
     star3: [{ k: 'react', n: 40 }, { k: 'towers', max: 6 }, { k: 'full' }, { k: 'accel', n: 320 }]
   }
 ];
@@ -136,20 +136,20 @@ GD.hard = (L, o) => {
   return Object.assign({}, L, { hard: 1, hpK: (L.hpK || 1) * o.k, gold: o.gold, waves: L.waves.map(w => sc(w, o.n)).concat(last) }, o.x);
 };
 GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在網頁裡是存檔,不能用全域的)
-  GD.hard(GD.LV[0], { k: 1.9, n: 1.4, gold: 300, x: { t: '困難第 1 關:害蟲更多、更有力氣,還多一波攻勢!', combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['water', 'elec', 'heat'], r: 'conduct' }],
+  GD.hard(GD.LV[0], { k: 1.9, n: 1.4, gold: 300, x: { t: '困難第 1 關:害蟲更多、更有力氣,還多一波攻勢!', combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['water', 'elec', 'heat'], r: 'conduct' }, { t: ['heat','wind','rock'], r: 'hotwind' }],
     key: '害蟲更多、更有力氣:兩三種塔一起用。火焰塔加風車塔會變成熱風;噴水塔加閃電塔,濕的害蟲會導電。',
     hint: '出發時帶火焰塔和風車塔,蓋在路轉彎的地方。風把熱吹開,旁邊的害蟲一起熱起來。攻勢打完記得用除害獎勵升級。', star3: [{ k: 'react', n: 20 }, { k: 'react1', r: 'hotwind', n: 30 }, { k: 'accel', n: 120 }] } }),
-  GD.hard(GD.LV[1], { k: 2.4, n: 1.4, gold: 300, x: { t: '困難第 2 關:夜盜蟲成群結隊來了!', combo: [{ t: ['natural', 'heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind'], r: 'hotwind' }],
+  GD.hard(GD.LV[1], { k: 2.4, n: 1.4, gold: 300, x: { t: '困難第 2 關:夜盜蟲成群結隊來了!', combo: [{ t: ['natural', 'heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat','oil'], r: 'burn' }],
     key: '夜盜蟲又多又有力氣:天敵塔專吃夜盜蟲,再配火焰塔加風車塔(熱風),一次燙好幾隻。',
     hint: '出發時帶天敵塔、火焰塔、風車塔。天敵塔沿著路蓋,火焰塔和風車塔蓋在一起,熱風會把旁邊的害蟲一起燙到。',
     star3: [{ k: 'react1', r: 'hotwind', n: 20 }, { k: 'towers', max: 6 }, { k: 'accel', n: 160 }] } }),
-  GD.hard(GD.LV[2], { k: 1.5, n: 1.4, gold: 320, x: { t: '困難第 3 關:大蝸牛的殼更硬了,熱和反應一起上!', combo: [{ t: ['heat', 'wind'], r: 'hotwind' }],
+  GD.hard(GD.LV[2], { k: 1.5, n: 1.4, gold: 320, x: { t: '困難第 3 關:大蝸牛的殼更硬了,熱和反應一起上!', combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat','wind','oil'], r: 'hotwind' }],
     key: '大蝸牛的殼擋得住大部分攻擊,但是擋不住熱:多蓋火焰塔,再配風車塔把熱吹開(熱風)。', star3: [{ k: 'nohero' }, { k: 'react1', r: 'hotwind', n: 30 }, { k: 'accel', n: 220 }] } }),
-  GD.hard(GD.LV[3], { k: 1.5, n: 1.3, gold: 340, x: { t: '困難第 4 關:長長的路,害蟲多了好幾倍!', combo: [{ t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water', 'elec', 'wind'], r: 'steam' }],
+  GD.hard(GD.LV[3], { k: 1.5, n: 1.3, gold: 340, x: { t: '困難第 4 關:長長的路,害蟲多了好幾倍!', combo: [{ t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water', 'elec', 'wind'], r: 'steam' }, { t: ['heat','wind','water','monitor'], r: 'hotwind' }],
     key: '火焰塔、風車塔、噴水塔一起用:熱風燙一片,蒸氣霧讓害蟲走得慢。再加閃電塔,濕的害蟲會導電。',
     hint: '火焰塔和風車塔蓋在一起(熱風),旁邊再蓋噴水塔冒蒸氣霧。塔升到第 3 級可以選特化。', star3: [{ k: 'react', n: 60 }, { k: 'towers', max: 8 }, { k: 'accel', n: 260 }] } }),
-  GD.hard(GD.LV[4], { k: 1.5, n: 1.3, gold: 360, x: { t: '困難第 5 關:各種反應一起用!', combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }], star3: [{ k: 'react1', r: 'steam', n: 30 }, { k: 'react1', r: 'hotwind', n: 20 }, { k: 'accel', n: 300 }] } }),
-  GD.hard(GD.LV[5], { k: 1.5, n: 1.3, gold: 380, x: { t: '困難第 6 關:第一章大挑戰,困難版!', big: 1, combo: [{ t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water', 'elec', 'wind'], r: 'steam' }],
+  GD.hard(GD.LV[4], { k: 1.5, n: 1.3, gold: 360, x: { t: '困難第 5 關:各種反應一起用!', combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat','wind','oil','monitor'], r: 'hotwind' }], star3: [{ k: 'react1', r: 'steam', n: 30 }, { k: 'react1', r: 'hotwind', n: 20 }, { k: 'accel', n: 300 }] } }),
+  GD.hard(GD.LV[5], { k: 1.5, n: 1.3, gold: 380, x: { t: '困難第 6 關:第一章大挑戰,困難版!', big: 1, combo: [{ t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water', 'elec', 'wind'], r: 'steam' }, { t: ['natural','heat','wind','habitat'], r: 'hotwind' }],
     key: '困難的大挑戰要三、四種塔一起用:火焰塔、風車塔、噴水塔,再加閃電塔。', star3: [{ k: 'react', n: 100 }, { k: 'towers', max: 9 }, { k: 'full' }, { k: 'accel', n: 360 }] } }),
   {
     ch: 1, t: '困難第 7 關「兩條路」:害蟲從上下兩條路一起來,在家門前會合。英雄要分兩邊顧!', map: 'farm3', gold: 360, hpK: 1.1, hard: 1,
@@ -164,7 +164,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
     ],
     key: '兩條路都要有塔。家門前會合的那一段最重要:在那裡蓋最強的塔,兩邊的害蟲都會經過。',
     hint: '上下兩條路各蓋幾座塔,家門前會合的地方再蓋一排。兩隻英雄一隻顧上面、一隻顧下面。',
-    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }], star3: [{ k: 'react', n: 60 }, { k: 'towers', max: 9 }, { k: 'accel', n: 260 }]
+    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }, { t: ['heat','wind','rock'], r: 'hotwind' }], star3: [{ k: 'react', n: 60 }, { k: 'towers', max: 9 }, { k: 'accel', n: 260 }]
   },
   {
     ch: 1, t: '困難第 8 關「一整晚」:整關都是晚上,斜紋夜盜蟲大軍來了!', map: 'farm2', gold: 380, hpK: 3.2, hard: 1,
@@ -180,7 +180,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
     ],
     key: '夜盜蟲一大群一大群來:天敵塔專吃夜盜蟲,一定要帶;再配風車塔,或火焰塔加風車塔(熱風)。',
     hint: '出發時帶天敵塔和風車塔。天敵塔沿著路蓋一排,轉彎的地方蓋風車塔;再加火焰塔,熱風一次燙好幾隻。',
-    combo: [{ t: ['natural', 'wind'] }, { t: ['natural', 'heat', 'wind'], r: 'hotwind' }], star3: [{ k: 'react', n: 40 }, { k: 'towers', max: 9 }, { k: 'accel', n: 260 }]
+    combo: [{ t: ['natural', 'wind'] }, { t: ['natural', 'heat', 'wind'], r: 'hotwind' }, { t: ['heat','wind','blues'], r: 'hotwind' }], star3: [{ k: 'react', n: 40 }, { k: 'towers', max: 9 }, { k: 'accel', n: 260 }]
   },
   {
     ch: 1, t: '困難第 9 關「硬殼大軍」:非洲大蝸牛從上面那條路一直來,夜盜蟲從下面偷偷溜過來!', map: 'farm3', gold: 400, hpK: 1.2, hard: 1,
@@ -195,7 +195,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
     ],
     key: '上面那條路都是大蝸牛:火焰塔不怕殼,要多蓋在上面。下面也要留幾座塔,擋住偷偷溜過來的夜盜蟲。',
     hint: '上面那條路多蓋火焰塔,再配噴水塔冒蒸氣霧,讓大蝸牛走得更慢;下面的路蓋幾座擋夜盜蟲的塔,英雄也派一隻去顧。',
-    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }], star3: [{ k: 'nohero' }, { k: 'towers', max: 9 }, { k: 'accel', n: 280 }]
+    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'water'], r: 'steam' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat','wind','oil'], r: 'hotwind' }], star3: [{ k: 'nohero' }, { k: 'towers', max: 9 }, { k: 'accel', n: 280 }]
   },
   {
     ch: 1, t: '困難第 10 關:大挑戰!兩條路、五波攻勢,所有害蟲一起來!', map: 'farm3', gold: 420, hpK: 1.1, hard: 1, big: 1,
@@ -212,7 +212,7 @@ GD.LVH = ((S, A) => [      // S 大蝸牛、A 夜盜蟲(只在這裡面用;S 在
     ],
     key: '大挑戰要好幾種塔一起用:火焰塔加風車塔(熱風)對付大蝸牛和夜盜蟲,再加噴水塔冒蒸氣霧;家門前會合的地方蓋最強的塔。',
     hint: '兩條路都要顧。先在家門前會合的地方蓋火焰塔和風車塔(熱風),再沿著兩條路蓋噴水塔和火焰塔。兩隻英雄一上一下。',
-    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }], star3: [{ k: 'react', n: 150 }, { k: 'towers', max: 10 }, { k: 'full' }, { k: 'accel', n: 400 }]
+    combo: [{ t: ['heat', 'wind'], r: 'hotwind' }, { t: ['heat', 'wind', 'water'], r: 'hotwind' }, { t: ['heat','wind','oil'], r: 'hotwind' }], star3: [{ k: 'react', n: 150 }, { k: 'towers', max: 10 }, { k: 'full' }, { k: 'accel', n: 400 }]
   }
 ])('giantsnail', 'armyworm');
 
