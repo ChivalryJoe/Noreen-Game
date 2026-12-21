@@ -88,6 +88,10 @@ GD.DEF_K = .06;
 GD.defMul = d => !d ? 1 : d > 0 ? 1 / (1 + GD.DEF_K * d) : Math.pow(1 + GD.DEF_K, -d);
 /** 持續傷害(直接扣前進力、算真實傷害),每秒扣多少 */
 GD.DOT = { heat: 3, weak: 2, weakShell: 1, flock: 8 };
+/** 凍結階段與定身反擊:pre = 凍僵(不能動但能攻擊)秒數,0 = 沒有這一段(整段都是冰塊,和以前一樣);wetK = 濕+冷反應造成的凍結,凍僵段乘這個倍數(縮短);glued = 1 時網住的害蟲也能攻擊範圍內的目標 */
+GD.FRZ = { pre: 0, wetK: .25, glued: 0 };
+/** 塔被打壞時退回買價的幾成(和賣塔的 GD.SELL 分開調) */
+GD.WRECK = .6;
 /** 一方的三種力氣佔比 [物理, 魔法, 真實](A 是 { pAtk, mAtk, tAtk });都沒填 = 全物理 */
 GD.shares = (A, magic) => {
   const p = A.pAtk || 0, m = A.mAtk || 0, t = A.tAtk || 0, n = p + m + t;
@@ -674,7 +678,7 @@ GD.canBuild = (W, x, y) => x >= 30 && x <= GD.W - 30 && y >= 30 && y <= GD.H - 3
 GD.build = (W, x, y, k) => {
   if (!W.allow.includes(k) || !GD.canBuild(W, x, y)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, specPath: [], x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
+  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, hp: D.hp || 0, hpM: D.hp || 0, lv: 1, p1: null, p2: null, p3: null, specPath: [], x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
   t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; W.mkDisc = 0; return t;
 };
 /** 升一級;升到第 3、6、9 級(或自訂特化等級)要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
@@ -700,6 +704,8 @@ GD.move = (W, t, x, y) => {
   W.gold -= c; W.mvN = (W.mvN || 0) + 1; t.x = x; t.y = y;
   W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); gdObjSync(W, t); W.ev.push({ k: 'move', id: t.id, c }); return true;
 };
+/** 塔被害蟲打壞:消失,退回 GD.WRECK 成買價(位置馬上可以重蓋) */
+GD.wreck = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); t.dead = 1; W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = Math.floor(t.paid * GD.WRECK); W.gold += g; W.ev.push({ k: 'wreck', id: t.id, x: t.x, y: t.y }); return g; };
 GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = GD.sellVal(W, t); W.gold += g; return g; };
 /**
  * 點選技能(guard-tech 03):GD.SKILL[流派] = { n 名稱, em 圖示, d 說明, cd 冷卻秒數, can?(W, t) 這座塔能不能用, fn(W, t) 放出來 };
@@ -926,8 +932,8 @@ function gdHit1(W, p, dmg, el, src) {
       if (s.heat > 0 && !s.frozen) { s.heat = 0; gdZone(W, 'fog', p.x, p.y, 60, 4 * rx); gdReact(W, 'steam', p.x, p.y, p, src); }
       else s.wet = Math.max(s.wet, 4 * du); break;
     case 'cold':
-      if (s.wet > 0) { s.wet = 0; s.frozen = 2.5 * rx * du; s.cold = 0; gdReact(W, 'freeze', p.x, p.y, p, src); }
-      else if (!s.frozen) { s.cold = Math.max(s.cold, 2 * du); if (fx && fx.has('flash') && W.t - s.flashT > 2.5) { s.frozen = .8; s.flashT = W.t; } }
+      if (s.wet > 0) { s.wet = 0; s.frozen = 2.5 * rx * du; s.frzPre = GD.FRZ.pre * GD.FRZ.wetK; s.cold = 0; gdReact(W, 'freeze', p.x, p.y, p, src); }
+      else if (!s.frozen) { s.cold = Math.max(s.cold, 2 * du); if (fx && fx.has('flash') && W.t - s.flashT > 2.5) { s.frozen = .8; s.frzPre = GD.FRZ.pre; s.flashT = W.t; } }
       break;
     case 'heat':
       if (s.frozen > 0) { s.frozen = 0; s.wet = 3; m = .5; gdReact(W, 'melt', p.x, p.y, p, src); break; }      // 熱拿去融冰,傷害變小;冰化成水,變回濕
@@ -999,7 +1005,7 @@ function gdHit1(W, p, dmg, el, src) {
   let dd = dmg * m;
   if (dd > 0) {      // 元素抗性(預設 1)、物理／魔法／真實拆開算(沒有攻擊方 = 真實傷害)
     if (el && P.res && P.res[el] != null) dd *= P.res[el];
-    const A = src && (src.stat || src.D);
+    const A = src && (src.stat && src.stat.sh ? src.stat : src.D);
     if (A) dd = GD.hurt(dd, A.sh || GD.shares(A), A, P);
   }
   if (dd > 0 && s.sleep > 0 && el !== 'sleep') {      // 睡著被打到就醒
@@ -1039,7 +1045,7 @@ function gdWave(W) {
 const gdOk = (Q, p, W, t) => !p.gone && p.hp > 0 && (Q.air || !gdFly(p)) && !gdNo(W, p, 'seen', t);
 /** 塔打一次(t.stat 是數值) */
 function gdFire(W, t) {
-  const Q = t.stat, rg = Q.rng * (t.rk || 1), ok = p => gdOk(Q, p, W, t) && Math.hypot(p.x - t.x, p.y - t.y) <= rg;
+  const Q = t.stat, rg = Q.rng * (t.rk || 1), ok = p => { if (!gdOk(Q, p, W, t)) return false; const d = Math.hypot(p.x - t.x, p.y - t.y); return d <= rg && d >= (Q.minRng || 0); };
   if (Q.power && !GD.powered(W, t)) return false;      // 要電的塔沒電就不動
   const dmg = Q.dmg * (t.dm || 1) * (Q.power && W.t < W.boostT ? 2 : 1);      // t.dm 接點 tower 給的;發電機「全力供電」
   if (t.k === 'music' || Q.pulse) {      // 音樂塔、稻草人:範圍裡的全部一起
@@ -1095,7 +1101,7 @@ GD.step = W => {
     h.dm = 1; h.vk = 1; gdOn('hero', W, h);
     if (h.regT > 0) { h.regT -= dt; h.hp = Math.min(h.D.hp, h.hp + h.D.hp / 5 * dt); }      // 再生:5 秒回滿
     if (h.guardT > 0) { h.guardT -= dt; h.hp = Math.min(h.D.hp, h.hp + 8 * dt); }      // 水中守護
-    const dx = h.rx - h.x, dy = h.ry - h.y, d = Math.hypot(dx, dy), v = GD.HERO_SPD * h.D.spd * h.vk * dt;
+    const dx = h.rx - h.x, dy = h.ry - h.y, d = Math.hypot(dx, dy), v = (h.D.mv || GD.HERO_SPD) * h.D.spd * h.vk * dt;
     if (d > 1) { h.x += dx / d * Math.min(v, d); h.y += dy / d * Math.min(v, d); }
   });
   W.objs.forEach(o => { if (o.ttl != null) o.ttl -= dt; }); W.objs.filter(o => o.ttl != null && o.ttl <= 0).forEach(o => gdObjDel(W, o));      // 整片花園:時間到縮回沙裡
@@ -1111,6 +1117,7 @@ GD.step = W => {
   W.pests.forEach(p => {
     const s = p.st, P = p.P.td, danced = s.dance > 0;
     for (const k of GD_TICK) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
+    if (s.frzPre > 0) s.frzPre = Math.max(0, s.frzPre - dt);
     if (danced && s.dance <= 0 && s.mfx) { if (s.mfx.waltz) s.lost = Math.max(s.lost, 1); s.mfx = null; }      // 跳完舞:圓舞曲往回走
     if (s.heat > 0) p.hp -= GD.DOT.heat * dt;
     if (s.weak > 0) p.hp -= ((P.traits || []).includes('shell') ? GD.DOT.weakShell : GD.DOT.weak) * dt;      // 沒力氣:慢慢扣;有殼的縮進殼裡,扣得比較慢
@@ -1147,15 +1154,23 @@ GD.step = W => {
     }
     if (p.toxT > 0) { p.toxT -= dt; gdNear(W, p, 40).forEach(q => { q.st.weak = Math.max(q.st.weak, 1); }); }      // 沾毒
     const held = s.frozen > 0 || s.stun > 0 || s.dance > 0 || s.sleep > 0 || s.glued > 0 || s.check > 0;
+    const rg = P.rng || GD.ENG, mute = s.stun > 0 || s.sleep > 0 || s.dance > 0 || s.check > 0 || (s.frozen > 0 && !(s.frzPre > 0));      // 昏、睡、跳舞、被檢查、完全冰封:不能攻擊
+    const fight = held && !mute && ((s.frozen > 0 && s.frzPre > 0) || (s.glued > 0 && GD.FRZ.glued > 0));      // 只是不能動(凍僵、網住):還是會打旁邊的
     // 先攻擊旁邊的英雄、擋路的網子、關著同伴的籠子(被擋住就不走)
-    if (p.eng && (p.eng.rest > 0 || p.eng.inv > 0 || Math.hypot(p.eng.x - p.x, p.eng.y - p.y) > GD.ENG + 8 || (p.eng.k === 'cage' && !p.eng.held.length))) p.eng = null;
-    if (!p.eng && !held) p.eng = W.heroes.find(h => h.rest <= 0 && h.inv <= 0 && !h.D.fly && Math.hypot(h.x - p.x, h.y - p.y) < GD.ENG && !gdNo(W, p, 'bite', h)) ||
-      W.objs.find(o => o.rest <= 0 && (o.k === 'net' || o.held.length) && Math.hypot(o.x - p.x, o.y - p.y) < GD.ENG && !gdNo(W, p, 'bite', o)) || null;
+    if (p.eng && (p.eng.rest > 0 || p.eng.inv > 0 || Math.hypot(p.eng.x - p.x, p.eng.y - p.y) > rg + 8 || p.eng.dead || (p.eng.k === 'cage' && !p.eng.held.length))) p.eng = null;
+    if (!p.eng && !held) p.eng = W.heroes.find(h => h.rest <= 0 && h.inv <= 0 && !h.D.fly && Math.hypot(h.x - p.x, h.y - p.y) < rg && !gdNo(W, p, 'bite', h)) ||
+      W.objs.find(o => o.rest <= 0 && (o.k === 'net' || o.held.length) && Math.hypot(o.x - p.x, o.y - p.y) < rg && !gdNo(W, p, 'bite', o)) || null;
+    else if (!p.eng && fight) {      // 腳動不了但還能打:找範圍內最近的英雄、網子、籠子、有血量的塔
+      let best = null, bd = 1e9; const tryO = (o, ok) => { const d = Math.hypot(o.x - p.x, o.y - p.y); if (ok && d < rg && d < bd && !gdNo(W, p, 'bite', o)) { best = o; bd = d; } };
+      W.heroes.forEach(h => tryO(h, h.rest <= 0 && h.inv <= 0 && !h.D.fly)); W.objs.forEach(o => tryO(o, o.rest <= 0 && (o.k === 'net' || o.held.length))); W.towers.forEach(t => tryO(t, t.hp > 0));
+      p.eng = best;
+    }
     if (p.eng) {
-      if (!held) {
+      if (!held || fight) {
         p.acd -= dt;
         if (p.acd <= 0) {
           const e = p.eng, bd = GD.patk(P) * p.grow * (s.weak > 0 ? .5 : 1); p.acd = 1; e.hp -= (e.D && !e.tid ? GD.hurt(bd, GD.shares(P), P, e.D) : bd) * (e.bk || 1);
+          if (e.paid !== undefined) { if (e.hp <= 0) { GD.wreck(W, e); p.eng = null; } } else
           if (e.tid) { gdOn('bite', W, p, e, bd); if (e.hp <= 0) { gdBreak(W, e); p.eng = null; } }      // 咬籠子、網子:反傷(電圍籬…)在 GD.ON.bite
           else if (e.hp <= 0) { e.rest = GD.REST * e.D.restK; e.hp = 0; W.ev.push({ k: 'tired', id: e.id }); gdOn('tired', W, e); }
         }
@@ -1181,6 +1196,7 @@ GD.step = W => {
   });
   // 塔
   W.towers.forEach(t => {
+    if (t.hpM > 0 && t.hp < t.hpM) t.hp = Math.min(t.hpM, t.hp + (t.D.hpRegen || 0) * dt);      // 塔血量慢慢回
     if (t.D.pol) return;      // 政策建築不攻擊
     t.dm = 1; t.rk = 1; t.sk = 1; gdOn('tower', W, t);
     if (t.pause > 0) { t.pause -= dt; return; }
@@ -1193,7 +1209,7 @@ GD.step = W => {
     if (!W.pests.some(p => p.eng === h)) h.hp = Math.min(h.D.hp, h.hp + 2 * dt);      // 沒被攻擊時慢慢回力氣
     if (h.reg || h.D.reg0) h.hp = Math.min(h.D.hp, h.hp + (h.reg + h.D.reg0) * dt);
     h.cd -= dt; if (h.cd > 0) return;
-    const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng && !gdNo(W, p, 'seen', h)).sort((a, b) => (b.eng === h) - (a.eng === h) || b.d - a.d)[0];
+    const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng && Math.hypot(p.x - h.x, p.y - h.y) >= (h.D.minRng || 0) && !gdNo(W, p, 'seen', h)).sort((a, b) => (b.eng === h) - (a.eng === h) || b.d - a.d)[0];
     if (!tg) return; h.cd = h.D.rate * h.am; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg * (h.dm || 1), h.D.el, h); h.atkN = (h.atkN || 0) + 1;
     if (h.D.chain) gdNear(W, tg, 80).slice(0, h.D.chain).forEach(q => { W.ev.push({ k: 'zap', x: tg.x, y: tg.y, x2: q.x, y2: q.y }); gdHit(W, q, h.D.dmg * .7, h.D.el, h); });      // 連續電擊
   });
