@@ -1296,6 +1296,8 @@ GD.applyEditorOverride = () => {
     if (D.TRAIT) Object.entries(D.TRAIT).forEach(([k, v]) => { GD.TRAIT[k] = Object.assign(GD.TRAIT[k] || {}, v); });
     if (D.HIDE && GD.HIDE) Object.assign(GD.HIDE, D.HIDE);
     if (D.HERO_COMBO && GD.HERO_COMBO) Object.entries(D.HERO_COMBO).forEach(([k, v]) => { GD.HERO_COMBO[k] = Object.assign(GD.HERO_COMBO[k] || { fn: () => {} }, v); });
+    if (D.COMBAT) Object.assign(GD, D.COMBAT);
+    if (D.PESTD && typeof PESTS !== 'undefined') PESTS.forEach(p => { if (D.PESTD[p.id]) p.td = D.PESTD[p.id]; });
     if (Array.isArray(D.LV)) GD.LV = D.LV;
     if (Array.isArray(D.LVH)) GD.LVH = D.LVH;
     console.info('[GD] 已套用編輯器即時預覽覆蓋 (GD_EDITOR_OVERRIDE)');

@@ -360,6 +360,7 @@
   <button class="tab-btn" data-tab="B" onclick="switchTab('B')">🔬 B. 科技樹</button>
   <button class="tab-btn" data-tab="C" onclick="switchTab('C')">🦸 C. 英雄與特性</button>
   <button class="tab-btn" data-tab="D" onclick="switchTab('D')">✨ D. 互動與奇效</button>
+  <button class="tab-btn" data-tab="E" onclick="switchTab('E')">🐛 E. 害蟲與戰鬥</button>
   <div class="spacer"></div>
   <div class="sub-tools">
     <button onclick="pickProjectDir()" title="指定 guard_data.js 所在資料夾">📂 資料夾</button>
@@ -417,6 +418,7 @@
 <script src="../guard_trait.js"></script>
 <script src="../guard_tech.js"></script>
 <script src="../guard_lv.js"></script>
+<script src="../pests.js"></script>
 <script>
 'use strict';
 
@@ -468,7 +470,10 @@ function captureBaseline() {
     HIDE: clone(GD.HIDE || DEFAULT_HIDE),
     HERO_COMBO: heroCombo,
     INTERACTIONS: clone(GD.INTERACTIONS || {}),
-    LV: clone(GD.LV)
+    LV: clone(GD.LV),
+    COMBAT: clone({ P_COUNTER: GD.P_COUNTER, M_COUNTER: GD.M_COUNTER, DEF_K: GD.DEF_K, DOT: GD.DOT, FRZ: GD.FRZ, WRECK: GD.WRECK }),
+    PESTD: Object.fromEntries(PESTS.map(p => [p.id, clone(p.td || {})])),
+    PEST_META: Object.fromEntries(PESTS.map(p => [p.id, { n: p.n, em: p.em }]))
   };
 }
 
@@ -523,6 +528,8 @@ function syncIntoRuntimeGD() {
   GD.SKR = clone(DATA.SKR);
   GD.REACT = clone(DATA.REACT);
   GD.INTERACTIONS = clone(DATA.INTERACTIONS);
+  Object.assign(GD, clone(DATA.COMBAT));
+  PESTS.forEach(p => { if (DATA.PESTD[p.id]) p.td = clone(DATA.PESTD[p.id]); });
 }
 
 function countDiffItems(a, b) {
@@ -649,7 +656,9 @@ function commit(recordUndo = false) {
       TRAIT: DATA.TRAIT_META,
       HIDE: DATA.HIDE,
       HERO_COMBO: DATA.HERO_COMBO,
-      LV: DATA.LV
+      LV: DATA.LV,
+      COMBAT: DATA.COMBAT,
+      PESTD: DATA.PESTD
     };
     localStorage.setItem(OVERRIDE_KEY, JSON.stringify(payload));
     const badge = document.getElementById('syncBadge');
@@ -703,7 +712,7 @@ document.getElementById('searchInput').addEventListener('input', e => {
 });
 
 function switchTab(t) {
-  STATE.tab = t;
+  STATE.tab = t; STATE.redraw = null;
   document.querySelectorAll('nav.tabs button.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   closeDrawer();
   render();
@@ -780,6 +789,13 @@ function buildJsModuleString() {
     `  GD.REACT = ${JSON.stringify(DATA.REACT, null, 2)};\n` +
     `  GD.INTERACTIONS = ${JSON.stringify(DATA.INTERACTIONS, null, 2)};\n` +
     `  GD.HIDE = Object.assign(GD.HIDE || {}, ${JSON.stringify(DATA.HIDE, null, 2)});\n` +
+    `  GD.P_COUNTER = ${JSON.stringify(DATA.COMBAT.P_COUNTER, null, 2)};\n` +
+    `  GD.M_COUNTER = ${JSON.stringify(DATA.COMBAT.M_COUNTER, null, 2)};\n` +
+    `  GD.DEF_K = ${JSON.stringify(DATA.COMBAT.DEF_K)};\n` +
+    `  GD.WRECK = ${JSON.stringify(DATA.COMBAT.WRECK)};\n` +
+    `  GD.DOT = ${JSON.stringify(DATA.COMBAT.DOT)};\n` +
+    `  GD.FRZ = ${JSON.stringify(DATA.COMBAT.FRZ)};\n` +
+    `  { const PD = ${JSON.stringify(DATA.PESTD)}; if (typeof PESTS !== 'undefined') PESTS.forEach(p => { if (PD[p.id]) p.td = PD[p.id]; }); }\n` +
     `})();\n`;
 }
 
@@ -801,11 +817,14 @@ async function copyJsModule() {
 
 async function pickProjectDir() {
   if (!window.showDirectoryPicker) {
-    alert('此瀏覽器不支援 File System Access API（或非 HTTPS/localhost 環境），請改用「下載 JS 模組」或「複製設定檔代碼」。');
+    toast('這個瀏覽器不能直接寫資料夾，已改成下載 guard_data.js，請放進 prototype 資料夾覆蓋舊的');
+    downloadJsModule();
     return;
   }
   try {
-    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+    try { await h.getFileHandle('guard.js'); } catch (e) { toast('這不是 prototype 資料夾（找不到 guard.js），請重新選擇'); return; }
+    dirHandle = h;
     toast('已連結專案資料夾：' + dirHandle.name);
   } catch (e) {
     if (e.name !== 'AbortError') toast('無法開啟資料夾：' + e.message);
@@ -982,6 +1001,89 @@ function applyImportedData() {
   toast('✅ 已成功套用匯入資料');
 }
 
+/* ==================== 攻防欄位（塔、英雄、害蟲共用）與分頁 E ==================== */
+const CB_PT = [['pierce', '穿刺'], ['impact', '衝擊'], ['slash', '切割／啃咬'], ['p_chaos', '物理混沌']];
+const CB_PA = [['soft', '柔軟（幼蟲）'], ['chitin', '幾丁質（成蟲）'], ['shell', '硬殼（蝸牛）'], ['flying', '飛翼（飛蛾、蚊蚋）']];
+const CB_MT = [['sonic', '聲波／律動'], ['elemental', '元素／自然魔力'], ['mind', '幻惑／心靈'], ['m_chaos', '魔法混沌']];
+const CB_MA = [['mortal', '凡體'], ['resonant', '甲殼共振（怕聲波）'], ['dull', '感官鈍化'], ['insulated', '魔力絕緣']];
+function elList() {
+  const s = new Set(['water', 'cold', 'heat', 'elec', 'wind', 'natural', 'sticky', 'light', 'dark', 'poison', 'music', 'sleep', 'grav', 'rock', 'scare']);
+  Object.values(DATA.TOWERS).forEach(T => { if (T.el) s.add(T.el); (T.els || []).forEach(e => s.add(e)); });
+  Object.values(DATA.HEROES).forEach(H => { if (H.el) s.add(H.el); });
+  return [...s];
+}
+function pathGet(path) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), DATA); }
+function pathSet(path, val) {
+  const ks = path.split('.'); let o = DATA;
+  for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; }
+  if (val === undefined) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = val;
+}
+/** 改一個欄位:kind n = 數字、a = 逗號分隔的數字陣列、s = 文字;留空 = 刪掉(回到預設) */
+function setF(path, raw, kind) {
+  let v;
+  if (kind === 'n') v = raw === '' ? undefined : Number(raw);
+  else if (kind === 'a') { const a = raw.split(',').map(x => x.trim()).filter(x => x !== '').map(Number).filter(x => !isNaN(x)); v = a.length ? a : undefined; }
+  else v = raw === '' ? undefined : raw;
+  if (kind === 'n' && v !== undefined && isNaN(v)) { toast('請輸入數字'); return; }
+  mutate(() => pathSet(path, v));
+  if (typeof STATE.redraw === 'function') STATE.redraw();
+}
+function togEl(path, el, on) {
+  const cur = pathGet(path) || [], nx = on ? [...new Set([...cur, el])] : cur.filter(e => e !== el);
+  mutate(() => pathSet(path, nx.length ? nx : undefined));
+  if (typeof STATE.redraw === 'function') STATE.redraw();
+}
+const fNum = (path, label, ph) => { const v = pathGet(path); return `<div class="field"><label>${label}</label><input type="number" step="any" value="${v == null ? '' : v}" placeholder="${ph == null ? '' : ph}" onchange="setF('${path}',this.value,'n')"></div>`; };
+const fArr = (path, label, ph) => { const v = pathGet(path); return `<div class="field"><label>${label}</label><input value="${v ? v.join(',') : ''}" placeholder="${ph || ''}" onchange="setF('${path}',this.value,'a')"></div>`; };
+const fSel = (path, label, opts, def) => { const v = pathGet(path) || def; return `<div class="field"><label>${label}</label><select onchange="setF('${path}',this.value,'s')">${opts.map(([k, n]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${n}（${k}）</option>`).join('')}</select></div>`; };
+const fEls = (path, label) => { const cur = pathGet(path) || []; return `<div class="field"><label>${label}</label><div style="display:flex;flex-wrap:wrap;gap:4px 10px">${elList().map(e => `<label class="req-item"><input type="checkbox" ${cur.includes(e) ? 'checked' : ''} onchange="togEl('${path}','${e}',this.checked)">${e}</label>`).join('')}</div></div>`; };
+/** kind: tower(攻擊是 Lv1,2,3 陣列)、hero 和 pest(單一數字) */
+function combatBox(base, kind) {
+  const atk = (p, n, ph) => kind === 'tower' ? fArr(base + '.' + p, n + ' Lv1,2,3', ph) : fNum(base + '.' + p, n, ph);
+  return `<div class="section-box">
+    <h4>⚔️ 攻擊與防禦（留空 = 預設，行為和以前一樣）</h4>
+    <div class="field-row-3">${atk('pAtk', '物理攻擊 pAtk', '留空 = 照 dmg')}${atk('mAtk', '魔法攻擊 mAtk')}${atk('tAtk', '真實傷害 tAtk（無視防禦）')}</div>
+    <div class="field-row">${fSel(base + '.pType', '物理攻擊類型 pType', CB_PT, 'impact')}${fSel(base + '.mType', '魔法攻擊類型 mType', CB_MT, 'elemental')}</div>
+    <div class="field-row">${fNum(base + '.pDef', '物理防禦 pDef（可負）', 0)}${fNum(base + '.mDef', '魔法防禦 mDef（可負）', 0)}</div>
+    <div class="field-row">${fSel(base + '.pArmor', '物理防禦屬性 pArmor', CB_PA, 'soft')}${fSel(base + '.mArmor', '魔法防禦屬性 mArmor', CB_MA, 'mortal')}</div>
+    ${kind === 'tower' ? `<div class="field-row-3">${fNum(base + '.minRng', '最小射程 minRng', 0)}${fNum(base + '.hp', '塔血量 hp（0 = 打不到）', 0)}${fNum(base + '.hpRegen', '每秒回血 hpRegen', 0)}</div>${fEls(base + '.els', '攻擊元素（可複選；空白 = 只用上面的屬性 el）')}` : ''}
+    ${kind === 'hero' ? `<div class="field-row-3">${fNum(base + '.minRng', '最小射程 minRng', 0)}${fNum(base + '.mv', '移動速度 mv', GD.HERO_SPD)}<div></div></div>${fEls(base + '.els', '普通攻擊元素（可複選）')}` : ''}
+  </div>`;
+}
+function editPest(id) {
+  STATE.pestId = id; render(); STATE.redraw = () => editPest(id);
+  const M = DATA.PEST_META[id], base = 'PESTD.' + id, T = DATA.PESTD[id], res = T.res || {};
+  openDrawer(`編輯害蟲：${M.em || ''} ${M.n} (${id})`, `
+    <div class="field-row-3">${fNum(base + '.hp', '前進力 hp')}${fNum(base + '.spd', '移動速度 spd')}${fNum(base + '.atk', '咬人力氣 atk（沒填三種攻擊時用）')}</div>
+    <div class="field-row">${fNum(base + '.rng', '攻擊射程 rng（預設近戰）', GD.ENG)}${fNum(base + '.reward', '除害獎勵 reward')}</div>
+    ${combatBox(base, 'pest')}
+    <div class="section-box"><h4>🧪 元素抗性／弱點（1 = 沒影響，&lt;1 抗性，&gt;1 弱點）</h4>
+      <div class="field-row-3">${elList().map(e => fNum(base + '.res.' + e, e, 1)).join('')}</div></div>`);
+}
+function renderTabE(area) {
+  const C = DATA.COMBAT, q = STATE.search;
+  const ids = Object.keys(DATA.PESTD).filter(id => !q || id.toLowerCase().includes(q) || (DATA.PEST_META[id].n || '').includes(q));
+  const grid = (name, rows, cols, label) => `<div class="section-box"><h4>${label}（列 = 攻擊類型、欄 = 目標防禦屬性，1 = 沒影響）</h4>
+    <table class="data-table"><thead><tr><th></th>${cols.map(c => `<th>${c[1]}<br><small>${c[0]}</small></th>`).join('')}</tr></thead><tbody>
+    ${rows.map(r => `<tr><td><b>${r[1]}</b><br><small>${r[0]}</small></td>${cols.map(c => { const v = (C[name][r[0]] || {})[c[0]]; return `<td><input type="number" step="any" style="width:70px" value="${v == null ? 1 : v}" onchange="setF('COMBAT.${name}.${r[0]}.${c[0]}',this.value,'n')"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  area.innerHTML = `<div class="scroll-wrap">
+    <h3 style="margin:0">⚙️ 全域戰鬥參數</h3>
+    <div class="section-box"><div class="field-row-3">
+      ${fNum('COMBAT.DEF_K', '防禦係數 DEF_K（倍率 = 1÷(1+K×防禦)；防禦為負時 (1+K)^|防禦|）', 0.06)}
+      ${fNum('COMBAT.WRECK', '塔被打壞退款比例 WRECK（賣塔另算）', 0.6)}<div></div></div>
+      <h4>持續傷害（每秒扣多少前進力，算真實傷害）</h4>
+      <div class="field-row-3">${fNum('COMBAT.DOT.heat', '熱 heat', 3)}${fNum('COMBAT.DOT.weak', '沒力氣 weak', 2)}${fNum('COMBAT.DOT.weakShell', '沒力氣（有殼）weakShell', 1)}${fNum('COMBAT.DOT.flock', '麻雀成群 flock', 8)}</div>
+      <h4>凍結與定身反擊</h4>
+      <div class="field-row-3">${fNum('COMBAT.FRZ.pre', '凍僵秒數 pre（不能動但能攻擊；0 = 沒有這一段）', 0)}${fNum('COMBAT.FRZ.wetK', '濕＋冷反應的凍僵倍數 wetK（越小越快冰封）', 0.25)}
+      <div class="field"><label>網住也能攻擊 glued</label><select onchange="setF('COMBAT.FRZ.glued',this.value,'n')"><option value="0" ${!C.FRZ.glued ? 'selected' : ''}>否</option><option value="1" ${C.FRZ.glued ? 'selected' : ''}>是</option></select></div></div></div>
+    ${grid('P_COUNTER', CB_PT, CB_PA, '🗡️ 物理克制表 P_COUNTER')}
+    ${grid('M_COUNTER', CB_MT, CB_MA, '🔮 魔法克制表 M_COUNTER')}
+    <h3 style="margin:0">🐛 害蟲 (${ids.length})</h3>
+    <table class="data-table"><thead><tr><th>害蟲</th><th>hp</th><th>spd</th><th>atk</th><th>rng</th><th>物防</th><th>魔防</th><th>物理屬性</th><th>魔法屬性</th></tr></thead><tbody>
+    ${ids.map(id => { const T = DATA.PESTD[id], M = DATA.PEST_META[id]; return `<tr class="${STATE.pestId === id ? 'selected' : ''}" onclick="editPest('${id}')"><td>${esc(M.em || '')} ${esc(M.n)}<br><small>${id}</small></td><td>${T.hp}</td><td>${T.spd}</td><td>${T.atk}</td><td>${T.rng == null ? '—' : T.rng}</td><td>${T.pDef || 0}</td><td>${T.mDef || 0}</td><td>${T.pArmor || 'soft'}</td><td>${T.mArmor || 'mortal'}</td></tr>`; }).join('')}
+    </tbody></table></div>`;
+}
+
 /* ==================== 總渲染入口 ==================== */
 function render() {
   renderKpiBar();
@@ -991,6 +1093,7 @@ function render() {
   else if (STATE.tab === 'B') renderTabB(area);
   else if (STATE.tab === 'C') renderTabC(area);
   else if (STATE.tab === 'D') renderTabD(area);
+  else if (STATE.tab === 'E') renderTabE(area);
 }
 
 /* ==================== 分頁 A：塔與特化（DAG 梯子／匯流圖） ==================== */
@@ -1395,6 +1498,7 @@ function addTower() {
 function editBaseTower() {
   const k = STATE.towerKey, T = DATA.TOWERS[k];
   if (!T) return;
+  STATE.redraw = editBaseTower;
   STATE.specId = '__BASE__';
   document.querySelectorAll('.node-card').forEach(el => el.classList.toggle('selected', el.dataset.node === '__BASE__'));
   openDrawer(`編輯基礎塔：${T.n}`, `
@@ -1428,6 +1532,7 @@ function editBaseTower() {
         </select>
       </div>
     </div>
+    ${combatBox('TOWERS.' + k, 'tower')}
     <div class="field"><label>說明 (d)</label><textarea rows="2" onchange="updTower('${k}','d',this.value)">${esc(T.d||'')}</textarea></div>
     <div class="field"><label>知識卡 (k)</label><textarea rows="2" onchange="updTowerOpt('${k}','k',this.value,true)">${esc(T.k||'')}</textarea></div>
     <button class="danger" onclick="deleteTower('${k}')">🗑️ 刪除此塔</button>
@@ -1903,6 +2008,7 @@ function addHero() {
 
 function editHero(id) {
   STATE.heroId = id; STATE.traitId = null; render();
+  STATE.redraw = () => editHero(id);
   const H = DATA.HEROES[id];
   const tal = DATA.TAL[id] || [];
   const awake = DATA.AWAKE[id] || [];
@@ -1922,6 +2028,7 @@ function editHero(id) {
       <label class="req-item"><input type="checkbox" ${H.fly?'checked':''} onchange="updHero('${id}','fly',this.checked?1:0)">飛行 (fly)</label>
       <label class="req-item"><input type="checkbox" ${H.friend?'checked':''} onchange="updHero('${id}','friend',this.checked?1:0)">朋友英雄</label>
     </div>
+    ${combatBox('HEROES.' + id, 'hero')}
     <div class="section-box">
       <h4>✨ 主動魔法 (mag)</h4>
       <div class="field-row">
@@ -1929,11 +2036,13 @@ function editHero(id) {
         <div class="field"><label>冷卻 (cd 秒)</label><input type="number" value="${H.mag.cd}" onchange="updHeroSub('${id}','mag','cd',+this.value)"></div>
       </div>
       <div class="field"><label>說明</label><textarea rows="2" onchange="updHeroSub('${id}','mag','d',this.value)">${esc(H.mag.d)}</textarea></div>
+      ${fEls('HEROES.' + id + '.mag.els', '魔法的元素（可複選；空白 = 照塔的元素規則）')}
     </div>
     <div class="section-box">
       <h4>💥 大絕招 (ult)</h4>
       <div class="field"><label>名稱</label><input value="${esc(H.ult.n)}" onchange="updHeroSub('${id}','ult','n',this.value)"></div>
       <div class="field"><label>說明</label><textarea rows="2" onchange="updHeroSub('${id}','ult','d',this.value)">${esc(H.ult.d)}</textarea></div>
+      ${fEls('HEROES.' + id + '.ult.els', '大絕招的元素（可複選）')}
     </div>
     <div class="section-box">
       <h4>🌟 天賦 (3/6/9級) & 覺醒 (10級)</h4>
