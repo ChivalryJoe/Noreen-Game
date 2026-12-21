@@ -68,6 +68,39 @@ GD.TOWERS = {
 };
 GD.TOWER_KEYS = Object.keys(GD.TOWERS);
 GD.lvDmg = (D, L) => L <= 3 ? D.dmg[L - 1] : D.dmg[2] * (1 + .35 * (L - 3));
+/** 一條等級陣列(pAtk/mAtk/tAtk 用)第 L 級的值:第 4 級以上照 lvDmg 的算法往上推 */
+GD.lvArr = (A, L) => !A ? 0 : L <= 3 ? (A[L - 1] != null ? A[L - 1] : A[A.length - 1] || 0) : (A[2] != null ? A[2] : A[A.length - 1] || 0) * (1 + .35 * (L - 3));
+
+/* ---------- 攻擊與防禦(物理、魔法、真實傷害) ----------
+ * 攻擊方(塔、英雄、害蟲)有 pAtk、mAtk、tAtk 三種力氣(絕對值),總傷害 = 三者加總,實際扣血時各自處理:
+ *   物理 × P_COUNTER[pType][目標 pArmor] × 防禦倍率(pDef) + 魔法 × M_COUNTER[mType][目標 mArmor] × 防禦倍率(mDef) + 真實(無視一切)。
+ * 沒填 pAtk/mAtk/tAtk 時:奇幻派塔全算魔法、其他全算物理,兩張克制表預設全 1、防禦預設 0,所以結果和以前一樣。
+ * 資料由 tools/guard_editor.html 編輯,寫進 guard_data.js。 */
+GD.PTYPES = ['pierce', 'impact', 'slash', 'p_chaos'];     // 物理攻擊類型:穿刺、衝擊、切割、物理混沌(固定 ×1)
+GD.PARMORS = ['soft', 'chitin', 'shell', 'flying'];       // 物理防禦屬性:柔軟、幾丁質、硬殼、飛翼
+GD.MTYPES = ['sonic', 'elemental', 'mind', 'm_chaos'];    // 魔法攻擊類型:聲波、元素、幻惑、魔法混沌(固定 ×1)
+GD.MARMORS = ['mortal', 'resonant', 'dull', 'insulated']; // 魔法防禦屬性:凡體、甲殼共振、感官鈍化、魔力絕緣
+const gdTable = (rows, cols) => { const T = {}; rows.forEach(r => { T[r] = {}; cols.forEach(c => { T[r][c] = 1; }); }); return T; };
+GD.P_COUNTER = gdTable(GD.PTYPES, GD.PARMORS);
+GD.M_COUNTER = gdTable(GD.MTYPES, GD.MARMORS);
+GD.DEF_K = .06;
+/** 防禦倍率:防禦 ≥ 0 越高越少受傷;防禦 < 0 指數加重(沒有上限) */
+GD.defMul = d => !d ? 1 : d > 0 ? 1 / (1 + GD.DEF_K * d) : Math.pow(1 + GD.DEF_K, -d);
+/** 持續傷害(直接扣前進力、算真實傷害),每秒扣多少 */
+GD.DOT = { heat: 3, weak: 2, weakShell: 1, flock: 8 };
+/** 一方的三種力氣佔比 [物理, 魔法, 真實](A 是 { pAtk, mAtk, tAtk });都沒填 = 全物理 */
+GD.shares = (A, magic) => {
+  const p = A.pAtk || 0, m = A.mAtk || 0, t = A.tAtk || 0, n = p + m + t;
+  return n > 0 ? [p / n, m / n, t / n] : magic ? [0, 1, 0] : [1, 0, 0];
+};
+GD.custom = A => !!(A && (A.pAtk || A.mAtk || A.tAtk));
+/** 把傷害 dd 依攻擊方 A(pType、mType)和佔比 sh,對目標 T(pDef、mDef、pArmor、mArmor)算成實際扣的血 */
+GD.hurt = (dd, sh, A, T) => {
+  const pc = (GD.P_COUNTER[A.pType || 'impact'] || {})[T.pArmor || 'soft'], mc = (GD.M_COUNTER[A.mType || 'elemental'] || {})[T.mArmor || 'mortal'];
+  return dd * (sh[0] * (pc == null ? 1 : pc) * GD.defMul(T.pDef) + sh[1] * (mc == null ? 1 : mc) * GD.defMul(T.mDef) + sh[2]);
+};
+/** 害蟲咬人的力氣(三種有填就加總,沒填 = atk) */
+GD.patk = P => GD.custom(P) ? (P.pAtk || 0) + (P.mAtk || 0) + (P.tAtk || 0) : P.atk;
 GD.lvCost = (D, L) => L <= D.cost.length ? D.cost[L - 1] : Math.round(D.cost[2] * [1.25, 1.5, 1.9, 2.3, 2.8, 3.4][L - 4]);
 GD.maxLv = t => t.D.max || GD.MAXLV;
 
@@ -292,7 +325,8 @@ GD.tstat = (t, W) => {
   const path = (t.specPath && t.specPath.length) ? t.specPath : (t.p3 ? [t.p3] : [t.p1, t.p2].filter(Boolean));
   const lastNode = path.length ? sp[path[path.length - 1]] : null;
   const nodes = (t.p3 || (lastNode && lastNode.replace)) ? [lastNode].filter(Boolean) : path.map(id => sp[id]).filter(Boolean);      // 第 9 級演化或 replace 節點:只算最後那一個節點
-  const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: D.zone || null, tp: null, aura: 0, el2: null, place: null, power: 0, buff: D.buff || null, vs: Object.assign({}, D.vs), fx: new Set() };
+  const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: D.zone || null, tp: null, aura: 0, el2: null, place: null, power: 0, buff: D.buff || null, vs: Object.assign({}, D.vs), fx: new Set(), pType: D.pType, mType: D.mType, els: D.els, minRng: D.minRng || 0 };
+  if (GD.custom(D)) { const a = [D.pAtk, D.mAtk, D.tAtk].map(A => GD.lvArr(A, t.lv)); Q.dmg = a[0] + a[1] + a[2]; Q.sh = GD.shares({ pAtk: a[0], mAtk: a[1], tAtk: a[2] }); } else Q.sh = GD.shares({}, D.sc === 'magic');
   nodes.forEach(N => {
     if (N.dm) Q.dmg *= N.dm; if (N.rt) Q.rate *= N.rt; if (N.rg) Q.rng *= N.rg; if (N.dur) Q.dur *= N.dur;
     ['aoe', 'tg', 'chain', 'pierce', 'push', 'zone', 'aura', 'el2', 'air', 'pulse', 'el', 'place', 'power', 'tp', 'buff'].forEach(k => { if (N[k] !== undefined) Q[k] = N[k]; });
@@ -426,6 +460,7 @@ GD.heroDue = (id, rec = {}) => { const lv = GD.heroLv(rec.xp || 0); return (rec.
 GD.heroStat = (id, rec = {}) => {
   const B = GD.HEROES[id], lv = GD.heroLv(rec.xp || 0);
   const D = Object.assign({}, B, { lv, hp: B.hp * (1 + .08 * (lv - 1)), dmg: B.dmg * (1 + .1 * (lv - 1)), dur: 1, spd: 1, heal: 1, big: 1, restK: 1, mcd: B.mag.cd, ultK: 1, chain: 0, reg0: 0, vs: Object.assign({}, B.vs), fx: new Set() });
+  if (GD.custom(B)) D.dmg = ((B.pAtk || 0) + (B.mAtk || 0) + (B.tAtk || 0)) * (1 + .1 * (lv - 1));      // 填了三種力氣:總傷害 = 加總(跟著等級長大),佔比照填的
   const got = (rec.tal || []).map((k, i) => GD.TAL[id][i] && GD.TAL[id][i][k]); if (rec.awake != null) got.push(GD.AWAKE[id][rec.awake]);
   got.filter(Boolean).forEach(T => {
     ['hp', 'dmg', 'rng', 'rate', 'dur', 'spd', 'heal', 'big'].forEach(k => { if (T[k]) D[k] *= T[k]; });
@@ -701,7 +736,7 @@ GD.magic = (W, h, x, y) => {
   h.mcd = Math.max(0, h.mcd) + D.mcd; const mk = h.mk || 1;
   if (h.id === 'eelA') {
     const ps = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - x, p.y - y) <= R);
-    ps.forEach(p => { gdHit(W, p, D.dmg * 1.2 * mk, 'elec', h); p.st.stun = Math.max(p.st.stun, 2 * W.mod.ctrl * mk); });
+    ps.forEach(p => { gdHit(W, p, D.dmg * 1.2 * mk, 'elec', h, D.mag.els); p.st.stun = Math.max(p.st.stun, 2 * W.mod.ctrl * mk); });
     if (D.fx.has('storm') && ps[0]) { let at = ps[0]; const hit = new Set(ps); for (let i = 0; i < 5; i++) { const q = gdNear(W, at, 120, q => !hit.has(q))[0]; if (!q) break; hit.add(q); W.ev.push({ k: 'zap', x: at.x, y: at.y, x2: q.x, y2: q.y }); gdHit(W, q, D.dmg, 'elec', h); q.st.stun = Math.max(q.st.stun, 1); at = q; } }
   } else if (h.id === 'eelB') {      // 醫療魔法:範圍裡的英雄回力氣(畫面冒綠色 +數字)
     const hs = []; W.heroes.forEach(q => { if (q.rest <= 0 && Math.hypot(q.x - h.x, q.y - h.y) <= R) { const n = Math.min(q.D.hp - q.hp, 40 * D.heal * mk); q.hp += n; hs.push({ id: q.id, n: Math.round(n) }); } });
@@ -736,7 +771,7 @@ GD.ult = (W, h, x, y) => {
   else if (h.id === 'dot') W.pests.forEach(p => {
     if (p.gone || p.trap || gdFly(p) || Math.hypot(p.x - h.x, p.y - h.y) > R) return;
     p.d = Math.max(0, p.d - 60 * K); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); if (p.eng === h) p.eng = null;
-    gdHit(W, p, D.dmg * 1.5, null, h); if (D.fx.has('wave')) p.st.stun = Math.max(p.st.stun, 1);
+    gdHit(W, p, D.dmg * 1.5, null, h, D.mag.els); if (D.fx.has('wave')) p.st.stun = Math.max(p.st.stun, 1);
   });
   gdOn('ult', W, h, x, y);
   W.ev.push({ k: 'ult', id: h.id, x: h.x, y: h.y, r: R }); return true;
@@ -875,7 +910,12 @@ const gdNear = (W, p, r, f) => W.pests.filter(q => q !== p && !q.gone && q.hp > 
 function gdPush(W, p, n) { if (!gdFly(p) && W.t - p.st.pushed > 2) { p.d = Math.max(0, p.d - n); p.st.pushed = W.t; } }      // 2 秒內只推一次,疊很多座也不會永遠走不到
 
 /** 對害蟲 p 造成 dmg 點傷害並給狀態 el(反應在這裡發生)。src:塔(有 src.stat 數值)、英雄或 null */
-function gdHit(W, p, dmg, el, src) {
+/** 打一下:攻擊方有好幾個元素(els)時,傷害平均分給每個元素,各自觸發狀態;els 參數可以直接指定(英雄魔法、大絕招用) */
+function gdHit(W, p, dmg, el, src, els) {
+  const E = els || (src && ((src.stat && src.stat.el === el && src.stat.els) || (src.D && src.D.el === el && src.D.els)));
+  if (E && E.length > 1) E.forEach(e => gdHit1(W, p, dmg / E.length, e, src)); else gdHit1(W, p, dmg, el, src);
+}
+function gdHit1(W, p, dmg, el, src) {
   if (p.gone) return;
   p.hitT = W.t;      // 被影響了:不會長大
   const s = p.st, rx = W.mod.rx, P = p.P.td, ctrl = W.mod.ctrl, plant = !!P.plant, Q = src && src.stat, fx = Q ? Q.fx : null, du = Q ? Q.dur * (src.sk || 1) : 1;
@@ -957,6 +997,11 @@ function gdHit(W, p, dmg, el, src) {
   if (was.frozen && el !== 'heat') m *= 1 + rx;      // 凍住的時候被打更痛
   for (const T of p.tr) if (T.hit) m = T.hit(W, p, el, m, src);
   let dd = dmg * m;
+  if (dd > 0) {      // 元素抗性(預設 1)、物理／魔法／真實拆開算(沒有攻擊方 = 真實傷害)
+    if (el && P.res && P.res[el] != null) dd *= P.res[el];
+    const A = src && (src.stat || src.D);
+    if (A) dd = GD.hurt(dd, A.sh || GD.shares(A), A, P);
+  }
   if (dd > 0 && s.sleep > 0 && el !== 'sleep') {      // 睡著被打到就醒
     if (s.sfx && s.sfx.startle) dd *= 2;
     if (s.sfx && s.sfx.scare) gdNear(W, p, 70).forEach(q => gdPush(W, q, 30));
@@ -1067,8 +1112,8 @@ GD.step = W => {
     const s = p.st, P = p.P.td, danced = s.dance > 0;
     for (const k of GD_TICK) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
     if (danced && s.dance <= 0 && s.mfx) { if (s.mfx.waltz) s.lost = Math.max(s.lost, 1); s.mfx = null; }      // 跳完舞:圓舞曲往回走
-    if (s.heat > 0) p.hp -= 3 * dt;
-    if (s.weak > 0) p.hp -= ((P.traits || []).includes('shell') ? 1 : 2) * dt;      // 沒力氣:慢慢扣;有殼的縮進殼裡,扣得比較慢
+    if (s.heat > 0) p.hp -= GD.DOT.heat * dt;
+    if (s.weak > 0) p.hp -= ((P.traits || []).includes('shell') ? GD.DOT.weakShell : GD.DOT.weak) * dt;      // 沒力氣:慢慢扣;有殼的縮進殼裡,扣得比較慢
     let inZ = false;
     W.zones.forEach(z => {
       const zd = Math.hypot(p.x - z.x, p.y - z.y); if (zd >= z.r) return;
@@ -1082,7 +1127,7 @@ GD.step = W => {
       }
       if (z.k === 'poison') s.weak = Math.max(s.weak, .5); else if (z.k === 'frost' && !s.frozen) s.cold = Math.max(s.cold, .5);
       else if (z.k === 'glue' && !gdFly(p)) s.sticky = Math.max(s.sticky, .5); else if (z.k === 'hot') s.heat = Math.max(s.heat, .5);
-      else if (z.k === 'flock' && P.cls === 'insect') p.hp -= 8 * dt;      // 麻雀成群啄昆蟲
+      else if (z.k === 'flock' && P.cls === 'insect') p.hp -= GD.DOT.flock * dt;      // 麻雀成群啄昆蟲
       else { const Z = GD.ZONE[z.k]; if (Z && Z.tick && gdZoneOn(Z, p)) Z.tick(W, p, z, dt); }      // 新的區域種類照表
     });
     if (p.hp <= 0) return;
@@ -1110,7 +1155,7 @@ GD.step = W => {
       if (!held) {
         p.acd -= dt;
         if (p.acd <= 0) {
-          const e = p.eng, bd = P.atk * p.grow * (s.weak > 0 ? .5 : 1); p.acd = 1; e.hp -= bd * (e.bk || 1);
+          const e = p.eng, bd = GD.patk(P) * p.grow * (s.weak > 0 ? .5 : 1); p.acd = 1; e.hp -= (e.D && !e.tid ? GD.hurt(bd, GD.shares(P), P, e.D) : bd) * (e.bk || 1);
           if (e.tid) { gdOn('bite', W, p, e, bd); if (e.hp <= 0) { gdBreak(W, e); p.eng = null; } }      // 咬籠子、網子:反傷(電圍籬…)在 GD.ON.bite
           else if (e.hp <= 0) { e.rest = GD.REST * e.D.restK; e.hp = 0; W.ev.push({ k: 'tired', id: e.id }); gdOn('tired', W, e); }
         }
