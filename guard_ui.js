@@ -643,3 +643,5 @@ GAMES.guard = (play, done, loc, Ls) => {
   };
 };
 GAMES.guardH = (play, done, loc, Ls) => GAMES.guard(play, done, loc, (Ls && Ls.length ? Ls : [{}]).map(l => Object.assign({ hard: 1 }, l)));      // 困難模式:同一個畫面,關卡換成 GD.LVH
+GD.HIDE = GD_HIDE;
+if (typeof GD.applyEditorOverride === 'function') GD.applyEditorOverride();

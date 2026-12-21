@@ -267,9 +267,31 @@ GD.SPEC = {
 };
 /** 稻草人第 9 級:第 6 級的樣子 → 可以演化成哪兩種(有的路線會合併成同一種) */
 GD.EVO9 = { f1: ['lamp', 'laser'], f2: ['phero', 'lamp'], r1: ['spray', 'drone'], r2: ['house', 'fence'], c1: ['smart', 'phero'], c2: ['smart', 'drone'] };
+/** 特化節點目標等級（未填則依舊版命名推斷：1字=3級、2字=6級、其餘=9級） */
+GD.specTierLv = (k, id) => {
+  const N = (GD.SPEC[k] || {})[id];
+  if (N && N.lv != null) return N.lv;
+  if (/^[a-z]$/.test(id)) return 3;
+  if (/^[a-z]\d+$/.test(id)) return 6;
+  return 9;
+};
+/** 特化節點的前置來源節點陣列（支援多前置匯流；未填則相容舊版命名與 GD.EVO9） */
+GD.specReqs = (k, id) => {
+  const N = (GD.SPEC[k] || {})[id];
+  if (N && Array.isArray(N.req)) return N.req;
+  if (k === 'scare' && GD.EVO9) {
+    const evo = Object.entries(GD.EVO9).filter(([, arr]) => arr.includes(id)).map(([p]) => p);
+    if (evo.length) return evo;
+  }
+  const m = /^([a-z])\d+$/.exec(id);
+  return m ? [m[1]] : [];
+};
 /** 塔現在的數值(蓋好、升級後重算一次,存在 t.stat) */
 GD.tstat = (t, W) => {
-  const D = t.D, sp = GD.SPEC[t.k] || {}, nodes = t.p3 ? [sp[t.p3]] : [sp[t.p1], sp[t.p2]].filter(Boolean);      // 第 9 級演化成新工具:只算那一個節點
+  const D = t.D, sp = GD.SPEC[t.k] || {};
+  const path = (t.specPath && t.specPath.length) ? t.specPath : (t.p3 ? [t.p3] : [t.p1, t.p2].filter(Boolean));
+  const lastNode = path.length ? sp[path[path.length - 1]] : null;
+  const nodes = (t.p3 || (lastNode && lastNode.replace)) ? [lastNode].filter(Boolean) : path.map(id => sp[id]).filter(Boolean);      // 第 9 級演化或 replace 節點:只算最後那一個節點
   const Q = { rng: D.rng * (1 + (Math.min(t.lv, 6) - 1) * .08), rate: D.rate || 1, dmg: D.dmg ? GD.lvDmg(D, t.lv) : 0, aoe: D.aoe || 0, el: D.el, air: D.air !== false, push: D.push || 0, pulse: D.pulse || 0, dur: 1, tg: 1, chain: 0, pierce: 0, zone: D.zone || null, tp: null, aura: 0, el2: null, place: null, power: 0, buff: D.buff || null, vs: Object.assign({}, D.vs), fx: new Set() };
   nodes.forEach(N => {
     if (N.dm) Q.dmg *= N.dm; if (N.rt) Q.rate *= N.rt; if (N.rg) Q.rng *= N.rg; if (N.dur) Q.dur *= N.dur;
@@ -287,12 +309,24 @@ GD.tstat = (t, W) => {
   }
   return Q;
 };
-GD.node = t => { const p = t.p3 || t.p2 || t.p1; return p ? GD.SPEC[t.k][p] : null; };
+GD.node = t => { const p = (t.specPath && t.specPath.length) ? t.specPath[t.specPath.length - 1] : (t.p3 || t.p2 || t.p1); return p ? GD.SPEC[t.k][p] : null; };
 GD.tname = t => (GD.node(t) || t.D).n;
-/** 下一次升級要不要選特化:回傳可以選的代號(例如 ['a','b']、['a1','a2']、稻草人 ['f','r','c']),不用選 = null */
+/** 下一次升級要不要選特化:支援傳統二選一與多前置匯流 DAG(req/lv) */
 GD.picks = t => {
   if (t.lv >= GD.maxLv(t)) return null;
-  return t.lv === 2 ? (t.k === 'scare' ? ['f', 'r', 'c'] : ['a', 'b']) : t.lv === 5 ? [t.p1 + '1', t.p1 + '2'] : t.lv === 8 ? GD.EVO9[t.p2] || null : null;
+  const sp = GD.SPEC[t.k]; if (!sp) return null;
+  const hasDag = Object.values(sp).some(N => N && (N.req !== undefined || N.lv !== undefined));
+  if (!hasDag) {
+    return t.lv === 2 ? (t.k === 'scare' ? ['f', 'r', 'c'] : ['a', 'b']) : t.lv === 5 ? [t.p1 + '1', t.p1 + '2'] : t.lv === 8 ? GD.EVO9[t.p2] || null : null;
+  }
+  const nextLv = t.lv + 1, path = (t.specPath && t.specPath.length) ? t.specPath : [t.p1, t.p2, t.p3].filter(Boolean);
+  const cands = Object.keys(sp).filter(id => {
+    const N = sp[id]; if (!N || GD.specTierLv(t.k, id) !== nextLv) return false;
+    const reqs = GD.specReqs(t.k, id);
+    if (!reqs.length) return path.length === 0 || nextLv === 3;
+    return N.reqMode === 'all' ? reqs.every(r => path.includes(r)) : reqs.some(r => path.includes(r));
+  });
+  return cands.length ? cands : null;
 };
 /** 要電的塔有沒有電:旁邊 170 像素內有閃電塔,或在發電機的範圍裡 */
 GD.powered = (W, t) => W.towers.some(o => o !== t && ((o.k === 'elec' && Math.hypot(o.x - t.x, o.y - t.y) <= 170) || (o.k === 'gen' && Math.hypot(o.x - t.x, o.y - t.y) <= o.D.rng)));
@@ -605,15 +639,20 @@ GD.canBuild = (W, x, y) => x >= 30 && x <= GD.W - 30 && y >= 30 && y <= GD.H - 3
 GD.build = (W, x, y, k) => {
   if (!W.allow.includes(k) || !GD.canBuild(W, x, y)) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
+  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, lv: 1, p1: null, p2: null, p3: null, specPath: [], x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
   t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; W.mkDisc = 0; return t;
 };
-/** 升一級;升到第 3、6、9 級要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
+/** 升一級;升到第 3、6、9 級(或自訂特化等級)要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
 GD.upgrade = (W, t, pick) => {
   if (t.lv >= GD.maxLv(t)) return false;
   const P = GD.picks(t); if (P && (!P.includes(pick) || !GD.canPick(W, t, pick))) return false;
   const c = GD.cost(W, t.k, t.lv + 1); if (W.gold < c) return false;
-  W.gold -= c; t.paid += c; t.lv++; if (P) t[t.lv === 3 ? 'p1' : t.lv === 6 ? 'p2' : 'p3'] = pick; t.stat = GD.tstat(t, W); gdObjSync(W, t); return true;
+  W.gold -= c; t.paid += c; t.lv++;
+  if (P) {
+    t.specPath = t.specPath || []; t.specPath.push(pick);
+    if (t.lv === 3 || !t.p1) t.p1 = pick; else if (t.lv === 6 || !t.p2) t.p2 = pick; else t.p3 = pick;
+  }
+  t.stat = GD.tstat(t, W); gdObjSync(W, t); return true;
 };
 GD.sellVal = (W, t) => Math.floor(t.paid * (GD.SELL + ((W.tk || {}).sell || 0)));
 /** 搬家(科技樹 move):每波攻勢第一次免費(W.mvN 是這波搬了幾次,guard_tech.js 歸零),之後花蓋塔價錢的 move 倍 */
@@ -1174,4 +1213,31 @@ GD.sim = (L, o = {}) => {
   const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT;
   for (let i = 0; i < 60 * 60 * 15 && !W.won && !W.lost; i++) { if (kinds.length) GD.bot(W, kinds, o.spec); GD.botBrk(W, kinds, o.spec); if (o.heroAt) GD.heroAt(W, o.heroAt); GD.step(W); }
   return { won: W.won, hearts: W.hearts, J: GD.judge(W, heroes), W };
+};
+/** 僅在網址帶有 ?debug 且 localStorage 有 GD_EDITOR_OVERRIDE 時套用編輯器即時預覽資料（不影響正式版與存檔） */
+GD.applyEditorOverride = () => {
+  if (typeof window === 'undefined' || typeof location === 'undefined' || !/[?&]debug(=|&|$)/.test(location.search)) return false;
+  try {
+    const raw = window.localStorage && window.localStorage.getItem('GD_EDITOR_OVERRIDE');
+    if (!raw) return false;
+    const D = JSON.parse(raw);
+    if (D.TOWERS) { GD.TOWERS = D.TOWERS; GD.TOWER_KEYS = Object.keys(GD.TOWERS); }
+    if (D.SPEC) GD.SPEC = D.SPEC;
+    if (D.EVO9) GD.EVO9 = D.EVO9;
+    if (D.TECH) GD.TECH = D.TECH;
+    if (Array.isArray(D.TECH_COST)) GD.TECH_COST = D.TECH_COST;
+    if (D.HEROES) GD.HEROES = D.HEROES;
+    if (D.TAL) GD.TAL = D.TAL;
+    if (D.AWAKE) GD.AWAKE = D.AWAKE;
+    if (D.SKR) GD.SKR = D.SKR;
+    if (D.REACT) GD.REACT = D.REACT;
+    if (D.INTERACTIONS) GD.INTERACTIONS = D.INTERACTIONS;
+    if (D.TRAIT) Object.entries(D.TRAIT).forEach(([k, v]) => { GD.TRAIT[k] = Object.assign(GD.TRAIT[k] || {}, v); });
+    if (D.HIDE && GD.HIDE) Object.assign(GD.HIDE, D.HIDE);
+    if (D.HERO_COMBO && GD.HERO_COMBO) Object.entries(D.HERO_COMBO).forEach(([k, v]) => { GD.HERO_COMBO[k] = Object.assign(GD.HERO_COMBO[k] || { fn: () => {} }, v); });
+    if (Array.isArray(D.LV)) GD.LV = D.LV;
+    if (Array.isArray(D.LVH)) GD.LVH = D.LVH;
+    console.info('[GD] 已套用編輯器即時預覽覆蓋 (GD_EDITOR_OVERRIDE)');
+    return true;
+  } catch (e) { console.warn('[GD] 套用編輯器覆蓋失敗:', e); return false; }
 };

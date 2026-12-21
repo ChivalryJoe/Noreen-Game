@@ -364,6 +364,7 @@ GD.ON.ult.push((W, h) => {
 });
 /** 英雄的名字(沒有自訂名字時用圖鑑名) */
 const gtHName = h => (typeof gdHeroName === 'function' ? gdHeroName(h.id) : GD.HEROES[h.id].n);
+GD.HERO_COMBO = GT_COMBO;
 ['combo', 'hdash', 'coopMag', 'xpShare', 'heroAura', 'ultKeep', 'mag2', 'relay', 'ultCombo', 'revive'].forEach(k => GD.TECH_TODO.delete(k));
 
 /* ---------- 🏡 家園枝(guard-tech 09) ---------- */

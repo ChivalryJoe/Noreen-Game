@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>守護家園 — 本地視覺化遊戲資料編輯器</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --phys: #2f7fd0;
+    --eco: #3f8f24;
+    --magic: #7b4fcf;
+    --ctl: #c2711a;
+    --hero: #db2777;
+    --home: #0d9488;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --drawer-width: 340px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    background: #f4f7fb; color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    font-size: 14px; line-height: 1.5;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: 13.5px; }
+  button {
+    cursor: pointer; border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    padding: 7px 12px; border-radius: 10px; transition: all .15s ease; display: inline-flex; align-items: center; gap: 5px;
+    font-weight: 600; white-space: nowrap;
+  }
+  button:hover { background: #f8fafc; border-color: #94a3b8; }
+  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.primary:hover { background: #1d4ed8; }
+  button.warn-btn { background: #f59e0b; color: #fff; border-color: #d97706; font-weight: 700; }
+  button.warn-btn:hover { background: #d97706; }
+  button.danger { color: var(--danger); border-color: #fecaca; background: var(--danger-soft); }
+  button.danger:hover { background: #fee2e2; }
+  button.success { color: var(--success); border-color: #bbf7d0; background: var(--success-soft); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input, select, textarea {
+    border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; background: #fff; color: var(--text); width: 100%;
+  }
+  input[type="range"] { padding: 0; border: none; accent-color: var(--primary); cursor: pointer; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
+
+  /* Primary Topbar */
+  header.topbar {
+    background: #0f172a; color: #f8fafc; padding: 9px 16px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid #1e293b; z-index: 30; flex-shrink: 0;
+  }
+  header.topbar .title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .status-pill {
+    font-size: 11.5px; padding: 3px 10px; border-radius: 99px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .status-pill.clean { background: rgba(22, 163, 74, 0.2); color: #86efac; border: 1px solid rgba(134, 239, 172, 0.3); }
+  .status-pill.dirty { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); animation: pulseWarn 2s infinite; }
+  .status-pill.live { background: #1e293b; color: #94a3b8; border: 1px solid #334155; font-weight: 500; }
+  @keyframes pulseWarn { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.25); } 50% { box-shadow: 0 0 0 4px rgba(251,191,36,0); } }
+  header.topbar input.search { width: 210px; background: #1e293b; border-color: #334155; color: #f8fafc; }
+  header.topbar input.search::placeholder { color: #94a3b8; }
+  header.topbar button { background: #1e293b; color: #e2e8f0; border-color: #334155; font-size: 12.5px; padding: 5px 10px; }
+  header.topbar button:hover { background: #334155; }
+  header.topbar button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  header.topbar button.primary:hover { background: #1d4ed8; }
+  header.topbar button.warn-btn { background: #d97706; border-color: #f59e0b; color: #fff; }
+  header.topbar button.warn-btn:hover { background: #b45309; }
+  .spacer { flex: 1; }
+
+  /* KPI Summary Strip */
+  .kpi-bar {
+    background: #ffffff; border-bottom: 1px solid var(--border); padding: 8px 16px;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; flex-shrink: 0;
+  }
+  .kpi-card {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 7px 12px;
+    display: flex; align-items: center; gap: 10px; cursor: pointer; transition: all .15s ease;
+  }
+  .kpi-card:hover { border-color: #93c5fd; background: var(--primary-soft); transform: translateY(-1px); }
+  .kpi-icon {
+    width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0; background: #fff; border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .kpi-meta { min-width: 0; }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-val { font-size: 17px; font-weight: 800; color: var(--text); line-height: 1.2; display: flex; align-items: baseline; gap: 5px; }
+  .kpi-sub { font-size: 10.5px; font-weight: 500; color: var(--muted); }
+
+  /* Secondary Nav + File Tools */
+  nav.tabs {
+    background: var(--panel); border-bottom: 1px solid var(--border); padding: 0 16px; display: flex; gap: 4px; align-items: center;
+    flex-shrink: 0; flex-wrap: wrap;
+  }
+  nav.tabs button.tab-btn {
+    border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 14px;
+    font-weight: 600; color: var(--muted); background: transparent;
+  }
+  nav.tabs button.tab-btn:hover { color: var(--text); background: #f8fafc; }
+  nav.tabs button.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-soft); }
+  .sub-tools { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+  .sub-tools button { font-size: 12px; padding: 4px 9px; }
+
+  /* Workspace Layout */
+  .workspace { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
+  .main-area { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: auto; position: relative; }
+  .drawer {
+    width: var(--drawer-width); min-width: 290px; max-width: 580px; background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: -4px 0 18px rgba(15,23,42,0.06); z-index: 15; position: relative;
+    flex-shrink: 0;
+  }
+  .drawer.hidden { display: none; }
+  .drawer-resizer {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 5px; cursor: col-resize; z-index: 20; transition: background .15s;
+  }
+  .drawer-resizer:hover, .drawer-resizer.active { background: var(--primary); }
+  .drawer-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    background: #f8fafc; font-weight: 700; font-size: 15px; gap: 8px;
+  }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12.5px; font-weight: 700; color: #475569; display: flex; justify-content: space-between; align-items: center; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .section-box { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; gap: 9px; }
+  .section-box h4 { margin: 0; font-size: 12.5px; color: #334155; font-weight: 700; letter-spacing: .3px; display: flex; align-items: center; justify-content: space-between; }
+
+  /* Balance Meter */
+  .balance-box {
+    border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 12px 14px; background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04); display: flex; flex-direction: column; gap: 9px;
+  }
+  .balance-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 13.5px; }
+  .bal-pill { font-size: 11.5px; padding: 3px 9px; border-radius: 99px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .bal-weak { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .bal-mid { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+  .bal-strong { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  .bal-row { display: flex; flex-direction: column; gap: 3px; }
+  .bal-row-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: #334155; }
+  .bal-track { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .bal-fill { height: 100%; border-radius: 99px; transition: width .25s ease, background .25s ease; }
+  .bal-fill.weak { background: #f59e0b; }
+  .bal-fill.mid { background: #22c55e; }
+  .bal-fill.strong { background: #ef4444; }
+
+  /* Slider + Number input combo */
+  .slider-row { display: grid; grid-template-columns: 1fr 74px; gap: 8px; align-items: center; }
+
+  /* Tab A: Tower List + Layered Path Table */
+  .sidebar {
+    width: 210px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-head { padding: 11px 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13.5px; }
+  .sidebar-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .tower-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-size: 13.5px; border: 1.5px solid transparent;
+    transition: all .15s;
+  }
+  .tower-item:hover { background: #f1f5f9; }
+  .tower-item.active { background: var(--primary-soft); border-color: #93c5fd; color: var(--primary); font-weight: 700; }
+  .sc-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .sc-phys { background: var(--phys); } .sc-eco { background: var(--eco); } .sc-magic { background: var(--magic); } .sc-ctl { background: var(--ctl); }
+  .sc-hero { background: var(--hero); } .sc-home { background: var(--home); }
+
+  /* School card accents */
+  .accent-phys { border-top: 4px solid var(--phys) !important; }
+  .accent-eco { border-top: 4px solid var(--eco) !important; }
+  .accent-magic { border-top: 4px solid var(--magic) !important; }
+  .accent-ctl { border-top: 4px solid var(--ctl) !important; }
+
+  .dag-wrap { flex: 1; overflow: auto; padding: 16px 20px; position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+  .dag-toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--panel); padding: 11px 16px;
+    border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow); flex-shrink: 0;
+  }
+  .dag-board {
+    flex: 1; position: relative; background: #fafcff;
+    border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow); overflow: auto; min-height: 360px; padding: 20px 24px;
+  }
+  .canvas-stage {
+    position: relative; min-width: max-content; min-height: 100%;
+  }
+  .dag-svg { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1; overflow: visible; }
+  .dag-cols { display: flex; gap: 48px; position: relative; z-index: 2; align-items: flex-start; min-width: max-content; }
+  .dag-col { display: flex; flex-direction: column; gap: 14px; min-width: 224px; }
+  .dag-col-title {
+    font-size: 13px; font-weight: 800; color: #334155; text-align: center; padding: 6px 12px;
+    background: #e2e8f0; border-radius: 99px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+
+  .node-card {
+    background: #fff; border: 2px solid var(--border-strong); border-radius: 14px; padding: 12px 14px; cursor: pointer;
+    box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s, transform .15s; position: relative; width: 228px;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .node-card:hover { border-color: #60a5fa; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .node-card.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px rgba(37,99,235,0.16); }
+  .node-card.merged { border-style: dashed; border-color: var(--purple); }
+  .node-card .nc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+  .node-card .nc-id { font-size: 10.5px; font-family: monospace; background: #f1f5f9; color: #475569; padding: 1px 6px; border-radius: 5px; flex-shrink: 0; }
+  .node-card .nc-desc, .tech-node .nc-desc { font-size: 12px; color: #475569; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
+  .node-card .nc-tags, .tech-node .nc-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: #f1f5f9; color: #334155; font-weight: 600; }
+  .tag.merge { background: var(--purple-soft); color: #6b21a8; font-weight: 700; }
+  .tag.power { background: var(--warn-soft); color: #92400e; }
+
+  /* Card Inline Req Selector & Quick Actions */
+  .card-req-box {
+    margin-top: 8px; padding-top: 7px; border-top: 1px dashed #e2e8f0;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .card-req-label { font-size: 11px; font-weight: 700; color: #64748b; display: flex; justify-content: space-between; align-items: center; }
+  .req-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .req-chip {
+    font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid #cbd5e1;
+    background: #f8fafc; color: #475569; cursor: pointer; font-weight: 600; transition: all .12s;
+  }
+  .req-chip:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+  .req-chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .card-actions { display: flex; gap: 5px; margin-top: 7px; }
+  .mini-btn { font-size: 11px; padding: 3px 8px; border-radius: 7px; }
+
+  /* Simulator strip in Tab A */
+  .sim-box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 11px 16px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; box-shadow: var(--shadow); }
+  .sim-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+
+  /* Tab B: Tech Tree */
+  .tech-wrap { flex: 1; display: flex; flex-direction: column; overflow: auto; padding: 16px 20px; gap: 14px; min-width: 0; min-height: 0; }
+  .tech-board {
+    flex: 1; position: relative; background: #fafcff;
+    border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow); overflow: auto; min-height: 360px; padding: 20px 24px;
+  }
+  .branch-tabs { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+  .branch-tabs button { border-radius: 99px; padding: 7px 14px; }
+  .branch-tabs button.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .tech-layers { display: flex; flex-direction: column; gap: 22px; position: relative; z-index: 2; min-width: max-content; }
+  .tech-layer { display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,0.95); border: 1px solid var(--border); border-radius: 14px; padding: 12px 18px; box-shadow: var(--shadow); }
+  .tech-layer-meta { width: 126px; flex-shrink: 0; font-size: 12.5px; }
+  .tech-layer-nodes { display: flex; gap: 18px; flex-wrap: wrap; flex: 1; }
+  .tech-node {
+    position: relative; background: #fff; border: 2px solid var(--border-strong); border-radius: 14px; padding: 12px 14px;
+    width: 248px; cursor: pointer; transition: all .15s; box-shadow: var(--shadow);
+  }
+  .tech-node:hover { border-color: #60a5fa; transform: translateY(-1px); }
+  .tech-node.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px rgba(37,99,235,0.16); }
+  .tech-node.kind-mid { border-color: #f59e0b; background: #fffbeb; }
+  .tech-node.kind-big { border-color: #8b5cf6; background: #f5f3ff; }
+
+  /* Tab C: Heroes & Traits */
+  .scroll-wrap { flex: 1; overflow: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 14px; }
+  .hero-card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 16px; cursor: pointer;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; transition: all .15s;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .hero-card:hover { border-color: #93c5fd; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .hero-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .hero-card .nc-desc { font-size: 13px; color: #475569; line-height: 1.55; padding: 2px 0; }
+  table.data-table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 14px; overflow: hidden; border: 1px solid var(--border); font-size: 13px; box-shadow: var(--shadow); }
+  table.data-table th, table.data-table td { padding: 10px 13px; border-bottom: 1px solid var(--border); text-align: left; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45; }
+  table.data-table th { background: #f8fafc; font-weight: 700; color: var(--muted); }
+  table.data-table tr:hover td { background: #f8fafc; cursor: pointer; }
+  table.data-table tr.selected td { background: var(--primary-soft); }
+
+  /* Tab D: Interaction Matrix */
+  .matrix-scroll { flex: 1; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); min-height: 320px; }
+  table.matrix { border-collapse: collapse; font-size: 12px; }
+  table.matrix th, table.matrix td { border: 1px solid #e2e8f0; padding: 6px 5px; text-align: center; min-width: 92px; height: 64px; vertical-align: middle; }
+  table.matrix th { background: #f8fafc; position: sticky; top: 0; z-index: 3; font-weight: 700; }
+  table.matrix th.row-h { left: 0; z-index: 4; text-align: left; min-width: 118px; padding: 6px 10px; }
+  table.matrix td.cell { cursor: pointer; transition: background .12s; color: #94a3b8; }
+  table.matrix td.cell:hover { background: #eff6ff; color: var(--primary); }
+  table.matrix td.cell.has { background: #ecfdf5; color: #065f46; font-weight: 700; border-color: #a7f3d0; }
+  table.matrix td.cell.has-custom { background: #f5f3ff; color: #5b21b6; font-weight: 700; border-color: #ddd6fe; }
+  table.matrix td.cell.selected { outline: 2.5px solid var(--primary); outline-offset: -2px; }
+  .mx-badges { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin-top: 4px; }
+  .mx-badge {
+    font-size: 10px; padding: 1px 5px; border-radius: 5px; font-weight: 700;
+    background: rgba(255,255,255,0.85); color: #0f172a; border: 1px solid rgba(15,23,42,0.12); white-space: nowrap;
+  }
+
+  .req-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; }
+  .req-item { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 7px; border-radius: 6px; background: #fff; border: 1px solid #e2e8f0; }
+  .req-item input { width: auto; }
+
+  /* Import Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(3px);
+    z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal-card {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 620px; max-height: 88vh;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,0.28); border: 1px solid var(--border);
+  }
+  .modal-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 15px; background: #f8fafc;
+  }
+  .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: #f8fafc; }
+  .dropzone {
+    border: 2px dashed #94a3b8; border-radius: 12px; padding: 22px 16px; text-align: center; background: #f8fafc;
+    cursor: pointer; transition: all .15s; color: var(--muted); font-size: 13px;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+  .diff-box {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #f8fafc; font-size: 12.5px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .diff-item { display: flex; align-items: center; gap: 8px; }
+
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff;
+    padding: 9px 18px; border-radius: 99px; font-size: 13px; z-index: 99; box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+  .muted { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="title">🛡️ 守護家園資料編輯器</div>
+  <span id="dirtyBadge" class="status-pill clean">🟢 已儲存</span>
+  <span id="syncBadge" class="status-pill live">⚡ 即時同步</span>
+  <input id="searchInput" class="search" type="search" placeholder="🔍 搜尋塔 / 科技 / 英雄 / 互動...">
+  <button id="undoBtn" onclick="undo()" disabled>↩ 復原 (0)</button>
+  <div class="spacer"></div>
+  <button id="writeBtn" class="primary" onclick="writeProjectFile()">💾 寫回專案</button>
+  <button onclick="copyJsModule()" title="複製 guard_data.js 代碼">📋 複製代碼</button>
+  <button class="primary" onclick="openPreview()">🎮 遊戲測試</button>
+</header>
+
+<section class="kpi-bar" id="kpiBar"></section>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="A" onclick="switchTab('A')">🗼 A. 塔與特化</button>
+  <button class="tab-btn" data-tab="B" onclick="switchTab('B')">🔬 B. 科技樹</button>
+  <button class="tab-btn" data-tab="C" onclick="switchTab('C')">🦸 C. 英雄與特性</button>
+  <button class="tab-btn" data-tab="D" onclick="switchTab('D')">✨ D. 互動與奇效</button>
+  <div class="spacer"></div>
+  <div class="sub-tools">
+    <button onclick="pickProjectDir()" title="指定 guard_data.js 所在資料夾">📂 資料夾</button>
+    <button onclick="openImportModal()" title="匯入 JSON 或 guard_data.js">📥 匯入</button>
+    <button onclick="exportJson()" title="匯出 JSON 備份">📤 匯出</button>
+    <button onclick="downloadJsModule()" title="下載 guard_data.js">⬇️ 下載 JS</button>
+    <button onclick="resetAll()" title="恢復為專案原始資料">🔄 重設</button>
+    <button id="toggleDrawerBtn" onclick="toggleDrawer()" style="display:none">◨ 屬性面板</button>
+  </div>
+</nav>
+
+<div class="workspace">
+  <div id="mainArea" class="main-area"></div>
+  <aside id="drawer" class="drawer hidden">
+    <div class="drawer-resizer" id="drawerResizer" title="左右拖曳調整面板寬度"></div>
+    <div class="drawer-head">
+      <span id="drawerTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">屬性編輯</span>
+      <button onclick="closeDrawer()" style="padding:3px 8px;font-size:12px" title="收合屬性面板">» 收合</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+</div>
+
+<!-- 友善拖放匯入彈窗 -->
+<div id="importModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeImportModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>📥 匯入設定檔（JSON / guard_data.js）</span>
+      <button onclick="closeImportModal()" style="padding:3px 8px">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="importDropzone" class="dropzone" onclick="document.getElementById('importFileInput').click()">
+        <b>拖曳 .json 或 .js 檔案到此處</b>，或點擊選擇檔案
+        <input id="importFileInput" type="file" accept=".json,.js" style="display:none" onchange="handleImportFile(event)">
+      </div>
+      <div class="field">
+        <label>或直接貼上 JSON / guard_data.js 內容：<button type="button" onclick="parseImportPreview()" style="padding:2px 8px;font-size:11px">🔍 解析預覽</button></label>
+        <textarea id="importTextArea" rows="6" placeholder="貼上 guard_data_backup.json 或 guard_data.js 內容..." oninput="scheduleImportParse()"></textarea>
+      </div>
+      <div id="importDiffBox" class="diff-box">
+        <span class="muted">請拖入檔案或貼上內容以檢視變更摘要預覽。</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button onclick="closeImportModal()">取消</button>
+      <button id="confirmImportBtn" class="primary" onclick="applyImportedData()" disabled>✅ 確認套用匯入</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 載入專案最新資料檔（不影響 index.html 與正式存檔） -->
+<script src="../guard.js"></script>
+<script src="../guard_trait.js"></script>
+<script src="../guard_tech.js"></script>
+<script src="../guard_lv.js"></script>
+<script>
+'use strict';
+
+// 預設朋友/食材隱藏解鎖（與 guard_ui.js 的 GD_HIDE 同步，因 guard_ui.js 依賴主畫面全域變數故不直接載入）
+const DEFAULT_HIDE = {
+  water: { by: 'jpOcto', q: '我有八隻腳,腳上有好多吸盤,遇到危險會噴墨汁。', why: '章魚把水吸進身體,再從漏斗用力噴出去,像火箭一樣往前衝。' },
+  cold: { by: 'polarBear', q: '我是住在冰天雪地的白色大熊。', why: '北極熊住在北極的冰上,厚厚的脂肪和毛讓牠不怕冷。' },
+  heat: { food: '辣椒', q: '我是紅紅尖尖的食材,開心農場種得出來,吃一口嘴巴像著火。', why: '辣椒裡的辣椒素會刺激舌頭上感覺「燙」的神經,所以吃起來像被燙到,其實嘴巴沒有真的燒傷。' },
+  elec: { by: 'hammerhead', q: '我是一種鯊魚,頭長得像一把槌子。', why: '雙髻鯊頭上有很多小孔,能感覺到獵物身體發出的微弱電流。' },
+  wind: { by: 'buzzard', q: '我是一種老鷹,每年會成群飛過台灣。', why: '灰面鵟鷹過境時,會乘著上升的熱氣流盤旋,再滑翔到很遠的地方。' },
+  natural: { by: 'duck', q: '我扁扁的嘴巴呱呱叫,會在水田裡游泳。', why: '鴨子會吃田裡的福壽螺和小蟲,有些農夫放鴨子到稻田幫忙除害。' },
+  sticky: { by: 'treeFrog', q: '我是綠色的小青蛙,常常趴在樹上。', why: '莫氏樹蛙的腳趾末端有吸盤,可以穩穩貼在葉子和樹幹上。' },
+  light: { by: 'firefly', q: '晚上,我的肚子尾端一閃一閃會發光。', why: '螢火蟲的腹部末端會發光,用一閃一閃的光找同伴。' },
+  dark: { by: 'owl', q: '我是晚上才出來的鳥,眼睛又大又圓。', why: '領角鴞晚上出來活動,大大的眼睛在暗的地方也看得清楚。' },
+  poison: { by: 'lionfish', q: '我是一種魚,鰭張開來像獅子的鬃毛。', why: '獅子魚的鰭上有毒刺,保護自己不被吃掉。' },
+  music: { by: 'whistlingThrush', q: '我是藍紫色的鳥,常在溪邊,叫聲像吹口哨。', why: '台灣紫嘯鶇的叫聲又尖又響,像在吹口哨。' },
+  sleep: { by: 'koala', q: '我住在澳洲,抱著尤加利樹,一天睡很久。', why: '無尾熊一天要睡 18 到 22 個小時,因為尤加利葉的營養很少,要省力氣。' },
+  grav: { by: 'asianElephant', q: '我住在亞洲,鼻子長長的,是很重的大個子。', why: '亞洲象很重:成年公象平均大約 4 公噸,最重可以到 6 公噸左右。' }
+};
+
+const OVERRIDE_KEY = 'GD_EDITOR_OVERRIDE';
+const clone = x => JSON.parse(JSON.stringify(x));
+
+// 擷取專案原始基準資料
+function captureBaseline() {
+  const traitMeta = {};
+  Object.entries(GD.TRAIT || {}).forEach(([k, v]) => {
+    traitMeta[k] = {
+      hooks: ['spawn', 'tick', 'spd', 'hit', 'bite', 'seen', 'test'].filter(h => typeof v[h] === 'function'),
+      note: v.note || ''
+    };
+  });
+  const heroCombo = {};
+  Object.entries(GD.HERO_COMBO || {}).forEach(([k, v]) => {
+    heroCombo[k] = { n: v.n, d: v.d };
+  });
+  return {
+    TOWERS: clone(GD.TOWERS),
+    SPEC: clone(GD.SPEC),
+    EVO9: clone(GD.EVO9),
+    TECH: clone(GD.TECH),
+    TECH_COST: clone(GD.TECH_COST),
+    HEROES: clone(GD.HEROES),
+    TAL: clone(GD.TAL),
+    AWAKE: clone(GD.AWAKE),
+    SKR: clone(GD.SKR),
+    REACT: clone(GD.REACT),
+    TRAIT_META: traitMeta,
+    HIDE: clone(GD.HIDE || DEFAULT_HIDE),
+    HERO_COMBO: heroCombo,
+    INTERACTIONS: clone(GD.INTERACTIONS || {}),
+    LV: clone(GD.LV)
+  };
+}
+
+const BASELINE = captureBaseline();
+let SAVED_SNAPSHOT = clone(BASELINE);
+let DATA = captureBaseline();
+let UNDO_STACK = [];
+let dirHandle = null;
+let PENDING_IMPORT = null;
+
+const STATE = {
+  tab: 'A',
+  search: '',
+  towerKey: Object.keys(DATA.TOWERS)[0] || 'water',
+  specId: null, // '__BASE__' or node id
+  techBranch: Object.keys(DATA.TECH)[0] || 'phys',
+  techNodeLoc: null, // { b, i, k }
+  heroView: 'cards', // 'cards' | 'table'
+  heroId: null,
+  traitId: null,
+  matrixMode: 'tt', // 'tt' | 'th' | 'lvcombo' | 'hide' | 'hcombo'
+  matrixCell: null,
+  simPath: [],
+  drawerHasContent: false
+};
+
+// 初始化時檢查是否有 localStorage 覆蓋
+(function loadSavedOverride() {
+  try {
+    const raw = localStorage.getItem(OVERRIDE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    Object.keys(BASELINE).forEach(k => {
+      if (saved[k] !== undefined) DATA[k] = saved[k];
+    });
+    if (saved.TRAIT && !saved.TRAIT_META) DATA.TRAIT_META = saved.TRAIT;
+    syncIntoRuntimeGD();
+    toast('已載入上次編輯的即時預覽資料');
+  } catch (e) { console.warn(e); }
+})();
+
+function syncIntoRuntimeGD() {
+  GD.TOWERS = clone(DATA.TOWERS);
+  GD.TOWER_KEYS = Object.keys(GD.TOWERS);
+  GD.SPEC = clone(DATA.SPEC);
+  GD.EVO9 = clone(DATA.EVO9);
+  GD.TECH = clone(DATA.TECH);
+  GD.TECH_COST = clone(DATA.TECH_COST);
+  GD.HEROES = clone(DATA.HEROES);
+  GD.TAL = clone(DATA.TAL);
+  GD.AWAKE = clone(DATA.AWAKE);
+  GD.SKR = clone(DATA.SKR);
+  GD.REACT = clone(DATA.REACT);
+  GD.INTERACTIONS = clone(DATA.INTERACTIONS);
+}
+
+function countDiffItems(a, b) {
+  let count = 0;
+  const countObj = (o1, o2) => {
+    const keys = new Set([...Object.keys(o1 || {}), ...Object.keys(o2 || {})]);
+    keys.forEach(k => {
+      if (JSON.stringify((o1 || {})[k]) !== JSON.stringify((o2 || {})[k])) count++;
+    });
+  };
+  countObj(a.TOWERS, b.TOWERS);
+  Object.keys(a.SPEC || {}).forEach(tk => countObj(a.SPEC[tk], (b.SPEC || {})[tk]));
+  Object.keys(b.SPEC || {}).forEach(tk => { if (!a.SPEC[tk]) count += Object.keys(b.SPEC[tk] || {}).length; });
+  countObj(a.TECH, b.TECH);
+  if (JSON.stringify(a.TECH_COST) !== JSON.stringify(b.TECH_COST)) count++;
+  countObj(a.HEROES, b.HEROES);
+  countObj(a.TAL, b.TAL);
+  countObj(a.AWAKE, b.AWAKE);
+  countObj(a.INTERACTIONS, b.INTERACTIONS);
+  countObj(a.HIDE, b.HIDE);
+  countObj(a.HERO_COMBO, b.HERO_COMBO);
+  countObj(a.TRAIT_META, b.TRAIT_META);
+  return count;
+}
+
+function updateDirtyBadge() {
+  const n = countDiffItems(DATA, SAVED_SNAPSHOT);
+  const badge = document.getElementById('dirtyBadge');
+  const writeBtn = document.getElementById('writeBtn');
+  if (!badge) return;
+  if (n > 0) {
+    badge.className = 'status-pill dirty';
+    badge.textContent = `🟠 有 ${n} 項未儲存變更`;
+    if (writeBtn) { writeBtn.classList.remove('primary'); writeBtn.classList.add('warn-btn'); }
+  } else {
+    badge.className = 'status-pill clean';
+    badge.textContent = '🟢 已儲存 / 無未儲存變更';
+    if (writeBtn) { writeBtn.classList.remove('warn-btn'); writeBtn.classList.add('primary'); }
+  }
+}
+
+function renderKpiBar() {
+  const bar = document.getElementById('kpiBar');
+  if (!bar) return;
+  const towerCount = Object.keys(DATA.TOWERS || {}).length;
+  const specCount = Object.values(DATA.SPEC || {}).reduce((s, sp) => s + Object.keys(sp || {}).length, 0);
+  const branchCount = Object.keys(DATA.TECH || {}).length;
+  const layerStars = (DATA.TECH_COST || []).reduce((s, v) => s + Number(v || 0), 0);
+  const totalTechNodes = Object.values(DATA.TECH || {}).reduce((s, B) => s + (B.t || []).reduce((ls, l) => ls + l.length, 0), 0);
+  const heroCount = Object.keys(DATA.HEROES || {}).length;
+  const traitCount = Object.keys(DATA.TRAIT_META || {}).length;
+  const lvComboCount = (DATA.LV || []).reduce((s, L) => s + ((L.combo || []).length), 0);
+  const interactCount = Object.keys(DATA.REACT || {}).length + Object.keys(DATA.INTERACTIONS || {}).length + Object.keys(DATA.HERO_COMBO || {}).length + lvComboCount;
+
+  bar.innerHTML = `
+    <div class="kpi-card" onclick="switchTab('A')">
+      <div class="kpi-icon">🗼</div>
+      <div class="kpi-meta"><div class="kpi-label">總塔數</div><div class="kpi-val">${towerCount}<span class="kpi-sub">座防禦塔</span></div></div>
+    </div>
+    <div class="kpi-card" onclick="switchTab('A')">
+      <div class="kpi-icon">🌿</div>
+      <div class="kpi-meta"><div class="kpi-label">特化節點數</div><div class="kpi-val">${specCount}<span class="kpi-sub">個分支節點</span></div></div>
+    </div>
+    <div class="kpi-card" onclick="switchTab('B')">
+      <div class="kpi-icon">⭐</div>
+      <div class="kpi-meta"><div class="kpi-label">科技樹總星數</div><div class="kpi-val">${layerStars * branchCount}<span class="kpi-sub">${branchCount} 分支 / ${totalTechNodes} 節點</span></div></div>
+    </div>
+    <div class="kpi-card" onclick="switchTab('C')">
+      <div class="kpi-icon">🦸</div>
+      <div class="kpi-meta"><div class="kpi-label">英雄數</div><div class="kpi-val">${heroCount}<span class="kpi-sub">${traitCount} 種害蟲特性</span></div></div>
+    </div>
+    <div class="kpi-card" onclick="switchTab('D')">
+      <div class="kpi-icon">✨</div>
+      <div class="kpi-meta"><div class="kpi-label">奇效互動組合數</div><div class="kpi-val">${interactCount}<span class="kpi-sub">反應 / 合體 / 關卡</span></div></div>
+    </div>
+  `;
+}
+
+function pushUndo() {
+  UNDO_STACK.push(JSON.stringify(DATA));
+  if (UNDO_STACK.length > 50) UNDO_STACK.shift();
+  updateUndoBtn();
+}
+
+function updateUndoBtn() {
+  const b = document.getElementById('undoBtn');
+  b.disabled = UNDO_STACK.length === 0;
+  b.textContent = `↩ 復原 (${UNDO_STACK.length})`;
+}
+
+function undo() {
+  if (!UNDO_STACK.length) return;
+  DATA = JSON.parse(UNDO_STACK.pop());
+  updateUndoBtn();
+  commit(false);
+  render();
+  toast('已復原上一步');
+}
+
+document.addEventListener('keydown', e => {
+  const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inInput) {
+    e.preventDefault();
+    undo();
+  }
+});
+
+function commit(recordUndo = false) {
+  if (recordUndo) pushUndo();
+  syncIntoRuntimeGD();
+  try {
+    const payload = {
+      TOWERS: DATA.TOWERS,
+      SPEC: DATA.SPEC,
+      EVO9: DATA.EVO9,
+      TECH: DATA.TECH,
+      TECH_COST: DATA.TECH_COST,
+      HEROES: DATA.HEROES,
+      TAL: DATA.TAL,
+      AWAKE: DATA.AWAKE,
+      SKR: DATA.SKR,
+      REACT: DATA.REACT,
+      INTERACTIONS: DATA.INTERACTIONS,
+      TRAIT: DATA.TRAIT_META,
+      HIDE: DATA.HIDE,
+      HERO_COMBO: DATA.HERO_COMBO,
+      LV: DATA.LV
+    };
+    localStorage.setItem(OVERRIDE_KEY, JSON.stringify(payload));
+    const badge = document.getElementById('syncBadge');
+    badge.textContent = '⚡ 即時預覽 ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    toast('寫入 localStorage 失敗: ' + e.message);
+  }
+  updateDirtyBadge();
+}
+
+function mutate(fn) {
+  pushUndo();
+  fn();
+  commit(false);
+  render();
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function openPreview() {
+  commit(false);
+  window.open('../index.html?debug', '_blank');
+}
+
+function resetAll() {
+  if (!confirm('確定要清除編輯器暫存並恢復為專案目前的原始資料嗎？')) return;
+  pushUndo();
+  DATA = clone(BASELINE);
+  SAVED_SNAPSHOT = clone(BASELINE);
+  localStorage.removeItem(OVERRIDE_KEY);
+  syncIntoRuntimeGD();
+  STATE.specId = null;
+  STATE.techNodeLoc = null;
+  STATE.heroId = null;
+  STATE.matrixCell = null;
+  closeDrawer();
+  updateDirtyBadge();
+  render();
+  toast('已重設為專案原始資料');
+}
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  STATE.search = e.target.value.trim().toLowerCase();
+  render();
+});
+
+function switchTab(t) {
+  STATE.tab = t;
+  document.querySelectorAll('nav.tabs button.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  closeDrawer();
+  render();
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.add('hidden');
+  const btn = document.getElementById('toggleDrawerBtn');
+  if (btn) btn.style.display = STATE.drawerHasContent ? 'inline-flex' : 'none';
+}
+
+function toggleDrawer() {
+  const d = document.getElementById('drawer');
+  if (d.classList.contains('hidden')) {
+    d.classList.remove('hidden');
+    document.getElementById('toggleDrawerBtn').style.display = 'none';
+  } else {
+    closeDrawer();
+  }
+}
+
+function openDrawer(title, html) {
+  STATE.drawerHasContent = true;
+  document.getElementById('drawerTitle').textContent = title;
+  document.getElementById('drawerBody').innerHTML = html;
+  document.getElementById('drawer').classList.remove('hidden');
+  const btn = document.getElementById('toggleDrawerBtn');
+  if (btn) btn.style.display = 'none';
+}
+
+// 屬性面板左右拖曳調整寬度
+(function initDrawerResizer() {
+  const resizer = document.getElementById('drawerResizer');
+  if (!resizer) return;
+  let resizing = false;
+  resizer.addEventListener('mousedown', e => {
+    resizing = true;
+    resizer.classList.add('active');
+    document.body.style.cursor = 'col-resize';
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!resizing) return;
+    const w = Math.max(270, Math.min(580, window.innerWidth - e.clientX));
+    document.documentElement.style.setProperty('--drawer-width', w + 'px');
+  });
+  window.addEventListener('mouseup', () => {
+    if (!resizing) return;
+    resizing = false;
+    resizer.classList.remove('active');
+    document.body.style.cursor = '';
+  });
+})();
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ==================== 匯出 / 複製 / 拖放匯入 / File System Access API ==================== */
+function buildJsModuleString() {
+  return `/* 自動由 tools/guard_editor.html 匯出 — ${new Date().toLocaleString()} */\n` +
+    `(function () {\n` +
+    `  if (typeof GD === 'undefined') return;\n` +
+    `  GD.TOWERS = ${JSON.stringify(DATA.TOWERS, null, 2)};\n` +
+    `  GD.TOWER_KEYS = Object.keys(GD.TOWERS);\n` +
+    `  GD.SPEC = ${JSON.stringify(DATA.SPEC, null, 2)};\n` +
+    `  GD.EVO9 = ${JSON.stringify(DATA.EVO9, null, 2)};\n` +
+    `  GD.TECH = ${JSON.stringify(DATA.TECH, null, 2)};\n` +
+    `  GD.TECH_COST = ${JSON.stringify(DATA.TECH_COST)};\n` +
+    `  GD.HEROES = ${JSON.stringify(DATA.HEROES, null, 2)};\n` +
+    `  GD.TAL = ${JSON.stringify(DATA.TAL, null, 2)};\n` +
+    `  GD.AWAKE = ${JSON.stringify(DATA.AWAKE, null, 2)};\n` +
+    `  GD.SKR = ${JSON.stringify(DATA.SKR, null, 2)};\n` +
+    `  GD.REACT = ${JSON.stringify(DATA.REACT, null, 2)};\n` +
+    `  GD.INTERACTIONS = ${JSON.stringify(DATA.INTERACTIONS, null, 2)};\n` +
+    `  GD.HIDE = Object.assign(GD.HIDE || {}, ${JSON.stringify(DATA.HIDE, null, 2)});\n` +
+    `})();\n`;
+}
+
+async function copyJsModule() {
+  const code = buildJsModuleString();
+  try {
+    await navigator.clipboard.writeText(code);
+    toast('📋 已複製 guard_data.js 設定檔代碼到剪貼簿');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('📋 已複製設定檔代碼');
+  }
+}
+
+async function pickProjectDir() {
+  if (!window.showDirectoryPicker) {
+    alert('此瀏覽器不支援 File System Access API（或非 HTTPS/localhost 環境），請改用「下載 JS 模組」或「複製設定檔代碼」。');
+    return;
+  }
+  try {
+    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    toast('已連結專案資料夾：' + dirHandle.name);
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('無法開啟資料夾：' + e.message);
+  }
+}
+
+async function writeProjectFile() {
+  if (!dirHandle) {
+    await pickProjectDir();
+    if (!dirHandle) return;
+  }
+  try {
+    const fh = await dirHandle.getFileHandle('guard_data.js', { create: true });
+    const w = await fh.createWritable();
+    await w.write(buildJsModuleString());
+    await w.close();
+    SAVED_SNAPSHOT = clone(DATA);
+    updateDirtyBadge();
+    toast('✅ 已成功寫回 guard_data.js 至 ' + dirHandle.name);
+  } catch (e) {
+    toast('寫入失敗：' + e.message);
+  }
+}
+
+function downloadJsModule() {
+  const blob = new Blob([buildJsModuleString()], { type: 'application/javascript;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'guard_data.js';
+  a.click();
+  toast('已下載 guard_data.js');
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'guard_data_backup.json';
+  a.click();
+  toast('已匯出 JSON 備份');
+}
+
+function openImportModal() {
+  PENDING_IMPORT = null;
+  document.getElementById('importTextArea').value = '';
+  document.getElementById('importDiffBox').innerHTML = '<span class="muted">請拖入 .json / .js 檔案或貼上內容以檢視變更摘要預覽。</span>';
+  document.getElementById('confirmImportBtn').disabled = true;
+  document.getElementById('importModal').classList.remove('hidden');
+}
+
+function closeImportModal() {
+  document.getElementById('importModal').classList.add('hidden');
+}
+
+(function initImportDropzone() {
+  const dz = document.getElementById('importDropzone');
+  if (!dz) return;
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) readImportFile(file);
+  });
+})();
+
+function handleImportFile(e) {
+  const file = e.target.files[0];
+  if (file) readImportFile(file);
+  e.target.value = '';
+}
+
+function readImportFile(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    document.getElementById('importTextArea').value = r.result;
+    parseImportPreview();
+  };
+  r.readAsText(file);
+}
+
+let _importTimer = null;
+function scheduleImportParse() {
+  clearTimeout(_importTimer);
+  _importTimer = setTimeout(parseImportPreview, 250);
+}
+
+function parseImportText(text) {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error('內容為空');
+  if (trimmed.startsWith('{')) {
+    return JSON.parse(trimmed);
+  }
+  // 嘗試解析 guard_data.js 模組格式
+  if (/\bGD\s*\./.test(trimmed)) {
+    const sandboxGD = { HIDE: clone(DATA.HIDE) };
+    const fn = new Function('GD', trimmed + '\nreturn GD;');
+    const res = fn(sandboxGD);
+    if (res && typeof res === 'object') return res;
+  }
+  return JSON.parse(trimmed);
+}
+
+function parseImportPreview() {
+  const text = document.getElementById('importTextArea').value;
+  const box = document.getElementById('importDiffBox');
+  const btn = document.getElementById('confirmImportBtn');
+  if (!text.trim()) {
+    PENDING_IMPORT = null;
+    btn.disabled = true;
+    box.innerHTML = '<span class="muted">請拖入 .json / .js 檔案或貼上內容以檢視變更摘要預覽。</span>';
+    return;
+  }
+  try {
+    const parsed = parseImportText(text);
+    const candidate = clone(DATA);
+    const keysApplied = [];
+    Object.keys(BASELINE).forEach(k => {
+      if (parsed[k] !== undefined) { candidate[k] = parsed[k]; keysApplied.push(k); }
+    });
+    if (parsed.TRAIT && !parsed.TRAIT_META) { candidate.TRAIT_META = parsed.TRAIT; keysApplied.push('TRAIT_META'); }
+    if (!keysApplied.length) throw new Error('未偵測到有效的遊戲資料欄位（TOWERS / SPEC / TECH / HEROES 等）');
+
+    const diffs = [];
+    const diffSection = (label, a, b) => {
+      const ka = Object.keys(a || {}), kb = Object.keys(b || {});
+      const added = kb.filter(k => !ka.includes(k));
+      const removed = ka.filter(k => !kb.includes(k));
+      const modified = kb.filter(k => ka.includes(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+      if (added.length || removed.length || modified.length) {
+        diffs.push(`<div class="diff-item"><b>${label}：</b>${added.length ? `<span class="tag" style="background:#dcfce7;color:#166534">+新增 ${added.length}</span>` : ''} ${modified.length ? `<span class="tag" style="background:#fef3c7;color:#92400e">✎修改 ${modified.length}</span>` : ''} ${removed.length ? `<span class="tag" style="background:#fee2e2;color:#991b1b">-移除 ${removed.length}</span>` : ''}</div>`);
+      }
+    };
+    diffSection('🗼 防禦塔', DATA.TOWERS, candidate.TOWERS);
+    // 特化節點統計
+    let spAdd = 0, spMod = 0, spRem = 0;
+    const allTk = new Set([...Object.keys(DATA.SPEC || {}), ...Object.keys(candidate.SPEC || {})]);
+    allTk.forEach(tk => {
+      const a = DATA.SPEC[tk] || {}, b = candidate.SPEC[tk] || {};
+      Object.keys(b).forEach(id => { if (!a[id]) spAdd++; else if (JSON.stringify(a[id]) !== JSON.stringify(b[id])) spMod++; });
+      Object.keys(a).forEach(id => { if (!b[id]) spRem++; });
+    });
+    if (spAdd || spMod || spRem) {
+      diffs.push(`<div class="diff-item"><b>🌿 特化節點：</b>${spAdd ? `<span class="tag" style="background:#dcfce7;color:#166534">+新增 ${spAdd}</span>` : ''} ${spMod ? `<span class="tag" style="background:#fef3c7;color:#92400e">✎修改 ${spMod}</span>` : ''} ${spRem ? `<span class="tag" style="background:#fee2e2;color:#991b1b">-移除 ${spRem}</span>` : ''}</div>`);
+    }
+    diffSection('🔬 科技樹分支', DATA.TECH, candidate.TECH);
+    if (JSON.stringify(DATA.TECH_COST) !== JSON.stringify(candidate.TECH_COST)) {
+      diffs.push(`<div class="diff-item"><b>⭐ 科技星數成本：</b><span class="tag" style="background:#fef3c7;color:#92400e">✎已調整</span></div>`);
+    }
+    diffSection('🦸 英雄', DATA.HEROES, candidate.HEROES);
+    diffSection('✨ 自訂互動矩陣', DATA.INTERACTIONS, candidate.INTERACTIONS);
+    diffSection('🐾 隱藏解鎖', DATA.HIDE, candidate.HIDE);
+
+    PENDING_IMPORT = candidate;
+    btn.disabled = false;
+    box.innerHTML = diffs.length
+      ? `<div><b>變更摘要預覽：</b></div>${diffs.join('')}`
+      : `<div style="color:var(--success)">✓ 解析成功，內容與目前資料完全一致（無差異）。</div>`;
+  } catch (err) {
+    PENDING_IMPORT = null;
+    btn.disabled = true;
+    box.innerHTML = `<div style="color:var(--danger)">❌ 解析失敗：${esc(err.message)}</div>`;
+  }
+}
+
+function applyImportedData() {
+  if (!PENDING_IMPORT) return;
+  const imported = PENDING_IMPORT;
+  mutate(() => {
+    Object.keys(BASELINE).forEach(k => { if (imported[k] !== undefined) DATA[k] = imported[k]; });
+  });
+  closeImportModal();
+  toast('✅ 已成功套用匯入資料');
+}
+
+/* ==================== 總渲染入口 ==================== */
+function render() {
+  renderKpiBar();
+  updateDirtyBadge();
+  const area = document.getElementById('mainArea');
+  if (STATE.tab === 'A') renderTabA(area);
+  else if (STATE.tab === 'B') renderTabB(area);
+  else if (STATE.tab === 'C') renderTabC(area);
+  else if (STATE.tab === 'D') renderTabD(area);
+}
+
+/* ==================== 分頁 A：塔與特化（DAG 梯子／匯流圖） ==================== */
+function getSpecTierLv(k, id) {
+  const N = (DATA.SPEC[k] || {})[id];
+  if (N && N.lv != null) return Number(N.lv);
+  if (/^[a-z]$/.test(id)) return 3;
+  if (/^[a-z]\d+$/.test(id)) return 6;
+  return 9;
+}
+
+function getSpecReqs(k, id) {
+  const N = (DATA.SPEC[k] || {})[id];
+  if (N && Array.isArray(N.req)) return N.req;
+  if (k === 'scare' && DATA.EVO9) {
+    const evo = Object.entries(DATA.EVO9).filter(([, arr]) => arr.includes(id)).map(([p]) => p);
+    if (evo.length) return evo;
+  }
+  const m = /^([a-z])\d+$/.exec(id);
+  return m ? [m[1]] : [];
+}
+
+/* ==================== 平衡性視覺指標 (Balance Meter) ==================== */
+function evalBalanceStatus(val, low, high) {
+  if (val < low) return 'weak';
+  if (val > high) return 'strong';
+  return 'mid';
+}
+
+function renderBalanceMeter(title, metrics) {
+  const statusMap = {
+    weak: { cls: 'bal-weak', text: '🟡 偏弱' },
+    mid: { cls: 'bal-mid', text: '🟢 適中' },
+    strong: { cls: 'bal-strong', text: '🔴 偏強' }
+  };
+  const scores = metrics.map(m => m.status === 'weak' ? -1 : (m.status === 'strong' ? 1 : 0));
+  const avg = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
+  const overall = avg <= -0.35 ? 'weak' : (avg >= 0.35 ? 'strong' : 'mid');
+  const ov = statusMap[overall];
+
+  return `
+    <div class="balance-box" id="balanceMeterBox">
+      <div class="balance-head">
+        <span>⚖️ ${esc(title)}</span>
+        <span class="bal-pill ${ov.cls}">整體 ${ov.text}</span>
+      </div>
+      ${metrics.map(m => {
+        const st = statusMap[m.status];
+        const pct = Math.max(6, Math.min(100, Math.round(m.pct)));
+        return `
+          <div class="bal-row">
+            <div class="bal-row-top">
+              <span>${esc(m.label)}</span>
+              <span><b>${esc(m.valueText)}</b> <span class="bal-pill ${st.cls}" style="padding:1px 6px;font-size:10.5px">${st.text}</span></span>
+            </div>
+            <div class="bal-track"><div class="bal-fill ${m.status}" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function calcTowerBalance(T) {
+  const dmgArr = (T.dmg || [0]).map(Number);
+  const costArr = (T.cost || [60]).map(Number);
+  const avgDmg = dmgArr.reduce((a, b) => a + b, 0) / (dmgArr.length || 1);
+  const avgCost = Math.max(1, costArr.reduce((a, b) => a + b, 0) / (costArr.length || 1));
+  const rate = Math.max(0.1, Number(T.rate || 1));
+  const dps = avgDmg / rate;
+  const rng = Number(T.rng || 0);
+  const spd = 1 / rate;
+  const cp = (dps / avgCost) * 100;
+  return [
+    { label: '攻擊力 (平均秒傷 DPS)', valueText: `${dps.toFixed(1)}/s`, pct: (dps / 32) * 100, status: evalBalanceStatus(dps, 6, 22) },
+    { label: '攻速 (每秒攻擊次數)', valueText: `${spd.toFixed(2)} 次/秒`, pct: (spd / 2.2) * 100, status: evalBalanceStatus(spd, 0.55, 1.55) },
+    { label: '攻擊範圍', valueText: `${rng} px`, pct: (rng / 240) * 100, status: evalBalanceStatus(rng, 90, 175) },
+    { label: '性價比 (每 100 元秒傷)', valueText: `${cp.toFixed(1)}`, pct: (cp / 35) * 100, status: evalBalanceStatus(cp, 8, 24) }
+  ];
+}
+
+function calcSpecBalance(N) {
+  const dm = Number(N.dm || 1);
+  const rt = Number(N.rt || 1);
+  const rg = Number(N.rg || 1);
+  const spdMul = 1 / Math.max(0.2, rt);
+  const aoeBonus = N.aoe ? Number(N.aoe) / 100 : 0;
+  const tgBonus = N.tg ? (Number(N.tg) - 1) * 0.25 : 0;
+  const powerScore = dm * spdMul * (1 + aoeBonus + tgBonus);
+  return [
+    { label: '攻擊力倍率', valueText: `×${dm.toFixed(2)}`, pct: (dm / 2.5) * 100, status: evalBalanceStatus(dm, 1.05, 1.85) },
+    { label: '攻速倍率 (1/rt)', valueText: `×${spdMul.toFixed(2)}`, pct: (spdMul / 2.2) * 100, status: evalBalanceStatus(spdMul, 0.9, 1.65) },
+    { label: '範圍倍率', valueText: `×${rg.toFixed(2)}`, pct: (rg / 1.8) * 100, status: evalBalanceStatus(rg, 0.95, 1.45) },
+    { label: '綜合戰力提升', valueText: `×${powerScore.toFixed(2)}`, pct: (powerScore / 3.2) * 100, status: evalBalanceStatus(powerScore, 1.15, 2.35) }
+  ];
+}
+
+function calcHeroBalance(H) {
+  const hp = Number(H.hp || 0);
+  const dmg = Number(H.dmg || 0);
+  const rate = Math.max(0.1, Number(H.rate || 1));
+  const dps = dmg / rate;
+  const rng = Number(H.rng || 0);
+  const cd = Number((H.mag && H.mag.cd) || 20);
+  return [
+    { label: '生命力 (HP)', valueText: `${hp}`, pct: (hp / 220) * 100, status: evalBalanceStatus(hp, 80, 160) },
+    { label: '攻擊力 (秒傷)', valueText: `${dps.toFixed(1)}/s`, pct: (dps / 25) * 100, status: evalBalanceStatus(dps, 6, 17) },
+    { label: '攻擊範圍', valueText: `${rng} px`, pct: (rng / 180) * 100, status: evalBalanceStatus(rng, 55, 125) },
+    { label: '技能週轉 (冷卻)', valueText: `${cd} 秒`, pct: ((30 - Math.min(28, cd)) / 25) * 100, status: evalBalanceStatus(30 - cd, 8, 18) }
+  ];
+}
+
+function calcMatrixBalance(p) {
+  const dmg = Number(p.dmg || 1);
+  const slow = Number(p.slow || 0);
+  const dur = Number(p.dur || 0);
+  const rng = Number(p.rng || 0);
+  const score = (dmg - 1) * 40 + slow * 0.6 + dur * 4 + rng * 0.25;
+  return [
+    { label: '傷害爆發', valueText: `×${dmg.toFixed(1)}`, pct: (dmg / 3.0) * 100, status: evalBalanceStatus(dmg, 1.1, 2.1) },
+    { label: '緩速控場', valueText: `${slow}%`, pct: (slow / 90) * 100, status: evalBalanceStatus(slow, 15, 55) },
+    { label: '影響範圍 / 持續', valueText: `+${rng}px · ${dur}s`, pct: ((rng / 200) * 50 + (dur / 12) * 50), status: evalBalanceStatus(rng + dur * 10, 30, 140) },
+    { label: '綜合奇效強度', valueText: `${Math.round(score)} 分`, pct: (score / 110) * 100, status: evalBalanceStatus(score, 20, 70) }
+  ];
+}
+
+/* ==================== 分頁 A：分層路徑表＋前置勾選器 ==================== */
+function renderTabA(area) {
+  const keys = Object.keys(DATA.TOWERS).filter(k => {
+    if (!STATE.search) return true;
+    const T = DATA.TOWERS[k];
+    return k.toLowerCase().includes(STATE.search) || (T.n || '').toLowerCase().includes(STATE.search);
+  });
+  if (!DATA.TOWERS[STATE.towerKey] && keys.length) STATE.towerKey = keys[0];
+  const tk = STATE.towerKey;
+  const T = DATA.TOWERS[tk];
+  const sp = DATA.SPEC[tk] || {};
+
+  // 依 lv 分欄（確保 Lv 3 / Lv 6 / Lv 9 清晰橫向分層）
+  const tiersMap = new Map([[3, []], [6, []], [9, []]]);
+  Object.entries(sp).forEach(([id, N]) => {
+    const lv = getSpecTierLv(tk, id);
+    if (!tiersMap.has(lv)) tiersMap.set(lv, []);
+    tiersMap.get(lv).push([id, N]);
+  });
+  const sortedLvs = Array.from(tiersMap.keys()).sort((a, b) => a - b);
+
+  area.innerHTML = `
+    <div class="sidebar">
+      <div class="sidebar-head">
+        <span>塔列表 (${keys.length})</span>
+        <button onclick="addTower()" style="padding:4px 9px;font-size:12px">+ 新增塔</button>
+      </div>
+      <div class="sidebar-list">
+        ${keys.map(k => {
+          const t = DATA.TOWERS[k];
+          return `<div class="tower-item ${k === tk ? 'active' : ''}" onclick="selectTower('${esc(k)}')">
+            <span class="sc-dot sc-${esc(t.sc)}"></span>
+            <span>${esc(t.em || '🗼')} ${esc(t.n)}</span>
+            <span class="muted" style="margin-left:auto;font-size:10.5px">${esc(k)}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="dag-wrap">
+      ${T ? `
+      <div class="dag-toolbar">
+        <strong style="font-size:16px">${esc(T.em || '🗼')} ${esc(T.n)}</strong>
+        <span class="tag">${esc(T.sc)} 流</span>
+        <span class="tag">屬性: ${esc(T.el || '無')}</span>
+        <span class="muted">💡 點擊卡片「前置條件」標籤即可切換連線，點擊「＋分支」快速新增下一階！</span>
+        <div class="spacer"></div>
+        <button onclick="addSpecNode(3)">＋ Lv 3 分支</button>
+        <button onclick="addSpecNode(6)">＋ Lv 6 分支</button>
+        <button onclick="addSpecNode(9)">＋ Lv 9 匯流</button>
+      </div>
+      <div class="dag-board" id="dagCanvas">
+        <div class="canvas-stage" id="dagStage">
+          <svg class="dag-svg" id="dagSvg"></svg>
+          <div class="dag-cols">
+            <div class="dag-col">
+              <div class="dag-col-title">Lv 1~2 基礎塔 →</div>
+              <div class="node-card accent-${esc(T.sc)} ${STATE.specId === '__BASE__' ? 'selected' : ''}" data-node="__BASE__" onclick="editBaseTower()">
+                <div class="nc-top"><span>${esc(T.em)} ${esc(T.n)}</span><span class="nc-id">${esc(tk)}</span></div>
+                <div class="nc-desc">${esc(T.d || '')}</div>
+                <div class="nc-tags">
+                  <span class="tag">造價 ${(T.cost || []).join('/')}</span>
+                  <span class="tag">傷害 ${(T.dmg || []).join('/')}</span>
+                  <span class="tag">射程 ${T.rng}</span>
+                </div>
+                <div class="card-actions" onclick="event.stopPropagation()">
+                  <button class="mini-btn" onclick="addChildSpecNode('__BASE__', 3)">＋ 新增 Lv 3 分支</button>
+                </div>
+              </div>
+            </div>
+            ${sortedLvs.map((lv, idx) => `
+              <div class="dag-col">
+                <div class="dag-col-title">Lv ${lv} 特化 ${idx < sortedLvs.length - 1 ? '→' : ''}</div>
+                ${tiersMap.get(lv).map(([id, N]) => {
+                  const reqs = getSpecReqs(tk, id);
+                  const isMerge = reqs.length > 1;
+                  const tags = [];
+                  if (isMerge) tags.push(`<span class="tag merge">🔀 匯流 (${reqs.join('+')})</span>`);
+                  if (N.dm) tags.push(`<span class="tag">傷×${N.dm}</span>`);
+                  if (N.rt) tags.push(`<span class="tag">速×${N.rt}</span>`);
+                  if (N.rg) tags.push(`<span class="tag">程×${N.rg}</span>`);
+                  if (N.aoe) tags.push(`<span class="tag">AOE ${N.aoe}</span>`);
+                  if (N.power) tags.push(`<span class="tag power">⚡要電</span>`);
+                  if (N.replace) tags.push(`<span class="tag merge">取代前段</span>`);
+                  const prevNodes = Object.entries(sp).filter(([oid]) => oid !== id && getSpecTierLv(tk, oid) < lv);
+                  const nextLv = lv < 6 ? 6 : (lv < 9 ? 9 : null);
+                  return `<div class="node-card accent-${esc(T.sc)} ${STATE.specId === id ? 'selected' : ''} ${isMerge ? 'merged' : ''}" data-node="${esc(id)}" onclick="editSpecNode('${esc(id)}')">
+                    <div class="nc-top">
+                      <span>${esc(N.n)}</span>
+                      <div style="display:flex;align-items:center;gap:4px">
+                        <span class="nc-id">${esc(id)}</span>
+                        <button class="danger mini-btn" style="padding:1px 6px" title="刪除此分支" onclick="event.stopPropagation();deleteSpecNode('${esc(id)}')">✕</button>
+                      </div>
+                    </div>
+                    <div class="nc-desc">${esc(N.d || '')}</div>
+                    <div class="nc-tags">${tags.join('')}</div>
+                    ${prevNodes.length ? `
+                      <div class="card-req-box" onclick="event.stopPropagation()">
+                        <div class="card-req-label"><span>前置條件 (req)：</span><span>${reqs.length ? `已選 ${reqs.length}` : '基礎直連'}</span></div>
+                        <div class="req-chips">
+                          ${prevNodes.map(([oid, ON]) => `<button type="button" class="req-chip ${reqs.includes(oid) ? 'on' : ''}" onclick="toggleSpecReqQuick('${esc(id)}','${esc(oid)}',event)" title="${esc(ON.n)}">${reqs.includes(oid) ? '✓ ' : ''}${esc(oid)} ${esc(ON.n.slice(0,4))}</button>`).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+                    ${nextLv ? `
+                      <div class="card-actions" onclick="event.stopPropagation()">
+                        <button class="mini-btn" onclick="addChildSpecNode('${esc(id)}', ${nextLv})">＋ Lv ${nextLv} 分支</button>
+                      </div>
+                    ` : ''}
+                  </div>`;
+                }).join('')}
+                <button class="mini-btn" style="justify-content:center;border-style:dashed" onclick="addSpecNode(${lv})">＋ 新增 Lv ${lv} 節點</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="sim-box">
+        <div class="sim-row">
+          <strong>🧪 升級路徑與數值模擬器：</strong>
+          <span id="simStatus" class="muted"></span>
+          <button onclick="resetSim()">重置為 Lv 1</button>
+        </div>
+        <div class="sim-row" id="simPicks"></div>
+      </div>
+      ` : '<div class="muted">請選擇或新增一座塔</div>'}
+    </div>
+  `;
+  if (T) {
+    requestAnimationFrame(() => drawDagLines(tk, sp));
+    renderSimBox(tk);
+  }
+}
+
+function toggleSpecReqQuick(id, oid, e) {
+  if (e) e.stopPropagation();
+  const tk = STATE.towerKey, N = DATA.SPEC[tk][id];
+  if (!N) return;
+  mutate(() => {
+    let arr = getSpecReqs(tk, id).slice();
+    if (arr.includes(oid)) arr = arr.filter(x => x !== oid);
+    else arr.push(oid);
+    N.req = arr;
+  });
+  if (STATE.specId === id) editSpecNode(id);
+}
+
+function addChildSpecNode(parentId, targetLv) {
+  const tk = STATE.towerKey;
+  if (!DATA.SPEC[tk]) DATA.SPEC[tk] = {};
+  const sp = DATA.SPEC[tk];
+  let idx = Object.keys(sp).length + 1;
+  let newId = (parentId === '__BASE__' ? 's' : parentId) + '_' + idx;
+  while (sp[newId]) { idx++; newId = (parentId === '__BASE__' ? 's' : parentId) + '_' + idx; }
+  mutate(() => {
+    sp[newId] = {
+      n: `新 Lv${targetLv} 特化`,
+      d: '請編輯說明與數值',
+      dm: 1.3,
+      lv: targetLv,
+      req: parentId === '__BASE__' ? [] : [parentId]
+    };
+    if (targetLv >= 9 && (!DATA.TOWERS[tk].max || DATA.TOWERS[tk].max < targetLv)) {
+      DATA.TOWERS[tk].max = targetLv;
+    }
+  });
+  editSpecNode(newId);
+  toast(`已新增 Lv ${targetLv} 分支節點 (${newId})`);
+}
+
+function drawDagLines(tk, sp) {
+  const stage = document.getElementById('dagStage');
+  const svg = document.getElementById('dagSvg');
+  if (!stage || !svg) return;
+  const rect = stage.getBoundingClientRect();
+  svg.setAttribute('width', stage.scrollWidth);
+  svg.setAttribute('height', stage.scrollHeight);
+  const pos = {};
+  stage.querySelectorAll('.node-card').forEach(el => {
+    const r = el.getBoundingClientRect();
+    pos[el.dataset.node] = {
+      x1: r.left - rect.left,
+      x2: r.right - rect.left,
+      yc: r.top - rect.top + r.height / 2
+    };
+  });
+
+  const paths = [];
+  Object.keys(sp).forEach(id => {
+    const reqs = getSpecReqs(tk, id);
+    const sources = reqs.length ? reqs : (getSpecTierLv(tk, id) <= 3 ? ['__BASE__'] : []);
+    sources.forEach(src => {
+      const a = pos[src], b = pos[id];
+      if (!a || !b) return;
+      const dx = Math.max(28, (b.x1 - a.x2) * 0.5);
+      const isNodeSel = STATE.specId === id || STATE.specId === src;
+      const isMerge = reqs.length > 1;
+      const color = isNodeSel ? '#2563eb' : (isMerge ? '#8b5cf6' : '#94a3b8');
+      const sw = isNodeSel ? 3 : (isMerge ? 2.2 : 1.8);
+      const d = `M ${a.x2} ${a.yc} C ${a.x2 + dx} ${a.yc}, ${b.x1 - dx} ${b.yc}, ${b.x1} ${b.yc}`;
+      paths.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" ${isMerge ? 'stroke-dasharray="6,3"' : ''}/>`);
+    });
+  });
+  svg.innerHTML = paths.join('');
+}
+
+function renderSimBox(tk) {
+  const statusEl = document.getElementById('simStatus');
+  const picksEl = document.getElementById('simPicks');
+  if (!statusEl || !picksEl) return;
+  const maxLv = DATA.TOWERS[tk].max || GD.MAXLV || 6;
+  const fakeW = { tk: {} };
+  const fakeT = {
+    k: tk, D: DATA.TOWERS[tk], lv: 1, p1: null, p2: null, p3: null, specPath: []
+  };
+  // 重播已選模擬步驟
+  const validPath = [];
+  for (let lv = 1; lv < maxLv; lv++) {
+    const picks = GD.picks(fakeT);
+    const chosen = STATE.simPath[lv - 1];
+    if (picks) {
+      if (chosen && picks.includes(chosen)) {
+        fakeT.lv++;
+        fakeT.specPath.push(chosen);
+        if (fakeT.lv === 3 || !fakeT.p1) fakeT.p1 = chosen;
+        else if (fakeT.lv === 6 || !fakeT.p2) fakeT.p2 = chosen;
+        else fakeT.p3 = chosen;
+        validPath.push(chosen);
+      } else break;
+    } else if (chosen === '__UP__') {
+      fakeT.lv++;
+      validPath.push('__UP__');
+    } else break;
+  }
+  const st = GD.tstat(fakeT, fakeW);
+  statusEl.innerHTML = `目前 <b>Lv ${fakeT.lv}</b>（${esc(GD.tname(fakeT))}）｜傷害 <b>${st.dmg.toFixed(1)}</b>｜射程 <b>${Math.round(st.rng)}</b>｜冷卻 <b>${st.rate.toFixed(2)}s</b>｜AOE <b>${st.aoe}</b>｜目標數 <b>${st.tg}</b>`;
+  const nextPicks = GD.picks(fakeT);
+  if (fakeT.lv >= maxLv) {
+    picksEl.innerHTML = '<span class="tag merge">已達最高等級</span>';
+  } else if (nextPicks) {
+    picksEl.innerHTML = `<span>升至 Lv ${fakeT.lv + 1} 可選特化：</span>` + nextPicks.map(pk => {
+      const N = DATA.SPEC[tk][pk];
+      return `<button class="primary" onclick="simStep('${esc(pk)}')">${esc(N ? N.n : pk)} (${esc(pk)})</button>`;
+    }).join('');
+  } else {
+    picksEl.innerHTML = `<button onclick="simStep('__UP__')">⬆ 升至 Lv ${fakeT.lv + 1}</button>`;
+  }
+}
+
+function simStep(pk) { STATE.simPath.push(pk); renderSimBox(STATE.towerKey); }
+function resetSim() { STATE.simPath = []; renderSimBox(STATE.towerKey); }
+
+function selectTower(k) {
+  STATE.towerKey = k;
+  STATE.specId = '__BASE__';
+  STATE.simPath = [];
+  render();
+  editBaseTower();
+}
+
+function addTower() {
+  const id = prompt('請輸入新塔的英文 ID（例如 laserTower）：');
+  if (!id || !/^[a-zA-Z0-9_]+$/.test(id)) return;
+  if (DATA.TOWERS[id]) return alert('此 ID 已存在！');
+  mutate(() => {
+    DATA.TOWERS[id] = { n: '新防禦塔', em: '🗼', sc: 'phys', el: 'water', cost: [60, 70, 90], rng: 120, rate: 1.2, dmg: [8, 12, 16], d: '新塔說明' };
+    DATA.SPEC[id] = {
+      a: { n: '路線 A', d: '特化 A', dm: 1.3, lv: 3, req: [] },
+      b: { n: '路線 B', d: '特化 B', rg: 1.2, lv: 3, req: [] }
+    };
+    STATE.towerKey = id;
+    STATE.specId = '__BASE__';
+  });
+  editBaseTower();
+}
+
+function editBaseTower() {
+  const k = STATE.towerKey, T = DATA.TOWERS[k];
+  if (!T) return;
+  STATE.specId = '__BASE__';
+  document.querySelectorAll('.node-card').forEach(el => el.classList.toggle('selected', el.dataset.node === '__BASE__'));
+  openDrawer(`編輯基礎塔：${T.n}`, `
+    ${renderBalanceMeter('基礎塔平衡性指標', calcTowerBalance(T))}
+    <div class="field-row">
+      <div class="field"><label>名稱 (n)</label><input value="${esc(T.n)}" onchange="updTower('${k}','n',this.value)"></div>
+      <div class="field"><label>圖示 (em)</label><input value="${esc(T.em||'')}" onchange="updTower('${k}','em',this.value)"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>流派 (sc)</label>
+        <select onchange="updTower('${k}','sc',this.value)">
+          ${['phys','eco','magic','ctl'].map(s => `<option value="${s}" ${T.sc===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>屬性 (el)</label><input value="${esc(T.el||'')}" onchange="updTower('${k}','el',this.value)"></div>
+    </div>
+    <div class="field"><label>造價 Lv1,2,3 (cost)</label><input value="${(T.cost||[]).join(',')}" onchange="updTowerArr('${k}','cost',this.value)"></div>
+    <div class="field"><label>傷害 Lv1,2,3 (dmg)</label><input value="${(T.dmg||[]).join(',')}" onchange="updTowerArr('${k}','dmg',this.value)"></div>
+    <div class="field-row-3">
+      <div class="field"><label>射程 (rng)</label><input type="number" value="${T.rng||0}" onchange="updTower('${k}','rng',+this.value)"></div>
+      <div class="field"><label>攻速 (rate)</label><input type="number" step="0.1" value="${T.rate||1}" onchange="updTower('${k}','rate',+this.value)"></div>
+      <div class="field"><label>最高等級 (max)</label><input type="number" value="${T.max||''}" placeholder="6" onchange="updTowerOpt('${k}','max',this.value)"></div>
+    </div>
+    <div class="field-row-3">
+      <div class="field"><label>AOE 半徑</label><input type="number" value="${T.aoe||''}" onchange="updTowerOpt('${k}','aoe',this.value)"></div>
+      <div class="field"><label>擊退 (push)</label><input type="number" value="${T.push||''}" onchange="updTowerOpt('${k}','push',this.value)"></div>
+      <div class="field"><label>對空 (air)</label>
+        <select onchange="updTower('${k}','air',this.value==='true')">
+          <option value="true" ${T.air!==false?'selected':''}>是</option>
+          <option value="false" ${T.air===false?'selected':''}>否</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>說明 (d)</label><textarea rows="2" onchange="updTower('${k}','d',this.value)">${esc(T.d||'')}</textarea></div>
+    <div class="field"><label>知識卡 (k)</label><textarea rows="2" onchange="updTowerOpt('${k}','k',this.value,true)">${esc(T.k||'')}</textarea></div>
+    <button class="danger" onclick="deleteTower('${k}')">🗑️ 刪除此塔</button>
+  `);
+}
+
+function updTower(k, prop, val) { mutate(() => { DATA.TOWERS[k][prop] = val; }); editBaseTower(); }
+function updTowerOpt(k, prop, val, isStr) {
+  mutate(() => {
+    if (val === '') delete DATA.TOWERS[k][prop];
+    else DATA.TOWERS[k][prop] = isStr ? val : Number(val);
+  });
+  editBaseTower();
+}
+function updTowerArr(k, prop, val) {
+  mutate(() => { DATA.TOWERS[k][prop] = val.split(',').map(x => Number(x.trim())).filter(x => !isNaN(x)); });
+  editBaseTower();
+}
+function deleteTower(k) {
+  if (!confirm(`確定刪除塔「${DATA.TOWERS[k].n}」(${k})？`)) return;
+  mutate(() => {
+    delete DATA.TOWERS[k];
+    delete DATA.SPEC[k];
+    STATE.towerKey = Object.keys(DATA.TOWERS)[0] || '';
+    STATE.specId = null;
+  });
+  closeDrawer();
+}
+
+function addSpecNode(defaultLv) {
+  const tk = STATE.towerKey;
+  const id = prompt(`新增 Lv ${defaultLv} 特化節點 ID（例如 merge1 或 a3）：`);
+  if (!id || !/^[a-zA-Z0-9_]+$/.test(id)) return;
+  if (!DATA.SPEC[tk]) DATA.SPEC[tk] = {};
+  if (DATA.SPEC[tk][id]) return alert('節點 ID 已存在');
+  mutate(() => {
+    DATA.SPEC[tk][id] = { n: '新特化', d: '說明', lv: defaultLv, req: [] };
+    if (defaultLv >= 9 && (!DATA.TOWERS[tk].max || DATA.TOWERS[tk].max < defaultLv)) DATA.TOWERS[tk].max = defaultLv;
+  });
+  editSpecNode(id);
+}
+
+function editSpecNode(id) {
+  const tk = STATE.towerKey, N = DATA.SPEC[tk][id];
+  if (!N) return;
+  STATE.specId = id;
+  render();
+  const lv = getSpecTierLv(tk, id);
+  const reqs = getSpecReqs(tk, id);
+  const allOthers = Object.entries(DATA.SPEC[tk]).filter(([oid]) => oid !== id && getSpecTierLv(tk, oid) < lv);
+  const vsStr = N.vs ? Object.entries(N.vs).map(([a, b]) => `${a}:${b}`).join(', ') : '';
+
+  openDrawer(`編輯特化節點：${N.n} (${id})`, `
+    ${renderBalanceMeter('特化強化平衡性', calcSpecBalance(N))}
+    <div class="field-row">
+      <div class="field"><label>節點 ID</label><input value="${esc(id)}" onchange="renameSpecNode('${id}', this.value)"></div>
+      <div class="field"><label>目標等級 (lv)</label><input type="number" value="${lv}" onchange="updSpec('${id}','lv',+this.value)"></div>
+    </div>
+    <div class="field"><label>名稱 (n)</label><input value="${esc(N.n)}" onchange="updSpec('${id}','n',this.value)"></div>
+    <div class="field"><label>說明 (d)</label><textarea rows="2" onchange="updSpec('${id}','d',this.value)">${esc(N.d||'')}</textarea></div>
+
+    <div class="section-box">
+      <h4>🔀 前置來源節點 (支援多前置匯流)</h4>
+      <div class="req-list">
+        ${allOthers.length ? allOthers.map(([oid, ON]) => `
+          <label class="req-item">
+            <input type="checkbox" ${reqs.includes(oid) ? 'checked' : ''} onchange="toggleSpecReq('${id}','${oid}',this.checked)">
+            <span><b>${esc(ON.n)}</b> (${esc(oid)} · Lv${getSpecTierLv(tk, oid)})</span>
+          </label>
+        `).join('') : '<span class="muted">無更低階的前置節點（此為起點層）</span>'}
+      </div>
+      <div class="field">
+        <label>匯流條件 (reqMode)</label>
+        <select onchange="updSpec('${id}','reqMode',this.value)">
+          <option value="any" ${N.reqMode!=='all'?'selected':''}>任一前置即可解鎖 (OR 匯流)</option>
+          <option value="all" ${N.reqMode==='all'?'selected':''}>須滿足所有勾選前置 (AND)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row-3">
+      <div class="field"><label>傷害倍率 dm</label><input type="number" step="0.1" value="${N.dm||''}" onchange="updSpecOpt('${id}','dm',this.value)"></div>
+      <div class="field"><label>冷卻倍率 rt</label><input type="number" step="0.1" value="${N.rt||''}" onchange="updSpecOpt('${id}','rt',this.value)"></div>
+      <div class="field"><label>射程倍率 rg</label><input type="number" step="0.1" value="${N.rg||''}" onchange="updSpecOpt('${id}','rg',this.value)"></div>
+    </div>
+    <div class="field-row-3">
+      <div class="field"><label>狀態倍率 dur</label><input type="number" step="0.1" value="${N.dur||''}" onchange="updSpecOpt('${id}','dur',this.value)"></div>
+      <div class="field"><label>AOE 半徑</label><input type="number" value="${N.aoe!==undefined?N.aoe:''}" onchange="updSpecOpt('${id}','aoe',this.value)"></div>
+      <div class="field"><label>目標數 tg</label><input type="number" value="${N.tg||''}" onchange="updSpecOpt('${id}','tg',this.value)"></div>
+    </div>
+    <div class="field-row-3">
+      <div class="field"><label>連鎖 chain</label><input type="number" value="${N.chain||''}" onchange="updSpecOpt('${id}','chain',this.value)"></div>
+      <div class="field"><label>穿透 pierce</label><input type="number" value="${N.pierce||''}" onchange="updSpecOpt('${id}','pierce',this.value)"></div>
+      <div class="field"><label>擊退 push</label><input type="number" value="${N.push||''}" onchange="updSpecOpt('${id}','push',this.value)"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>主屬性覆蓋 (el)</label><input value="${esc(N.el||'')}" onchange="updSpecOpt('${id}','el',this.value,true)"></div>
+      <div class="field"><label>附加狀態 (el2)</label><input value="${esc(N.el2||'')}" onchange="updSpecOpt('${id}','el2',this.value,true)"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>特效鍵 (fx)</label><input value="${esc(N.fx||'')}" onchange="updSpecOpt('${id}','fx',this.value,true)"></div>
+      <div class="field"><label>克制倍率 (vs)</label><input placeholder="fly:2, frozen:2.5" value="${esc(vsStr)}" onchange="updSpecVs('${id}',this.value)"></div>
+    </div>
+    <div class="field-row">
+      <label class="req-item"><input type="checkbox" ${N.power?'checked':''} onchange="updSpecOpt('${id}','power',this.checked?'1':'')">⚡ 需要電力 (power)</label>
+      <label class="req-item"><input type="checkbox" ${N.replace?'checked':''} onchange="updSpecOpt('${id}','replace',this.checked?'1':'')">🔄 取代前段數值</label>
+    </div>
+    <div class="field"><label>知識卡 (k)</label><textarea rows="2" onchange="updSpecOpt('${id}','k',this.value,true)">${esc(N.k||'')}</textarea></div>
+    <button class="danger" onclick="deleteSpecNode('${id}')">🗑️ 刪除此特化節點</button>
+  `);
+}
+
+function updSpec(id, prop, val) { mutate(() => { DATA.SPEC[STATE.towerKey][id][prop] = val; }); editSpecNode(id); }
+function updSpecOpt(id, prop, val, isStr) {
+  mutate(() => {
+    const N = DATA.SPEC[STATE.towerKey][id];
+    if (val === '') delete N[prop];
+    else N[prop] = isStr ? val : Number(val);
+  });
+  editSpecNode(id);
+}
+function updSpecVs(id, val) {
+  mutate(() => {
+    const N = DATA.SPEC[STATE.towerKey][id];
+    if (!val.trim()) { delete N.vs; return; }
+    const vs = {};
+    val.split(',').forEach(p => {
+      const [a, b] = p.split(':').map(x => x.trim());
+      if (a && !isNaN(Number(b))) vs[a] = Number(b);
+    });
+    N.vs = vs;
+  });
+}
+function toggleSpecReq(id, oid, checked) {
+  mutate(() => {
+    const tk = STATE.towerKey, N = DATA.SPEC[tk][id];
+    let arr = getSpecReqs(tk, id).slice();
+    if (checked && !arr.includes(oid)) arr.push(oid);
+    if (!checked) arr = arr.filter(x => x !== oid);
+    N.req = arr;
+  });
+  editSpecNode(id);
+}
+function renameSpecNode(oldId, newId) {
+  newId = newId.trim();
+  if (!newId || oldId === newId) return;
+  const sp = DATA.SPEC[STATE.towerKey];
+  if (sp[newId]) return alert('目標 ID 已存在');
+  mutate(() => {
+    sp[newId] = sp[oldId];
+    delete sp[oldId];
+    Object.values(sp).forEach(N => {
+      if (Array.isArray(N.req)) N.req = N.req.map(r => r === oldId ? newId : r);
+    });
+  });
+  editSpecNode(newId);
+}
+function deleteSpecNode(id) {
+  if (!confirm(`確定刪除特化節點 ${id}？`)) return;
+  mutate(() => {
+    const sp = DATA.SPEC[STATE.towerKey];
+    delete sp[id];
+    Object.values(sp).forEach(N => {
+      if (Array.isArray(N.req)) N.req = N.req.filter(r => r !== id);
+    });
+    STATE.specId = null;
+  });
+  closeDrawer();
+}
+
+/* ==================== 分頁 B：科技樹（分層路徑表＋前置勾選器） ==================== */
+function renderTabB(area) {
+  const branches = Object.keys(DATA.TECH);
+  if (!DATA.TECH[STATE.techBranch]) STATE.techBranch = branches[0];
+  const b = STATE.techBranch;
+  const B = DATA.TECH[b];
+
+  area.innerHTML = `
+    <div class="tech-wrap">
+      <div class="branch-tabs">
+        ${branches.map(bk => `<button class="${bk === b ? 'active' : ''}" onclick="selectTechBranch('${bk}')">${esc(DATA.TECH[bk].em)} ${esc(DATA.TECH[bk].n)} (${bk})</button>`).join('')}
+      </div>
+      <div class="tech-board" id="techBoard">
+        <div class="canvas-stage" id="techStage">
+          <svg class="dag-svg" id="techSvg"></svg>
+          <div class="tech-layers">
+            ${(B.t || []).map((layer, i) => {
+              const prevLayer = i > 0 ? (B.t[i - 1] || []) : [];
+              return `
+              <div class="tech-layer">
+                <div class="tech-layer-meta">
+                  <b>第 ${i + 1} 層</b><br>
+                  <span class="muted">成本：</span>
+                  <input type="number" style="width:54px;padding:2px 5px;display:inline-block" value="${DATA.TECH_COST[i] || 0}" onchange="updTechCost(${i}, +this.value)"> ⭐
+                  <div style="margin-top:6px"><button class="mini-btn" onclick="addTechNode('${b}', ${i})">＋ 新增節點</button></div>
+                </div>
+                <div class="tech-layer-nodes">
+                  ${layer.map((N, k) => {
+                    if (STATE.search && !N.n.toLowerCase().includes(STATE.search) && !N.d.toLowerCase().includes(STATE.search)) return '';
+                    const sel = STATE.techNodeLoc && STATE.techNodeLoc.b === b && STATE.techNodeLoc.i === i && STATE.techNodeLoc.k === k;
+                    const kindLabel = { num: '數值', mech: '小機制', mid: '★中', big: '★★大' }[N.kind] || N.kind;
+                    const nid = `${i}.${k}`;
+                    const hasCustomReq = Array.isArray(N.req);
+                    const activeReqs = hasCustomReq ? N.req : prevLayer.map((_, pk) => `${i - 1}.${pk}`);
+                    return `<div class="tech-node accent-${esc(b)} kind-${esc(N.kind)} ${sel ? 'selected' : ''}" data-node="${nid}" data-ti="${i}" data-tk="${k}" onclick="editTechNode('${b}',${i},${k})">
+                      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13.5px;margin-bottom:4px;gap:6px">
+                        <span>${esc(N.n)}</span>
+                        <div style="display:flex;align-items:center;gap:4px">
+                          <span class="tag">${esc(kindLabel)}${N.ch ? ` · 第${N.ch}章` : ''}</span>
+                          <button class="danger mini-btn" style="padding:1px 6px" title="刪除此節點" onclick="event.stopPropagation();deleteTechNode('${b}',${i},${k})">✕</button>
+                        </div>
+                      </div>
+                      <div class="nc-desc">${esc(N.d)}</div>
+                      <div class="nc-tags">
+                        ${Object.entries(N.fx || {}).map(([fk, fv]) => `<span class="tag">${esc(fk)}: ${fv}</span>`).join('')}
+                      </div>
+                      ${i > 0 && prevLayer.length ? `
+                        <div class="card-req-box" onclick="event.stopPropagation()">
+                          <div class="card-req-label">
+                            <span>前置條件：${hasCustomReq ? '自訂' : '全部'}</span>
+                            ${hasCustomReq ? `<button type="button" class="mini-btn" style="padding:1px 6px;font-size:10px" onclick="resetTechReqAll('${b}',${i},${k},event)">全選</button>` : ''}
+                          </div>
+                          <div class="req-chips">
+                            ${prevLayer.map((PN, pk) => {
+                              const pid = `${i - 1}.${pk}`;
+                              const on = activeReqs.includes(pid);
+                              return `<button type="button" class="req-chip ${on ? 'on' : ''}" onclick="toggleTechReqQuick('${b}',${i},${k},'${pid}',event)" title="${esc(PN.n)}">${on ? '✓ ' : ''}${esc(PN.n.slice(0, 5))}</button>`;
+                            }).join('')}
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  requestAnimationFrame(() => drawTechLines());
+}
+
+function toggleTechReqQuick(b, i, k, pid, e) {
+  if (e) e.stopPropagation();
+  const N = DATA.TECH[b].t[i][k];
+  if (!N) return;
+  const prevLayer = DATA.TECH[b].t[i - 1] || [];
+  mutate(() => {
+    let arr = Array.isArray(N.req) ? N.req.slice() : prevLayer.map((_, pk) => `${i - 1}.${pk}`);
+    if (arr.includes(pid)) arr = arr.filter(x => x !== pid);
+    else arr.push(pid);
+    N.req = arr;
+  });
+}
+
+function resetTechReqAll(b, i, k, e) {
+  if (e) e.stopPropagation();
+  const N = DATA.TECH[b].t[i][k];
+  if (!N) return;
+  mutate(() => { delete N.req; });
+}
+
+function drawTechLines() {
+  const stage = document.getElementById('techStage');
+  const svg = document.getElementById('techSvg');
+  if (!stage || !svg) return;
+  const b = STATE.techBranch;
+  const B = DATA.TECH[b];
+  const rect = stage.getBoundingClientRect();
+  svg.setAttribute('width', stage.scrollWidth);
+  svg.setAttribute('height', stage.scrollHeight);
+
+  const pos = {};
+  const byLayer = {};
+  stage.querySelectorAll('.tech-node').forEach(el => {
+    const id = el.dataset.node;
+    const i = +el.dataset.ti;
+    const r = el.getBoundingClientRect();
+    const p = {
+      id,
+      x1: r.left - rect.left,
+      x2: r.right - rect.left,
+      y1: r.top - rect.top,
+      y2: r.bottom - rect.top,
+      xc: r.left - rect.left + r.width / 2,
+      yc: r.top - rect.top + r.height / 2
+    };
+    pos[id] = p;
+    byLayer[i] = byLayer[i] || [];
+    byLayer[i].push(p);
+  });
+
+  const lines = [];
+  (B.t || []).forEach((layer, i) => {
+    if (i === 0) return;
+    layer.forEach((N, k) => {
+      const dstId = `${i}.${k}`;
+      const dst = pos[dstId];
+      if (!dst) return;
+      const sources = Array.isArray(N.req) ? N.req : (byLayer[i - 1] || []).map(p => p.id);
+      sources.forEach(srcId => {
+        const src = pos[srcId];
+        if (!src) return;
+        const dy = Math.max(18, Math.abs(dst.y1 - src.y2) * 0.55);
+        const isNodeSel = STATE.techNodeLoc && STATE.techNodeLoc.b === b && ((STATE.techNodeLoc.i + '.' + STATE.techNodeLoc.k) === dstId || (STATE.techNodeLoc.i + '.' + STATE.techNodeLoc.k) === srcId);
+        const color = isNodeSel ? '#2563eb' : (Array.isArray(N.req) ? '#8b5cf6' : '#cbd5e1');
+        const sw = isNodeSel ? 2.8 : (Array.isArray(N.req) ? 2.0 : 1.5);
+        const d = `M ${src.xc} ${src.y2} C ${src.xc} ${src.y2 + dy}, ${dst.xc} ${dst.y1 - dy}, ${dst.xc} ${dst.y1}`;
+        lines.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}"/>`);
+      });
+    });
+  });
+  svg.innerHTML = lines.join('');
+}
+
+function selectTechBranch(b) { STATE.techBranch = b; STATE.techNodeLoc = null; closeDrawer(); render(); }
+function updTechCost(i, v) { mutate(() => { DATA.TECH_COST[i] = v; }); }
+
+function addTechNode(b, i) {
+  mutate(() => {
+    DATA.TECH[b].t[i].push({ n: '新科技', d: '說明', fx: {}, kind: i === 3 ? 'mid' : (i === 7 ? 'big' : 'num') });
+  });
+  editTechNode(b, i, DATA.TECH[b].t[i].length - 1);
+}
+
+function editTechNode(b, i, k) {
+  STATE.techNodeLoc = { b, i, k };
+  render();
+  const N = DATA.TECH[b].t[i][k];
+  const fxEntries = Object.entries(N.fx || {});
+  openDrawer(`編輯科技：${N.n} (${b}.${i}.${k})`, `
+    <div class="field"><label>名稱 (n)</label><input value="${esc(N.n)}" onchange="updTech('${b}',${i},${k},'n',this.value)"></div>
+    <div class="field"><label>描述 (d)</label><textarea rows="3" onchange="updTech('${b}',${i},${k},'d',this.value)">${esc(N.d)}</textarea></div>
+    <div class="field-row">
+      <div class="field"><label>類型 (kind)</label>
+        <select onchange="updTech('${b}',${i},${k},'kind',this.value)">
+          ${[['num','num 數值'],['mech','mech 小機制'],['mid','mid ★中'],['big','big ★★大']].map(([v,l]) => `<option value="${v}" ${N.kind===v?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>開放章節 (ch)</label><input type="number" value="${N.ch||''}" placeholder="1" onchange="updTechOpt('${b}',${i},${k},'ch',this.value)"></div>
+    </div>
+    <div class="section-box">
+      <h4>效果鍵值對 (fx)</h4>
+      ${fxEntries.map(([fk, fv], idx) => `
+        <div class="field-row" style="grid-template-columns: 1.3fr 1fr auto; align-items:center">
+          <input value="${esc(fk)}" onchange="renameTechFx('${b}',${i},${k},'${esc(fk)}',this.value)">
+          <input type="number" step="0.05" value="${fv}" onchange="updTechFx('${b}',${i},${k},'${esc(fk)}',+this.value)">
+          <button class="danger" style="padding:4px 7px" onclick="delTechFx('${b}',${i},${k},'${esc(fk)}')">✕</button>
+        </div>
+      `).join('')}
+      <button onclick="addTechFx('${b}',${i},${k})">+ 新增效果鍵</button>
+    </div>
+    <div class="field"><label>知識卡 (k)</label><textarea rows="2" onchange="updTechOpt('${b}',${i},${k},'k',this.value,true)">${esc(N.k||'')}</textarea></div>
+    <button class="danger" onclick="deleteTechNode('${b}',${i},${k})">🗑️ 刪除此科技節點</button>
+  `);
+}
+
+function updTech(b, i, k, p, v) { mutate(() => { DATA.TECH[b].t[i][k][p] = v; }); }
+function updTechOpt(b, i, k, p, v, isStr) {
+  mutate(() => {
+    if (v === '') delete DATA.TECH[b].t[i][k][p];
+    else DATA.TECH[b].t[i][k][p] = isStr ? v : Number(v);
+  });
+}
+function addTechFx(b, i, k) {
+  const key = prompt('輸入效果鍵（例如 dmg.phys、rng.all、hearts）：');
+  if (!key) return;
+  mutate(() => { DATA.TECH[b].t[i][k].fx = DATA.TECH[b].t[i][k].fx || {}; DATA.TECH[b].t[i][k].fx[key] = 0.1; });
+  editTechNode(b, i, k);
+}
+function updTechFx(b, i, k, fk, v) { mutate(() => { DATA.TECH[b].t[i][k].fx[fk] = v; }); }
+function renameTechFx(b, i, k, oldK, newK) {
+  if (!newK || oldK === newK) return;
+  mutate(() => {
+    const fx = DATA.TECH[b].t[i][k].fx;
+    fx[newK] = fx[oldK]; delete fx[oldK];
+  });
+  editTechNode(b, i, k);
+}
+function delTechFx(b, i, k, fk) {
+  mutate(() => { delete DATA.TECH[b].t[i][k].fx[fk]; });
+  editTechNode(b, i, k);
+}
+function deleteTechNode(b, i, k) {
+  if (!confirm('確定刪除此科技節點？')) return;
+  mutate(() => { DATA.TECH[b].t[i].splice(k, 1); STATE.techNodeLoc = null; });
+  closeDrawer();
+}
+
+/* ==================== 分頁 C：英雄與特性狀態 ==================== */
+function renderTabC(area) {
+  const hIds = Object.keys(DATA.HEROES).filter(id => !STATE.search || id.toLowerCase().includes(STATE.search) || DATA.HEROES[id].n.toLowerCase().includes(STATE.search));
+  const tIds = Object.keys(DATA.TRAIT_META).filter(id => !STATE.search || id.toLowerCase().includes(STATE.search));
+
+  area.innerHTML = `
+    <div class="scroll-wrap">
+      <div style="display:flex;align-items:center;gap:10px">
+        <h3 style="margin:0">🦸 英雄列表 (${hIds.length})</h3>
+        <button onclick="STATE.heroView='cards';render()" class="${STATE.heroView==='cards'?'primary':''}">卡片檢視</button>
+        <button onclick="STATE.heroView='table';render()" class="${STATE.heroView==='table'?'primary':''}">表格檢視</button>
+        <button onclick="addHero()">+ 新增英雄</button>
+      </div>
+      ${STATE.heroView === 'cards' ? `
+        <div class="card-grid">
+          ${hIds.map(id => {
+            const H = DATA.HEROES[id];
+            return `<div class="hero-card ${STATE.heroId===id?'selected':''}" onclick="editHero('${id}')">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong style="font-size:15px">${esc(H.n)}</strong>
+                <span class="nc-id">${esc(id)}${H.friend?' · 朋友':''}${H.fly?' · 飛行':''}</span>
+              </div>
+              <div class="nc-tags">
+                <span class="tag">HP ${H.hp}</span><span class="tag">傷害 ${H.dmg}</span>
+                <span class="tag">射程 ${H.rng}</span><span class="tag">攻速 ${H.rate}s</span>
+                ${H.el ? `<span class="tag">屬性 ${esc(H.el)}</span>` : ''}
+              </div>
+              <div class="nc-desc">✨ <b>${esc(H.mag.n)}</b> (CD ${H.mag.cd}s)：${esc(H.mag.d)}</div>
+              <div class="nc-desc">💥 <b>${esc(H.ult.n)}</b>：${esc(H.ult.d)}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      ` : `
+        <table class="data-table">
+          <thead><tr><th>ID</th><th>名稱</th><th>HP</th><th>傷害</th><th>射程</th><th>攻速</th><th>屬性</th><th>魔法 (CD)</th><th>大絕招</th></tr></thead>
+          <tbody>
+            ${hIds.map(id => {
+              const H = DATA.HEROES[id];
+              return `<tr class="${STATE.heroId===id?'selected':''}" onclick="editHero('${id}')">
+                <td><code>${esc(id)}</code></td><td><b>${esc(H.n)}</b></td><td>${H.hp}</td><td>${H.dmg}</td>
+                <td>${H.rng}</td><td>${H.rate}</td><td>${esc(H.el||'-')}</td>
+                <td>${esc(H.mag.n)} (${H.mag.cd}s)</td><td>${esc(H.ult.n)}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `}
+
+      <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+        <h3 style="margin:0">🐛 害蟲特性表 GD.TRAIT (${tIds.length})</h3>
+        <button onclick="addTrait()">+ 新增特性</button>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>特性 Key</th><th>已註冊鉤子 (Hooks)</th><th>備註 / 參數說明</th></tr></thead>
+        <tbody>
+          ${tIds.map(id => {
+            const tr = DATA.TRAIT_META[id];
+            return `<tr class="${STATE.traitId===id?'selected':''}" onclick="editTrait('${esc(id)}')">
+              <td><code>${esc(id)}</code></td>
+              <td>${(tr.hooks||[]).map(h => `<span class="tag">${esc(h)}</span>`).join(' ') || '<span class="muted">自訂</span>'}</td>
+              <td>${esc(tr.note || '')}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function addHero() {
+  const id = prompt('輸入新英雄 ID（例如 crabKing）：');
+  if (!id || !/^[a-zA-Z0-9_]+$/.test(id)) return;
+  if (DATA.HEROES[id]) return alert('ID 已存在');
+  mutate(() => {
+    DATA.HEROES[id] = { n: '新英雄', friend: 1, hp: 100, rng: 70, rate: 0.9, dmg: 8, el: null, mag: { n: '小技能', cd: 18, d: '技能說明' }, ult: { n: '大絕招', d: '大絕招說明' } };
+    DATA.TAL[id] = [[{ n: '天賦1A', d: '說明' }, { n: '天賦1B', d: '說明' }], [{ n: '天賦2A', d: '說明' }, { n: '天賦2B', d: '說明' }], [{ n: '天賦3A', d: '說明' }, { n: '天賦3B', d: '說明' }]];
+    DATA.AWAKE[id] = [{ n: '覺醒A', d: '說明' }, { n: '覺醒B', d: '說明' }];
+    DATA.SKR[id] = { mag: 80, ult: 100 };
+  });
+  editHero(id);
+}
+
+function editHero(id) {
+  STATE.heroId = id; STATE.traitId = null; render();
+  const H = DATA.HEROES[id];
+  const tal = DATA.TAL[id] || [];
+  const awake = DATA.AWAKE[id] || [];
+  openDrawer(`編輯英雄：${H.n} (${id})`, `
+    ${renderBalanceMeter('英雄平衡性指標', calcHeroBalance(H))}
+    <div class="field-row">
+      <div class="field"><label>名稱 (n)</label><input value="${esc(H.n)}" onchange="updHero('${id}','n',this.value)"></div>
+      <div class="field"><label>屬性 (el)</label><input value="${esc(H.el||'')}" onchange="updHero('${id}','el',this.value||null)"></div>
+    </div>
+    <div class="field-row-3">
+      <div class="field"><label>HP</label><input type="number" value="${H.hp}" onchange="updHero('${id}','hp',+this.value)"></div>
+      <div class="field"><label>傷害 dmg</label><input type="number" value="${H.dmg}" onchange="updHero('${id}','dmg',+this.value)"></div>
+      <div class="field"><label>射程 rng</label><input type="number" value="${H.rng}" onchange="updHero('${id}','rng',+this.value)"></div>
+    </div>
+    <div class="field-row-3">
+      <div class="field"><label>攻速 rate</label><input type="number" step="0.1" value="${H.rate}" onchange="updHero('${id}','rate',+this.value)"></div>
+      <label class="req-item"><input type="checkbox" ${H.fly?'checked':''} onchange="updHero('${id}','fly',this.checked?1:0)">飛行 (fly)</label>
+      <label class="req-item"><input type="checkbox" ${H.friend?'checked':''} onchange="updHero('${id}','friend',this.checked?1:0)">朋友英雄</label>
+    </div>
+    <div class="section-box">
+      <h4>✨ 主動魔法 (mag)</h4>
+      <div class="field-row">
+        <div class="field"><label>名稱</label><input value="${esc(H.mag.n)}" onchange="updHeroSub('${id}','mag','n',this.value)"></div>
+        <div class="field"><label>冷卻 (cd 秒)</label><input type="number" value="${H.mag.cd}" onchange="updHeroSub('${id}','mag','cd',+this.value)"></div>
+      </div>
+      <div class="field"><label>說明</label><textarea rows="2" onchange="updHeroSub('${id}','mag','d',this.value)">${esc(H.mag.d)}</textarea></div>
+    </div>
+    <div class="section-box">
+      <h4>💥 大絕招 (ult)</h4>
+      <div class="field"><label>名稱</label><input value="${esc(H.ult.n)}" onchange="updHeroSub('${id}','ult','n',this.value)"></div>
+      <div class="field"><label>說明</label><textarea rows="2" onchange="updHeroSub('${id}','ult','d',this.value)">${esc(H.ult.d)}</textarea></div>
+    </div>
+    <div class="section-box">
+      <h4>🌟 天賦 (3/6/9級) & 覺醒 (10級)</h4>
+      ${tal.map((pair, ti) => pair.map((t, pi) => `
+        <div class="field-row">
+          <input value="${esc(t.n)}" onchange="updTal('${id}',${ti},${pi},'n',this.value)" placeholder="Lv${(ti+1)*3} 天賦">
+          <input value="${esc(t.d)}" onchange="updTal('${id}',${ti},${pi},'d',this.value)" placeholder="說明">
+        </div>
+      `).join('')).join('')}
+      ${awake.map((a, ai) => `
+        <div class="field-row">
+          <input value="${esc(a.n)}" onchange="updAwake('${id}',${ai},'n',this.value)" placeholder="Lv10 覺醒">
+          <input value="${esc(a.d)}" onchange="updAwake('${id}',${ai},'d',this.value)" placeholder="說明">
+        </div>
+      `).join('')}
+    </div>
+    <button class="danger" onclick="deleteHero('${id}')">🗑️ 刪除英雄</button>
+  `);
+}
+
+function updHero(id, p, v) { mutate(() => { DATA.HEROES[id][p] = v; }); editHero(id); }
+function updHeroSub(id, sub, p, v) { mutate(() => { DATA.HEROES[id][sub][p] = v; }); editHero(id); }
+function updTal(id, ti, pi, p, v) { mutate(() => { DATA.TAL[id][ti][pi][p] = v; }); }
+function updAwake(id, ai, p, v) { mutate(() => { DATA.AWAKE[id][ai][p] = v; }); }
+function deleteHero(id) {
+  if (!confirm(`確定刪除英雄 ${DATA.HEROES[id].n}？`)) return;
+  mutate(() => { delete DATA.HEROES[id]; delete DATA.TAL[id]; delete DATA.AWAKE[id]; STATE.heroId = null; });
+  closeDrawer();
+}
+
+function addTrait() {
+  const id = prompt('輸入新害蟲特性 key（例如 armor）：');
+  if (!id) return;
+  if (DATA.TRAIT_META[id]) return alert('已存在');
+  mutate(() => { DATA.TRAIT_META[id] = { hooks: ['hit'], note: '自訂特性' }; });
+  editTrait(id);
+}
+
+function editTrait(id) {
+  STATE.traitId = id; STATE.heroId = null; render();
+  const tr = DATA.TRAIT_META[id];
+  const allHooks = ['spawn', 'tick', 'spd', 'hit', 'bite', 'seen'];
+  openDrawer(`編輯特性：${id}`, `
+    <div class="field"><label>特性 Key</label><input value="${esc(id)}" disabled></div>
+    <div class="section-box">
+      <h4>啟用鉤子 (Hooks)</h4>
+      ${allHooks.map(h => `<label class="req-item"><input type="checkbox" ${(tr.hooks||[]).includes(h)?'checked':''} onchange="toggleTraitHook('${id}','${h}',this.checked)"> ${h}</label>`).join('')}
+    </div>
+    <div class="field"><label>備註 / 規則說明</label><textarea rows="3" onchange="updTraitNote('${id}',this.value)">${esc(tr.note||'')}</textarea></div>
+    <button class="danger" onclick="deleteTrait('${id}')">🗑️ 刪除特性</button>
+  `);
+}
+function toggleTraitHook(id, h, chk) {
+  mutate(() => {
+    const arr = DATA.TRAIT_META[id].hooks = DATA.TRAIT_META[id].hooks || [];
+    if (chk && !arr.includes(h)) arr.push(h);
+    if (!chk) DATA.TRAIT_META[id].hooks = arr.filter(x => x !== h);
+  });
+}
+function updTraitNote(id, v) { mutate(() => { DATA.TRAIT_META[id].note = v; }); }
+function deleteTrait(id) {
+  if (!confirm(`確定刪除特性 ${id}？`)) return;
+  mutate(() => { delete DATA.TRAIT_META[id]; STATE.traitId = null; });
+  closeDrawer();
+}
+
+/* ==================== 分頁 D：互動與奇效矩陣（量化數值可視化） ==================== */
+// 已知的塔×塔元素反應對照
+const EL_PAIR_REACT = {
+  'cold+water': 'freeze', 'heat+frozen': 'melt', 'cold+heat': 'expand',
+  'elec+water': 'conduct', 'heat+water': 'steam', 'heat+wind': 'hotwind',
+  'fog+wind': 'scatter', 'elec+light': 'zapper', 'heat+sticky': 'glue',
+  'music+sleep': 'tired', 'dark+light': 'cancel', 'heat+oil': 'burn'
+};
+
+function parseBonusParams(bonusStr) {
+  const res = { dmg: 1.0, slow: 0, dur: 0, rng: 0, extra: '' };
+  if (!bonusStr) return res;
+  const tokens = String(bonusStr).split(/[;,]+/).map(s => s.trim()).filter(Boolean);
+  const rest = [];
+  tokens.forEach(tok => {
+    let m;
+    if ((m = /^dmg\s*[*×]\s*([\d.]+)$/i.exec(tok))) res.dmg = Number(m[1]);
+    else if ((m = /^slow\s*[:=]\s*(\d+(?:\.\d+)?)%?$/i.exec(tok))) res.slow = Number(m[1]);
+    else if ((m = /^spd\s*[*×]\s*([\d.]+)$/i.exec(tok))) res.slow = Math.round((1 - Number(m[1])) * 100);
+    else if ((m = /^dur\s*[:=]\s*([\d.]+)s?$/i.exec(tok))) res.dur = Number(m[1]);
+    else if ((m = /^(?:rng|aoe)\s*[+:=]\s*(\d+(?:\.\d+)?)$/i.exec(tok))) res.rng = Number(m[1]);
+    else rest.push(tok);
+  });
+  res.extra = rest.join('; ');
+  return res;
+}
+
+function serializeBonusParams(p) {
+  const parts = [];
+  if (p.dmg && Math.abs(p.dmg - 1) > 0.01) parts.push(`dmg*${Number(p.dmg.toFixed(2))}`);
+  if (p.slow > 0) parts.push(`slow:${Math.round(p.slow)}`);
+  if (p.dur > 0) parts.push(`dur:${Number(p.dur.toFixed(1))}`);
+  if (p.rng > 0) parts.push(`rng+${Math.round(p.rng)}`);
+  if (p.extra && p.extra.trim()) parts.push(p.extra.trim());
+  return parts.join('; ');
+}
+
+function formatMatrixBadges(bonusStr, descStr) {
+  const p = parseBonusParams(bonusStr);
+  const badges = [];
+  if (p.dmg && Math.abs(p.dmg - 1) > 0.01) badges.push(`傷害 ×${Number(p.dmg.toFixed(2))}`);
+  if (p.slow > 0) badges.push(`緩速 -${Math.round(p.slow)}%`);
+  if (p.dur > 0) badges.push(`持續 ${Number(p.dur.toFixed(1))}s`);
+  if (p.rng > 0) badges.push(`範圍 +${Math.round(p.rng)}`);
+  if (!badges.length && descStr) {
+    const mMul = /[×x]\s*([\d.]+)/i.exec(descStr);
+    const mSec = /(\d+(?:\.\d+)?)\s*秒/.exec(descStr);
+    if (mMul) badges.push(`傷害 ×${mMul[1]}`);
+    if (mSec) badges.push(`持續 ${mSec[1]}s`);
+  }
+  if (!badges.length) return '';
+  return `<div class="mx-badges">${badges.map(b => `<span class="mx-badge">${esc(b)}</span>`).join('')}</div>`;
+}
+
+function findTTInteraction(a, b) {
+  const key = [a, b].sort().join('+');
+  if (DATA.INTERACTIONS['tt:' + key]) return { src: 'custom', data: DATA.INTERACTIONS['tt:' + key], key: 'tt:' + key };
+  const ta = DATA.TOWERS[a], tb = DATA.TOWERS[b];
+  if (ta && tb && ta.el && tb.el && a !== b) {
+    const ek = [ta.el, tb.el].sort().join('+');
+    const rk = EL_PAIR_REACT[ek];
+    if (rk && DATA.REACT[rk]) return { src: 'react', data: DATA.REACT[rk], key: rk };
+  }
+  return null;
+}
+
+function findTHInteraction(tKey, hId) {
+  const key = `th:${tKey}+${hId}`;
+  if (DATA.INTERACTIONS[key]) return { src: 'custom', data: DATA.INTERACTIONS[key], key };
+  // 檢查關卡 combo 裡的 h 配對或電+光捕蚊燈
+  for (const L of DATA.LV) {
+    for (const c of (L.combo || [])) {
+      if (c.h && c.h[hId] === tKey && c.r && DATA.REACT[c.r]) {
+        return { src: 'react', data: DATA.REACT[c.r], key: c.r };
+      }
+    }
+  }
+  return null;
+}
+
+function renderTabD(area) {
+  const tKeys = Object.keys(DATA.TOWERS);
+  const hKeys = Object.keys(DATA.HEROES);
+
+  let bodyHtml = '';
+  if (STATE.matrixMode === 'tt') {
+    bodyHtml = `
+      <div class="matrix-scroll">
+        <table class="matrix">
+          <thead><tr><th class="row-h">塔 × 塔</th>${tKeys.map(k => `<th>${esc(DATA.TOWERS[k].em)}<br>${esc(DATA.TOWERS[k].n)}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${tKeys.map(r => `<tr>
+              <th class="row-h">${esc(DATA.TOWERS[r].em)} ${esc(DATA.TOWERS[r].n)}</th>
+              ${tKeys.map(c => {
+                const hit = findTTInteraction(r, c);
+                const sel = STATE.matrixCell === `tt:${r}+${c}`;
+                return `<td class="cell ${hit ? (hit.src === 'custom' ? 'has-custom' : 'has') : ''} ${sel ? 'selected' : ''}" onclick="editMatrixTT('${r}','${c}')">
+                  ${hit ? `<div>${esc(hit.data.em || '✨')} ${esc(hit.data.n)}</div>${formatMatrixBadges(hit.data.bonus, hit.data.d)}` : '+'}
+                </td>`;
+              }).join('')}
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (STATE.matrixMode === 'th') {
+    bodyHtml = `
+      <div class="matrix-scroll">
+        <table class="matrix">
+          <thead><tr><th class="row-h">塔 × 英雄</th>${hKeys.map(h => `<th>🦸 ${esc(DATA.HEROES[h].n)}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${tKeys.map(t => `<tr>
+              <th class="row-h">${esc(DATA.TOWERS[t].em)} ${esc(DATA.TOWERS[t].n)}</th>
+              ${hKeys.map(h => {
+                const hit = findTHInteraction(t, h);
+                const sel = STATE.matrixCell === `th:${t}+${h}`;
+                return `<td class="cell ${hit ? (hit.src === 'custom' ? 'has-custom' : 'has') : ''} ${sel ? 'selected' : ''}" onclick="editMatrixTH('${t}','${h}')">
+                  ${hit ? `<div>${esc(hit.data.em || '✨')} ${esc(hit.data.n)}</div>${formatMatrixBadges(hit.data.bonus, hit.data.d)}` : '+'}
+                </td>`;
+              }).join('')}
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (STATE.matrixMode === 'hide') {
+    bodyHtml = `
+      <table class="data-table">
+        <thead><tr><th>塔</th><th>解鎖條件 (朋友 / 食材)</th><th>謎語 (q)</th><th>知識卡 (why)</th></tr></thead>
+        <tbody>
+          ${Object.entries(DATA.HIDE).map(([k, H]) => `<tr onclick="editHide('${k}')">
+            <td><b>${esc((DATA.TOWERS[k]||{}).em||'')} ${esc((DATA.TOWERS[k]||{}).n||k)}</b></td>
+            <td>${H.food ? '🍲 ' + esc(H.food) : '🐾 ' + esc(H.by)}</td>
+            <td>${esc(H.q)}</td><td>${esc(H.why)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  } else if (STATE.matrixMode === 'hcombo') {
+    bodyHtml = `
+      <table class="data-table">
+        <thead><tr><th>英雄組合</th><th>合體大絕招名稱</th><th>效果說明</th></tr></thead>
+        <tbody>
+          ${Object.entries(DATA.HERO_COMBO).map(([k, C]) => `<tr onclick="editHeroCombo('${k}')">
+            <td><code>${esc(k)}</code></td><td><b>💥 ${esc(C.n)}</b></td><td>${esc(C.d)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  } else if (STATE.matrixMode === 'lvcombo') {
+    bodyHtml = `
+      <table class="data-table">
+        <thead><tr><th>關卡</th><th>奇效組合 (combo)</th></tr></thead>
+        <tbody>
+          ${DATA.LV.map((L, idx) => `<tr>
+            <td><b>第 ${idx+1} 關</b> (Ch.${L.ch})</td>
+            <td>${(L.combo||[]).map(c => `<span class="tag">${c.t.join('+')} ${c.r ? '→ '+c.r : ''} ${c.h ? JSON.stringify(c.h) : ''}</span>`).join(' ')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  area.innerHTML = `
+    <div class="tech-wrap">
+      <div class="branch-tabs">
+        <button class="${STATE.matrixMode==='tt'?'active':''}" onclick="STATE.matrixMode='tt';closeDrawer();render()">🗼×🗼 塔與塔反應矩陣</button>
+        <button class="${STATE.matrixMode==='th'?'active':''}" onclick="STATE.matrixMode='th';closeDrawer();render()">🗼×🦸 塔與英雄互動矩陣</button>
+        <button class="${STATE.matrixMode==='hcombo'?'active':''}" onclick="STATE.matrixMode='hcombo';closeDrawer();render()">💥 英雄合體技 (GT_COMBO)</button>
+        <button class="${STATE.matrixMode==='hide'?'active':''}" onclick="STATE.matrixMode='hide';closeDrawer();render()">🐾 朋友隱藏解鎖 (GD_HIDE)</button>
+        <button class="${STATE.matrixMode==='lvcombo'?'active':''}" onclick="STATE.matrixMode='lvcombo';closeDrawer();render()">📜 關卡奇效組合</button>
+      </div>
+      ${bodyHtml}
+    </div>
+  `;
+}
+
+function renderMatrixDrawerForm(key, D, defaultTrig) {
+  const p = parseBonusParams(D.bonus || '');
+  const serialized = serializeBonusParams(p);
+  return `
+    <div id="mxBalanceWrap">${renderBalanceMeter('奇效平衡性指標', calcMatrixBalance(p))}</div>
+    <div class="field-row">
+      <div class="field"><label>互動名稱 (n)</label><input id="mxN" value="${esc(D.n)}"></div>
+      <div class="field"><label>圖示 (em)</label><input id="mxEm" value="${esc(D.em||'✨')}"></div>
+    </div>
+    <div class="field"><label>觸發條件 (trigger)</label><input id="mxTrig" value="${esc(D.trigger || defaultTrig)}"></div>
+
+    <div class="section-box">
+      <h4>🎚️ 量化數值參數（自動同步至 bonus）</h4>
+      <div class="field">
+        <label><span>⚔️ 傷害倍率</span><span id="mxDmgVal">×${p.dmg.toFixed(1)}</span></label>
+        <div class="slider-row">
+          <input type="range" id="mxDmgR" min="0.5" max="3.0" step="0.1" value="${p.dmg}" oninput="syncMatrixSlider('Dmg', this.value)">
+          <input type="number" id="mxDmgN" min="0.5" max="5.0" step="0.1" value="${p.dmg}" oninput="syncMatrixNumber('Dmg', this.value)">
+        </div>
+      </div>
+      <div class="field">
+        <label><span>🐌 緩速比例 (%)</span><span id="mxSlowVal">-${p.slow}%</span></label>
+        <div class="slider-row">
+          <input type="range" id="mxSlowR" min="0" max="90" step="5" value="${p.slow}" oninput="syncMatrixSlider('Slow', this.value)">
+          <input type="number" id="mxSlowN" min="0" max="95" step="5" value="${p.slow}" oninput="syncMatrixNumber('Slow', this.value)">
+        </div>
+      </div>
+      <div class="field">
+        <label><span>⏱️ 持續秒數 (s)</span><span id="mxDurVal">${p.dur}s</span></label>
+        <div class="slider-row">
+          <input type="range" id="mxDurR" min="0" max="15" step="0.5" value="${p.dur}" oninput="syncMatrixSlider('Dur', this.value)">
+          <input type="number" id="mxDurN" min="0" max="60" step="0.5" value="${p.dur}" oninput="syncMatrixNumber('Dur', this.value)">
+        </div>
+      </div>
+      <div class="field">
+        <label><span>🎯 範圍半徑 (+px)</span><span id="mxRngVal">+${p.rng}</span></label>
+        <div class="slider-row">
+          <input type="range" id="mxRngR" min="0" max="200" step="10" value="${p.rng}" oninput="syncMatrixSlider('Rng', this.value)">
+          <input type="number" id="mxRngN" min="0" max="500" step="10" value="${p.rng}" oninput="syncMatrixNumber('Rng', this.value)">
+        </div>
+      </div>
+      <input type="hidden" id="mxBonusExtra" value="${esc(p.extra)}">
+      <input type="hidden" id="mxBonus" value="${esc(serialized)}">
+      <div class="muted" style="font-size:11.5px">同步參數：<code id="mxBonusPreview">${esc(serialized || '(無額外數值)')}</code></div>
+    </div>
+
+    <div class="field"><label>加成效果與特殊事件 (d)</label><textarea id="mxD" rows="2">${esc(D.d)}</textarea></div>
+    <div class="field"><label>知識卡對應 (k)</label><textarea id="mxK" rows="2">${esc(D.k||'')}</textarea></div>
+    <div class="field-row">
+      <button class="primary" onclick="saveMatrixCustom('${key}')">💾 儲存此格設定</button>
+      ${DATA.INTERACTIONS[key] ? `<button class="danger" onclick="delMatrixCustom('${key}')">🗑️ 移除自訂</button>` : ''}
+    </div>
+  `;
+}
+
+function syncMatrixSlider(name, val) {
+  const num = document.getElementById('mx' + name + 'N');
+  if (num) num.value = val;
+  updateMatrixBonusPreview();
+}
+
+function syncMatrixNumber(name, val) {
+  const rng = document.getElementById('mx' + name + 'R');
+  if (rng) rng.value = val;
+  updateMatrixBonusPreview();
+}
+
+function updateMatrixBonusPreview() {
+  const p = {
+    dmg: Number(document.getElementById('mxDmgN').value || 1),
+    slow: Number(document.getElementById('mxSlowN').value || 0),
+    dur: Number(document.getElementById('mxDurN').value || 0),
+    rng: Number(document.getElementById('mxRngN').value || 0),
+    extra: document.getElementById('mxBonusExtra').value || ''
+  };
+  document.getElementById('mxDmgVal').textContent = `×${p.dmg.toFixed(1)}`;
+  document.getElementById('mxSlowVal').textContent = `-${p.slow}%`;
+  document.getElementById('mxDurVal').textContent = `${p.dur}s`;
+  document.getElementById('mxRngVal').textContent = `+${p.rng}`;
+  const str = serializeBonusParams(p);
+  document.getElementById('mxBonus').value = str;
+  document.getElementById('mxBonusPreview').textContent = str || '(無額外數值)';
+  const bw = document.getElementById('mxBalanceWrap');
+  if (bw) bw.innerHTML = renderBalanceMeter('奇效平衡性指標', calcMatrixBalance(p));
+}
+
+function editMatrixTT(a, b) {
+  STATE.matrixCell = `tt:${a}+${b}`;
+  render();
+  const key = 'tt:' + [a, b].sort().join('+');
+  const hit = findTTInteraction(a, b);
+  const D = hit ? hit.data : { n: '', em: '✨', trigger: `${a} + ${b}`, d: '', bonus: '', k: '' };
+  openDrawer(`塔×塔互動：${DATA.TOWERS[a].n} × ${DATA.TOWERS[b].n}`, renderMatrixDrawerForm(key, D, `${a} + ${b}`));
+}
+
+function editMatrixTH(t, h) {
+  STATE.matrixCell = `th:${t}+${h}`;
+  render();
+  const key = `th:${t}+${h}`;
+  const hit = findTHInteraction(t, h);
+  const D = hit ? hit.data : { n: '', em: '🤝', trigger: `${DATA.HEROES[h].n} 站在 ${DATA.TOWERS[t].n} 旁`, d: '', bonus: '', k: '' };
+  openDrawer(`塔×英雄互動：${DATA.TOWERS[t].n} × ${DATA.HEROES[h].n}`, renderMatrixDrawerForm(key, D, `${DATA.HEROES[h].n} 站在 ${DATA.TOWERS[t].n} 旁`));
+}
+
+function saveMatrixCustom(key) {
+  const n = document.getElementById('mxN').value.trim();
+  if (!n) return alert('請輸入互動名稱');
+  updateMatrixBonusPreview();
+  mutate(() => {
+    DATA.INTERACTIONS[key] = {
+      n,
+      em: document.getElementById('mxEm').value.trim() || '✨',
+      trigger: document.getElementById('mxTrig').value.trim(),
+      d: document.getElementById('mxD').value.trim(),
+      bonus: document.getElementById('mxBonus').value.trim(),
+      k: document.getElementById('mxK').value.trim()
+    };
+  });
+  toast('已儲存互動矩陣格');
+}
+function delMatrixCustom(key) {
+  mutate(() => { delete DATA.INTERACTIONS[key]; });
+  closeDrawer();
+}
+
+function editHide(k) {
+  const H = DATA.HIDE[k];
+  openDrawer(`編輯隱藏解鎖：${(DATA.TOWERS[k]||{}).n||k}`, `
+    <div class="field"><label>解鎖朋友 ID (by)</label><input value="${esc(H.by||'')}" onchange="updHide('${k}','by',this.value)"></div>
+    <div class="field"><label>解鎖食材 (food)</label><input value="${esc(H.food||'')}" onchange="updHide('${k}','food',this.value)"></div>
+    <div class="field"><label>謎語 (q)</label><textarea rows="2" onchange="updHide('${k}','q',this.value)">${esc(H.q||'')}</textarea></div>
+    <div class="field"><label>知識卡 (why)</label><textarea rows="3" onchange="updHide('${k}','why',this.value)">${esc(H.why||'')}</textarea></div>
+  `);
+}
+function updHide(k, p, v) { mutate(() => { if (!v) delete DATA.HIDE[k][p]; else DATA.HIDE[k][p] = v; }); }
+
+function editHeroCombo(k) {
+  const C = DATA.HERO_COMBO[k];
+  openDrawer(`編輯合體大絕招：${k}`, `
+    <div class="field"><label>名稱 (n)</label><input value="${esc(C.n)}" onchange="updHeroCombo('${k}','n',this.value)"></div>
+    <div class="field"><label>效果說明 (d)</label><textarea rows="3" onchange="updHeroCombo('${k}','d',this.value)">${esc(C.d)}</textarea></div>
+  `);
+}
+function updHeroCombo(k, p, v) { mutate(() => { DATA.HERO_COMBO[k][p] = v; }); }
+
+// 初始渲染
+render();
+editBaseTower();
+</script>
+</body>
+</html>
