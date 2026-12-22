@@ -58,10 +58,10 @@ GD.AUTO = {
     const V = Object.create(W); for (const k in W) if (k[0] === '_') V[k] = undefined;
     return Object.assign(V, { ev: [], log: [], react: {}, zones: [], objs: [], pests: [], towers: [], heroes: [], queue: [], rnd: () => .5, tk: Object.fromEntries(Object.keys(GD.TECH_TR).filter(k => W.tk[k]).map(k => [k, W.tk[k]])) }, o);
   };
-  /** 英雄打這隻害蟲一下,實際傷害是攻擊力的幾倍(克制、防禦、抗性、殼、現在的狀態全部算進去) */
-  GD.autoMul = (W, h, p) => {
-    const q = Object.assign({}, p, { st: Object.assign({}, p.st), hp: 1e6 }), V = shadow(W, { pests: [q] });
-    GD.hit(V, q, 10, h.D.el, h); return (1e6 - q.hp) / 10;
+  /** 英雄打這隻害蟲一下,實際傷害是攻擊力的幾倍(克制、防禦、抗性、殼、現在的狀態全部算進去);spread:連傳到旁邊的(導電…)一起加總 */
+  GD.autoMul = (W, h, p, spread) => {
+    const copy = q => Object.assign({}, q, { st: Object.assign({}, q.st), hp: 1e6 }), q = copy(p), V = shadow(W, { pests: [q].concat(spread ? W.pests.filter(o => o !== p && !o.gone && o.hp > 0 && dist(o, p) < 130).map(copy) : []) });
+    GD.hit(V, q, 10, h.D.el, h); return V.pests.reduce((a, o) => a + 1e6 - o.hp, 0) / 10;
   };
   /** 一座塔和一位英雄打同一種害蟲:-1(互相抵消)~ 1(互相加強),0 = 沒有影響 */
   const pair = (W, h, t, id) => {
@@ -205,19 +205,22 @@ GD.AUTO = {
       h.tgt = null; if (h.rest > 0 || h.hold > W.t) return;      // 休息中;玩家剛剛自己指揮過
       const C = cfg(h), memo = new Map(), mul = p => { if (!memo.has(p)) memo.set(p, GD.autoMul(W, h, p)); return memo.get(p); };
       const syn = W.towers.map(t => [t, GD.autoSyn(W, h, t)]), val = new Map();
-      const pals = syn.filter(([, s]) => s > .05).map(([t]) => [t, W.routes.map(R => GD.near(R, t.x, t.y))]);
-      const wait = p => !pals.some(([t]) => dist(t, p) <= t.stat.rng) && pals.some(([t, N]) => N[p.ri].dist < t.stat.rng && p.d < N[p.ri].d);      // 前面還有能互相加強的塔,而且還沒走進任何一座的範圍
+      const along = f => syn.filter(([, s]) => f(s)).map(([t]) => [t, W.routes.map(R => GD.near(R, t.x, t.y))]), pals = along(s => s > .05), foesT = along(s => s < -.05);
+      const clash = p => foesT.some(([t, N]) => dist(t, p) <= t.stat.rng || (N[p.ri].dist < t.stat.rng && p.d < N[p.ri].d));      // 會互相抵消的塔就在這裡或還在前面:留給那座塔,去攔已經走過去的
+      // 能互相加強的塔最密的那一座(一樣密就選前面的):在那裡等害蟲聚過來,導電這種要好幾隻的反應才發生得了
+      const hub = pals.map(([t, N]) => { const n = N.slice().sort((a, b) => a.dist - b.dist)[0]; return { t, N, n: pals.filter(([u]) => dist(t, u) < (t.stat.rng + u.stat.rng) / 2).length, d: n.d }; }).filter(o => o.N.some(n => n.dist < o.t.stat.rng)).sort((a, b) => b.n - a.n || a.d - b.d)[0];
+      const wait = p => !!hub && dist(hub.t, p) > hub.t.stat.rng && hub.N[p.ri].dist < hub.t.stat.rng && p.d < hub.N[p.ri].d;      // 還沒走到那裡
       W.pests.forEach(p => {
         if (p.gone || p.hp <= 0 || says(W, p, 'seen', h)) return;
-        const m = mul(p), hurry = 1 + C.w.home * Math.max(0, 1 - homeLeft(W, p) / C.near);
+        const m = GD.autoMul(W, h, p, 1), hurry = 1 + C.w.home * Math.max(0, 1 - homeLeft(W, p) / C.near);
         const mate = syn.reduce((a, [t, s]) => (dist(t, p) <= t.stat.rng ? a + s : a), 0);      // 在能互相加強的塔的範圍裡:一起打;會抵消的:留給那座塔
-        val.set(p, Math.max(.01, m * hurry * (wait(p) ? C.wait : 1) * (1 + .5 * clamp(mate, -1, 1)) * (p.trap ? .1 : 1) * (p.st.sleep > 0 && m < 1.5 ? .2 : 1)));      // 關在籠子裡的不急;睡著的不要吵醒
+        val.set(p, Math.max(.01, m * hurry * (wait(p) || clash(p) ? C.wait : 1) * (1 + .5 * clamp(mate, -1, 1)) * (p.trap ? .1 : 1) * (p.st.sleep > 0 && m < 1.5 ? .2 : 1)));      // 關在籠子裡的不急;睡著的不要吵醒
       });
       const pick = (ps, f) => ps.reduce((a, p) => { const v = f(p); return !a || v > a[1] ? [p, v] : a; }, null);
       const inR = [...val.keys()].filter(p => { const d = dist(p, h); return d <= h.D.rng && d >= (h.D.minRng || 0); });
       h.tgt = (pick(inR, p => val.get(p)) || [null])[0];
       const best = (pick([...val.keys()], p => val.get(p) / (1 + dist(p, h) / 300)) || [null])[0];      // 要過去打誰:值得打、又不會太遠
-      const [x, y] = post(W, h, val, best, syn, wait); if (Math.hypot(x - h.rx, y - h.ry) > 12) GD.moveHero(W, h, x, y);
+      const [x, y] = post(W, h, val, best, syn, p => wait(p) || clash(p)); if (Math.hypot(x - h.rx, y - h.ry) > 12) GD.moveHero(W, h, x, y);
       for (const kind of ['mag', 'ult']) {
         const s = GD.autoSkill(W, h, kind, mul); if (!s) continue;
         if (GD[kind === 'mag' ? 'magic' : 'ult'](W, h, s.x, s.y)) { W.ev.push({ k: 'autoAim', x: s.x, y: s.y, r: s.r, heal: s.tag === 'HEAL' || s.tag === 'SURVIVAL' ? 1 : 0, id: h.id }); break; }

@@ -419,7 +419,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     bar.innerHTML = `<span>${zh('第 ' + Math.max(1, GD.atkNo(W)) + '/' + GD.atk(L).length + ' 波攻勢')}${W.night ? ' 🌙' : ''}</span>` +
       `<span style="letter-spacing:1px">${'❤️'.repeat(hf)}${'🤍'.repeat(Math.max(0, W.maxHearts - hf))}</span><span>🏅 ${W.gold}</span>` +
       (!W.brk && W.wave >= 0 && !W.queue.length && W.wave < n - 1 && !L.waves[W.wave + 1].brk ? `<span>${zh('下一群害蟲 ' + Math.ceil(W.waveT) + ' 秒')}</span>` : '') + (W.slowed ? `<span>🐢 ${zh('最多 1')}⭐</span>` : '');
-    bar.style.fontSize = '22px'; bar.style.gap = '22px'; if (bar.scrollWidth > bar.clientWidth) { bar.style.fontSize = '18px'; bar.style.gap = '10px'; }      // 右邊要讓給「🤖 自動」
+    bar.style.fontSize = '22px'; bar.style.gap = '22px'; if (bar.scrollWidth > bar.clientWidth) { bar.style.fontSize = '18px'; bar.style.gap = '10px'; if (bar.scrollWidth > bar.clientWidth) bar.children[1].textContent = '❤️ ' + hf + '/' + W.maxHearts; }      // 右邊要讓給「🤖 自動」
     const lab = W.wave < 0 ? '▶ 開始' : brk ? '▶ 下一波' : '';
     if (brk && brkAt !== W.wave) { brkAt = W.wave; brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?準備好了按「▶ 下一波」。'); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
     brkBox.style.display = brk ? 'block' : 'none';

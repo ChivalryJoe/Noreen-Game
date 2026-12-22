@@ -71,10 +71,16 @@ const D = (h, p) => Math.hypot(h.rx - p.x, h.ry - p.y), run = (W, s) => { for (l
     return [[W.t, W.gold, W.hearts, W.reactN, W.uid, W.logN, W.cap.insect, W.cap.other, W.towers.length, W.heroes.map(h => h.hp + '/' + h.en), W.pests.map(p => p.hp + '/' + p.d)].join('|'), n]; };
   const a = go(0), b = go(1); ok(b[1] > 50, '試打次數太少 ' + b[1]); ok(a[0] === b[0], '試打改到了真的戰場');
 }
-{ // 真的打一關:每種英雄都放得出招式、站位在地圖裡;想一次的時間
-  const W = GD.init(GD.LV[1], { pests: ctx.PESTS, heroes: ALL, towers: ['natural'] }); W.auto = true; const used = {}; let ms = 0, n = 0; const f = GD.auto; GD.auto = (w, h) => { const t = process.hrtime.bigint(); f(w, h); ms += Number(process.hrtime.bigint() - t) / 1e6; n++; };
+{ // 每位英雄的魔法、大絕招,該放的時候都放得出來(只看標籤擺出情況)
+  ALL.forEach(id => ['mag', 'ult'].forEach(kind => {
+    const W = mk([id, id === 'dot' ? 'eelA' : 'dot']), [h, q] = W.heroes, tags = A.skill[id][kind].t; W.heroes.forEach(x => at(x, 700, W)); for (let i = 0; i < 5; i++) put(W, 'armyworm', 680 + i * 10);
+    if (kind === 'mag') h.en = 0; else { h.en = 100; h.mcd = 99; } if (!tags.some(t => t === 'AOE_DMG' || t === 'CC')) { h.hp = h.D.hp * .25; q.hp = q.D.hp * .4; }
+    W.ev.length = 0; GD.auto(W, h); const e = W.ev.find(e => e.k === 'autoAim'); ok(e && e.id === id && W.ev.some(e => e.k === (kind === 'mag' ? 'magic' : 'ult')), id + ' 的 ' + kind + ' 沒放'); }));
+}
+{ // 真的打一關:站位在地圖裡;想一次的時間
+  const W = GD.init(GD.LV[1], { pests: ctx.PESTS, heroes: ALL, towers: ['natural'] }); W.auto = true; const used = {}; let ms = 0, n = 0; const all = []; const f = GD.auto; GD.auto = (w, h) => { const t = process.hrtime.bigint(); f(w, h); const d = Number(process.hrtime.bigint() - t) / 1e6; ms += d; n++; all.push(d); };
   for (let i = 0; i < 60 * 400 && !W.won && !W.lost; i++) { GD.bot(W, ['natural']); GD.botBrk(W, ['natural']); GD.step(W); W.ev.forEach(e => { if (e.k === 'autoAim') { used[e.id] = 1; ok(e.r > 0, '光圈沒有大小'); } }); W.ev.length = 0; ok(W.heroes.every(h => h.rx >= 10 && h.rx <= GD.W - 10 && h.ry >= 10 && h.ry <= GD.H - 10), '站到地圖外面'); if (bad > 9) break; }
-  GD.auto = f; console.log('放過招式', Object.keys(used).join(','), '|一位英雄想一次平均', (ms / n).toFixed(2), 'ms|過關', W.won, W.hearts); ok(W.won, '自動戰鬥沒過第 2 關');
+  GD.auto = f; console.log('放過招式', Object.keys(used).join(','), '|一位英雄想一次平均', (ms / n).toFixed(2), 'ms、99% 在', all.sort((a, b) => a - b)[Math.floor(n * .99)].toFixed(1), 'ms 內、最久', all[n - 1].toFixed(1), 'ms|過關', W.won, W.hearts); ok(W.won, '自動戰鬥沒過第 2 關');
 }
 { // 新英雄:只加資料(GD.HEROES、GD.SKR、GD.AUTO.skill),不改程式就會走位、判斷招式;沒寫標籤的只走位、不放招式
   GD.HEROES.newbie = { n: '新英雄', hp: 90, rng: 130, minRng: 50, mv: 90, rate: 1, dmg: 8, el: 'cold', mag: { n: '新招', cd: 10, aim: 1, d: '' }, ult: { n: '大招', d: '' } }; GD.SKR.newbie = { mag: 60, ult: 60 };
@@ -83,9 +89,9 @@ const D = (h, p) => Math.hypot(h.rx - p.x, h.ry - p.y), run = (W, s) => { for (l
   A.hero.newbie = { aoe: { mag: 9, ult: 9 } }; ok(!GD.autoSkill(W, h, 'mag'), '個別英雄的設定沒有用'); delete A.hero.newbie; delete A.skill.newbie; delete GD.HEROES.newbie; delete GD.SKR.newbie;
 }
 { // 後台模擬:GD.sim 加 auto;不能比站著不動差
-  [[0, ['water']], [1, ['natural']], [2, ['heat']]].forEach(([i, towers]) => {
-    const o = { towers, heroes: EELS, pests: ctx.PESTS, mod: GD.SCHOOLS[GD.TOWERS[towers[0]].sc].mod }, a = GD.sim(GD.LV[i], o), b = GD.sim(GD.LV[i], Object.assign({ auto: 1 }, o)), f = r => [r.won, r.hearts, r.W.reactN, r.W.t.toFixed(0)].join(' ');
-    if (process.argv.includes('-v')) console.log('第', i + 1, '關', towers[0], '站著', f(a), '|自動', f(b)); ok(b.won >= a.won && b.hearts >= a.hearts, '第 ' + (i + 1) + ' 關自動比站著差');
+  [[GD.LV[0], '第 1 關', ['water'], 'conduct'], [GD.LV[1], '第 2 關', ['light'], 'zapper'], [GD.LV[2], '第 3 關', ['heat']], [GD.LVH[6], '困難第 7 關(兩條路)', ['heat', 'wind', 'water']]].forEach(([L, nm, towers, rx]) => {
+    const o = { towers, heroes: EELS, pests: ctx.PESTS, mod: GD.SCHOOLS[GD.TOWERS[towers[0]].sc].mod }, a = GD.sim(L, o), b = GD.sim(L, Object.assign({ auto: 1 }, o)), f = r => [r.won, r.hearts, 'J' + r.J.n, JSON.stringify(r.W.react), r.W.t.toFixed(0) + '秒'].join(' ');
+    if (process.argv.includes('-v')) console.log(nm, towers.join('+'), '站著', f(a), '|自動', f(b)); ok(b.won >= a.won && b.hearts >= a.hearts, nm + '自動比站著差'); if (rx) ok(b.W.react[rx] > 0, nm + '指定的連動沒有發生:' + rx);
   });
 }
 console.log(bad ? 'BAD ' + bad : 'ALL OK'); process.exit(bad ? 1 : 0);
