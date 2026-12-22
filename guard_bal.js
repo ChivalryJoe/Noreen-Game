@@ -37,12 +37,13 @@ GD.cpOf = (k, path = [], L = 1, D = GD.TOWERS[k]) => {
 GD.cpIdx = (k, path, L, D = GD.TOWERS[k], cum = 0) => GD.cpOf(k, path, L, D).cp / 10 / (gbRef(L) * gbG(L)) / ((cum || GD.cumCost(D, k, path, L)) / gbRefCum(L));
 /** 走到節點 id 的每一條路:[[1A, 2A, 3A], …] */
 GD.pathsTo = (k, id) => { const N = GD.SPEC[k][id]; if (GD.specTierLv(k, id) <= 3) return [[id]]; const R = GD.specReqs(k, id); return (N.reqMode === 'all' ? R.slice(0, 1) : R).filter(r => GD.SPEC[k][r]).flatMap(r => GD.pathsTo(k, r).map(p => p.concat(id))); };
-/** 一個節點:平均性價比、最低、最高、這一級的價錢、累計花費、傷害倍率建議區間 */
+/** 一個節點:每條路的性價比 paths、平均 idx、最低、最高、離 1 最遠的那條 far、這一級的價錢、累計花費(最少、最多)、傷害倍率建議區間(讓每條路都在 0.88~1.12) */
 GD.nodeBal = (k, id) => {
   const L = GD.specTierLv(k, id), D = GD.TOWERS[k], N = GD.SPEC[k][id], P = GD.pathsTo(k, id); if (!P.length) return null;
-  const R = P.map(p => ({ p, i: GD.cpIdx(k, p, L), c: GD.cpOf(k, p, L) })), avg = R.reduce((a, r) => a + r.i, 0) / R.length, dm = N.dm || 1, c0 = R[0].c, f = c0.dps / (c0.dps + c0.sup);      // f 傷害佔戰力幾成
+  const R = P.map(p => ({ p, i: GD.cpIdx(k, p, L), c: GD.cpOf(k, p, L), cum: GD.cumCost(D, k, p, L) })), avg = R.reduce((a, r) => a + r.i, 0) / R.length, dm = N.dm || 1, c0 = R[0].c, f = c0.dps / (c0.dps + c0.sup);      // f 傷害佔戰力幾成
   const want = x => Math.max(.1, Math.round((dm * (1 + (x / avg - 1) / Math.max(.15, f))) * 100) / 100);
-  return { id, L, idx: avg, min: Math.min(...R.map(r => r.i)), max: Math.max(...R.map(r => r.i)), cp: R.reduce((a, r) => a + r.c.cp, 0) / R.length, cost: Math.round(GD.lvCost(D, L) * (N.cm || 1)), cum: GD.cumCost(D, k, P[0], L), dps: c0.panel, sh: c0.sh, f, sug: [want(.9), want(1.1)], sugCm: [Math.round((N.cm || 1) * avg / 1.1 * 100) / 100, Math.round((N.cm || 1) * avg / .9 * 100) / 100] };
+  const min = Math.min(...R.map(r => r.i)), max = Math.max(...R.map(r => r.i)), t = max / min > 1.12 / .88 ? [.97, 1.03].map(x => x * avg * 2 / (min + max)) : [.88 * avg / min, 1.12 * avg / max];
+  return { id, L, idx: avg, min, max, far: max - 1 > 1 - min ? max : min, paths: R.map(r => ({ p: r.p, i: r.i, cum: r.cum })), cp: R.reduce((a, r) => a + r.c.cp, 0) / R.length, cost: Math.round(GD.lvCost(D, L) * (N.cm || 1)), cum: Math.min(...R.map(r => r.cum)), cumMax: Math.max(...R.map(r => r.cum)), dps: c0.panel, sh: c0.sh, f, sug: t.map(want), sugCm: [avg / t[1], avg / t[0]].map(x => Math.round((N.cm || 1) * x * 100) / 100) };
 };
 GD.light = i => i > GD.BAL.hi ? 'hot' : i < GD.BAL.lo ? 'cold' : i > 1.1 || i < .9 ? 'mid' : 'ok';
 /** 塔的定位標籤 */
@@ -52,6 +53,8 @@ GD.sumBal = (T, rows, cols) => ({ rows: rows.map(r => [r, cols.reduce((a, c) => 
 /** 英雄戰力:攻擊 + 耐打 + 魔法 + 大絕招(後兩個是估計的折算值) */
 GD.HERO_U = { eelA: 34, eelB: 36, mochi: 33, biscuit: 24, dot: 22 };
 GD.heroCP = id => { const H = GD.HEROES[id], n = GD.custom(H) ? (H.pAtk || 0) + (H.mAtk || 0) + (H.tAtk || 0) : H.dmg, dps = n / Math.max(.1, H.rate) * Math.sqrt(H.rng / 70) * (1 + Object.values(H.vs || {}).reduce((a, v) => a + (v - 1) * .25, 0)) * (H.fly ? 1.1 : 1); return Math.round(dps * 3 + H.hp * .2 + (GD.HERO_U[id] || 25) * 20 / ((H.mag && H.mag.cd) || 20)); };
+/** 單條路線的總結:n 幾條、min、max、bad 超出 ±15% 幾條 */
+GD.pathSum = towers => { const a = towers.flatMap(t => t.nodes.flatMap(n => n.paths.map(p => p.i))); return { n: a.length, min: Math.min(...a), max: Math.max(...a), bad: a.filter(i => i > GD.BAL.hi || i < GD.BAL.lo).length }; };
 /** 全部的診斷(編輯器儀表板、試看板共用) */
 GD.balance = () => {
   const E = Object.keys(GD.ELEM), I = GD.INTERACTIONS || {}, towers = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol).map(k => {
@@ -62,5 +65,5 @@ GD.balance = () => {
   const schools = Object.keys(GD.SCHOOLS).map(sc => { const T = towers.filter(t => t.sc === sc), N = T.flatMap(t => t.nodes); return { sc, n: T.length, idx: N.reduce((a, x) => a + x.idx, 0) / (N.length || 1), base: T.reduce((a, t) => a + t.base[0].idx, 0) / (T.length || 1), els: [...new Set(T.flatMap(t => t.els))].filter(e => E.includes(e)), roles: T.reduce((o, t) => { t.roles.forEach(r => { o[r] = (o[r] || 0) + 1; }); return o; }, {}) }; });
   const heroes = Object.keys(GD.HEROES).map(id => ({ id, cp: GD.heroCP(id), n: Object.keys(I).filter(q => q.startsWith('th:') && q.endsWith('+' + id)).length, good: Object.entries(I).filter(([q, v]) => q.startsWith('th:') && q.endsWith('+' + id) && !/dmg\s*[*×]\s*0/.test(v.bonus || '')).length }));
   const merges = Object.entries(GD.MERGE || {}).map(([key, M]) => { const c = M.from.reduce((a, [k, ids]) => { const id = (ids || [])[0], p = id ? GD.pathsTo(k, id)[0] : []; return a + GD.cumCost(GD.TOWERS[k], k, p, 6); }, M.fee); return { key, cum: c, idx: GD.cpIdx(key, [], 6, M.D, c), cp: GD.cpOf(key, [], 6, M.D).cp }; });
-  const X = GD.ELEM_X; return { towers, schools, heroes, merges, P: GD.sumBal(GD.P_COUNTER, GD.PTYPES, GD.PARMORS), M: GD.sumBal(GD.M_COUNTER, GD.MTYPES, GD.MARMORS), E: GD.sumBal(X, E, E), bad: towers.flatMap(t => t.nodes.filter(n => n.idx > GD.BAL.hi || n.idx < GD.BAL.lo).map(n => ({ k: t.k, id: n.id, idx: n.idx, sug: n.sug }))) };
+  const X = GD.ELEM_X; return { towers, schools, heroes, merges, P: GD.sumBal(GD.P_COUNTER, GD.PTYPES, GD.PARMORS), M: GD.sumBal(GD.M_COUNTER, GD.MTYPES, GD.MARMORS), E: GD.sumBal(X, E, E), paths: GD.pathSum(towers), bad: towers.flatMap(t => t.nodes.filter(n => n.max > GD.BAL.hi || n.min < GD.BAL.lo).map(n => ({ k: t.k, id: n.id, idx: n.far, p: n.paths.find(q => q.i === n.far).p, sug: n.sug }))) };
 };

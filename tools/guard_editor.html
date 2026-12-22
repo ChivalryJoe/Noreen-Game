@@ -445,6 +445,7 @@
 <script src="../guard_lv.js"></script>
 <script src="guard_view.js"></script>
 <script src="../guard_data.js"></script>
+<script src="guard_migrate.js"></script>
 <script src="guard_editor_ui.js"></script>
 <script>
 'use strict';
@@ -522,7 +523,8 @@ const STATE = {
   try {
     const raw = localStorage.getItem(OVERRIDE_KEY);
     if (!raw) return;
-    const saved = JSON.parse(raw);
+    const saved = JSON.parse(raw), up = saved._v === 2, moved = migrateDraft(saved, BASELINE);      // 第 2 版:舊的校準值換成新的,自己改過的留著
+    if (up) localStorage.setItem(OVERRIDE_KEY, JSON.stringify(saved));
     if (saved._v !== GD.DATA_V) {      // 舊格式(進化樹改版以前)的暫存:不套用,留一份備份
       localStorage.setItem(OVERRIDE_KEY + '_OLD', raw); localStorage.removeItem(OVERRIDE_KEY);
       toast('以前的編輯暫存是舊格式,沒有套用(備份在 ' + OVERRIDE_KEY + '_OLD)'); return;
@@ -532,7 +534,7 @@ const STATE = {
     });
     if (saved.TRAIT && !saved.TRAIT_META) DATA.TRAIT_META = saved.TRAIT;
     syncIntoRuntimeGD();
-    toast('已載入上次編輯的即時預覽資料');
+    toast('已載入上次編輯的即時預覽資料' + (moved ? `(${moved} 個進化數值換成新的平衡)` : ''));
   } catch (e) { console.warn(e); }
 })();
 
@@ -803,6 +805,7 @@ function buildJsModuleString() {
     `(function () {\n` +
     `  if (typeof GD === 'undefined') return;\n` +
     `  GD._pendingAiSpecs = ${JSON.stringify(GV.pending(DATA), null, 2)};\n` +      // 待 AI 設計的項目(needsAiDesign),給下一次對話看
+    `  GD._dataV = ${GD.DATA_V};\n` +      // 資料版本:匯入舊版時換成新的平衡數值
     `  GD.TOWERS = ${JSON.stringify(DATA.TOWERS, null, 2)};\n` +
     `  GD.TOWER_KEYS = Object.keys(GD.TOWERS);\n` +
     `  GD.SPEC = ${JSON.stringify(DATA.SPEC, null, 2)};\n` +
@@ -942,7 +945,7 @@ function parseImportText(text) {
   const trimmed = text.trim();
   if (!trimmed) throw new Error('內容為空');
   if (trimmed.startsWith('{')) {
-    return JSON.parse(trimmed);
+    const J = JSON.parse(trimmed); migrateDraft(J, BASELINE); return J;
   }
   // 嘗試解析 guard_data.js 模組格式
   if (/\bGD\s*\./.test(trimmed)) {
@@ -953,7 +956,7 @@ function parseImportText(text) {
     if (res && typeof res === 'object') {
       const cb = Object.keys(DATA.COMBAT).filter(k => res[k] !== undefined);
       if (cb.length) res.COMBAT = Object.assign(clone(DATA.COMBAT), Object.fromEntries(cb.map(k => [k, res[k]])));
-      res.PESTD = Object.fromEntries(pests.map(p => [p.id, p.td])); res.TRAIT_META = res.TRAIT; return res;
+      res._v = res._dataV || 2; migrateDraft(res, BASELINE); res.PESTD = Object.fromEntries(pests.map(p => [p.id, p.td])); res.TRAIT_META = res.TRAIT; return res;
     }
   }
   return JSON.parse(trimmed);
@@ -1191,7 +1194,7 @@ function renderTabA(area) {
           return `<div class="tower-item ${k === tk ? 'active' : ''}" onclick="selectTower('${esc(k)}')">
             <span class="sc-dot sc-${esc(t.sc)}"></span>
             <span>${esc(t.em || '🗼')} ${esc(t.n)}</span>
-            <span style="margin-left:auto;font-size:11px" title="${esc(k)}">${t.isNew ? '🆕' : ''}${t.needsAiDesign || Object.values(DATA.SPEC[k] || {}).some(N => N.needsAiDesign) ? '🤖' : ''}${(b => b && b.nodes.some(n => ['hot', 'cold'].includes(GD.light(n.idx))) ? '🔴' : '')(UI.bal && UI.bal.towers.find(x => x.k === k))}</span>
+            <span style="margin-left:auto;font-size:11px" title="${esc(k)}">${t.isNew ? '🆕' : ''}${t.needsAiDesign || Object.values(DATA.SPEC[k] || {}).some(N => N.needsAiDesign) ? '🤖' : ''}${(b => b && b.nodes.some(n => ['hot', 'cold'].includes(GD.light(n.far))) ? '🔴' : '')(UI.bal && UI.bal.towers.find(x => x.k === k))}</span>
           </div>`;
         }).join('')}
       </div>
@@ -1531,7 +1534,7 @@ function editSpecNode(id) {
   const vsStr = N.vs ? Object.entries(N.vs).map(([a, b]) => `${a}:${b}`).join(', ') : '';
 
   openDrawer(`編輯特化節點：${N.n} (${id})`, `
-    ${bn ? UI.meter([['性價比 ' + GV.f2(bn.idx), GD.light(bn.idx), `各條路 ${GV.f2(bn.min)} ~ ${GV.f2(bn.max)};戰力 ${Math.round(bn.cp)},這一級 🏅${bn.cost}、共 🏅${bn.cum}`]]) + `<div class="muted">建議傷害倍率 dm ${bn.sug[0]} ~ ${bn.sug[1]},或價錢倍率 cm ${bn.sugCm[0]} ~ ${bn.sugCm[1]} <button class="mini-btn" onclick="updSpecOpt('${id}','dm','${Math.round((bn.sug[0] + bn.sug[1]) * 50) / 100}')">套用建議 dm</button></div>` : ''}
+    ${bn ? UI.meter(bn.paths.map(r => [GV.route(r.p) + ' 性價比 ' + GV.f2(r.i), GD.light(r.i), `共花 🏅${r.cum}(這一級 🏅${bn.cost})`])) + `<div class="muted">建議傷害倍率 dm ${bn.sug[0]} ~ ${bn.sug[1]},或價錢倍率 cm ${bn.sugCm[0]} ~ ${bn.sugCm[1]} <button class="mini-btn" onclick="updSpecOpt('${id}','dm','${Math.round((bn.sug[0] + bn.sug[1]) * 50) / 100}')">套用建議 dm</button></div>` : ''}
     <div class="field-row">
       <div class="field"><label>節點 ID</label><input value="${esc(id)}" onchange="renameSpecNode('${id}', this.value)"></div>
       <div class="field"><label>目標等級 (lv)</label><input type="number" value="${lv}" onchange="updSpec('${id}','lv',+this.value)"></div>

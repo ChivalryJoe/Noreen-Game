@@ -43,6 +43,6 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roundtrip_test.js && node tools/gd_auto_test.js && node tools/gd_check.js -u && node tools/gd_smoke.js
 ```
 
-- 看數值有沒有偏掉:`node tools/gd_bal.js`(性價比要在 ±15% 內)。
+- 看數值有沒有偏掉:`node tools/gd_bal.js`(每一條進化路線的性價比都要在 ±15% 內,不是只看平均)。
 - 改了遊戲會載入的檔案,`sw.js` 的 `VERSION` 加一。
 - 新增的玩家文字要有注音:`gd_check.js -u` 會列出缺的字;新的字要重做字型(`tools/font_subset.py`)。

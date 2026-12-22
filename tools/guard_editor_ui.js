@@ -141,7 +141,7 @@ const UI = {
     if (STATE.search && !UI.txt(T, k).includes(STATE.search) && !S.some(([id, N]) => UI.txt(N, id).includes(STATE.search))) return false;
     if (F.sc && T.sc !== F.sc) return false; if (F.el && !(T.tags || []).includes(F.el) && !S.some(([, N]) => (N.tags || []).includes(F.el))) return false;
     if (F.st === 'ai' && !T.needsAiDesign && !S.some(([, N]) => N.needsAiDesign)) return false; if (F.st === 'un' && !GV.why('tower', T) && !S.some(([id, N]) => GV.why('spec', N, id))) return false;
-    if (F.st === 'bad' && !(b && b.nodes.some(n => ['hot', 'cold'].includes(GD.light(n.idx))))) return false; if (F.st === 'new' && !T.isNew) return false; return true;
+    if (F.st === 'bad' && !(b && b.nodes.some(n => ['hot', 'cold'].includes(GD.light(n.far))))) return false; if (F.st === 'new' && !T.isNew) return false; return true;
   },
   filters: () => `<div class="filt"><select onchange="UI.filt.sc=this.value;render()">${UI.opt([['', '全部流派']].concat(Object.keys(GD.SCHOOLS).map(s => [s, GD.SCHOOLS[s].em + GD.SCHOOLS[s].n])), UI.filt.sc)}</select><select onchange="UI.filt.el=this.value;render()">${UI.opt([['', '全部元素']].concat(Object.keys(GD.ELEM).map(e => [e, GD.ELEM[e].em + GD.ELEM[e].n])), UI.filt.el)}</select><select onchange="UI.filt.st=this.value;render()">${UI.opt([['', '全部狀態'], ['new', '🆕 新塔'], ['ai', '🤖 待 AI 設計'], ['un', '⚠️ 沒綁機制'], ['bad', '🔴 性價比超標']], UI.filt.st)}</select></div>`,
 

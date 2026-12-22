@@ -1257,7 +1257,7 @@ GD.sim = (L, o = {}) => {
   return { won: W.won, hearts: W.hearts, J: GD.judge(W, heroes), W };
 };
 /** 編輯器資料的格式版本:結構大改就加一,舊的暫存不套用 */
-GD.DATA_V = 2;
+GD.DATA_V = 3;
 /** 僅在網址帶有 ?debug 且 localStorage 有 GD_EDITOR_OVERRIDE 時套用編輯器即時預覽資料（不影響正式版與存檔） */
 GD.applyEditorOverride = () => {
   if (typeof window === 'undefined' || typeof location === 'undefined' || !/[?&]debug(=|&|$)/.test(location.search)) return false;

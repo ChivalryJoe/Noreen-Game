@@ -8,6 +8,9 @@
     tools/.venv/bin/pip install fonttools brotli
     下載 jf-openhuninn-2.1.ttf 放到 tools/fonts/
     （https://github.com/justfont/open-huninn-font/releases）
+
+注意：2026-12 之後，字型裡有 377 個字是另外補的（374 個來自 Google Fonts 的 Huninn，
+「䴉、厴、蛺」來自 Chiron GoRound TC）；直接重跑會少掉這些字，要再補一次。
 """
 import glob
 import os
