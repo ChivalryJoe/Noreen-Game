@@ -4,7 +4,7 @@ const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ Math, console });
 vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx, { filename: 'pests.js' });
-const files = ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_lv.js'];
+const files = ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_lv.js'];
 if (!process.argv.includes('--nodata') && fs.existsSync(path.join(root, 'guard_data.js'))) files.push('guard_data.js');
 for (const f of files) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);

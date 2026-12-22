@@ -293,7 +293,7 @@ GD.ON.policy.push(W => {
 GD.SKILL.ctl = { n: '大喊', em: '📣', d: '範圍裡的害蟲往回跑一段', cd: 25, can: (W, t) => t.k === 'scare',
   fn: (W, t) => {
     const r = t.stat.rng * (t.rk || 1);
-    W.pests.filter(p => gdOk(t.stat, p, W, t) && !p.trap && !p.P.td.plant && Math.hypot(p.x - t.x, p.y - t.y) <= r).forEach(p => { p.d = Math.max(0, p.d - 80); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.eng = null; p.hitT = W.t; });
+    W.pests.filter(p => gdOk(t.stat, p, W, t) && !p.trap && !p.P.td.plant && Math.hypot(p.x - t.x, p.y - t.y) <= r).forEach(p => { GD.back(W, p, 80, 1); p.hitT = W.t; });
     W.ev.push({ k: 'pulse', x: t.x, y: t.y, r, el: 'scare' });
     gtLog(W, '稻草人大喊', '📣', GD.tname(t) + '大喊一聲,範圍裡的害蟲往回跑', '科技樹「稻草人大喊」:按了這座稻草人的「📣 大喊」', t.x, t.y);
   } };
@@ -340,25 +340,27 @@ GD.ON.tired.unshift((W, h) => {
  * @type {Object<string, {n:string, d:string, fn:function(object, object, object[]):void}>}
  */
 const GT_COMBO = {
-  'eelA+eelB': { n: '通電沙洞', d: '全場害蟲麻 1.5 秒', fn: W => W.pests.forEach(p => { if (!p.P.td.plant) p.st.stun = Math.max(p.st.stun, 1.5); }) },
+  'eelA+eelB': { n: '通電沙洞', d: '全場害蟲麻 1.5 秒、魔防變低', fn: W => W.pests.forEach(p => { p.st.shock = Math.max(p.st.shock, 5); if (!p.P.td.plant) p.st.stun = Math.max(p.st.stun, 1.5); }) },
   'eelA+mochi': { n: '雷雨麻雀', d: '旁邊的害蟲變濕、麻 2 秒', fn: (W, h, ps) => ps.forEach(p => { p.st.wet = Math.max(p.st.wet, 3); p.st.stun = Math.max(p.st.stun, 2); }) },
-  'biscuit+eelA': { n: '導電水花', d: '旁邊的害蟲變濕,再被電一下', fn: (W, h, ps) => ps.forEach(p => { p.st.wet = Math.max(p.st.wet, 3); gdHit(W, p, 20, 'elec', h); }) },
-  'dot+eelA': { n: '閃電衝鋒', d: '旁邊的害蟲往回推、麻 1 秒', fn: (W, h, ps) => ps.forEach(p => { gtBack(W, p, 60); p.st.stun = Math.max(p.st.stun, 1); }) },
+  'biscuit+eelA': { n: '導電水花', d: '旁邊的害蟲變濕,再被電一下;地上變成感電區', fn: (W, h, ps) => { ps.forEach(p => { p.st.wet = Math.max(p.st.wet, 3); gdHit(W, p, 20, 'elec', h); }); gtRoadZone(W, h, 'spark', 70, 5); } },
+  'dot+eelA': { n: '閃電衝鋒', d: '旁邊的害蟲被撞到路外面、麻 1 秒', fn: (W, h, ps) => ps.forEach(p => { if (!gdFly(p)) GD.shove(W, p, p.x - h.x || 1, p.y - h.y, 60, 1); p.st.stun = Math.max(p.st.stun, 1); }) },
   'eelB+mochi': { n: '暖暖沙浴', d: '英雄全部回滿力氣,3 秒不會被咬', fn: W => W.heroes.forEach(q => { if (q.rest <= 0) { q.hp = q.D.hp; q.inv = 3; } }) },
-  'biscuit+eelB': { n: '生命之泉', d: '家回 1 顆心', fn: W => { W.hearts = Math.min(W.maxHearts, Math.round((W.hearts + 1) * 10) / 10); } },
-  'dot+eelB': { n: '沙中伏擊', d: '旁邊的害蟲被沙子黏住 4 秒', fn: (W, h, ps) => ps.forEach(p => { if (!gdFly(p)) p.st.sticky = Math.max(p.st.sticky, 4); }) },
-  'biscuit+mochi': { n: '泥巴浴', d: '旁邊的路變成泥巴,走過的害蟲被黏住', fn: (W, h) => { const n = W.routes.map(R => GD.near(R, h.x, h.y)).sort((a, b) => a.dist - b.dist)[0]; gdZone(W, 'glue', n.x, n.y, 90, 6); } },
+  'biscuit+eelB': { n: '生命之泉', d: '家回 1 顆心,全部的塔都修好', fn: W => { W.towers.forEach(t => GD.healTower(W, t, 999)); W.hearts = Math.min(W.maxHearts, Math.round((W.hearts + 1) * 10) / 10); } },
+  'dot+eelB': { n: '沙中伏擊', d: '旁邊的害蟲被沙子黏住 4 秒、外殼裂開', fn: (W, h, ps) => ps.forEach(p => { p.st.brkP = Math.max(p.st.brkP, 5); p.st.brkPv = Math.max(p.st.brkPv, 4); if (!gdFly(p)) p.st.sticky = Math.max(p.st.sticky, 4); }) },
+  'biscuit+mochi': { n: '泥巴浴', d: '旁邊的路變成泥巴,走過的害蟲被黏住', fn: (W, h) => { gtRoadZone(W, h, 'glue', 90, 6); gtRoadZone(W, h, 'mud', 90, 6); } },
   'dot+mochi': { n: '嚇跑大隊', d: '旁邊的害蟲嚇一跳 4 秒、往回推', fn: (W, h, ps) => ps.forEach(p => { p.st.fear = Math.max(p.st.fear, 4); gtBack(W, p, 40); }) },
-  'biscuit+dot': { n: '大浪', d: '旁邊地上的害蟲被浪推回去一大段', fn: (W, h, ps) => ps.forEach(p => gtBack(W, p, 100)) }
+  'biscuit+dot': { n: '大浪', d: '旁邊地上的害蟲變濕、被浪推回去一大段', fn: (W, h, ps) => ps.forEach(p => { p.st.wet = Math.max(p.st.wet, 4); gtBack(W, p, 100); }) }
 };
+/** 在英雄旁邊的路上放一片區域 */
+const gtRoadZone = (W, h, k, r, t) => { const n = W.routes.map(R => GD.near(R, h.x, h.y)).sort((a, b) => a.dist - b.dist)[0]; const z = gdZone(W, k, n.x, n.y, r, t); z.lv = Math.max(z.lv || 1, 3); return z; };
 /** 往回推 n(關著的、會飛的不推) */
-const gtBack = (W, p, n) => { if (p.trap || gdFly(p)) return; p.d = Math.max(0, p.d - n); [p.x, p.y] = GD.at(W.routes[p.ri], p.d); p.eng = null; };
+const gtBack = (W, p, n) => { if (!p.trap && !gdFly(p)) GD.back(W, p, n); };
 GD.ON.ult.push((W, h) => {
   if (!W.tk.ultCombo) return;
   const q = W.heroes.find(q => q !== h && q.ultT != null && W.t - q.ultT <= W.tk.ultCombo);
   if (!q) { h.ultT = W.t; return; }
   const C = GT_COMBO[[q.id, h.id].sort().join('+')]; q.ultT = h.ultT = null; if (!C) return;
-  C.fn(W, h, W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= 150));
+  const ps = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= 150); if (C.fn) C.fn(W, h, ps); GD.fxDo(W, ps, C.fx, h);      // fx 編輯器加的機制積木
   W.ev.push({ k: 'combo', n: C.n, x: h.x, y: h.y, r: 150 });
   gtLog(W, '合體大絕招', '💥', gtHName(q) + '+' + gtHName(h) + '「' + C.n + '」:' + C.d, '科技樹「合體大絕招」:兩位英雄 ' + W.tk.ultCombo + ' 秒內接連放大絕招(遊戲設定)', h.x, h.y);
 });
@@ -420,15 +422,16 @@ const gtOilFx = (p, f) => !!(p.oilBy && p.oilBy.stat.fx.has(f));
 const gtWho = src => (!src ? '水' : src.stat ? GD.tname(src) : src.D ? gtHName(src) : '水');
 // 油塔打了一次(範圍裡有地上的害蟲):在走最前面那隻的腳下潑一灘油
 GD.ON.fired.push((W, t) => {
-  if (!t.D.oil) return;
+  const O = t.stat.oil; if (!t.D.oil || !O) return;
   const rg = t.stat.rng * (t.rk || 1), ps = W.pests.filter(p => !p.gone && p.hp > 0 && !GD.fly(p) && Math.hypot(p.x - t.x, p.y - t.y) <= rg).sort((a, b) => b.d - a.d);
-  if (ps.length) gdZone(W, 'oil', ps[0].x, ps[0].y, t.D.oil[0], t.D.oil[1]).by = t;
+  if (ps.length) gdZone(W, 'oil', ps[0].x, ps[0].y, O[0], O[1]).by = t;
 });
 /** 點著沾油的害蟲 p:燒 3 秒(每秒 6)、燒到旁邊 50 像素;好燒的油 ×1.5、慢燃小一半但久一倍;火線:同一座油塔潑過油的一起燒。只有第一隻算一次反應 */
 function gtBurn(W, p, src, quiet) {
   if (p.burnT > 0) return;
   const hot = gtOilFx(p, 'hotoil'), slow = gtOilFx(p, 'slowburn'), by = p.oilBy;
-  p.burnT = 3 * (hot ? 1.5 : 1) * (slow ? 2 : 1); p.burnD = 6 * (hot ? 1.5 : 1) * (slow ? .5 : 1); p.burnHot = slow; p.oilT = 0;
+  p.burnT = 3 * (hot ? 1.5 : 1) * (slow ? 2 : 1); p.burnD = 6 * (hot ? 1.5 : 1) * (slow ? .5 : 1); p.burnHot = slow; p.oilT = 0; p.st.burn = Math.max(p.st.burn, p.burnT);      // 燒軟外殼:物防變低(GD.BREAK.burn)
+ 
   if (!quiet) gdReact(W, 'burn', p.x, p.y, p, src);
   gdNear(W, p, 50).forEach(q => { q.st.heat = Math.max(q.st.heat, 2); if (q.oilT > 0) gtBurn(W, q, src, 1); });
   if (by && by.stat.fx.has('fuse')) W.pests.forEach(q => { if (q.oilT > 0 && q.oilBy === by && !q.gone) gtBurn(W, q, src, 1); });
@@ -503,7 +506,7 @@ GD.ON.step.push((W, dt) => {
     if (fx.has('bird') && W.t >= (t.brT != null ? t.brT : (t.brT = W.t + 15))) {      // 鳥巢箱:每 15 秒啄一片昆蟲
       const ins = W.pests.filter(p => !p.gone && p.hp > 0 && p.P.td.cls === 'insect' && Math.hypot(p.x - t.x, p.y - t.y) <= t.stat.rng).sort((a, b) => b.d - a.d);
       if (ins.length) {
-        const c = ins[0], k = W.towers.some(q => q.k === 'natural' && q.p2 === 'b2' && Math.hypot(q.x - t.x, q.y - t.y) <= t.stat.rng) ? 2 : 1;
+        const c = ins[0], k = W.towers.some(q => q.k === 'natural' && (q.specPath || []).includes('3B') && Math.hypot(q.x - t.x, q.y - t.y) <= t.stat.rng) ? 2 : 1;
         for (let i = 0; i < k; i++) ins.filter(p => Math.hypot(p.x - c.x, p.y - c.y) < 50).forEach(p => gdHit(W, p, 15, 'natural', t));
         t.brT = W.t + 15; W.ev.push({ k: 'pulse', x: c.x, y: c.y, r: 50, el: 'bird' });
       }
@@ -728,3 +731,37 @@ Object.assign(GD.TRAIT, {
 /** gd_check 會把 GT_TEST 填好(要用到關卡、害蟲資料);網頁上沒填就略過 */
 const GT_TEST = {};
 const gtTest = k => (GT_TEST[k] ? GT_TEST[k]() : []);
+
+/* ---------- 朋友、食材的隱藏獎勵(GD_HIDE):有這位朋友(by)或這樣食材(food),那種塔就不佔塔位 ----------
+ * q 謎語、why 知識卡。畫面在 guard_ui.js,編輯器 D 分頁也改這張表。 */
+GD.HIDE = {
+  water: { by: 'jpOcto', q: '我有八隻腳,腳上有好多吸盤,遇到危險會噴墨汁。', why: '章魚把水吸進身體,再從漏斗用力噴出去,像火箭一樣往前衝。' },
+  cold: { by: 'polarBear', q: '我是住在冰天雪地的白色大熊。', why: '北極熊住在北極的冰上,厚厚的脂肪和毛讓牠不怕冷。' },
+  heat: { food: '辣椒', q: '我是紅紅尖尖的食材,開心農場種得出來,吃一口嘴巴像著火。', why: '辣椒裡的辣椒素會刺激舌頭上感覺「燙」的神經,所以吃起來像被燙到,其實嘴巴沒有真的燒傷。' },
+  elec: { by: 'hammerhead', q: '我是一種鯊魚,頭長得像一把槌子。', why: '雙髻鯊頭上有很多小孔,能感覺到獵物身體發出的微弱電流。' },
+  wind: { by: 'buzzard', q: '我是一種老鷹,每年會成群飛過台灣。', why: '灰面鵟鷹過境時,會乘著上升的熱氣流盤旋,再滑翔到很遠的地方。' },
+  natural: { by: 'duck', q: '我扁扁的嘴巴呱呱叫,會在水田裡游泳。', why: '鴨子會吃田裡的福壽螺和小蟲,有些農夫放鴨子到稻田幫忙除害。' },
+  sticky: { by: 'treeFrog', q: '我是綠色的小青蛙,常常趴在樹上。', why: '莫氏樹蛙的腳趾末端有吸盤,可以穩穩貼在葉子和樹幹上。' },
+  light: { by: 'firefly', q: '晚上,我的肚子尾端一閃一閃會發光。', why: '螢火蟲的腹部末端會發光,用一閃一閃的光找同伴。' },
+  dark: { by: 'owl', q: '我是晚上才出來的鳥,眼睛又大又圓。', why: '領角鴞晚上出來活動,大大的眼睛在暗的地方也看得清楚。' },
+  poison: { by: 'lionfish', q: '我是一種魚,鰭張開來像獅子的鬃毛。', why: '獅子魚的鰭上有毒刺,保護自己不被吃掉。' },
+  music: { by: 'whistlingThrush', q: '我是藍紫色的鳥,常在溪邊,叫聲像吹口哨。', why: '台灣紫嘯鶇的叫聲又尖又響,像在吹口哨。' },
+  sleep: { by: 'koala', q: '我住在澳洲,抱著尤加利樹,一天睡很久。', why: '無尾熊一天要睡 18 到 22 個小時,因為尤加利葉的營養很少,要省力氣。' },
+  grav: { by: 'asianElephant', q: '我住在亞洲,鼻子長長的,是很重的大個子。', why: '亞洲象很重:成年公象平均大約 4 公噸,最重可以到 6 公噸左右。' },
+  quake: { by: 'mole', q: '我住在地底下,前腳像鏟子,很會挖土。', why: '台灣鼴鼠的前腳又寬又有力,像兩把鏟子,能在土裡挖出長長的地道。' },
+  thorn: { by: 'cactus', q: '我住在又乾又熱的地方,全身都是刺。', why: '仙人掌的刺是葉子變成的,可以少流失水分,也讓動物不敢咬。' },
+  bat: { by: 'bat', q: '我會飛,可是我不是鳥,晚上倒掛著休息。', why: '蝙蝠發出人耳聽不到的高音,聽回音就知道蚊子在哪裡。' },
+  herb: { by: 'jpLavender', q: '我是紫色的花,聞起來香香的。', why: '薰衣草的花和葉有小小的油點,裡面裝著香香的精油。' },
+  dust: { by: 'chicken', q: '我會咕咕叫,最愛在沙土裡滾一滾。', why: '雞會用沙土洗澡,把羽毛裡的小蟲和油污弄掉。' },
+  sonar: { by: 'whiteDolphin', q: '我住在台灣西邊的海,長大以後變成粉紅色。', why: '中華白海豚發出很高的聲音,聽回音就能找到魚。' },
+  medic: { by: 'cleanerShrimp', q: '我是紅白條紋的小蝦,會幫大魚看牙齒。', why: '清潔蝦會吃掉魚身上的寄生蟲,魚會乖乖排隊等牠清理。' },
+  vacuum: { by: 'seahorse', q: '我是一種魚,頭長得像馬,站著游泳。', why: '海馬沒有牙齒,用像吸管的嘴巴,把小蝦一口吸進去。' },
+  magnet: { by: 'jpLoggerhead', q: '我是紅褐色的海龜,頭特別大。', why: '赤蠵龜能感覺到地球的磁場,在大海裡也不會迷路。' },
+  scare: { by: 'bfPeacock', q: '我是一種蝴蝶,翅膀上有四個大眼睛。', why: '孔雀蛺蝶翅膀上的花紋像大眼睛,突然打開會嚇到想吃牠的鳥。' },
+  phero: { by: 'bfPurpleCrow', q: '我是紫色的蝴蝶,冬天和好多同伴住在山谷裡。', why: '公的紫斑蝶肚子尾端有毛刷,會散發氣味吸引母蝶。' },
+  oil: { by: 'sperm', q: '我的頭又大又方,能潛到很深的海裡找大魷魚。', why: '抹香鯨的頭裡有很多像蠟的油,以前的人拿來點燈。' },
+  habitat: { by: 'ladybug', q: '我紅紅的背上有七個黑點。', why: '七星瓢蟲和牠的幼蟲都愛吃蚜蟲,是農夫的好幫手。' },
+  blues: { by: 'jpHumpback', q: '我是一種鯨魚,會唱很長很長的歌。', why: '公的座頭鯨會唱歌,一首歌可以唱十幾分鐘,再重複唱。' },
+  rock: { by: 'jpCicada', q: '我在土裡住了好幾年,夏天才爬到樹上大聲唱歌。', why: '公蟬的肚子有會快速振動的發音器,所以叫聲那麼大。' },
+  monitor: { by: 'leopardCat', q: '我像貓,耳朵後面有白點,臉上有兩條白線。', why: '石虎很少、又晚上才出來,研究人員用自動相機觀察牠們。' }
+};

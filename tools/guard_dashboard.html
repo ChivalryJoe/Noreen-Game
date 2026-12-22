@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>守護家園 試看板(唯讀)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; background: #f4f7fb; color: #0f172a; font-size: 14px; line-height: 1.6; }
+  header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 12px 16px; }
+  header h1 { margin: 0 0 4px; font-size: 18px; }
+  nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; overflow-x: auto; background: #f4f7fb; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; -webkit-overflow-scrolling: touch; }
+  nav button, .pickrow button { font: inherit; font-weight: 600; white-space: nowrap; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 99px; padding: 7px 14px; min-height: 40px; cursor: pointer; }
+  nav button.on, .pickrow button.on { background: #1e293b; color: #fff; border-color: #1e293b; }
+  main { max-width: 1240px; margin: 0 auto; padding: 14px 16px 60px; }
+  section > h2 { font-size: 16px; margin: 22px 0 8px; } section > h2:first-child { margin-top: 4px; }
+  .pickrow { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; } .pickrow button { min-height: 36px; padding: 4px 11px; font-size: 13px; }
+  .stat { font-size: 26px; font-weight: 700; line-height: 1.2; }
+  .seg { display: flex; gap: 2px; height: 16px; border-radius: 4px; overflow: hidden; margin: 6px 0; } .seg i { display: block; }
+  input[type=search] { font: inherit; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 10px; width: 100%; max-width: 340px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header><h1>🛡️ 守護家園 試看板 <span id="ver"></span></h1><div id="lights"></div></header>
+<nav id="tabs"></nav>
+<main id="main">讀取中…</main>
+<script>var locPre, runLevel, LOCS = [], VOICE_OF_NAME = {};      // pests.js 後半段是出門冒險的台詞,這裡用不到</script>
+<script src="../pests.js"></script>
+<script src="../guard.js"></script>
+<script src="../guard_trait.js"></script>
+<script src="../guard_tech.js"></script>
+<script src="../guard_fx.js"></script>
+<script src="../guard_content.js"></script>
+<script src="../guard_bal.js"></script>
+<script src="../guard_auto.js"></script>
+<script src="../guard_lv.js"></script>
+<script src="guard_view.js"></script>
+<script src="../guard_data.js"></script>
+<script>
+'use strict';
+/* 只看不改:資料全部從遊戲的檔案讀(guard_data.js 最後載入,所以看到的是最新的),沒有任何輸入會存起來。 */
+GV.style();
+const B = GD.balance(), esc = GV.esc, $ = q => document.querySelector(q), TK = GD.TOWER_KEYS, nm = k => esc((GD.TOWERS[k] || { em: '', n: k }).em + (GD.TOWERS[k] || { n: k }).n), hn = h => esc((GD.HEROES[h] || { n: h }).n);
+const card = (t, h) => `<div class="gv-card"><h4>${t}</h4>${h}</div>`, tb = (H, R) => `<div class="gv-scroll"><table class="gv-list"><tr>${H.map(x => `<th>${x}</th>`).join('')}</tr>${R.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`, grid = L => `<div class="gv-grid">${L.join('')}</div>`;
+/** 引擎真的會做的事:互動的 bonus → 標籤 */
+const bon = o => { const b = GD.parseBonus(o.bonus); return `<div class="gv-chips">${GV.flags(o, 'inter')}${b.dmg !== 1 ? GV.chip('傷害 ×' + b.dmg, '', b.dmg < 1 ? 'gv-cold' : 'gv-ok') : ''}${b.el ? GV.chip('帶上 ' + GD.ELEM[GD.EL2E[b.el]].em + GD.ELEM[GD.EL2E[b.el]].n, GD.ELEM[GD.EL2E[b.el]].c) : ''}${b.slow ? GV.chip('走慢 ' + b.slow + '%') : ''}${b.rng ? GV.chip('波及 ' + b.rng + ' 像素') : ''}${GV.fx(b.fx)}</div>`; };
+const CLS = { insect: '昆蟲', other: '其他', plant: '植物' }, AT = { SURVIVAL: '保命', HEAL: '治療', SINGLE_BURST: '單體爆發', AOE_DMG: '範圍傷害', CC: '控場' };
+const V = {
+  sum() {
+    const kinds = {}, all = TK.filter(k => B.towers.some(t => t.k === k && t.dmg)); let P = [0, 0, 0], tot = 0;
+    all.forEach(k => { const c = GD.cpOf(k, [], 1); kinds[GV.kind(c.sh)] = (kinds[GV.kind(c.sh)] || 0) + 1; c.sh.forEach((x, i) => { P[i] += x * c.panel; }); tot += c.panel; });
+    const nk = {}; B.towers.filter(t => t.dmg).forEach(t => t.nodes.forEach(n => { nk[GV.kind(n.sh)] = (nk[GV.kind(n.sh)] || 0) + 1; }));
+    const ai = (GD._pendingAiSpecs && GD._pendingAiSpecs.length) ? GD._pendingAiSpecs : GV.pending(), un = GV.unbound();
+    return `<section><h2>總覽</h2>${grid([card('塔', `<div class="stat">${TK.length} 座</div><div class="gv-note">新塔 ${TK.filter(k => GD.TOWERS[k].isNew).length} 座、政策 ${TK.filter(k => GD.TOWERS[k].pol).length} 座</div>`), card('進化', `<div class="stat">${Object.values(GD.SPEC).reduce((a, S) => a + Object.keys(S).length, 0)} 個</div><div class="gv-note">融合黑科技 ${Object.values(GD.SPEC).flatMap(S => Object.values(S)).filter(N => N.fus).length} 個、合體塔 ${Object.keys(GD.MERGE).length} 種</div>`), card('互動', `<div class="stat">${Object.keys(GD.INTERACTIONS).length} 組</div><div class="gv-note">塔×塔 ${Object.keys(GD.INTERACTIONS).filter(k => k.startsWith('tt:')).length}、塔×英雄 ${Object.keys(GD.INTERACTIONS).filter(k => k.startsWith('th:')).length}、關卡組合 ${Object.values(GD.LVCOMBO).flat().length}</div>`), card('傷害面板(28 座塔第 1 級加總)', `<div class="seg" title="物理、魔法、真實">${P.map((x, i) => `<i style="width:${x / tot * 100}%;background:${['#8a6a3a', '#7a55c0', '#475569'][i]}"></i>`).join('')}</div><div class="gv-note">物理 ${GV.pct(P[0] / tot)}、魔法 ${GV.pct(P[1] / tot)}、真實 ${GV.pct(P[2] / tot)}<br>基礎塔:${Object.entries(kinds).map(x => x.join(' ')).join('、')}<br>進化後:${Object.entries(nk).map(x => x.join(' ')).join('、')}</div>`)])}
+      <h2>🤖 待 AI 設計 _pendingAiSpecs(${ai.length})</h2>${ai.length ? tb(['分頁', '名稱', '描述', '備註'], ai.map(x => [esc(x.tab), `<b>${esc(x.n)}</b><br><small>${esc(x.id)}</small>`, esc(x.d), esc(x.note)])) : '<div class="gv-note">現在沒有。</div>'}${un.length ? `<h2>⚠️ 描述沒綁到機制(${un.length})</h2>${tb(['名稱', '問題'], un.map(x => [esc(x.n), esc(x.w)]))}` : ''}
+      <h2>四流派</h2>${GV.schools(B)}<h2>性價比警報</h2>${GV.alarms(B)}<h2>英雄</h2>${GV.heroes(B)}
+      <h2>每座塔的造價和戰力</h2>${tb(['塔', '流派', '定位', '傷害', '第 1、2 級', '第 3 級', '第 6 級', '第 9 級', '第 9 級共花'], B.towers.map(t => { const D = GD.TOWERS[t.k], at = L => { const N = t.nodes.filter(n => n.L === L); return N.length ? `戰力 ${Math.round(N.reduce((a, n) => a + n.cp, 0) / N.length)} ${GV.pill(N.reduce((a, n) => a + n.idx, 0) / N.length)}` : ''; }, n9 = t.nodes.filter(n => n.L === 9).map(n => n.cum); return [`<b>${nm(t.k)}</b>${D.isNew ? ' 🆕' : ''}`, GV.chip(esc(GD.SCHOOLS[t.sc].n), GV.SC[t.sc]), t.roles.join('、'), GV.kind(t.sh), `🏅${t.base[0].cum}、${t.base[1].cum} ${GV.pill(t.base[0].idx)}`, at(3), at(6), at(9), n9.length ? `🏅${Math.min(...n9)} ~ ${Math.max(...n9)}` : '']; }))}</section>`;
+  },
+  ctr: () => `<section><h2>克制表</h2>${GV.tables()}<h2>總和檢查</h2>${GV.counters(B)}<h2>異常狀態附帶的破防</h2>${tb(['狀態', '物防少', '魔防少'], Object.entries(GD.BREAK).map(([k, v]) => [{ heat: '變熱', burn: '燃燒', acid: '酸蝕', shock: '感電', lost: '迷路', fear: '害怕', dance: '跳舞' }[k] || k, (v.p || 0) + ' 點', (v.m || 0) + ' 點']))}</section>`,
+  tree(a) {
+    const k = a || TK[0], D = GD.TOWERS[k], b = B.towers.find(t => t.k === k);
+    return `<section><h2>進化樹(3-5-5)</h2><div class="pickrow">${TK.filter(x => !GD.TOWERS[x].pol).map(x => `<button class="${x === k ? 'on' : ''}" data-go="tree" data-a="${x}">${nm(x)}</button>`).join('')}</div>
+      <div class="gv-card"><h4>${nm(k)} ${GV.chip(esc(GD.SCHOOLS[D.sc].n), GV.SC[D.sc])}</h4><div>${esc(D.d)}</div><div class="gv-chips">${GV.tags(D)}${GV.dmg(D)}${GV.fx(D.fx)}${GV.chip('造價 🏅' + D.cost.join(' / '))}${GV.chip('賣掉拿回 ' + GV.pct(GD.SELL))}${GV.chip('範圍 ' + D.rng)}${GV.chip(D.air === false ? '只打地上' : '會飛的也打')}${GD.HIDE[k] ? GV.chip('🎁 隱藏獎勵:' + esc(GD.HIDE[k].q), '', 'wrap') : ''}</div><p class="gv-note">灰線 = OR(前面走過其中一個就能選);紅色虛線 = AND(場上同時要有)。左右可以滑。</p>${GV.tree(k, b)}</div></section>`;
+  },
+  mrg: () => `<section><h2>🤝 跨流派合體(${Object.keys(GD.MERGE).length} 種)</h2><p class="gv-note">兩座塔都升到第 6 級、走對路線、靠在一起,付合體費就合成一座:佔一格、放開另一格,繼承比較高的等級。</p>${grid(Object.keys(GD.MERGE).map(k => GV.merge(k, B)))}</section>`,
+  hero() {
+    const A = GD.AUTO.skill || {}; return `<section><h2>英雄和 AI 標籤</h2>${grid(Object.entries(GD.HEROES).map(([id, H]) => { const s = K => { const q = (A[id] || {})[K]; return `<div style="margin-top:6px"><b>${K === 'mag' ? '✨' : '💥'} ${esc(H[K].n)}</b>:${esc(H[K].d)}<div class="gv-chips">${GV.flags(H[K], 'skill', id)}${GV.fx(H[K].fx)}${q ? q.t.map(t => GV.chip('AI:' + (AT[t] || t))).join('') + (q.heal ? GV.chip('補:' + q.heal.map(x => ({ self: '自己', hero: '英雄', tower: '塔', home: '家' }[x] || x)).join('、')) : '') : ''}</div></div>`; }; return card('🦸 ' + esc(H.n), `<div class="gv-chips">${GV.tags(H)}${GV.dmg(H)}${H.role ? GV.chip('🎯 ' + esc(H.role)) : ''}${GV.chip('力氣 ' + H.hp)}${GV.chip('範圍 ' + H.rng)}${GV.chip('戰力 ' + GD.heroCP(id))}${GV.fx(H.fx)}</div>${s('mag')}${s('ult')}<div class="gv-note" style="margin-top:6px">${(GD.TAL[id] || []).map((r, i) => `第 ${(i + 1) * 3} 級:${r.map(t => esc(t.n)).join(' 或 ')}`).concat('第 10 級:' + (GD.AWAKE[id] || []).map(t => esc(t.n)).join(' 或 ')).join('<br>')}</div>`); }))}</section>`;
+  },
+  field: () => `<section><h2>🪤 永續陷阱</h2><p class="gv-note">不佔塔位、害蟲咬不壞;踩到就發動,冷卻完自己再充能。</p>${grid(Object.entries(GD.FIELD).map(([k, F]) => card(esc(F.em + ' ' + F.n), `<div>${esc(F.d)}</div><div class="gv-chips">${GV.flags(F, 'field')}${GV.chip('🏅' + F.cost)}${GV.chip('持續 ' + F.dur + ' 秒')}${GV.chip('充能 ' + F.cd + ' 秒')}${GV.chip(F.air ? '會飛的也有效' : '只對地上')}${GV.fx(F.fx)}${GV.tech(F.tech)}</div>`)))}
+      <h2>地面反應</h2>${tb(['地面', '碰到', '變成', '好壞'], Object.entries(GD.ZRX).flatMap(([z, R]) => Object.entries(R).map(([e, r]) => [esc(GV.zn(z)), GD.ELEM[GD.EL2E[e]] ? GD.ELEM[GD.EL2E[e]].em + GD.ELEM[GD.EL2E[e]].n : esc(e), `<b>${esc(GV.zn(r[0]))}</b> ${r[1]} 秒`, r[2] > 0 ? '🔗 正向連鎖' : '🚫 互相抵消'])))}</section>`,
+  inter(a) {
+    const m = a || 'tt', I = Object.entries(GD.INTERACTIONS), T = [['tt', '🗼×🗼 塔×塔'], ['th', '🗼×🦸 塔×英雄'], ['hc', '💥 英雄合體技'], ['hide', '🎁 隱藏解鎖'], ['lv', '📜 關卡組合'], ['rx', '⚗️ 元素反應']];
+    const body = { tt: () => tb(['組合', '名稱', '誰變強', '實際效果'], I.filter(x => x[0].startsWith('tt:')).map(([k, o]) => [k.slice(3).split('+').map(nm).join(' × '), `<b>${esc((o.em || '') + ' ' + o.n)}</b>`, o.to ? nm(o.to) : '兩邊', bon(o)])), th: () => tb(['塔'].concat(Object.keys(GD.HEROES).map(hn)), TK.filter(k => !GD.TOWERS[k].pol).map(k => [`<b>${nm(k)}</b>`].concat(Object.keys(GD.HEROES).map(h => { const o = GD.INTERACTIONS['th:' + k + '+' + h]; return o ? `<b>${esc(o.n)}</b>${bon(o)}` : '—'; })))), hc: () => tb(['英雄', '名稱', '效果'], Object.entries(GD.HERO_COMBO).map(([k, C]) => [k.split('+').map(hn).join(' + '), `<b>💥 ${esc(C.n)}</b>`, `${esc(C.d)}<div class="gv-chips">${GV.flags(C, 'combo', k)}${GV.fx(C.fx)}</div>`])), hide: () => tb(['塔', '謎語', '為什麼'], Object.entries(GD.HIDE).map(([k, H]) => [nm(k), esc(H.q), esc(H.why)])), lv: () => tb(['關卡', '組合'], Object.entries(GD.LVCOMBO).map(([k, L]) => [({ n: '一般', h: '困難' }[k[0]] || '') + '第 ' + k.slice(1) + ' 關', L.map(c => GV.chip(c.map(nm).join(' + '))).join(' ')])), rx: () => tb(['反應', '效果', '知識'], Object.values(GD.REACT).map(R => [`<b>${esc((R.em || '') + ' ' + R.n)}</b>`, esc(R.d), esc(R.k)])) };
+    return `<section><h2>互動與奇效</h2><div class="pickrow">${T.map(([k, n]) => `<button class="${k === m ? 'on' : ''}" data-go="inter" data-a="${k}">${n}</button>`).join('')}</div><div class="gv-card">${body[m]()}</div></section>`;
+  },
+  tech: () => `<section><h2>科技樹</h2>${Object.entries(GD.TECH).map(([b, T]) => `<div class="gv-card" style="margin-bottom:12px"><h4>${esc(T.em + ' ' + T.n)}</h4>${tb(['層', '⭐', '科技', '實際機制'], T.t.flatMap((r, i) => r.map(N => ['第 ' + (i + 1) + ' 層', String(GD.TECH_COST[i]), `<b>${esc(N.n)}</b>${N.kind === 'mid' ? ' ★' : N.kind === 'big' ? ' ★★' : ''}<br>${esc(N.d)}`, `<div class="gv-chips">${GV.flags(N, 'tech')}${Object.entries(N.fx).map(([k, v]) => GV.chip(esc(GV.techFx(k, v)), '', 'wrap', k)).join('')}</div>`])))}</div>`).join('')}</section>`,
+  pest: () => `<section><h2>害蟲屬性(${PESTS.length} 種,會出場的 ${PESTS.filter(p => p.td).length} 種)</h2><div class="gv-card">${tb(['害蟲', '力氣', '速度', '咬', '元素', '物理防禦', '魔法防禦', '最怕', '特性、提示'], PESTS.map(p => { const T = p.td || GD.PEST_TAG[p.id] || {}, w = (M, R, A) => R.filter(r => (M[r] || {})[A] > 1).map(r => GD.CNAME[r]), E = Object.keys(GD.ELEM).filter(e => GD.elemMul([e], T.tags || []) > 1.01).map(e => GD.ELEM[e].em); return [`<b>${esc((p.em || '') + ' ' + p.n)}</b><br><small>${esc(T.grp || CLS[T.cls] || '')}</small>`, T.hp || '還沒出場', T.spd || '—', T.atk || '—', GV.tags(T), esc(GD.CNAME[T.pArmor] || '柔軟') + (T.pDef ? ' 防 ' + T.pDef : ''), esc(GD.CNAME[T.mArmor] || '一般') + (T.mDef ? ' 防 ' + T.mDef : ''), esc(w(GD.P_COUNTER, GD.PTYPES, T.pArmor || 'soft').concat(w(GD.M_COUNTER, GD.MTYPES, T.mArmor || 'mortal')).join('、')) + ' ' + E.join(''), `<div class="gv-chips">${GV.flags(T, 'pest')}</div>${esc(T.tip || '')}`]; }))}</div></section>`
+};
+const TABS = [['sum', '📊 總覽與平衡'], ['ctr', '⚔️ 克制表'], ['tree', '🌳 進化樹'], ['mrg', '🤝 合體'], ['hero', '🦸 英雄'], ['field', '🪤 陷阱'], ['inter', '✨ 互動奇效'], ['tech', '🔬 科技樹'], ['pest', '🐛 害蟲']];
+function show(t, a) {
+  if (!V[t]) t = 'sum'; $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="${k === t ? 'on' : ''}" data-go="${k}">${n}</button>`).join('');
+  try { $('#main').innerHTML = V[t](a); } catch (e) { console.error(e); $('#main').innerHTML = '<div class="gv-card gv-warn">這一頁畫不出來:' + esc(e.message) + '</div>'; }
+  GV.lines($('#main')); setTimeout(() => GV.lines($('#main')), 300); history.replaceState(null, '', '#' + t + (a ? '/' + a : ''));
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go, b.dataset.a); });
+addEventListener('resize', () => GV.lines($('#main')));
+$('#lights').innerHTML = GV.lightRow(B);
+fetch('../sw.js').then(r => r.text()).then(s => { $('#ver').innerHTML = GV.chip('版本 ' + esc((/VERSION = '([^']+)'/.exec(s) || [])[1] || '?')); }).catch(() => { $('#ver').innerHTML = GV.chip('版本讀不到(用網址開才看得到)'); });
+{ const [t, a] = location.hash.slice(1).split('/'); show(t || 'sum', a); }
+</script>
+</body>
+</html>

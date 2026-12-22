@@ -2,7 +2,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ Math, console });
 vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx);
-for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_auto.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
+for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_auto.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
 const GD = ctx.GD, A = GD.AUTO; let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
 const EELS = ['eelA', 'eelB'], ALL = Object.keys(GD.HEROES);
@@ -20,8 +20,8 @@ const D = (h, p) => Math.hypot(h.rx - p.x, h.ry - p.y), run = (W, s) => { for (l
   const W = mk(ALL), t = (k, i) => GD.build(W, 60 + i * 60, 30, k), H = id => W.heroes.find(h => h.id === id), T = Object.fromEntries(['water', 'cold', 'heat', 'light', 'sleep', 'dark', 'natural'].map((k, i) => [k, t(k, i)]));
   const s = (id, k) => GD.autoSyn(W, H(id), T[k]);
   put(W, 'armyworm', 100);
-  ok(s('eelA', 'water') > 0, '電+濕 導電'); ok(s('eelA', 'light') > 0, '電+光 捕蚊燈'); ok(s('biscuit', 'cold') > 0, '水+冷 結冰'); ok(s('eelB', 'heat') < 0, '黏+熱 膠變軟'); ok(s('dot', 'sleep') < 0, '打醒睡著的'); ok(Math.abs(s('dot', 'dark')) < .05, '沒有影響');
-  GD.INTERACTIONS = { 'th:dark+dot': { bonus: 'dmg*0.5' }, 'th:natural+dot': { bonus: 'dmg*1.5' } }; ok(s('dot', 'dark') === -1 && s('dot', 'natural') === 1, '編輯器的塔×英雄互動'); delete GD.INTERACTIONS;
+  ok(s('eelA', 'water') > 0, '電+濕 導電'); ok(s('eelA', 'light') > 0, '電+光 捕蚊燈'); ok(s('biscuit', 'cold') > 0, '水+冷 結冰'); ok(s('eelB', 'heat') < 0, '黏+熱 膠變軟'); ok(s('dot', 'sleep') < 0, '打醒睡著的'); const I0 = GD.INTERACTIONS; GD.INTERACTIONS = {}; ok(Math.abs(s('dot', 'dark')) < .05, '沒有影響');
+  GD.INTERACTIONS = { 'th:dark+dot': { bonus: 'dmg*0.5' }, 'th:natural+dot': { bonus: 'dmg*1.5' } }; ok(s('dot', 'dark') === -1 && s('dot', 'natural') === 1, '編輯器的塔×英雄互動'); GD.INTERACTIONS = I0;
 }
 { // 克制、抗性:先打傷害倍率高的
   const W = mk(['dot']), h = W.heroes[0]; at(h, 700, W); const a = put(W, 'armyworm', 690, { td: { spd: 0, atk: 0 } }), b = put(W, 'armyworm', 710, { td: { spd: 0, atk: 0, pDef: 30 } });
@@ -81,6 +81,26 @@ const D = (h, p) => Math.hypot(h.rx - p.x, h.ry - p.y), run = (W, s) => { for (l
   const W = GD.init(GD.LV[1], { pests: ctx.PESTS, heroes: ALL, towers: ['natural'] }); W.auto = true; const used = {}; let ms = 0, n = 0; const all = []; const f = GD.auto; GD.auto = (w, h) => { const t = process.hrtime.bigint(); f(w, h); const d = Number(process.hrtime.bigint() - t) / 1e6; ms += d; n++; all.push(d); };
   for (let i = 0; i < 60 * 400 && !W.won && !W.lost; i++) { GD.bot(W, ['natural']); GD.botBrk(W, ['natural']); GD.step(W); W.ev.forEach(e => { if (e.k === 'autoAim') { used[e.id] = 1; ok(e.r > 0, '光圈沒有大小'); } }); W.ev.length = 0; ok(W.heroes.every(h => h.rx >= 10 && h.rx <= GD.W - 10 && h.ry >= 10 && h.ry <= GD.H - 10), '站到地圖外面'); if (bad > 9) break; }
   GD.auto = f; console.log('放過招式', Object.keys(used).join(','), '|一位英雄想一次平均', (ms / n).toFixed(2), 'ms、99% 在', all.sort((a, b) => a - b)[Math.floor(n * .99)].toFixed(1), 'ms 內、最久', all[n - 1].toFixed(1), 'ms|過關', W.won, W.hearts); ok(W.won, '自動戰鬥沒過第 2 關');
+}
+{ // 破防優先:會破防的英雄先打高防禦、還沒被破防的;破防以後就換回來
+  const W = mk(['dot']), h = W.heroes[0]; at(h, 700, W); const a = put(W, 'armyworm', 690, { td: { spd: 0, atk: 0, pDef: 0, mDef: 0 } }), b = put(W, 'armyworm', 706, { td: { spd: 0, atk: 0, pDef: 2 } });
+  const v = () => { GD.auto(W); return h.tgt; }; ok(v() === b, '沒有先破防高防禦的'); b.st.brkP = 5; b.st.brkPv = 1; b.P.td.pDef = 4; ok(v() === a, '已經破防了還一直優先');
+}
+{ // 戰術領域聯動:一樣的兩隻,先攔快走到領域的
+  const W = mk(['eelA']), h = W.heroes[0]; at(h, 700, W); const a = put(W, 'armyworm', 720, { td: { spd: 0, atk: 0 } }), b = put(W, 'armyworm', 660, { td: { spd: 0, atk: 0 } }); GD.auto(W); ok(h.tgt === a, '沒有領域時先打前面的');
+  W.gold = 1e6; const [fx, fy] = GD.at(W.routes[0], 660), f = GD.setField(W, 'puddle', fx, fy); ok(f, '領域放不下去'); GD.auto(W); ok(h.tgt === b, '沒有在領域攔截'); f.st = 'cd'; f.t = 9; GD.auto(W); ok(h.tgt === a, '領域在充能還去攔');
+}
+{ // 被推離道路的:威脅變低,先打還在路上的
+  const W = mk(['eelA']), h = W.heroes[0]; at(h, 700, W); const a = put(W, 'armyworm', 710, { td: { spd: 0, atk: 0 } }), b = put(W, 'armyworm', 690, { td: { spd: 0, atk: 0 } }); GD.auto(W); ok(h.tgt === a, '基準不對'); a.off = [20, 0]; a.offT = 3; GD.auto(W); ok(h.tgt === b, '一直追被推走的');
+}
+{ // 真的補塔:白底黑斑鰻的醫療魔法、餅乾的大絕招;hp 0 的無敵塔不算;被毒霧暫停的塔要淨化
+  const W = mk(['eelB']), h = W.heroes[0]; at(h, 700, W); put(W, 'giantsnail', 100); const t = GD.build(W, 160, 200, 'water'); t.x = h.x + 40; t.y = h.y;
+  ok(!GD.autoSkill(W, h, 'mag'), '沒受傷的塔也補'); t.hp = 20; t.hpM = 100; ok((GD.autoSkill(W, h, 'mag') || {}).tag === 'HEAL', '受傷的塔沒補'); GD.auto(W); ok(t.hp > 20, '魔法沒有補到塔 ' + t.hp);
+  h.mcd = 0; t.hp = 100; t.pause = 5; ok(GD.autoSkill(W, h, 'mag'), '累了的塔沒淨化'); GD.auto(W); ok(t.pause <= 0, '淨化沒有作用');
+  const V = mk(['biscuit']), b = V.heroes[0]; at(b, 700, V); put(V, 'giantsnail', 100); const u = GD.build(V, 160, 200, 'water'); u.x = b.x + 30; u.y = b.y; u.hp = 20; u.hpM = 100; b.en = 100; ok((GD.autoSkill(V, b, 'ult') || {}).tag === 'HEAL', '餅乾沒有補塔'); GD.auto(V); ok(u.hp > 20, '水中守護沒有補到塔');
+}
+{ // 賦魔、合體塔:相性表讀得到合體塔;試打不會壞
+  const W = mk(['eelA']), h = W.heroes[0]; W.gold = 1e6; const k = Object.keys(GD.MERGE)[0], t = GD.build(W, 160, 200, 'water'); Object.assign(t, { k, D: GD.MERGE[k].D, lv: 6, parts: [{ k: 'heat', specPath: ['1A', '2A'] }, { k: 'wind', specPath: ['1A', '2B'] }] }); t.stat = GD.tstat(t, W); put(W, 'armyworm', 100); const s = GD.autoSyn(W, h, t); ok(s >= -1 && s <= 1 && s !== 0, '合體塔的相性 ' + s);
 }
 { // 新英雄:只加資料(GD.HEROES、GD.SKR、GD.AUTO.skill),不改程式就會走位、判斷招式;沒寫標籤的只走位、不放招式
   GD.HEROES.newbie = { n: '新英雄', hp: 90, rng: 130, minRng: 50, mv: 90, rate: 1, dmg: 8, el: 'cold', mag: { n: '新招', cd: 10, aim: 1, d: '' }, ult: { n: '大招', d: '' } }; GD.SKR.newbie = { mag: 60, ult: 60 };

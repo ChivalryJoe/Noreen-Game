@@ -34,15 +34,19 @@ GD.AUTO = {
   /** 站位評分的權重 */
   w: { atk: 3, more: .3, far: 1.2, home: 1.5, block: 1.2, risk: 3, retal: 4, syn: 2.5, calm: .2, buff: 2, help: 2, safe: 3, cover: 1.5, travel: .25, stay: .4, spread: 1.5 },
   /** 反應對「塔和英雄一起打」是好(正)是壞(負);誰和誰會起反應是試打出來的,不用寫 */
-  rx: { freeze: 1, conduct: 1, hotwind: 1, zapper: 1, burn: 1, expand: 1, tired: 1, steam: .5, solid: .5, scatter: 0, melt: -1, glue: -1, cancel: -1, oilfire: -1, harm: -1 },
+  rx: { freeze: 1, conduct: 1, hotwind: 1, zapper: 1, burn: 1, expand: 1, tired: 1, steam: .5, solid: .5, scatter: 0, melt: -1, glue: -1, cancel: -1, oilfire: -1, harm: -1,
+    shatter: 1, mud: .5, scorch: .5, crystal: 1, douse: -1, ground: -1, purify: -1 },
+  brk: { def: 2, w: .8 },                            // 破防優先:防禦至少多少、還沒被破防的,值得打的分數多幾成(只有打得出破防的英雄)
+  off: .4,                                           // 被推離道路、正在走回來的害蟲:威脅只算幾成
+  field: .35,                                        // 害蟲快走到、或正在好了(發動中)的戰術領域:多幾成,在那裡攔截
   /** 個別英雄的打法:{ 英雄: { retreat: .4, w: { block: 0 } } },沒寫的用上面的 */
   hero: {},
   /** @type {Object<string, {mag?:AutoSkill, ult?:AutoSkill}>} */
   skill: {
     eelA: { mag: { t: ['AOE_DMG', 'CC'] }, ult: { t: ['CC'], ground: 1 } },
-    eelB: { mag: { t: ['HEAL'], heal: ['self', 'hero', 'home'] }, ult: { t: ['SURVIVAL', 'HEAL'], heal: ['self', 'hero'], all: 1, revive: 1 } },
+    eelB: { mag: { t: ['HEAL'], heal: ['self', 'hero', 'tower', 'home'] }, ult: { t: ['SURVIVAL', 'HEAL'], heal: ['self', 'hero'], all: 1, revive: 1 } },
     mochi: { mag: { t: ['AOE_DMG'], only: 'insect' }, ult: { t: ['HEAL', 'CC'], heal: ['self', 'hero'], all: 1 } },
-    biscuit: { mag: { t: ['SURVIVAL', 'HEAL'], heal: ['self', 'hero'] }, ult: { t: ['HEAL'], heal: ['self', 'hero'] } },
+    biscuit: { mag: { t: ['SURVIVAL', 'HEAL'], heal: ['self', 'hero'] }, ult: { t: ['HEAL'], heal: ['self', 'hero', 'tower'] } },
     dot: { mag: { t: ['CC'], ground: 1, road: 45, risk: 1 }, ult: { t: ['AOE_DMG', 'CC'], ground: 1 } }
   }
 };
@@ -56,7 +60,7 @@ GD.AUTO = {
    *  科技樹只留「給害蟲的特性」那幾個(熱脹冷縮…);其他的(連擊第幾下…)是一時的,不算進長期的評估 */
   const shadow = (W, o) => {
     const V = Object.create(W); for (const k in W) if (k[0] === '_') V[k] = undefined;
-    return Object.assign(V, { ev: [], log: [], react: {}, zones: [], objs: [], pests: [], towers: [], heroes: [], queue: [], rnd: () => .5, tk: Object.fromEntries(Object.keys(GD.TECH_TR).filter(k => W.tk[k]).map(k => [k, W.tk[k]])) }, o);
+    return Object.assign(V, { ev: [], log: [], react: {}, zones: [], objs: [], pests: [], towers: [], heroes: [], queue: [], fields: [], links: [], rnd: () => .5, tk: Object.fromEntries(Object.keys(GD.TECH_TR).filter(k => W.tk[k]).map(k => [k, W.tk[k]])) }, o);
   };
   /** 英雄打這隻害蟲一下,實際傷害是攻擊力的幾倍(克制、防禦、抗性、殼、現在的狀態全部算進去);spread:連傳到旁邊的(導電…)一起加總 */
   GD.autoMul = (W, h, p, spread) => {
@@ -89,7 +93,7 @@ GD.AUTO = {
     }
     if ((W.L.combo || []).some(c => c.h && c.h[h.id] === t.k)) v += 1;
     const I = (GD.INTERACTIONS || {})['th:' + t.k + '+' + h.id];
-    if (I) { const m = /dmg\s*[*×]\s*([\d.]+)/i.exec(I.bonus || ''); v += m && +m[1] < 1 ? -1 : 1; }
+    if (I) v += GD.parseBonus(I.bonus).dmg < 1 ? -1 : 1;
     return clamp(v, -1, 1);
   };
   /** 英雄站在 (x, y) 吃到的加成(音樂塔、花蜜…;V 是帶著真塔的影子戰場):跑一次 GD.ON.hero 接點看數值變多少 */
@@ -104,20 +108,31 @@ GD.AUTO = {
   const bites = (W, p, h) => {
     const s = p.st; if (p.trap || h.D.fly || says(W, p, 'bite', h) || s.stun > 0 || s.sleep > 0 || s.dance > 0 || s.check > 0) return 0;
     if (s.frozen > 0) return s.frzPre > 0 ? 2 : 0;
-    return s.glued > 0 ? (GD.FRZ.glued > 0 ? 2 : 0) : 1;
+    if (p.off) return 0;      // 正在走回路上:不會咬人
+    return s.glued > 0 || s.root > 0 ? (GD.FRZ.glued > 0 ? 2 : 0) : 1;
   };
-  const heldNow = p => ['frozen', 'stun', 'dance', 'sleep', 'glued', 'check'].some(k => p.st[k] > 0);
+  const heldNow = p => ['frozen', 'stun', 'dance', 'sleep', 'glued', 'check', 'root'].some(k => p.st[k] > 0);
   const reach = p => (p.P.td.rng || GD.ENG) + 8;
   const homeLeft = (W, p) => W.routes[p.ri].len - p.d;
-  const threat = (W, p) => { const T = GD.AUTO.threat; return p.P.td.spd >= T.spd || p.max >= T.hp || homeLeft(W, p) <= T.home; };
+  const threat = (W, p) => { const T = GD.AUTO.threat; return !p.off && p.P.td.spd >= T.spd || p.max >= T.hp || homeLeft(W, p) <= T.home; };
   /** 要顧的東西:英雄、有血量的塔(有 paid = 塔;hp 0 的是無敵塔,不算)、家的心 → { x, y, f 剩幾成, all 不看距離 } */
   const wards = (W, h, A) => {
     const H = A.heal || [], out = [];
     W.heroes.forEach(q => { if (H.includes(q === h ? 'self' : 'hero') && (q.rest <= 0 || A.revive)) out.push({ x: q.x, y: q.y, f: q.rest > 0 ? 0 : q.hp / q.D.hp, self: q === h }); });
-    if (H.includes('tower')) W.towers.forEach(t => { if (t.paid !== undefined && t.hpM > 0 && t.hp > 0) out.push({ x: t.x, y: t.y, f: t.hp / t.hpM }); });
+    if (H.includes('tower')) W.towers.forEach(t => { if (t.paid !== undefined && t.hpM > 0 && t.hp > 0) out.push({ x: t.x, y: t.y, f: t.pause > 0 ? Math.min(t.hp / t.hpM, GD.AUTO.heal.one - .01) : t.hp / t.hpM }); });      // 累了、被毒霧暫停的塔要淨化:當成很低
     if (H.includes('home')) out.push({ x: h.x, y: h.y, f: W.hearts / W.maxHearts, all: 1 });
     return out;
   };
+  /** 這位英雄打一下,會讓害蟲被破防嗎(試打一次看 GD.breakOf 有沒有變大;同樣的攻擊只試一次):[物防, 魔防] */
+  const cracks = (W, h) => {
+    const C = W._auBrk = W._auBrk || {}, k = h.id + '|' + (h.hk ? h.hk.I.n : ''); if (C[k]) return C[k];
+    const V = shadow(W), id = Object.keys(W.PD)[0]; GD.spawn(V, id, 0); const p = V.pests[0]; p.hp = 1e6; p.x = h.x; p.y = h.y;
+    GD.hit(V, p, 1, h.D.el, h); if (GD.heroHit) GD.heroHit(V, h, p, 1); const b = GD.breakOf(p.st, 1); return (C[k] = [b[0] > 0, b[1] > 0]);
+  };
+  /** 高防禦、還沒被破防的害蟲:會破防的英雄先打牠,讓別的塔打得更痛 */
+  const crack = (W, h, p) => { const [a, b] = cracks(W, h), [x, y] = GD.breakOf(p.st, 1), T = p.P.td, D = GD.AUTO.brk.def, shell = (T.traits || []).includes('shell'); return (a && x <= 0 && ((T.pDef || 0) >= D || shell)) || (b && y <= 0 && (T.mDef || 0) >= D); };
+  /** 害蟲在好了(或發動中)的戰術領域裡、或快走到了 */
+  const atField = (W, p) => (W.fields || []).some(f => f.st !== 'cd' && f.ri === p.ri && (f.F.air || !GD.fly(p)) && p.d <= f.d + f.F.r && p.d > f.d - f.F.r - 60);
   const ready = (h, kind) => kind === 'mag' ? GD.magReady(h) : h.rest <= 0 && h.en >= 100;
 
   /** 這個招式現在值不值得放:回傳 { x, y, r, tag } 或 null。只看標籤和數值,不看是哪位英雄 */
@@ -214,7 +229,7 @@ GD.AUTO = {
         if (p.gone || p.hp <= 0 || says(W, p, 'seen', h)) return;
         const m = GD.autoMul(W, h, p, 1), hurry = 1 + C.w.home * Math.max(0, 1 - homeLeft(W, p) / C.near);
         const mate = syn.reduce((a, [t, s]) => (dist(t, p) <= t.stat.rng ? a + s : a), 0);      // 在能互相加強的塔的範圍裡:一起打;會抵消的:留給那座塔
-        val.set(p, Math.max(.01, m * hurry * (wait(p) || clash(p) ? C.wait : 1) * (1 + .5 * clamp(mate, -1, 1)) * (p.trap ? .1 : 1) * (p.st.sleep > 0 && m < 1.5 ? .2 : 1)));      // 關在籠子裡的不急;睡著的不要吵醒
+        val.set(p, Math.max(.01, m * hurry * (wait(p) || clash(p) ? C.wait : 1) * (1 + .5 * clamp(mate, -1, 1)) * (p.off ? C.off : 1) * (crack(W, h, p) ? 1 + C.brk.w : 1) * (W.fields && W.fields.length && atField(W, p) ? 1 + C.field : 1) * (p.trap ? .1 : 1) * (p.st.sleep > 0 && m < 1.5 ? .2 : 1)));      // 關在籠子裡的不急;睡著的不要吵醒
       });
       const pick = (ps, f) => ps.reduce((a, p) => { const v = f(p); return !a || v > a[1] ? [p, v] : a; }, null);
       const inR = [...val.keys()].filter(p => { const d = dist(p, h); return d <= h.D.rng && d >= (h.D.minRng || 0); });
