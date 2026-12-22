@@ -20,9 +20,9 @@ MG_EXTRA.guard = sc => { if (!gdHardOpen()) return; const b = put(sc, btn('💀 
 MG_EXTRA.guardH = sc => { const b = put(sc, btn('↩ 回普通模式', 0, 700, () => mgList('guard'))); b.style.left = 'auto'; b.style.right = '14px'; };
 /**
  * 存檔 S.gd(守護家園自己的紀錄;沒有就補,不升 SAVE_VER)。
- * @typedef {{seenG:number, seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, seenM:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[], techV:number, techMsg?:number}} GdSave
+ * @typedef {{seenG:number, seenR:Object<string,number>, seenP:Object<string,number>, seenT:Object<string,number>, seenM:Object<string,number>, school:string, towers:string[], team:string[], heroes:Object<string,{xp:number, tal:number[], awake:number|null}>, tech:string[], techV:number, techMsg?:number, auto?:number}} GdSave
  * seenG 看過「長大」的知識卡;seenR 看過知識卡的反應;seenP 在守護家園遇過的害蟲(第一次會跳「要小心的生物」卡,也記進 S.pests);seenT 看過知識卡的防治工具和政策;seenM 看過機制卡的音樂塔組合效果(名稱)
- * school、towers、team 上次出發選的流派、塔、英雄;heroes 每位英雄的經驗、天賦(每層選了第幾個)、覺醒;tech 點亮的科技樹節點(GD.TECH 的代號);techV 科技樹版本(GD.TECH_V);techMsg 改版退星星後還沒提示
+ * school、towers、team 上次出發選的流派、塔、英雄;heroes 每位英雄的經驗、天賦(每層選了第幾個)、覺醒;tech 點亮的科技樹節點(GD.TECH 的代號);techV 科技樹版本(GD.TECH_V);techMsg 改版退星星後還沒提示;auto 英雄自動戰鬥開著(1)
  */
 const gdSave = () => {
   const G = S.gd = S.gd || {}; G.seenG = G.seenG || 0; G.seenR = G.seenR || {}; G.seenP = G.seenP || {}; G.seenT = G.seenT || {}; G.seenM = G.seenM || {};
@@ -98,7 +98,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   let chiliPaid = false;      // 這次從遊戲廳進來已經用掉一個辣椒(失敗重來、換隊伍都不再扣)
   const allow = () => LO.towers.concat(GD.SCHOOLS[LO.school].pol || []);
   let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, moving = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set(), logB = null;
-  play.innerHTML = `<div id="gdbar" style="position:absolute;left:12px;top:0;width:1000px;height:42px;display:flex;align-items:center;gap:22px;font-size:22px;white-space:nowrap"></div>` +
+  play.innerHTML = `<div id="gdbar" style="position:absolute;left:12px;top:0;width:820px;height:42px;display:flex;align-items:center;gap:22px;font-size:22px;white-space:nowrap"></div>` +
     `<canvas id="cv" style="position:absolute;left:12px;top:46px;touch-action:none;border-radius:14px"></canvas>` +
     `<div id="gdbrk" style="position:absolute;left:162px;top:54px;width:700px;box-sizing:border-box;padding:8px 18px;font-size:22px;text-align:center;background:rgba(255,251,232,.95);border:4px solid #ffd27a;border-radius:20px;box-shadow:0 4px 12px rgba(60,40,0,.2);pointer-events:none;display:none"></div>` +
     `<div class="say" id="gdspd" style="left:548px;top:616px;font-size:22px;padding:6px 14px;white-space:nowrap"></div>`;
@@ -125,7 +125,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 開局、重來 ---------- */
   function mk() {
     W = GD.init(L, { tk: gdTk(), heroes: LO.team, heroRec: gdSave().heroes, care: Object.fromEntries(LO.team.map(id => [id, gdCare(id)])), towers: allow(), mod: GD.SCHOOLS[LO.school].mod, seed: 7 + fails, shield: PERF.shield });
-    if (spd !== 1) GD.setSpeed(W, spd); phase = 'play'; acc = 0; fx = []; told = new Set(); sel = null; aim = null; closePanel(); logDot(); ui();
+    if (spd !== 1) GD.setSpeed(W, spd); W.auto = !!gdSave().auto; phase = 'play'; acc = 0; fx = []; told = new Set(); sel = null; aim = null; closePanel(); logDot(); ui();
   }
 
   /* ---------- 出發畫面:流派、塔、英雄 ---------- */
@@ -368,7 +368,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     }
     if (sel) {      // 叫英雄走過去:點在路旁邊就站到路上(才擋得住害蟲)
       const n = W.routes.map(R => GD.near(R, x, y)).sort((a, b) => a.dist - b.dist)[0];
-      GD.moveHero(W, sel, ...(n.dist < 70 ? [n.x, n.y] : [x, y])); sel = null; closePanel(); SND.pop(); return;
+      GD.moveHero(W, sel, ...(n.dist < 70 ? [n.x, n.y] : [x, y])); sel.hold = W.t + GD.AUTO.hold; sel = null; closePanel(); SND.pop(); return;
     }
     const t = W.towers.find(t => Math.hypot(t.x - x, t.y - y) < 32); if (t) { towerPanel(t); return; }
     const o = W.objs.find(o => o.tid > 0 && o.hp < o.max && Math.hypot(o.x - x, o.y - y) < 26); if (o) { objPanel(o); return; }
@@ -404,6 +404,14 @@ GAMES.guard = (play, done, loc, Ls) => {
     overlay('📜 特殊事件', body, () => { if (pause) explainEnd(); }, '知道了');
   }
   const bStar = put(play, btn('⭐ 說明', 0, 612, starHelp)); bStar.style.left = 'auto'; bStar.style.right = '14px';
+  // 🤖 自動:英雄自己走位、放招式(guard_auto.js);放在上面那一排的右邊,下面那排已經滿了
+  const bAuto = put(play, btn('🤖 自動', 0, -4, () => {
+    const G = gdSave(); G.auto = G.auto ? 0 : 1; save(); W.auto = !!G.auto; autoDot();
+    toast(G.auto ? '英雄會自己走位、放招式。想自己指揮,一樣點英雄就可以' : '換你來指揮英雄', 2800);
+  }));
+  bAuto.id = 'gdauto'; bAuto.style.cssText += ';left:auto;right:12px;font-size:20px;height:48px;min-height:0;padding:0 14px;line-height:1.2';
+  function autoDot() { const on = !!gdSave().auto; bAuto.innerHTML = iconLabel(on ? '✅ 自動' : '🤖 自動'); bAuto.classList.toggle('ok', on); bAuto.style.opacity = on ? 1 : .7; bAuto.setAttribute('aria-pressed', on); }
+  autoDot();
   let wLab = '', brkAt = -1;
   function ui() {
     if (!W) return;
@@ -411,6 +419,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     bar.innerHTML = `<span>${zh('第 ' + Math.max(1, GD.atkNo(W)) + '/' + GD.atk(L).length + ' 波攻勢')}${W.night ? ' 🌙' : ''}</span>` +
       `<span style="letter-spacing:1px">${'❤️'.repeat(hf)}${'🤍'.repeat(Math.max(0, W.maxHearts - hf))}</span><span>🏅 ${W.gold}</span>` +
       (!W.brk && W.wave >= 0 && !W.queue.length && W.wave < n - 1 && !L.waves[W.wave + 1].brk ? `<span>${zh('下一群害蟲 ' + Math.ceil(W.waveT) + ' 秒')}</span>` : '') + (W.slowed ? `<span>🐢 ${zh('最多 1')}⭐</span>` : '');
+    bar.style.fontSize = '22px'; bar.style.gap = '22px'; if (bar.scrollWidth > bar.clientWidth) { bar.style.fontSize = '18px'; bar.style.gap = '10px'; }      // 右邊要讓給「🤖 自動」
     const lab = W.wave < 0 ? '▶ 開始' : brk ? '▶ 下一波' : '';
     if (brk && brkAt !== W.wave) { brkAt = W.wave; brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?準備好了按「▶ 下一波」。'); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
     brkBox.style.display = brk ? 'block' : 'none';
@@ -467,6 +476,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 事件 → 特效 ---------- */
   /** 特性(guard_trait.js)推的事件 → 畫面:{ 事件的 k: (e, now) => void },可以直接用 fx、once、toast、SND。上面已有的事件不搬過來 */
   const GD_EVFX = {
+    autoAim: (e, now) => { fx.push({ k: 'aim', t0: now, x: e.x, y: e.y, r: e.r, heal: e.heal }); },      // 自動戰鬥放招式:落點的光圈
     bug: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 20, em: '🐞' }); },      // 小天敵出發、咬一下
     oops: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 30, em: '😵' }); SND.soft(); toast('😵 弄巧成拙!' + e.w, 2600); },      // 弄巧成拙(油火噴濺燙到友方…)
     tire: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 30, em: '💦' }); once('tire', '塔累了,停一下就會繼續', 2400); },      // 塔累了停一下
@@ -596,7 +606,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     });
     // 特效
     fx = fx.filter(f => {
-      const t = now - f.t0, D = { shot: 140, zap: 220, pulse: 600, react: 1300, cap: 1100, leak: 600, heal: 1200, tele: 700 }[f.k]; if (t > D) return false;
+      const t = now - f.t0, D = { shot: 140, zap: 220, pulse: 600, react: 1300, cap: 1100, leak: 600, heal: 1200, tele: 700, aim: 1000 }[f.k]; if (t > D) return false;
       const a = 1 - t / D;
       if (f.k === 'shot') { g.globalAlpha = a; g.strokeStyle = GD_EL[f.el] || '#fff'; g.lineWidth = 4; line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); ring(f.x2, f.y2, 6, GD_EL[f.el] || '#fff'); g.globalAlpha = 1; }
       else if (f.k === 'zap') { g.globalAlpha = a; g.strokeStyle = '#ffe14a'; g.lineWidth = 3; const mx = (f.x + f.x2) / 2 + (Math.sin(f.t0) * 12), my = (f.y + f.y2) / 2 + (Math.cos(f.t0) * 12); line(g, [[f.x, f.y], [mx, my], [f.x2, f.y2]]); g.stroke(); g.globalAlpha = 1; }
@@ -606,6 +616,10 @@ GAMES.guard = (play, done, loc, Ls) => {
         const [hx, hy] = M.home, u = Math.max(0, (t - 380) / 720), x = f.x + (hx - 4 - f.x) * u, y = f.y + (hy + 50 - f.y) * u, sc = 1 - u * .7;
         label(f.box, x, y - (t < 380 ? 30 * (1 - t / 380) : 0), 34 * sc);
         if (t < 900) { g.globalAlpha = a; label('+🏅' + f.g, f.x, f.y - 34 - t / 25, 18); g.globalAlpha = 1; }
+      }
+      else if (f.k === 'aim') {      // 自動戰鬥選的地方:光圈從外面收到招式的範圍(綠色 = 補血、黃色 = 攻擊)
+        const c = f.heal ? '#1fae55' : '#ff9f1a', r = f.r * (1 + .6 * Math.max(0, 1 - t / 250)); g.globalAlpha = Math.min(1, a * 2);
+        ring(f.x, f.y, r, f.heal ? 'rgba(90,220,120,.18)' : 'rgba(255,220,0,.2)', '#fff', 7); ring(f.x, f.y, r, null, c, 4, [10, 7]); label(f.heal ? '💚' : '🎯', f.x, f.y, 26); g.globalAlpha = 1;
       }
       else if (f.k === 'leak') { ring(M.home[0], M.home[1] - 10, 50 + t / 10, 'rgba(255,80,80,' + (a * .4) + ')'); }
       else if (f.k === 'tele') { g.globalAlpha = a; ring(f.x, f.y, 10 + 18 * (1 - a), null, '#9b6bff', 3, [5, 4]); ring(f.x2, f.y2, 28 * (1 - a) + 6, 'rgba(155,107,255,.25)', '#9b6bff', 3); g.globalAlpha = 1; }      // 傳送門:這裡消失、後面冒出來
@@ -622,6 +636,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 主迴圈(固定步長 1/60 秒) ---------- */
   function tick(now) {
     if (window.__gd.auto) { GD.bot(W, window.__gd.auto, window.__gd.spec); GD.botBrk(W, window.__gd.auto, window.__gd.spec); }      // 冒煙測試用:自動建塔、按下一波攻勢
+    const my = (aim && aim.h) || sel; if (my) my.hold = W.t + GD.AUTO.hold;      // 玩家正在指揮的英雄,自動戰鬥先不搶
     const b = W.brk; GD.step(W); events(now); if (W.lost) lose(); else if (W.won) win(); else if (W.brk !== b) ui();      // 攻勢打完:馬上出「要調整嗎?」
   }
   const loop = now => {

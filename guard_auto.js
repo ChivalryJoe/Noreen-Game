@@ -1,0 +1,231 @@
+'use strict';
+/* ===== 守護家園 英雄自動戰鬥(不碰畫面,node 也能跑) =====
+   W.auto = true 就由電腦指揮英雄;每 GD.AUTO.every 秒看一次「現在」的戰場,替每位英雄選站位、目標、要不要放招式。
+   不記得以前做過什麼,所以隨時開、隨時關都可以。畫面的按鈕在 guard_ui.js;模擬用 GD.sim(L, { auto: true })。
+   規則不寫死塔和英雄:傷害、反應、音樂塔這些加成,都是拿「影子戰場」(shadow)照 guard.js 的真規則試打一次量出來的,
+   所以改數值、加新塔、加新反應,這裡不用改。加新英雄:在 GD.AUTO.skill 補一列招式標籤。
+   guard_data.js 比這個檔晚載入,可以用 Object.assign(GD.AUTO, {...}) 蓋掉設定。 */
+
+/**
+ * 一個招式的標籤(數值和範圍照 GD.HEROES、GD.SKR,這裡只寫「是什麼招式、對誰有用」)。
+ * @typedef {Object} AutoSkill
+ * @property {('SURVIVAL'|'HEAL'|'SINGLE_BURST'|'AOE_DMG'|'CC')[]} t 標籤,照順序判斷,有一個成立就放
+ * @property {('self'|'hero'|'tower'|'home')[]} [heal] HEAL 補得到誰(tower 自動跳過 hp 0 的無敵塔;home 是家的心)
+ * @property {1} [all] 不管多遠都補得到(GD.skillR 是別的效果的範圍)
+ * @property {1} [revive] 正在休息的英雄也救得回來
+ * @property {1} [ground] 只對地面的害蟲有用
+ * @property {string} [only] 只對這一類害蟲(td.cls)有用
+ * @property {number} [road] 害蟲走的路要離英雄這麼近才有用(像素)
+ * @property {1} [risk] 會把害蟲引到自己身上:力氣夠才放
+ */
+GD.AUTO = {
+  every: .25,          // 幾秒想一次
+  hold: 5,             // 玩家自己指揮過的英雄,幾秒內不搶
+  retreat: .3,         // 力氣低於幾成:全力撤退
+  safe: .6,            // 力氣高於幾成:不怕被咬(中間慢慢變化,才不會在門檻附近來回跑)
+  ranged: 2.5,         // 攻擊範圍是害蟲咬人距離的幾倍以上,就算遠程英雄(不去擋路)
+  near: 600,           // 離家幾像素以內的害蟲開始加急
+  heal: { one: .5, many: .7, n: 2 },                 // 補血:一個目標低於 one,或 n 個目標低於 many
+  aoe: { mag: 3, ult: 4 },                           // 範圍傷害、控場:至少罩到幾隻
+  threat: { spd: 70, hp: 150, home: 200 },           // 高威脅:走得快、前進力上限高(菁英)、離家近,符合一個就算
+  wait: .25,                                         // 害蟲還沒走進能連動的塔的範圍:現在去打牠只算幾成(等牠進來再一起打)
+  burst: { left: .4, mul: 1 },                       // 單體爆發:菁英剩幾成以上、傷害倍率大於多少才放
+  danger: 120,                                       // 保命招式:幾像素內有害蟲才放
+  /** 站位評分的權重 */
+  w: { atk: 3, more: .3, far: 1.2, home: 1.5, block: 1.2, risk: 3, retal: 4, syn: 2.5, calm: .2, buff: 2, help: 2, safe: 3, cover: 1.5, travel: .25, stay: .4, spread: 1.5 },
+  /** 反應對「塔和英雄一起打」是好(正)是壞(負);誰和誰會起反應是試打出來的,不用寫 */
+  rx: { freeze: 1, conduct: 1, hotwind: 1, zapper: 1, burn: 1, expand: 1, tired: 1, steam: .5, solid: .5, scatter: 0, melt: -1, glue: -1, cancel: -1, oilfire: -1, harm: -1 },
+  /** 個別英雄的打法:{ 英雄: { retreat: .4, w: { block: 0 } } },沒寫的用上面的 */
+  hero: {},
+  /** @type {Object<string, {mag?:AutoSkill, ult?:AutoSkill}>} */
+  skill: {
+    eelA: { mag: { t: ['AOE_DMG', 'CC'] }, ult: { t: ['CC'], ground: 1 } },
+    eelB: { mag: { t: ['HEAL'], heal: ['self', 'hero', 'home'] }, ult: { t: ['SURVIVAL', 'HEAL'], heal: ['self', 'hero'], all: 1, revive: 1 } },
+    mochi: { mag: { t: ['AOE_DMG'], only: 'insect' }, ult: { t: ['HEAL', 'CC'], heal: ['self', 'hero'], all: 1 } },
+    biscuit: { mag: { t: ['SURVIVAL', 'HEAL'], heal: ['self', 'hero'] }, ult: { t: ['HEAL'], heal: ['self', 'hero'] } },
+    dot: { mag: { t: ['CC'], ground: 1, road: 45, risk: 1 }, ult: { t: ['AOE_DMG', 'CC'], ground: 1 } }
+  }
+};
+
+{
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const says = (W, p, k, o) => p.tr.some(T => T[k] && T[k](W, p, o) === false);      // 特性說「不」(看不到、不咬)
+  const cfg = h => { const o = GD.AUTO.hero[h.id]; return o ? Object.assign({}, GD.AUTO, o, { w: Object.assign({}, GD.AUTO.w, o.w) }) : GD.AUTO; };
+
+  /** 影子戰場:讀得到 W 的一切,但事件、反應、區域、快取都寫在自己身上,試打不會動到真的戰場。
+   *  科技樹只留「給害蟲的特性」那幾個(熱脹冷縮…);其他的(連擊第幾下…)是一時的,不算進長期的評估 */
+  const shadow = (W, o) => {
+    const V = Object.create(W); for (const k in W) if (k[0] === '_') V[k] = undefined;
+    return Object.assign(V, { ev: [], log: [], react: {}, zones: [], objs: [], pests: [], towers: [], heroes: [], queue: [], rnd: () => .5, tk: Object.fromEntries(Object.keys(GD.TECH_TR).filter(k => W.tk[k]).map(k => [k, W.tk[k]])) }, o);
+  };
+  /** 英雄打這隻害蟲一下,實際傷害是攻擊力的幾倍(克制、防禦、抗性、殼、現在的狀態全部算進去) */
+  GD.autoMul = (W, h, p) => {
+    const q = Object.assign({}, p, { st: Object.assign({}, p.st), hp: 1e6 }), V = shadow(W, { pests: [q] });
+    GD.hit(V, q, 10, h.D.el, h); return (1e6 - q.hp) / 10;
+  };
+  /** 一座塔和一位英雄打同一種害蟲:-1(互相抵消)~ 1(互相加強),0 = 沒有影響 */
+  const pair = (W, h, t, id) => {
+    const S = GD.AUTO.rx, fresh = () => { const V = shadow(W, { towers: [Object.create(t)] }); for (let i = 0; i < 2; i++) GD.spawn(V, id, 0); V.pests.forEach(p => { p.x = t.x; p.y = t.y; p.hp = 1e6; }); return V; };
+    const byT = V => V.pests.forEach(p => {
+      GD.hit(V, p, 0, t.stat.el, t);
+      [t.stat.el, (t.stat.zone || [])[0]].forEach(k => { const Z = GD.ZONE[k]; if (Z && Z.tick) Z.tick(V, p, { k, x: p.x, y: p.y, r: 50, t: 1, by: t }, GD.DT); });
+    });
+    const byH = V => { const p = V.pests[0], a = p.hp; GD.hit(V, p, 10, h.D.el, h); return a - p.hp; };
+    const rx = V => Object.keys(V.react).reduce((a, r) => a + (S[r] || 0), 0);
+    const V = fresh(); byT(V); V.react = {};
+    const s = V.pests[0].st, had = Object.keys(s).filter(k => s[k] > 0), up = byH(V) / (byH(fresh()) || 1);      // up:塔先打過以後,英雄的傷害變幾倍
+    let v = rx(V);
+    if (!Object.keys(V.react).length) v = had.some(k => s[k] <= 0) && up < 1.5 ? -1 : clamp((up - 1) / 2, -.5, .5);      // 沒有反應,可是把塔給的狀態洗掉了(例如吵醒睡著的)
+    const U = fresh(); byH(U); U.react = {}; byT(U);      // 反過來:英雄先打、塔再打
+    return clamp(v + rx(U), -1, 1);
+  };
+  /** 塔 t 和英雄 h 的相性(-1~1):場上的害蟲(沒有就用這一關會來的)試打平均,加上關卡的奇效組合、編輯器的塔×英雄互動 */
+  GD.autoSyn = (W, h, t) => {
+    let v = 0;
+    if (!t.D.pol && !t.D.idle && t.stat.el) {
+      const live = W.pests.map(p => p.id), ids = live.length ? live : [...new Set(W.L.waves.flatMap(w => w.g.map(g => g[0])))].filter(id => W.PD[id]);
+      const C = W._auSyn = W._auSyn || {};      // 只記「規則」試打的結果(同樣的組合一定一樣),不是戰況
+      ids.forEach(id => { const k = [h.id, t.id, t.lv, id].join('|'); v += (k in C ? C[k] : (C[k] = pair(W, h, t, id))) / ids.length; });
+    }
+    if ((W.L.combo || []).some(c => c.h && c.h[h.id] === t.k)) v += 1;
+    const I = (GD.INTERACTIONS || {})['th:' + t.k + '+' + h.id];
+    if (I) { const m = /dmg\s*[*×]\s*([\d.]+)/i.exec(I.bonus || ''); v += m && +m[1] < 1 ? -1 : 1; }
+    return clamp(v, -1, 1);
+  };
+  /** 英雄站在 (x, y) 吃到的加成(音樂塔、花蜜…;V 是帶著真塔的影子戰場):跑一次 GD.ON.hero 接點看數值變多少 */
+  const buffAt = (V, h, x, y) => {
+    const q = Object.assign(Object.create(h), { x, y, dm: 1, vk: 1, am: 1, reg: 0, uk: 1, bk: 1, cmd: 0, _mc: 0, hp: Math.min(h.hp, h.D.hp - 1) }), hp = q.hp;
+    for (const f of GD.ON.hero) f(V, q);
+    const reg = q.reg + (q.hp - hp) / GD.DT;      // 每秒多回(或少掉)幾點力氣
+    return q.dm / q.am - 1 + reg * .05 * (2 - h.hp / h.D.hp) + .3 * (q.uk - 1) + .3 * (q.vk - 1) + .5 * (1 - q.bk);
+  };
+
+  /** 這隻害蟲現在會不會咬人:0 不會、1 會、2 腳動不了但還會反擊(凍僵、網住)。條件和 GD.step 的 held/mute/fight 一樣,那邊改這裡也要改 */
+  const bites = (W, p, h) => {
+    const s = p.st; if (p.trap || h.D.fly || says(W, p, 'bite', h) || s.stun > 0 || s.sleep > 0 || s.dance > 0 || s.check > 0) return 0;
+    if (s.frozen > 0) return s.frzPre > 0 ? 2 : 0;
+    return s.glued > 0 ? (GD.FRZ.glued > 0 ? 2 : 0) : 1;
+  };
+  const heldNow = p => ['frozen', 'stun', 'dance', 'sleep', 'glued', 'check'].some(k => p.st[k] > 0);
+  const reach = p => (p.P.td.rng || GD.ENG) + 8;
+  const homeLeft = (W, p) => W.routes[p.ri].len - p.d;
+  const threat = (W, p) => { const T = GD.AUTO.threat; return p.P.td.spd >= T.spd || p.max >= T.hp || homeLeft(W, p) <= T.home; };
+  /** 要顧的東西:英雄、有血量的塔(有 paid = 塔;hp 0 的是無敵塔,不算)、家的心 → { x, y, f 剩幾成, all 不看距離 } */
+  const wards = (W, h, A) => {
+    const H = A.heal || [], out = [];
+    W.heroes.forEach(q => { if (H.includes(q === h ? 'self' : 'hero') && (q.rest <= 0 || A.revive)) out.push({ x: q.x, y: q.y, f: q.rest > 0 ? 0 : q.hp / q.D.hp, self: q === h }); });
+    if (H.includes('tower')) W.towers.forEach(t => { if (t.paid !== undefined && t.hpM > 0 && t.hp > 0) out.push({ x: t.x, y: t.y, f: t.hp / t.hpM }); });
+    if (H.includes('home')) out.push({ x: h.x, y: h.y, f: W.hearts / W.maxHearts, all: 1 });
+    return out;
+  };
+  const ready = (h, kind) => kind === 'mag' ? GD.magReady(h) : h.rest <= 0 && h.en >= 100;
+
+  /** 這個招式現在值不值得放:回傳 { x, y, r, tag } 或 null。只看標籤和數值,不看是哪位英雄 */
+  GD.autoSkill = (W, h, kind, mul = p => GD.autoMul(W, h, p)) => {
+    const A = (GD.AUTO.skill[h.id] || {})[kind], C = cfg(h); if (!A || !W.pests.length || !ready(h, kind)) return null;
+    const aim = !!h.D[kind].aim, r0 = GD.skillR(h, kind), R = A.all ? Infinity : r0, me = [h.x, h.y], f0 = h.hp / h.D.hp;
+    const foes = W.pests.filter(p => !p.gone && p.hp > 0 && !p.trap && !(A.ground && GD.fly(p)) && (!A.only || p.P.td.cls === A.only) && (!A.road || GD.near(W.routes[p.ri], h.x, h.y).dist <= A.road));
+    const out = (tag, x, y) => ({ tag, x, y, r: r0 || 40 });
+    for (const tag of A.t) {
+      if (tag === 'SURVIVAL') { if (f0 < C.retreat && W.pests.some(p => bites(W, p, h) && dist(p, h) < C.danger)) return out(tag, ...(aim ? [h.rx, h.ry] : me)); }
+      else if (tag === 'HEAL') {
+        const T = wards(W, h, A).filter(t => t.f < C.heal.many);
+        const at = !aim || A.all ? [aim ? [h.rx, h.ry] : me] : T.flatMap((a, i) => T.slice(i).map(b => [(a.x + b.x) / 2, (a.y + b.y) / 2]));      // 圓心:每個目標、每兩個目標的中間
+        let best = null, bv = 0;
+        at.forEach(([x, y]) => { const on = T.filter(t => t.all || (t.self && !aim) || Math.hypot(t.x - x, t.y - y) <= R), v = on.reduce((a, t) => a + 1 - t.f, 0); if (v > bv && (on.length >= C.heal.n || on.some(t => t.f < C.heal.one))) { bv = v; best = [x, y]; } });
+        if (best) return out(tag, ...best);
+      } else if (tag === 'SINGLE_BURST') {
+        const p = foes.filter(p => p.max >= C.threat.hp && p.hp / p.max >= C.burst.left && (aim || dist(p, h) <= R) && mul(p) > C.burst.mul).sort((a, b) => b.hp - a.hp)[0];
+        if (p) return out(tag, p.x, p.y);
+      } else {      // AOE_DMG、CC
+        if (A.risk && f0 < C.safe) continue;
+        const ps = foes.filter(p => tag === 'CC' ? !heldNow(p) : p.st.sleep <= 0 && mul(p) > .3), big = new Set(ps.filter(p => threat(W, p) && p.hp > h.D.dmg * 2));      // 已經動不了的不用再控;快沒力氣的不值得
+        let best = null, bv = 0;
+        (aim ? ps.map(p => [p.x, p.y]) : [me]).forEach(([x, y]) => { const on = ps.filter(p => Math.hypot(p.x - x, p.y - y) <= R), b = on.some(p => big.has(p)), v = on.length + (b ? 2 : 0); if (v > bv && (b || on.length >= C.aoe[kind])) { bv = v; best = [x, y]; } });
+        if (best) return out(tag, ...best);
+      }
+    }
+    return null;
+  };
+
+  /** 選站位:周圍取樣、路上取樣、目標旁邊、塔後面,各自算分,回傳最高分的 [x, y] */
+  const post = (W, h, val, best, syn, wait) => {
+    const C = cfg(h), w = C.w, D = h.D, f = h.hp / D.hp, low = D.fly ? 0 : clamp((C.safe - f) / (C.safe - C.retreat), 0, 1), far = D.rng >= C.ranged * GD.ENG, minR = D.minRng || 0;
+    const foes = W.pests.filter(p => val.has(p)), biters = foes.map(p => [p, bites(W, p, h)]).filter(b => b[1]);
+    const road = W._auRoad = W._auRoad || W.routes.flatMap(R => Array.from({ length: Math.floor(R.len / 40) }, (_, i) => { const [x, y] = GD.at(R, i * 40 + 20); return { x, y }; })).filter(q => q.x > 10 && q.x < GD.W - 10);
+    const V = W.towers.length ? shadow(W, { towers: W.towers }) : null;
+    const helpers = ['mag', 'ult'].map(k => [k, (GD.AUTO.skill[h.id] || {})[k]]).filter(([k, A]) => A && A.t.includes('HEAL') && !A.all && !h.D[k].aim && ready(h, k)).map(([k, A]) => [GD.skillR(h, k) * .9, wards(W, h, A).filter(t => !t.self && !t.all && t.f < C.heal.many)]);
+    const cand = [[h.rx, h.ry], [h.x, h.y]], ring = (x, y, r, n) => { for (let i = 0; i < n; i++) cand.push([x + r * Math.cos(i * 2 * Math.PI / n), y + r * Math.sin(i * 2 * Math.PI / n)]); };
+    ring(h.x, h.y, 50, 8); ring(h.x, h.y, 110, 8); road.forEach((q, i) => { if (i % 2) cand.push([q.x, q.y]); });
+    if (best) { ring(best.x, best.y, Math.max(minR + 10, D.rng * .8), 8); const [x, y] = GD.at(W.routes[best.ri], best.d + 25); cand.push([x, y]); }
+    if (low > 0) W.towers.forEach(t => { const q = best || W.M.home && { x: t.x * 2 - W.M.home[0], y: t.y * 2 - W.M.home[1] }, d = dist(t, q) || 1; cand.push([t.x + (t.x - q.x) / d * 55, t.y + (t.y - q.y) / d * 55]); });      // 塔的後面
+    let top = null, tv = -Infinity; const k = best && wait(best) ? C.wait : 1;
+    cand.forEach(([cx, cy], i) => {
+      const x = clamp(cx, 10, GD.W - 10), y = clamp(cy, 10, GD.H - 10), c = { x, y }, n = W.routes.map((R, ri) => Object.assign(GD.near(R, x, y), { ri })).sort((a, b) => a.dist - b.dist)[0];
+      let v = (i ? 0 : w.stay) - w.travel * dist(h, c) / 100;
+      // 打得到誰:留在最小射程外、範圍內
+      if (best) {
+        const on = foes.filter(p => { const d = dist(p, c); return d >= minR + 5 && d <= D.rng * .95; }).map(p => val.get(p)).sort((a, b) => b - a);
+        if (on.length) v += w.atk * k * on[0] / val.get(best) + w.more * k * Math.min(4, on.length - 1);
+        const d = dist(best, c); v -= w.far * k * Math.min(2, (Math.max(0, d - D.rng * .9) + Math.max(0, minR + 5 - d)) / 100);      // 最多扣 2 倍:還很遠就在能連動的塔旁邊等
+      } else v += w.cover * road.filter(q => dist(q, c) <= D.rng).length * 40 / (D.rng * 3);      // 沒有害蟲:先站到照顧得到最多路的地方
+      // 近戰、力氣夠:站在路上擋住還沒走過來的害蟲
+      if (!far && !D.fly && n.dist < 12 && (!best || foes.some(p => p.ri === n.ri && p.d < n.d + 10 && n.d - p.d < 250 && !GD.fly(p)))) v += w.block * (1 - low);
+      // 會被咬的地方
+      biters.forEach(([p, b]) => {
+        if (dist(p, c) >= reach(p)) return; const P = p.P.td;
+        v -= w.risk * (.3 + 3 * low) * Math.min(1, GD.hurt(GD.patk(P) * p.grow, GD.shares(P), P, D) * 5 / h.hp);
+        if (b === 2 && (far || low > 0)) v -= w.retal * Math.max(low, far ? 1 : 0);      // 腳動不了但會反擊的:遠程、沒力氣的英雄不要靠近
+      });
+      if (low > 0) {
+        if (best && n.dist < GD.ENG + 8) v -= w.risk * low;      // 害蟲會走過來的路邊
+        v += w.safe * low * Math.min(1, Math.min(...biters.map(([p]) => dist(p, c)), 200) / 200);
+      }
+      // 塔:互相加強的靠近、會互相抵消的離遠一點、沒影響的分開站
+      let good = 0, bad = 0, calm = 0;
+      syn.forEach(([t, s]) => {
+        const d = dist(t, c); if (d < 48) v -= 1;      // 不要站在塔上面(會點不到塔)
+        const lap = clamp((t.stat.rng + D.rng - d) / (2 * Math.min(t.stat.rng, D.rng) || 1), 0, 1); if (!lap) return;      // 兩個範圍重疊多少
+        if (s > .05) good += s * lap; else if (s < -.05) bad -= s * lap; else calm = Math.max(calm, lap);
+        if (low > 0 && s >= 0) v += low * lap * .5;
+      });
+      v += w.syn * (Math.min(1.5, good) - Math.min(1.5, bad)) + w.calm * calm + (V ? w.buff * buffAt(V, h, x, y) : 0);
+      if (W.tk.heroAura && W.towers.some(t => dist(t, c) <= 80)) v += w.syn * W.tk.heroAura;      // 科技樹「英雄光環」
+      helpers.forEach(([r, T]) => T.forEach(t => { if (dist(t, c) <= r) v += w.help * (1 - t.f) * (1 - low); }));
+      W.heroes.forEach(q => { if (q !== h && q.rest <= 0 && Math.hypot(q.rx - x, q.ry - y) < 45) v -= w.spread; });
+      if (v > tv) { tv = v; top = [x, y]; }
+    });
+    return top;
+  };
+
+  /** 替每位英雄(only:只有這位)想一次;W.auto 開著時由下面的接點呼叫 */
+  GD.auto = (W, only) => {
+    W.heroes.forEach(h => {
+      if (only && h !== only) return;
+      h.tgt = null; if (h.rest > 0 || h.hold > W.t) return;      // 休息中;玩家剛剛自己指揮過
+      const C = cfg(h), memo = new Map(), mul = p => { if (!memo.has(p)) memo.set(p, GD.autoMul(W, h, p)); return memo.get(p); };
+      const syn = W.towers.map(t => [t, GD.autoSyn(W, h, t)]), val = new Map();
+      const pals = syn.filter(([, s]) => s > .05).map(([t]) => [t, W.routes.map(R => GD.near(R, t.x, t.y))]);
+      const wait = p => !pals.some(([t]) => dist(t, p) <= t.stat.rng) && pals.some(([t, N]) => N[p.ri].dist < t.stat.rng && p.d < N[p.ri].d);      // 前面還有能互相加強的塔,而且還沒走進任何一座的範圍
+      W.pests.forEach(p => {
+        if (p.gone || p.hp <= 0 || says(W, p, 'seen', h)) return;
+        const m = mul(p), hurry = 1 + C.w.home * Math.max(0, 1 - homeLeft(W, p) / C.near);
+        const mate = syn.reduce((a, [t, s]) => (dist(t, p) <= t.stat.rng ? a + s : a), 0);      // 在能互相加強的塔的範圍裡:一起打;會抵消的:留給那座塔
+        val.set(p, Math.max(.01, m * hurry * (wait(p) ? C.wait : 1) * (1 + .5 * clamp(mate, -1, 1)) * (p.trap ? .1 : 1) * (p.st.sleep > 0 && m < 1.5 ? .2 : 1)));      // 關在籠子裡的不急;睡著的不要吵醒
+      });
+      const pick = (ps, f) => ps.reduce((a, p) => { const v = f(p); return !a || v > a[1] ? [p, v] : a; }, null);
+      const inR = [...val.keys()].filter(p => { const d = dist(p, h); return d <= h.D.rng && d >= (h.D.minRng || 0); });
+      h.tgt = (pick(inR, p => val.get(p)) || [null])[0];
+      const best = (pick([...val.keys()], p => val.get(p) / (1 + dist(p, h) / 300)) || [null])[0];      // 要過去打誰:值得打、又不會太遠
+      const [x, y] = post(W, h, val, best, syn, wait); if (Math.hypot(x - h.rx, y - h.ry) > 12) GD.moveHero(W, h, x, y);
+      for (const kind of ['mag', 'ult']) {
+        const s = GD.autoSkill(W, h, kind, mul); if (!s) continue;
+        if (GD[kind === 'mag' ? 'magic' : 'ult'](W, h, s.x, s.y)) { W.ev.push({ k: 'autoAim', x: s.x, y: s.y, r: s.r, heal: s.tag === 'HEAL' || s.tag === 'SURVIVAL' ? 1 : 0, id: h.id }); break; }
+      }
+    });
+  };
+  GD.ON.step.push(W => {      // 每位英雄每 every 秒想一次,大家錯開在不同的格,畫面才不會頓
+    if (!W.auto) return; const n = Math.max(1, Math.round(GD.AUTO.every / GD.DT)), k = Math.round(W.t / GD.DT);
+    W.heroes.forEach((h, i) => { if ((k + Math.floor(i * n / W.heroes.length)) % n === 0) GD.auto(W, h); });
+  });
+}

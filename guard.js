@@ -1209,7 +1209,7 @@ GD.step = W => {
     if (!W.pests.some(p => p.eng === h)) h.hp = Math.min(h.D.hp, h.hp + 2 * dt);      // 沒被攻擊時慢慢回力氣
     if (h.reg || h.D.reg0) h.hp = Math.min(h.D.hp, h.hp + (h.reg + h.D.reg0) * dt);
     h.cd -= dt; if (h.cd > 0) return;
-    const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng && Math.hypot(p.x - h.x, p.y - h.y) >= (h.D.minRng || 0) && !gdNo(W, p, 'seen', h)).sort((a, b) => (b.eng === h) - (a.eng === h) || b.d - a.d)[0];
+    const tg = W.pests.filter(p => !p.gone && p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) <= h.D.rng && Math.hypot(p.x - h.x, p.y - h.y) >= (h.D.minRng || 0) && !gdNo(W, p, 'seen', h)).sort((a, b) => (W.auto ? (b === h.tgt) - (a === h.tgt) : 0) || (b.eng === h) - (a.eng === h) || b.d - a.d)[0];      // h.tgt:自動戰鬥選的目標(guard_auto.js)
     if (!tg) return; h.cd = h.D.rate * h.am; W.ev.push({ k: 'shot', hid: h.id, x: h.x, y: h.y, x2: tg.x, y2: tg.y, el: h.D.el }); gdHit(W, tg, h.D.dmg * (h.dm || 1), h.D.el, h); h.atkN = (h.atkN || 0) + 1;
     if (h.D.chain) gdNear(W, tg, 80).slice(0, h.D.chain).forEach(q => { W.ev.push({ k: 'zap', x: tg.x, y: tg.y, x2: q.x, y2: q.y }); gdHit(W, q, h.D.dmg * .7, h.D.el, h); });      // 連續電擊
   });
@@ -1269,9 +1269,9 @@ GD.heroAt = (W, at) => Object.entries(at).forEach(([id, k]) => {
   const h = W.heroes.find(q => q.id === id), t = h && !h._at && W.towers.find(q => q.k === k); if (!t) return;
   const n = W.routes.map(R => GD.near(R, t.x, t.y)).sort((a, b) => a.dist - b.dist)[0]; GD.moveHero(W, h, n.x, n.y); h._at = 1;
 });
-/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時) */
+/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時);auto:英雄自動戰鬥(要載入 guard_auto.js) */
 GD.sim = (L, o = {}) => {
-  const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT;
+  const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT; W.auto = !!o.auto;
   for (let i = 0; i < 60 * 60 * 15 && !W.won && !W.lost; i++) { if (kinds.length) GD.bot(W, kinds, o.spec); GD.botBrk(W, kinds, o.spec); if (o.heroAt) GD.heroAt(W, o.heroAt); GD.step(W); }
   return { won: W.won, hearts: W.hearts, J: GD.judge(W, heroes), W };
 };
