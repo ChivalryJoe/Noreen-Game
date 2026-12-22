@@ -199,7 +199,7 @@ GD.AUTO = {
       // 塔:互相加強的靠近、會互相抵消的離遠一點、沒影響的分開站
       let good = 0, bad = 0, calm = 0;
       syn.forEach(([t, s]) => {
-        const d = dist(t, c); if (d < 48) v -= 1;      // 不要站在塔上面(會點不到塔)
+        const d = dist(t, c); if (GD.onTower(t, c.x, c.y, t.fp ? 0 : 16)) v -= 1;      // 不要站在塔上面(會點不到塔)
         const lap = clamp((t.stat.rng + D.rng - d) / (2 * Math.min(t.stat.rng, D.rng) || 1), 0, 1); if (!lap) return;      // 兩個範圍重疊多少
         if (s > .05) good += s * lap; else if (s < -.05) bad -= s * lap; else calm = Math.max(calm, lap);
         if (low > 0 && s >= 0) v += low * lap * .5;
@@ -247,3 +247,49 @@ GD.AUTO = {
     W.heroes.forEach((h, i) => { if ((k + Math.floor(i * n / W.heroes.length)) % n === 0) GD.auto(W, h); });
   });
 }
+
+/* ---------- 自動擺塔(驗證關卡、冒煙測試用;遊戲裡的 🤖 只管英雄) ---------- */
+/** 每個點能蓋到多少路線(每 10 像素取一點,算在 r 範圍內的點數) */
+GD.coverage = (W, pts, r = 115) => pts.map(([x, y]) => W.routes.reduce((a, R) => { let n = 0; for (let d = 0; d < R.len; d += 10) { const [px, py] = GD.at(R, d); if (Math.hypot(px - x, py - y) <= r) n++; } return a + n; }, 0));
+/**
+ * 塔 k 現在最好的位置 { x, y, fp, v 分數, cov 能蓋到多少路 } 或 null(放不下):
+ * 先看能蓋到多少路線,再加旁邊的塔能不能分享元素(互相加強 +、抵消 -);位置一樣好就選貼著別的塔或格子邊緣的,留整塊的空地給 4 格的大塔。
+ */
+GD.autoSpot = (W, k) => {
+  const D = GD.TOWERS[k], B = W._spot = W._spot || { cov: {}, top: {} }, r = Math.max(90, Math.min(D.rng || 110, 150)), I = GD.INTERACTIONS || {}, S = GD.spots(W, D); if (!S.length) return null;
+  const cov = s => { const q = r + ':' + s.x + ',' + s.y; return B.cov[q] != null ? B.cov[q] : (B.cov[q] = GD.coverage(W, [[s.x, s.y]], r)[0]); };
+  if (!B.top[k]) B.top[k] = Math.max(1, ...GD.spots(Object.assign(Object.create(W), { towers: [] }), D).map(cov));      // 整張地圖都空著的時候最好的位置
+  let best = null;
+  S.forEach(s => {
+    const c = cov(s) / B.top[k]; if (c < .35) return; let v = c;
+    if (!D.pol) W.towers.forEach(t => { if (t.D.pol || Math.hypot(t.x - s.x, t.y - s.y) > GD.LINK.r) return; const J = I[GD.ttKey(k, t.k)]; if (J) v += /dmg\s*[*×]\s*0/.test(J.bonus || '') ? -.15 : .08; });
+    const [x, y, w, h] = s.fp; let edge = 0; for (let i = 0; i < w; i++) edge += !GD.cellsFree(W, x + i, y - 1, 1, 1) + !GD.cellsFree(W, x + i, y + h, 1, 1); for (let i = 0; i < h; i++) edge += !GD.cellsFree(W, x - 1, y + i, 1, 1) + !GD.cellsFree(W, x + w, y + i, 1, 1);
+    v += .06 * edge / (2 * (w + h)); if (!best || v > best.v) best = Object.assign(s, { v, cov: c });
+  });
+  return best;
+};
+/** 沒有格子的地圖(測試用)的位置:每 40 像素一點,照能蓋到多少路線排,只用至少最好那點四成的 */
+const gaFree = (W, D) => {
+  if (!W._free) { const p = []; for (let y = 40; y <= GD.H - 40; y += 40) for (let x = 40; x <= GD.W - 40; x += 40) if (GD.fit(W, D, x, y)) p.push([x, y]); const c = GD.coverage(W, p), top = Math.max(1, ...c); W._free = c.map((v, i) => [v, p[i]]).filter(a => a[0] >= top * .4).sort((a, b) => b[0] - a[0]).map(a => a[1]); }
+  const at = W._free.find(([x, y]) => GD.fit(W, D, x, y)); return at ? { x: at[0], y: at[1] } : null;
+};
+/** 每 0.5 秒想一次(now = 不等,馬上想):照順序輪流蓋 kinds 裡的塔(這種放不下就換下一種,太貴就先蓋買得起的),不然升級最便宜的那座。
+ *  spec:進化走哪條(例如 ['1A', '2B']);沒給就照塔的編號輪流。回傳有沒有蓋或升級 */
+GD.bot = (W, kinds, spec, now) => {
+  const B = W._bot = W._bot || { next: 0, k: 0 }; if ((!now && W.t < B.next) || !kinds.length) return false; B.next = W.t + .5;
+  let free = false;
+  if (W.towers.length < (W._maxT || 99)) for (let i = 0; i < kinds.length; i++) {
+    const k = kinds[(B.k + i) % kinds.length], poor = W.gold < GD.cost(W, k, 1); if (poor && free) continue;
+    const at = W.pad ? GD.autoSpot(W, k) : gaFree(W, GD.TOWERS[k]); if (!at) continue; free = true; if (poor) continue;
+    if (GD.build(W, at.x, at.y, k, at.fp && at.fp[2] !== GD.fpOf(GD.TOWERS[k])[0])) { B.k += i + 1; return true; }
+  }
+  const can = t => { const P = GD.picks(t); return t.lv < GD.maxLv(t) && (!P || P.some(x => GD.canPick(W, t, x))); };
+  const up = W.towers.filter(can).sort((a, b) => GD.cost(W, a.k, a.lv + 1) - GD.cost(W, b.k, b.lv + 1))[0];
+  if (!up || (free && W.towers.length < 3)) return false;
+  const P = GD.picks(up);
+  let pk = null;
+  if (P) { const okP = P.filter(x => GD.canPick(W, up, x) && !(GD.SPEC[up.k][x].fus)); const want = (Array.isArray(spec) ? spec : [spec]).find(x => okP.includes(x)); pk = want || okP[up.id % okP.length] || P.find(x => GD.canPick(W, up, x)); }      // spec:想走的節點(["1A", "2B", …]);沒給就照塔的編號輪流
+  return GD.upgrade(W, up, pk);
+};
+/** 「要調整嗎?」停下來的時候:自動玩家把錢用完(蓋、升級),再開下一波攻勢 */
+GD.botBrk = (W, kinds, spec) => { if (!W.brk) return; if (kinds.length) while (GD.bot(W, kinds, spec, 1)); GD.callWave(W); };

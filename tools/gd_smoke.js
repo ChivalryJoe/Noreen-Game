@@ -1,6 +1,6 @@
 // 守護家園 畫面冒煙測試(無頭瀏覽器,不截圖):遊戲、編輯器、試看板開得起來、沒有 console error、注音不會破版;node tools/gd_smoke.js [game|editor|board]
 const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
-let pw; try { pw = require('playwright'); } catch (e) { console.log('沒有 playwright,跳過'); process.exit(0); }
+let pw; try { pw = require('playwright'); } catch (e) { console.log('沒有 playwright:編輯器、試看板改用 Chrome 測;遊戲畫面請跑 ../交接工具/smoke/run.mjs t_guard.js'); try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'gd_page_smoke.js')], { stdio: 'inherit' }); process.exit(0); } catch (x) { process.exit(1); } }
 const TY = { js: 'text/javascript', html: 'text/html', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', mp3: 'audio/mpeg' };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TY[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 const only = process.argv[2]; let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };

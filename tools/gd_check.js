@@ -34,9 +34,9 @@ const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ Math, console });
 vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx, { filename: 'pests.js' });      // pests.js 其他部分要用到網頁,只取害蟲資料
-for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_auto.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
+for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_auto.js', 'guard_lv.js', 'tools/gd_fix.js']) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
-const GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), units = args.includes('-u'), quick = args.includes('-q'), specs = args.includes('-s');
+const FIX = vm.runInContext('FIX', ctx), GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), units = args.includes('-u'), quick = args.includes('-q'), specs = args.includes('-s');
 const pick = new Set(args.filter(a => /^(\d+|h\d*)$/.test(a)).map(a => /^\d+$/.test(a) ? Number(a) : a));
 const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);      // 政策建築不攻擊,不算起手塔
 const KA = K.filter(k => GD.TOWERS[k].dmg.some(d => d > 0));      // 有攻擊力的塔:單塔過關只算這些(音樂、睡眠和新的輔助塔自己打不死害蟲)
@@ -46,7 +46,7 @@ const tag = r => (r.won ? '過 ' + '⭐'.repeat(1 + r.J.n) : '輸') + ' ❤' + r
 
 // 科技樹各枝的單元測試:每個效果鍵一個,回傳問題清單(空的 = 通過);比較「點了」和「沒點」
 const TT = (() => {
-  const L = GD.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
+  const L = FIX.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
   const put = (W, d, id = 'armyworm') => { GD.spawn(W, id, 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
   const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0 }) }); return p; };      // 不走路(只看效果)
   const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
@@ -112,7 +112,7 @@ const TT = (() => {
       { 'night.magic': .15 }, (a, b) => a.join() === '1,1,1' && b.join() === '1.15,1,1'),
     'echo.magic': () => ab('回音', tk => { const W = mk(tk), t = at(W, 1, 'dark'), d = nd(W, t); [put(W, d), put(W, d - 10)].forEach(p => { stay(p); p.hp = p.max = 1e6; }); let n = 0; for (let i = 0; i < 60 * 20; i++) { GD.step(W); n += W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length; W.ev.length = 0; } return n; },
       { 'echo.magic': 4 }, (a, b) => b >= a * 1.2 && b <= a * 1.3),
-    heroEcho: () => ab('呼應', tk => { const W = GD.init(GD.LV[0], { pests: ctx.PESTS, tk: tk || {}, heroes: ['eelA'] }); W.brk = false; W.wave = W.L.waves.length - 1;
+    heroEcho: () => ab('呼應', tk => { const W = GD.init(FIX.LV[0], { pests: ctx.PESTS, tk: tk || {}, heroes: ['eelA'] }); W.brk = false; W.wave = W.L.waves.length - 1;
       const t = at(W, 1, 'dark'), far = at(W, 7, 'dark'), d = nd(W, t), h = W.heroes[0]; [put(W, d), put(W, GD.near(W.routes[0], far.x, far.y).d)].forEach(p => { stay(p); p.hp = p.max = 1e6; }); t.cd = far.cd = 99; h.x = t.x + 60; h.y = t.y; h.mcd = 0; h.rest = 0;
       W.ev.length = 0; const ok = GD.magic(W, h, h.x, h.y); return [ok, W.ev.filter(e => e.k === 'shot' && e.tid === t.id).length, W.ev.filter(e => e.k === 'shot' && e.tid === far.id).length]; },
       { heroEcho: 1 }, (a, b) => a[0] && b[0] && a[1] === 0 && b[1] === 1 && b[2] === 0),
@@ -211,7 +211,7 @@ const TT = (() => {
 })();
 // 新塔的單元測試(guard_tech.js 新塔特性的 test 叫這裡的;回傳問題清單)
 const TW = (() => {
-  const L = GD.LV[0], mk = heroes => { const W = GD.init(L, { pests: ctx.PESTS, heroes: heroes || [] }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };
+  const L = FIX.LV[0], mk = heroes => { const W = GD.init(L, { pests: ctx.PESTS, heroes: heroes || [] }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };
   const put = (W, d) => { GD.spawn(W, 'armyworm', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
   const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0, atk: 0 }) }); p.hp = p.max = 1e6; p.calm = -1e9; return p; };      // 不走、不咬、不會長大
   const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
@@ -364,7 +364,7 @@ const TW = (() => {
         const W = mk(), [d, c] = road(W), p = stay(put(W, d)), r = bt(W, c, 'rock', ['a', 'a1']); r.cd = 0; let h0 = p.hp; go(W, 1); const a = h0 - p.hp; h0 = p.hp; go(W, 121); const b = h0 - p.hp;
         if (Math.abs(a - 3 * r.stat.dmg) > .01 || Math.abs(b - r.stat.dmg) > .01) f.push('重低音不對:' + [a, b, r.stat.dmg]);
         const W2 = mk(), [d2, c2] = road(W2), p1 = stay(put(W2, d2)), p2 = stay(put(W2, d2 - 15)), g = bt(W2, c2, 'rock', ['a', 'a2']); g.cd = 0; go(W2, 1);
-        if (Math.abs(p1.max - p1.hp - GD.lvDmg(g.D, 6) * 2.5) > .01 || p2.hp !== p2.max) f.push('吉他獨奏不對:' + [p1.max - p1.hp, p2.max - p2.hp]); }
+        if (Math.abs(p1.max - p1.hp - GD.lvDmg(g.D, 6) * 2.5 * GD.FP_K[4]) > .01 || p2.hp !== p2.max) f.push('吉他獨奏不對:' + [p1.max - p1.hp, p2.max - p2.hp]); }
       return f;
     },
     marked: () => {      // 監測站(guard-tech 14)
@@ -498,7 +498,7 @@ const unitMode = on => { TD0.forEach(([p, td]) => { p.td = on ? Object.fromEntri
 unitMode(1);
 // 攻勢、長大
 if (!pick.size) {
-  const flags = [], L = GD.LV[0], A = GD.atk(L);
+  const flags = [], L = FIX.LV[0], A = GD.atk(L);
   { const W = GD.init(L, { pests: ctx.PESTS });
     for (let i = 0; i < 600; i++) GD.step(W); if (!W.brk || W.wave !== -1 || W.pests.length) flags.push('沒按「開始」害蟲就來了');
     if (!GD.callWave(W) || W.brk || W.wave !== 0) flags.push('按了「開始」沒有開第一波攻勢');
@@ -522,7 +522,7 @@ if (!pick.size) {
 }
 // 英雄
 if (!pick.size) {
-  const flags = [], L = GD.LV[0], ids = Object.keys(GD.HEROES);
+  const flags = [], L = FIX.LV[0], ids = Object.keys(GD.HEROES);
   if (GD.heroLv(0) !== 1 || GD.heroLv(GD.HXP[9]) !== 10 || GD.heroLv(GD.HXP[2] - 1) !== 2) flags.push('經驗和等級對不上');
   [[0, 0, 0, 0], [1, 1, 1, 1]].forEach(tk => ids.forEach(id => {
     const rec = { xp: GD.HXP[9], tal: tk.slice(0, 3), awake: tk[3] }, D = GD.heroStat(id, rec);
@@ -558,7 +558,7 @@ if (!pick.size) {
 }
 // 重力塔:會飛的被拉到地上、小黑洞往中間拉、傳送門把走最遠的傳回去
 if (!pick.size) {
-  const flags = [], L = GD.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS, towers: ['grav'] }); W.gold = 1e6; return W; };
+  const flags = [], L = FIX.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS, towers: ['grav'] }); W.gold = 1e6; return W; };
   const put = (W, d) => { GD.spawn(W, 'armyworm', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
   { const W = mk(), p = put(W, 300); p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { fly: 1 }) });      // 假的會飛害蟲
     if (!GD.fly(p)) flags.push('假的會飛害蟲不會飛');
@@ -574,7 +574,7 @@ if (!pick.size) {
 }
 // 防治派
 if (!pick.size) {
-  const flags = [], L = GD.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS }); W.gold = 1e6; return W; };
+  const flags = [], L = FIX.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS }); W.gold = 1e6; return W; };
   const spotNear = (W, x, y, r) => SPOTS.findIndex(([sx, sy]) => GD.canBuild(W, sx, sy) && Math.hypot(sx - x, sy - y) <= r);
   const grow = (W, t, path) => { for (let lv = t.lv; lv < 9; lv++) { const P = GD.picks(t); if (!GD.upgrade(W, t, P ? path[[2, 5, 8].indexOf(t.lv)] : undefined)) return false; } return true; };
   const forms = new Set();
@@ -638,7 +638,7 @@ if (!pick.size) {
   if (!GD.techCan(['phys.2.0'], 'phys.3.1') || GD.techCan(['phys.2.0', 'phys.3.0'], 'phys.3.1') || !GD.techCan(['phys.2.0', 'phys.0.0', 'phys.0.1'], 'phys.0.1')) flags.push('★ 層沒有二選一(或普通層不能兩個都點)');
   const chN = ids.filter(id => GD.techNode(id).ch); chN.forEach(id => { const N = GD.techNode(id), pre = [id.split('.')[0] + '.' + (+id.split('.')[1] - 1) + '.0'];
     if (GD.techCan(pre, id, N.ch - 1) || !GD.techCan(pre, id, N.ch)) flags.push(id + ' 不是第 ' + N.ch + ' 章開了才能點'); });
-  const tk = GD.techFx(ids), L = GD.LV[0], mk = t => { const W = GD.init(L, { pests: ctx.PESTS, heroes: EELS, tk: t }); return W; }, W0 = mk({}), W1 = mk(tk);
+  const tk = GD.techFx(ids), L = FIX.LV[0], mk = t => { const W = GD.init(L, { pests: ctx.PESTS, heroes: EELS, tk: t }); return W; }, W0 = mk({}), W1 = mk(tk);
   if (W1.maxHearts !== W0.maxHearts + 1 || W1.gold !== W0.gold + 50) flags.push('家的心、開場除害獎勵沒加上去');
   if (!(GD.cost(W1, 'water', 1) < GD.cost(W0, 'water', 1))) flags.push('蓋塔沒有變便宜');
   if (!(W1.heroes[0].D.hp > W0.heroes[0].D.hp) || !(W1.heroes[0].D.mcd < W0.heroes[0].D.mcd)) flags.push('英雄的力氣、魔法冷卻沒加上去');
@@ -663,7 +663,7 @@ if (!pick.size) {
   GD.TRAIT._probe = { spawn: () => c('spawn'), tick: () => c('tick'), spd: () => (c('spd'), no.spd ? 0 : 1), hit: (W, p, el, m) => (c('hit'), no.hit ? 0 : m), bite: () => (c('bite'), !no.bite), seen: () => (c('seen'), !no.seen) };
   const aw = ctx.PESTS.find(p => p.id === 'armyworm'), PS = ctx.PESTS.concat([Object.assign({}, aw, { id: '_probe', td: Object.assign({}, aw.td, { traits: ['_probe'] }) })]);
   const mk = (hero, tower) => {      // 假害蟲放在路上;hero:英雄站在牠旁邊;tower:旁邊蓋一座噴水塔
-    const W = GD.init(GD.LV[0], { pests: PS, heroes: hero ? ['eelA'] : [] }); W.gold = 1e6;
+    const W = GD.init(FIX.LV[0], { pests: PS, heroes: hero ? ['eelA'] : [] }); W.gold = 1e6;
     const t = tower ? at(W, 2, 'water') : null, R = W.routes[0], d = t ? GD.near(R, t.x, t.y).d : 300;
     GD.spawn(W, '_probe', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(R, d);
     if (hero) { const h = W.heroes[0]; h.x = h.rx = p.x; h.y = h.ry = p.y; }
@@ -687,7 +687,7 @@ if (!pick.size) {
 }
 // 共用機制(guard-tech 03):用測試專用的假鍵和假接點
 if (!pick.size) {
-  const flags = [], L = GD.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
+  const flags = [], L = FIX.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
   const put = (W, d, id = 'armyworm') => { GD.spawn(W, id, 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
   const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
   { const a = at(mk(), 0, 'water').stat, b = at(mk({ 'tg.water': 1, 'chain.water': 2, 'pierce.water': 1, 'aoe.water': 40 }), 0, 'water').stat;

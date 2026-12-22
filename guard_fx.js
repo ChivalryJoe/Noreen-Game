@@ -243,11 +243,17 @@ GD.heroHit = (W, h, p, dmg) => { if (h.hk && !p.gone && p.hp > 0) gfBonus(W, p, 
 
 /* ---------- 雙塔合體 ----------
  * GD.MERGE[代號] = { from: [[塔, [節點…]], [塔, [節點…]]], fee 合體花費, tech?, D 合體塔的資料(和 GD.TOWERS 一樣) };
- * 兩座塔走過指定的節點之一(空的 = 第 6 級以上都行)、中心距離 GD.MERGE_R 以內。合體後站在被點的那座塔的位置,另一格空出來;
+ * 兩座塔走過指定的節點之一(空的 = 第 6 級以上都行)、中心距離 GD.MERGE_R 以內。合體後佔 D.footprint 那麼多格,放在兩座塔原本的格子和旁邊的空格上(盡量靠近被點的那座),多的格子空出來;
  * 等級取高的、買價(賣塔、修塔算錢用)兩座相加,還可以繼續升級(不用再選進化)。 */
 GD.MERGE = {};
 GD.MERGE_R = 150;
 const gfHas = (t, [k, ids]) => t.k === k && t.lv >= 6 && (!ids || !ids.length || ids.some(i => (t.specPath || []).includes(i)));
+/** 合體塔放哪裡:兩座塔的格子加旁邊的空格裡,離被點的那座 t 最近的位置;放不下 = null */
+const gfMergeAt = (W, t, o, D) => {
+  if (!W.pad) return { x: t.x, y: t.y, fp: null };
+  const S = [t, o], hit = s => S.some(q => q.fp && s.fp[0] < q.fp[0] + q.fp[2] && q.fp[0] < s.fp[0] + s.fp[2] && s.fp[1] < q.fp[1] + q.fp[3] && q.fp[1] < s.fp[1] + s.fp[3]);
+  return GD.spots(Object.assign(Object.create(W), { towers: W.towers.filter(q => !S.includes(q)) }), D).filter(hit).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0] || null;
+};
 /** 這座塔能合體的選項:[{ key, M, o 另一座塔或 null, why 不能的原因('' = 可以) }];配方有它的都列出來 */
 GD.merges = (W, t) => t.parts ? [] : Object.entries(GD.MERGE).filter(([, M]) => M.from.some(f => f[0] === t.k)).map(([key, M]) => {
   const i = M.from[0][0] === t.k ? 0 : 1, A = M.from[i], B = M.from[1 - i], nm = ([k, ids]) => GD.TOWERS[k].n + (ids && ids.length ? '(' + ids.map(x => GD.SPEC[k][x].n).join('或') + ')' : '第 6 級');
@@ -255,15 +261,16 @@ GD.merges = (W, t) => t.parts ? [] : Object.entries(GD.MERGE).filter(([, M]) => 
   if (!gfHas(t, A)) return { key, M, o: null, why: '這座塔要先變成' + nm(A) };
   const o = W.towers.filter(q => q !== t && gfHas(q, B)).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
   if (!o) return { key, M, o: null, why: '場上還缺' + nm(B) }; if (Math.hypot(o.x - t.x, o.y - t.y) > GD.MERGE_R) return { key, M, o, why: '兩座塔要靠近一點' };
+  if (!gfMergeAt(W, t, o, M.D)) return { key, M, o, why: '合體後要佔 ' + GD.cells(M.D) + ' 格,旁邊的空格不夠' };
   return { key, M, o, why: '' };
 });
 GD.mergeFee = (W, M) => Math.round(M.fee * W.mod.cost * (1 - (W.tk.mergeCost || 0)));
 GD.merge = (W, t, key) => {
   const X = GD.merges(W, t).find(m => m.key === key); if (!X || X.why) return null; const c = GD.mergeFee(W, X.M); if (W.gold < c) return null;
-  const o = X.o, D = X.M.D; W.gold -= c; [t, o].forEach(q => W.objs.filter(b => b.tid === q.id).forEach(b => gdObjDel(W, b))); W.towers.splice(W.towers.indexOf(o), 1);
-  const n = { id: ++W.uid, k: key, D, hp: D.hp || 0, hpM: D.hp || 0, lv: Math.max(t.lv, o.lv), p1: null, p2: null, p3: null, specPath: [], parts: [{ k: t.k, specPath: t.specPath.slice() }, { k: o.k, specPath: o.specPath.slice() }], x: t.x, y: t.y, cd: 0, paid: t.paid + o.paid + c, pause: 0, am: 1, uses: 0 };
+  const o = X.o, D = X.M.D, at = gfMergeAt(W, t, o, D), left = GD.cells(t.D) + GD.cells(o.D) - GD.cells(D); W.gold -= c; [t, o].forEach(q => W.objs.filter(b => b.tid === q.id).forEach(b => gdObjDel(W, b))); W.towers.splice(W.towers.indexOf(o), 1);
+  const n = { id: ++W.uid, k: key, D, hp: D.hp || 0, hpM: D.hp || 0, lv: Math.max(t.lv, o.lv), p1: null, p2: null, p3: null, specPath: [], parts: [{ k: t.k, specPath: t.specPath.slice() }, { k: o.k, specPath: o.specPath.slice() }], x: at.x, y: at.y, fp: at.fp, cd: 0, paid: t.paid + o.paid + c, pause: 0, am: 1, uses: 0 };
   n.stat = GD.tstat(n, W); W.towers[W.towers.indexOf(t)] = n; o.dead = t.dead = 1;
-  GD.ev(W, { k: 'merge', x: n.x, y: n.y, x2: o.x, y2: o.y, n: D.n, em: D.em, log: { n: D.n, em: D.em, what: GD.tname(t) + '和' + GD.tname(o) + '合體了,空出一塊地', why: D.d } }); return n;
+  GD.ev(W, { k: 'merge', x: n.x, y: n.y, x2: o.x, y2: o.y, n: D.n, em: D.em, log: { n: D.n, em: D.em, what: GD.tname(t) + '和' + GD.tname(o) + '合體了' + (left > 0 ? ',空出 ' + left + ' 格' : ''), why: D.d } }); return n;
 };
 
 /* ---------- 戰術領域(永續的陷阱) ----------

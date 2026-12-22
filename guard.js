@@ -1,7 +1,7 @@
 'use strict';
 /* ===== 守護家園 核心(塔防):沒有畫面,node 也能跑(tools/gd_check.js 用它驗證每一關) =====
    - 害蟲沿著路線(折線)走向小鰻的家;碰到家門扣心,心歸零就輸。害蟲的「前進力」(hp)歸零就被捕捉,不是打死。
-   - 塔蓋在路以外的地方(座數沒有上限,GD.canBuild),自動對範圍內的害蟲起作用;第 3、6、9 級各選一個進化(3-5-5 進化樹,資料在 guard_content.js,規則見 GD.SPEC、GD.picks)。
+   - 塔蓋在地圖的虛線格子裡(M.pads,一格 GD.CELL 像素),每種塔佔 1、2 或 4 格(footprint),座數沒有上限,規則見 GD.fit;自動對範圍內的害蟲起作用;第 3、6、9 級各選一個進化(3-5-5 進化樹,資料在 guard_content.js,規則見 GD.SPEC、GD.picks)。
    - 防治派的稻草人演化成現代的防治工具;有的會在路上放籠子、網子(W.objs),有的「要電」。
    - 元素、塔的空間賦魔、雙塔合體、戰術領域(陷阱)、機制積木的規則在 guard_fx.js。
    - 政策是建築(發電機、檢疫站):不攻擊,一關只能發布幾次(GD.act)。
@@ -22,8 +22,9 @@ GD.rnd = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0
 
 /**
  * 塔的資料。cost、dmg 是第 1~3 級;第 4 級以上照第 3 級往上算(GD.lvCost、GD.lvDmg)。
- * @typedef {{n:string, em:string, sc:string, el:string, cost:number[], rng:number, rate:number, dmg:number[], aoe?:number, air?:boolean, push?:number, pulse?:number, vs?:object, max?:number, pol?:number, uses?:number, act?:string, ad?:string, d:string, k?:string}} TowerDef
+ * @typedef {{n:string, em:string, sc:string, el:string, cost:number[], rng:number, rate:number, dmg:number[], footprint?:number[], aoe?:number, air?:boolean, push?:number, pulse?:number, vs?:object, max?:number, pol?:number, uses?:number, act?:string, ad?:string, d:string, k?:string}} TowerDef
  * el:打到害蟲時給的狀態;aoe:範圍半徑(沒有 = 單一目標);air:false = 打不到會飛的;push:把害蟲推回去幾像素;d:點塔時的說明
+ * footprint:佔地 [寬, 高] 幾格(資料在 guard_content.js;沒寫 = 1 格)
  * idle:不攻擊(只給加成、做自己的事);buff:給範圍裡的塔加成(GD.ON.tower 第一個函式);oil:油塔每次潑的油區 [半徑, 秒](規則在 guard_tech.js 的油塔段);pulse:一次對範圍裡全部的害蟲起作用;max:最高幾級(沒寫 = GD.MAXLV);pol:政策建築(uses 一關能發布幾次、act 發布鈕的字、ad 發布的效果);k:第一次蓋時知識卡的句子
  * @type {Object<string, TowerDef>}
  */
@@ -215,6 +216,7 @@ GD.tstat = (t, W) => {
     if (tk['aoe.' + t.k]) Q.aoe = Math.max(Q.aoe, tk['aoe.' + t.k]);
     for (const q in tk) if (q.startsWith('fx.')) { const [, s, b] = q.split('.'); if (s === D.sc || s === t.k || s === 'all') addFx({ [b]: tk[q] }); }      // 科技樹加機制積木:'fx.流派或塔.積木'
   }
+  const big = (D.footprint && GD.FP_K[GD.cells(D)]) || 1; Q.dmg *= big; Q.dur *= big;      // 佔地大的塔力氣大
   Q.hitFx = GD.FXB ? Object.keys(Q.fxv).filter(k => GD.FXB[k] && GD.FXB[k].hit).map(k => [GD.FXB[k].hit, Q.fxv[k]]) : [];      // 打到害蟲時要做的積木
   return Q;
 };
@@ -543,6 +545,48 @@ GD.near = (R, x, y) => {      // 離 (x,y) 最近的路線點:{ d 走了多遠, 
   return best;
 };
 
+/* ---------- 虛線格子(塔位)----------
+ * 地圖切成 25×14 格;能蓋塔的地方是 M.pads = [[第幾欄, 第幾列, 寬幾格, 高幾格], …],路走在格子的正中間。
+ * 塔的 t.fp = [欄, 列, 寬, 高] 是佔到的格子,t.x、t.y 是佔地的正中央(射程、連線都從這裡算)。
+ * 沒有 pads 的地圖(測試用)照舊規則:路以外的地方隨便蓋。 */
+GD.CELL = 40; GD.COLS = GD.W / GD.CELL; GD.ROWS = GD.H / GD.CELL;
+/** 佔地的倍率(傷害、狀態時間):佔位子的大塔多一成,好塞的 1 格塔少半成(平衡計算的空間成本 GD.BAL.space 用同一張表) */
+GD.FP_K = { 1: .95, 4: 1.1 };
+/** 佔地 [寬, 高](rot = 轉 90 度) */
+GD.fpOf = (D, rot) => { const [w, h] = (D && D.footprint) || [1, 1]; return rot ? [h, w] : [w, h]; };
+/** 要佔幾格 */
+GD.cells = D => { const [w, h] = GD.fpOf(D); return w * h; };
+/** 地圖上能蓋塔的格子(1 = 可以);沒有 pads 回傳 null */
+GD.padMap = M => { if (!M.pads) return null; const A = new Uint8Array(GD.COLS * GD.ROWS); M.pads.forEach(([c, r, w, h]) => { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) A[y * GD.COLS + x] = 1; }); return A; };
+/** 這一塊格子全部都能蓋、而且沒有別的塔(skip 裡的塔不算) */
+GD.cellsFree = (W, c, r, w, h, skip = []) => {
+  if (c < 0 || r < 0 || c + w > GD.COLS || r + h > GD.ROWS) return false;
+  for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (!W.pad[y * GD.COLS + x]) return false;
+  return W.towers.every(t => !t.fp || skip.includes(t) || c >= t.fp[0] + t.fp[2] || t.fp[0] >= c + w || r >= t.fp[1] + t.fp[3] || t.fp[1] >= r + h);
+};
+const gdSpot = (c, r, w, h) => ({ x: (c + w / 2) * GD.CELL, y: (r + h / 2) * GD.CELL, fp: [c, r, w, h] });
+/** 塔(資料 D)蓋在 (x, y) 會佔哪裡:要蓋住 (x, y) 那一格,照 rot 的方向放不下就自動轉 90 度;放不下 = null */
+GD.fit = (W, D, x, y, rot = 0, skip = []) => {
+  if (!W.pad) return x >= 30 && x <= GD.W - 30 && y >= 30 && y <= GD.H - 30 && W.routes.every(R => GD.near(R, x, y).dist >= 52) &&
+    W.towers.every(t => skip.includes(t) || Math.hypot(t.x - x, t.y - y) >= 56) && Math.hypot(W.M.home[0] - x, W.M.home[1] - y) >= 70 ? { x, y, fp: null } : null;
+  const cx = Math.floor(x / GD.CELL), cy = Math.floor(y / GD.CELL);
+  for (const q of [rot, !rot]) {
+    const [w, h] = GD.fpOf(D, q); let best = null, bd = 1e9;
+    for (let r = cy - h + 1; r <= cy; r++) for (let c = cx - w + 1; c <= cx; c++) { if (!GD.cellsFree(W, c, r, w, h, skip)) continue; const s = gdSpot(c, r, w, h), d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } }
+    if (best || w === h) return best;
+  }
+  return null;
+};
+/** 預覽的佔地框:放得下 ok 1(綠色),放不下就畫在手指下面(紅色) */
+GD.ghost = (W, D, x, y, rot, skip) => {
+  const s = GD.fit(W, D, x, y, rot, skip); if (s) return Object.assign(s, { ok: 1 });
+  const [w, h] = GD.fpOf(D, rot), at = (v, n, max) => Math.max(0, Math.min(max - n, Math.round(v / GD.CELL - n / 2))); return Object.assign(gdSpot(at(x, w, GD.COLS), at(y, h, GD.ROWS), w, h), { ok: 0 });
+};
+/** 這種塔現在能放的每一個位置(兩個方向都算) */
+GD.spots = (W, D) => { const o = []; for (const q of [0, 1]) { const [w, h] = GD.fpOf(D, q); if (q && w === h) break; for (let r = 0; r + h <= GD.ROWS; r++) for (let c = 0; c + w <= GD.COLS; c++) if (GD.cellsFree(W, c, r, w, h)) o.push(gdSpot(c, r, w, h)); } return o; };
+/** (x, y) 有沒有點到這座塔(多 m 像素也算) */
+GD.onTower = (t, x, y, m = 0) => { if (!t.fp) return Math.hypot(t.x - x, t.y - y) < 32 + m; const [, , w, h] = t.fp; return Math.abs(t.x - x) <= w * GD.CELL / 2 + m && Math.abs(t.y - y) <= h * GD.CELL / 2 + m; };
+
 /* ---------- 開局 ---------- */
 /**
  * @param {object} L 關卡(guard_lv.js)
@@ -557,7 +601,7 @@ GD.init = (L, o = {}) => {
   mod.rx *= 1 + v('rx'); mod.rxGold += v('rxGold'); mod.gold *= 1 + v('gold'); mod.natural += v('natural'); mod.ctrl *= 1 + v('ctrl'); mod.xp *= 1 + v('xp'); mod.ult *= 1 + v('ult');
   const hearts = (L.hearts || 5) + v('hearts');
   const W = {
-    L, M, routes: M.routes.map(GD.route), t: 0, rnd: GD.rnd(o.seed || 7), gold: Math.round((L.gold || 120) * (1 + v('gold0p'))) + v('gold0'), hearts, maxHearts: hearts,
+    L, M, routes: M.routes.map(GD.route), pad: GD.padMap(M), t: 0, rnd: GD.rnd(o.seed || 7), gold: Math.round((L.gold || 120) * (1 + v('gold0p'))) + v('gold0'), hearts, maxHearts: hearts,
     shield: (o.shield || 0) + v('shield'), allow: o.towers || GD.TOWER_KEYS, mod, tk,
     PD: Object.fromEntries(pests.filter(p => p.td).map(p => [p.id, p])),
     towers: [], pests: [], heroes: [], zones: [], objs: [], fields: [], links: [], ev: [], boostT: -1, quarT: -1,
@@ -586,13 +630,12 @@ GD.slots = (pass, tk) => 1 + Math.floor(pass / 3) + ((tk || {}).slot || 0);
 GD.waves = L => L.waves.length;
 
 /* ---------- 玩家操作 ---------- */
-/** 這裡能不能蓋塔:路以外的地方都可以(在地圖裡、不壓到路、不疊到別的塔、不蓋在家上),座數沒有上限 */
-GD.canBuild = (W, x, y) => x >= 30 && x <= GD.W - 30 && y >= 30 && y <= GD.H - 30 && W.routes.every(R => GD.near(R, x, y).dist >= 52) &&
-  W.towers.every(t => Math.hypot(t.x - x, t.y - y) >= 56) && Math.hypot(W.M.home[0] - x, W.M.home[1] - y) >= 70;
-GD.build = (W, x, y, k) => {
-  if (!W.allow.includes(k) || !GD.canBuild(W, x, y)) return null;
+/** 這裡能不能蓋塔 k(沒給 = 只看那一格);座數沒有上限 */
+GD.canBuild = (W, x, y, k, rot) => !!GD.fit(W, k ? GD.TOWERS[k] : null, x, y, rot);
+GD.build = (W, x, y, k, rot) => {
+  const at = W.allow.includes(k) && GD.fit(W, GD.TOWERS[k], x, y, rot); if (!at) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, hp: D.hp || 0, hpM: D.hp || 0, lv: 1, p1: null, p2: null, p3: null, specPath: [], x, y, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
+  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, hp: D.hp || 0, hpM: D.hp || 0, lv: 1, p1: null, p2: null, p3: null, specPath: [], x: at.x, y: at.y, fp: at.fp, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
   t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; W.mkDisc = 0; return t;
 };
 /** 升一級;升到第 3、6、9 級(或自訂特化等級)要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
@@ -608,14 +651,15 @@ GD.upgrade = (W, t, pick) => {
   t.stat = GD.tstat(t, W); gdObjSync(W, t); return true;
 };
 GD.sellVal = (W, t) => Math.floor(t.paid * (GD.SELL + ((W.tk || {}).sell || 0)));
+/** 這座塔現在是不是轉了 90 度放 */
+GD.isRot = t => !!t.fp && t.fp[2] !== GD.fpOf(t.D)[0];
 /** 搬家(科技樹 move):每波攻勢第一次免費(W.mvN 是這波搬了幾次,guard_tech.js 歸零),之後花蓋塔價錢的 move 倍 */
 GD.moveCost = (W, t) => W.mvN ? Math.max(1, Math.round(GD.cost(W, t.k, 1, 1) * (W.tk.move || 0))) : 0;
-/** 把塔 t 搬到 (x, y):那裡要能蓋塔(不算自己);籠子、網子收回再照新位置自動放 */
-GD.move = (W, t, x, y) => {
-  const i = W.towers.indexOf(t); if (!W.tk.move || i < 0) return false;
-  W.towers.splice(i, 1); const ok = GD.canBuild(W, x, y); W.towers.splice(i, 0, t);
-  const c = GD.moveCost(W, t); if (!ok || W.gold < c) return false;
-  W.gold -= c; W.mvN = (W.mvN || 0) + 1; t.x = x; t.y = y;
+/** 把塔 t 搬到 (x, y):那裡要放得下(不算自己現在佔的格子);籠子、網子收回再照新位置自動放 */
+GD.move = (W, t, x, y, rot = GD.isRot(t)) => {
+  if (!W.tk.move || !W.towers.includes(t)) return false;
+  const at = GD.fit(W, t.D, x, y, rot, [t]), c = GD.moveCost(W, t); if (!at || W.gold < c) return false;
+  W.gold -= c; W.mvN = (W.mvN || 0) + 1; t.x = at.x; t.y = at.y; t.fp = at.fp;
   W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); gdObjSync(W, t); W.ev.push({ k: 'move', id: t.id, c }); return true;
 };
 /** 塔被害蟲打壞:消失,退回 GD.WRECK 成買價(位置馬上可以重蓋) */
@@ -1217,40 +1261,13 @@ GD.judge = (W, heroes) => {
   return { n, ok2: !W.slowed && ok2, ok3: !W.slowed && ok3, hit3 };
 };
 
-/* ---------- 自動建塔的玩家(驗證用,冒煙測試也用) ---------- */
-/** 每個點能蓋到多少路線(每 10 像素取一點,算在 r 範圍內的點數) */
-GD.coverage = (W, pts, r = 115) => pts.map(([x, y]) => W.routes.reduce((a, R) => { let n = 0; for (let d = 0; d < R.len; d += 10) { const [px, py] = GD.at(R, d); if (Math.hypot(px - x, py - y) <= r) n++; } return a + n; }, 0));
-/** 每 0.5 秒想一次(now = 不等,馬上想):有空的好位置就照順序輪流蓋 kinds 裡的塔,不然升級最便宜的那座。spec:進化走哪條(例如 ['1A', '2B']);沒給就照塔的編號輪流。
- *  好位置:每 40 像素一格、能蓋的點,照能蓋到多少路線排序,只用覆蓋至少最好那點四成的。回傳有沒有蓋或升級 */
-GD.bot = (W, kinds, spec, now) => {
-  if (!W._bot) {
-    const pts = []; for (let y = 40; y <= GD.H - 40; y += 40) for (let x = 40; x <= GD.W - 40; x += 40) if (GD.canBuild(W, x, y)) pts.push([x, y]);
-    const cov = GD.coverage(W, pts), top = Math.max(1, ...cov);
-    W._bot = { order: cov.map((c, i) => [c, pts[i]]).filter(a => a[0] >= top * .4).sort((a, b) => b[0] - a[0]).map(a => a[1]), next: 0, k: 0 };
-  }
-  const B = W._bot; if (!now && W.t < B.next) return false; B.next = W.t + .5;
-  if (!kinds.length) return false;
-  const free = W.towers.length < (W._maxT || 99) ? B.order.find(([x, y]) => GD.canBuild(W, x, y)) : null;
-  if (free != null) for (let i = 0; i < kinds.length; i++) {      // 照順序輪流;輪到的太貴就先蓋買得起的那種
-    const k = kinds[(B.k + i) % kinds.length]; if (W.gold < GD.cost(W, k, 1)) continue;
-    if (GD.build(W, free[0], free[1], k)) { B.k += i + 1; return true; } return false;
-  }
-  const can = t => { const P = GD.picks(t); return t.lv < GD.maxLv(t) && (!P || P.some(x => GD.canPick(W, t, x))); };
-  const up = W.towers.filter(can).sort((a, b) => GD.cost(W, a.k, a.lv + 1) - GD.cost(W, b.k, b.lv + 1))[0];
-  if (!up || (free != null && W.towers.length < 3)) return false;
-  const P = GD.picks(up);
-  let pk = null;
-  if (P) { const okP = P.filter(x => GD.canPick(W, up, x) && !(GD.SPEC[up.k][x].fus)); const want = (Array.isArray(spec) ? spec : [spec]).find(x => okP.includes(x)); pk = want || okP[up.id % okP.length] || P.find(x => GD.canPick(W, up, x)); }      // spec:想走的節點(["1A", "2B", …]);沒給就照塔的編號輪流
-  return GD.upgrade(W, up, pk);
-};
-/** 「要調整嗎?」停下來的時候:自動玩家把錢用完(蓋、升級),再開下一波攻勢 */
-GD.botBrk = (W, kinds, spec) => { if (!W.brk) return; if (kinds.length) while (GD.bot(W, kinds, spec, 1)); GD.callWave(W); };
+/* ---------- 跑完一整關(驗證用;自動蓋塔的玩家 GD.bot 在 guard_auto.js) ---------- */
 /** 叫英雄站到某種塔旁邊的路上(第一座蓋好時走過去一次);at = { 英雄: 塔 },例 { eelA: 'light' }:橘白條紋鰻站在燈光塔旁邊電被吸過來的蟲 */
 GD.heroAt = (W, at) => Object.entries(at).forEach(([id, k]) => {
   const h = W.heroes.find(q => q.id === id), t = h && !h._at && W.towers.find(q => q.k === k); if (!t) return;
   const n = W.routes.map(R => GD.near(R, t.x, t.y)).sort((a, b) => a.dist - b.dist)[0]; GD.moveHero(W, h, n.x, n.y); h._at = 1;
 });
-/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時);auto:英雄自動戰鬥(要載入 guard_auto.js) */
+/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時);auto:英雄自動戰鬥(都要載入 guard_auto.js) */
 GD.sim = (L, o = {}) => {
   const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT; W.auto = !!o.auto;
   for (let i = 0; i < 60 * 60 * 15 && !W.won && !W.lost; i++) { if (kinds.length) GD.bot(W, kinds, o.spec); GD.botBrk(W, kinds, o.spec); if (o.heroAt) GD.heroAt(W, o.heroAt); GD.step(W); }
@@ -1265,7 +1282,8 @@ GD.applyEditorOverride = () => {
     const raw = window.localStorage && window.localStorage.getItem('GD_EDITOR_OVERRIDE');
     if (!raw) return false;
     const D = JSON.parse(raw); if (D._v !== GD.DATA_V) return false;
-    if (D.TOWERS) { GD.TOWERS = D.TOWERS; GD.TOWER_KEYS = Object.keys(GD.TOWERS); }
+    if (D.TOWERS) { const T0 = GD.TOWERS; Object.entries(D.TOWERS).forEach(([k, T]) => { if (!T.footprint && T0[k]) T.footprint = T0[k].footprint; });      // 有格子以前的暫存:補上佔地
+      GD.TOWERS = D.TOWERS; GD.TOWER_KEYS = Object.keys(GD.TOWERS); }
     if (D.SPEC) GD.SPEC = D.SPEC;
     if (D.EVO9) GD.EVO9 = D.EVO9;
     if (D.TECH) GD.TECH = D.TECH;

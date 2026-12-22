@@ -16,13 +16,15 @@ const ed = vm.createContext({ GD: base.GD, GV: base.GV, PESTS: base.PESTS, conso
 vm.runInContext(html.slice(a, b) + '\n' + html.slice(c, d) + '\nthis.DATA = captureBaseline(); this.build = buildJsModuleString;', ed);
 let bad = 0; const ok = (x, m) => { if (!x) { bad++; console.log('FAIL', m); } };
 const DATA = ed.DATA;
-DATA.TOWERS.water.minRng = 77; DATA.TOWERS.water.pAtk = [1, 2, 3]; DATA.PESTD.armyworm.pDef = 9; DATA.COMBAT.DEF_K = 0.1; DATA.COMBAT.P_COUNTER.pierce.shell = 0.25; DATA.COMBAT.FRZ.pre = 1.5; DATA.COMBAT.DOT.heat = 7;
+DATA.TOWERS.water.minRng = 77; DATA.TOWERS.water.footprint = [2, 2]; DATA.MERGE.firestorm.D.footprint = [2, 1]; delete DATA.TOWERS.light.footprint; DATA.TOWERS.water.pAtk = [1, 2, 3]; DATA.PESTD.armyworm.pDef = 9; DATA.COMBAT.DEF_K = 0.1; DATA.COMBAT.P_COUNTER.pierce.shell = 0.25; DATA.COMBAT.FRZ.pre = 1.5; DATA.COMBAT.DOT.heat = 7;
 // 新的表:進化積木、合體、陷阱、關卡組合、元素、破防、互動、合體技、待 AI 設計
 DATA.SPEC.water['1A'].fx = { wet: 3, back: 40, imbue: 'ice' }; DATA.SPEC.water['1A'].needsAiDesign = true; DATA.SPEC.water['1A'].aiNote = '備註"引號"'; DATA.SPEC.water['3E'].tech = 'fuse.eco'; DATA.SPEC.water['2B'].reqMode = 'all';
 DATA.MERGE.firestorm.fee = 222; DATA.MERGE.firestorm.D.needsAiDesign = true; DATA.FIELD.oil.cd = 3; DATA.FIELD.oil.fx = { shove: 20 }; DATA.LVCOMBO.n1[0].push('bat'); DATA.COMBAT.ELEM_X.water.fire = 1.31; DATA.COMBAT.BREAK.acid.p = 6;
 DATA.INTERACTIONS['tt:heat+thorn'].bonus = 'dmg*1.3; el:heat; fx:acidP=22'; DATA.HERO_COMBO['eelA+eelB'].d = '改過'; DATA.HERO_COMBO['eelA+eelB'].fx = { wet: 1 }; DATA.HEROES.eelA.mag.fx = { chill: 1 }; DATA.TAL.eelA[0][0].fx = { wet: 1 }; DATA.TECH.phys.t[0][0].fx['fx.phys.wet'] = 1; DATA.TECH.phys.t[0][0].needsAiDesign = true; DATA.HIDE.water.q = '新謎語';
 const js = ed.build(); new Function(js);      // 語法檢查
 const g = load(js);
+ok(g.GD.cells(g.GD.TOWERS.water) === 4 && g.GD.cells(g.GD.MERGE.firestorm.D) === 2 && g.GD.cells(g.GD.TOWERS.light) === 1, 'footprint');
+{ const m = vm.createContext({}); vm.runInContext(rd('tools/guard_migrate.js') + '\nthis.mig = migrateDraft;', m); const old = { _v: 3, TOWERS: { quake: { n: '舊' } }, MERGE: { starforge: { D: {} } }, SPEC: {} }; m.mig(old, base.GD); ok(old.TOWERS.quake.footprint.join() === '2,2' && old.MERGE.starforge.D.footprint, 'old draft gets footprint'); }
 ok(g.GD.TOWERS.water.minRng === 77 && g.GD.TOWERS.water.pAtk[2] === 3, 'tower fields');
 ok(g.PESTS.find(p => p.id === 'armyworm').td.pDef === 9, 'pest td');
 ok(g.GD.DEF_K === 0.1 && g.GD.P_COUNTER.pierce.shell === 0.25 && g.GD.FRZ.pre === 1.5 && g.GD.DOT.heat === 7, 'globals');

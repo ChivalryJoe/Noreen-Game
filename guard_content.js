@@ -40,6 +40,10 @@ Object.entries({
   const D = GD.TOWERS[k], r1 = x => Math.round(x * 100) / 100; Object.assign(D, { pType, mType, tags: tags.split(' ') });
   if (D.dmg.some(d => d > 0)) { D.pAtk = D.dmg.map(d => r1(d * p)); D.mAtk = D.dmg.map(d => r1(d * m)); D.tAtk = D.dmg.map(d => r1(d * t)); }
 });
+/** 佔地 [寬, 高] 幾格:小東西 1 格(燈、草藥、刺、網子、稻草人…)、一般的塔 2 格、大型和範圍核心 4 格。所需格數 = 寬 × 高(GD.cells) */
+Object.entries({
+  '1x1': 'sticky light herb thorn scare monitor oil', '1x2': 'water cold heat elec bat dark sonar gen', '2x1': 'natural poison sleep music blues dust vacuum magnet quar', '2x2': 'quake wind grav rock habitat medic'
+}).forEach(([s, ks]) => ks.split(' ').forEach(k => { GD.TOWERS[k].footprint = s.split('x').map(Number); }));
 GD.TOWER_KEYS = Object.keys(GD.TOWERS);
 GD.SCHOOLS.phys.starts.push('quake'); GD.SCHOOLS.eco.starts.push('thorn', 'bat'); GD.SCHOOLS.ctl.starts.push('dust', 'sonar', 'magnet');
 GD.SCHOOLS.ctl.d = '稻草人、噴粉、聲波、磁力都能起手,還能蓋發電機、檢疫站(不佔塔位);擅長破防、修塔。';
@@ -421,7 +425,7 @@ GD.SPEC.monitor = {
   '2E': { n: '雷達站', d: '轉圈圈的雷達,幫塔算好時間', lv: 6, req: ['1C'], reqMode: 'any', tags: ['light', 'mag'], rg: 1.15, fx: { haste: 12 }, k: '雷達把無線電波打出去,碰到雨滴或飛機彈回來,就知道它在哪裡、離多遠。' },
   '3A': { n: '衛星遙測中心', d: '從太空看整片田', lv: 9, req: ['2A'], reqMode: 'any', rg: 1.5, fx: { weakpt: 1, power: 4 }, k: '福爾摩沙衛星從太空拍照,可以看出哪一塊田的作物生病了。', cm: 1.45 },
   '3B': { n: '人工智慧預警網', d: '電腦學會認蟲,提早告訴大家', lv: 9, req: ['2B'], reqMode: 'any', fx: { hotspot: 1, vuln: 22 }, k: '讓電腦看好幾萬張蟲的照片,它就會慢慢學會自己認出是哪一種蟲。' },
-  '3C': { n: '全民公民科學站', d: '大家一起拍照、一起記錄', lv: 9, req: ['2B', '2C'], reqMode: 'any', fx: { count: 1, share: 1, homeUp: 0.2 }, k: '公民科學是讓大家一起幫科學家收集資料,例如拍下看到的動物,上傳到網站。' },
+  '3C': { n: '全民公民科學站', d: '大家一起拍照、一起記錄', lv: 9, req: ['2B', '2C'], reqMode: 'any', fx: { count: 1, share: 1, homeUp: 0.2 }, cm: 1.1, k: '公民科學是讓大家一起幫科學家收集資料,例如拍下看到的動物,上傳到網站。' },
   '3D': { n: '量子感測基地', d: '再小的動靜都量得到', lv: 9, req: ['2D'], reqMode: 'any', tags: ['light', 'mag'], fx: { share: 1, longmk: 1, power: 12 } },
   '3E': { n: '都卜勒氣象雷達', d: '看得到風和雨往哪裡跑', lv: 9, req: ['2D', '2E'], reqMode: 'any', tags: ['light', 'wind'], rg: 1.2, fx: { haste: 8, rally: 11 }, tech: 'evo.ctl', k: '氣象局用都卜勒雷達看雨滴是靠近還是離開,就能知道風怎麼吹、颱風往哪裡走。' },
   'X1': { n: '數位孿生農場', d: '在電腦裡蓋一座一樣的農場先試試看', lv: 9, fus: 1, field: [['monitor', '2A'], ['monitor', '2E'], ['bat', '2C']], req: ['2A', '2E'], reqMode: 'any', tags: ['light', 'mag', 'psy'], fx: { weakpt: 1, share: 1, haste: 15, power: 12 }, tech: 'fuse.ctl', cm: 1.35, replace: 1, k: '「數位孿生」是在電腦裡做一個和真的一模一樣的東西,先在電腦裡試,再到真的地方做。' }
@@ -523,6 +527,7 @@ Object.assign(GD.MERGE, {
   skyhospital: { from: [['medic', ['2A', '2C']], ['vacuum', ['2A', '2D']]], fee: 150, D: { n: '天空醫療艇', em: '🛩️', sc: 'ctl', cost: [100, 110, 120], merged: 1, d: '飛在天上的醫院,吸走害蟲、救回塔', el: 'holy', el2: 'wind', rng: 160, rate: 1.2, tg: 2, fx: { healT: 28, healH: 5, gather: 40 }, pType: 'snare', mType: 'radiant', tags: ['holy', 'wind'], dmg: [22.9, 34.3, 48], pAtk: [6.87, 10.29, 14.4], mAtk: [16.03, 24.01, 33.6], tAtk: [0, 0, 0] }, tech: 'fuse.ctl' },
   phantomtheater: { from: [['dark', ['2B', '2D']], ['scare', ['2A', '2B', '2C']]], fee: 150, D: { n: '影子戲院', em: '🎭', sc: 'magic', cost: [100, 110, 120], merged: 1, d: '影子和稻草人一起演戲,全部嚇到往回跑', el: 'dark', el2: 'scare', rng: 130, rate: 1.4, aoe: 60, fx: { spook: 4, back: 36, dazed: 1 }, pType: 'impact', mType: 'mind', tags: ['dark', 'psy'], dmg: [15.2, 22.8, 31.9], pAtk: [3.04, 4.56, 6.38], mAtk: [12.16, 18.24, 25.52], tAtk: [0, 0, 0] }, tech: 'merge' }
 });
+Object.values(GD.MERGE).forEach(M => { M.D.footprint = M.from.map(f => GD.TOWERS[f[0]].footprint).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0].slice(); });      // 合體後佔比較大那座的格數,多的格子空出來
 GD.MERGE_KEYS = Object.keys(GD.MERGE);
 
 /* ---------- 戰術領域(陷阱) ---------- */

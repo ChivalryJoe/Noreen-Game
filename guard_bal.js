@@ -8,6 +8,7 @@ GD.BAL = {
   cost: [60, 70, 90], g: { 1: 1, 3: 1.5, 6: 2.2, 9: 3.2 },      // g 每次進化後,標準塔比沒進化多幾倍
   el: { water: .12, cold: .42, heat: .32, elec: .3, wind: .15, earth: .18, plant: .22, sonic: .15, holy: .15, mag: .25, sticky: .62, light: .32, dark: .45, poison: .65, weak: .2, acid: .3, natural: .3, grav: .25, rock: .5, scare: .52, phero: .3, psy: .25 },
   sup: { music: 1, sleep: 1, blues: 1, monitor: .88, habitat: .94, oil: .88 },
+  space: k => GD.FP_K[k] || 1,      // 佔地的成本:佔 4 格的要多一成戰力才划算、1 格的可以少半成(和 GD.FP_K 同一張表,改一邊兩邊都變)
   zone: { puddle: .1, mist: .15, frost: .22, hot: .32, glue: .32, poison: .42, mud: .28, smoke: .3, grav: .45, hole: .6, bhole: .7, crush: .7 }
 };
 const gbRef = L => GD.BAL.base * GD.gk(L), gbG = L => GD.BAL.g[L >= 9 ? 9 : L >= 6 ? 6 : L >= 3 ? 3 : 1];
@@ -33,8 +34,10 @@ GD.cpOf = (k, path = [], L = 1, D = GD.TOWERS[k]) => {
   if (Q.power) sup -= .08; if (B.sup[k]) sup *= Math.pow(Q.rng / D.rng / (1 + (Math.min(L, 6) - 1) * .08), .5);
   return { cp: (dps + sup * ref) * 10, dps, sup: sup * ref, panel, sh, Q };
 };
-/** 性價比(1 = 剛好);cum 可以另外給(合體塔:兩座加起來) */
-GD.cpIdx = (k, path, L, D = GD.TOWERS[k], cum = 0) => GD.cpOf(k, path, L, D).cp / 10 / (gbRef(L) * gbG(L)) / ((cum || GD.cumCost(D, k, path, L)) / gbRefCum(L));
+/** 性價比(1 = 剛好),佔地也算成本;cum 可以另外給(合體塔:兩座加起來) */
+GD.cpIdx = (k, path, L, D = GD.TOWERS[k], cum = 0) => GD.cpOf(k, path, L, D).cp / 10 / (gbRef(L) * gbG(L)) / ((cum || GD.cumCost(D, k, path, L)) / gbRefCum(L)) / GD.BAL.space(GD.cells(D));
+/** 每一格的戰力(空間性價比):同一塊地能擠出多少戰力,只給人看,不算進 ±15% */
+GD.cellCP = (k, L = 1, D = GD.TOWERS[k]) => GD.cpOf(k, [], L, D).cp / GD.cells(D);
 /** 走到節點 id 的每一條路:[[1A, 2A, 3A], …] */
 GD.pathsTo = (k, id) => { const N = GD.SPEC[k][id]; if (GD.specTierLv(k, id) <= 3) return [[id]]; const R = GD.specReqs(k, id); return (N.reqMode === 'all' ? R.slice(0, 1) : R).filter(r => GD.SPEC[k][r]).flatMap(r => GD.pathsTo(k, r).map(p => p.concat(id))); };
 /** 一個節點:每條路的性價比 paths、平均 idx、最低、最高、離 1 最遠的那條 far、這一級的價錢、累計花費(最少、最多)、傷害倍率建議區間(讓每條路都在 0.88~1.12) */
@@ -59,7 +62,7 @@ GD.pathSum = towers => { const a = towers.flatMap(t => t.nodes.flatMap(n => n.pa
 GD.balance = () => {
   const E = Object.keys(GD.ELEM), I = GD.INTERACTIONS || {}, towers = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol).map(k => {
     const D = GD.TOWERS[k], nodes = Object.keys(GD.SPEC[k] || {}).map(id => GD.nodeBal(k, id)).filter(Boolean), els = new Set((D.tags || []).concat(...Object.values(GD.SPEC[k] || {}).map(N => N.tags || [])));
-    return { k, sc: D.sc, base: [1, 2, 3].map(L => ({ L, idx: L < 3 ? GD.cpIdx(k, [], L) : null, cp: GD.cpOf(k, [], L).cp, cum: GD.cumCost(D, k, [], L) })), nodes, els: [...els], roles: GD.roles(k), sh: GD.cpOf(k, [], 1).sh, dmg: D.dmg.some(d => d > 0),
+    return { k, sc: D.sc, cells: GD.cells(D), cellCP: GD.cellCP(k), base: [1, 2, 3].map(L => ({ L, idx: L < 3 ? GD.cpIdx(k, [], L) : null, cp: GD.cpOf(k, [], L).cp, cum: GD.cumCost(D, k, [], L) })), nodes, els: [...els], roles: GD.roles(k), sh: GD.cpOf(k, [], 1).sh, dmg: D.dmg.some(d => d > 0),
       tt: Object.keys(I).filter(q => q.startsWith('tt:') && q.slice(3).split('+').includes(k)).length };
   });
   const schools = Object.keys(GD.SCHOOLS).map(sc => { const T = towers.filter(t => t.sc === sc), N = T.flatMap(t => t.nodes); return { sc, n: T.length, idx: N.reduce((a, x) => a + x.idx, 0) / (N.length || 1), base: T.reduce((a, t) => a + t.base[0].idx, 0) / (T.length || 1), els: [...new Set(T.flatMap(t => t.els))].filter(e => E.includes(e)), roles: T.reduce((o, t) => { t.roles.forEach(r => { o[r] = (o[r] || 0) + 1; }); return o; }, {}) }; });

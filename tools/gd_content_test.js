@@ -1,10 +1,10 @@
 // 守護家園 內容單元測試:新塔、混傷、機制積木、3-5-5 進化(OR / AND、科技)、賦魔、合體、戰術領域、奇效組合、平衡;node tools/gd_content_test.js
 const vm = require('vm'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ Math, console }); vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx);
-for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_bal.js', 'guard_auto.js', 'guard_lv.js']) vm.runInContext(rd(f), ctx, { filename: f });
-vm.runInContext('this.GD=GD;this.PESTS=PESTS', ctx); const GD = ctx.GD; let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
+for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_bal.js', 'guard_auto.js', 'guard_lv.js', 'tools/gd_fix.js']) vm.runInContext(rd(f), ctx, { filename: f });
+vm.runInContext('this.GD=GD;this.PESTS=PESTS', ctx); const FIX = vm.runInContext('FIX', ctx), GD = ctx.GD; let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
 const KS = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol), E = Object.keys(GD.ELEM);
-const mk = (tk = {}, heroes = []) => { const W = GD.init(GD.LV[0], { pests: ctx.PESTS, heroes, tk }); W.gold = 1e7; W.brk = false; W.wave = GD.LV[0].waves.length - 1; return W; };
+const mk = (tk = {}, heroes = []) => { const W = GD.init(FIX.LV[0], { pests: ctx.PESTS, heroes, tk }); W.gold = 1e7; W.brk = false; W.wave = FIX.LV[0].waves.length - 1; return W; };
 const tow = (W, k, d = 300, path0 = [], lv = path0.length * 3 || 1) => { const t = GD.build(W, 160, 200, 'water') || GD.build(W, 160, 300, 'water') || GD.build(W, 240, 200, 'water'), [x, y] = GD.at(W.routes[0], d); Object.assign(t, { k, D: GD.TOWERS[k], lv, specPath: path0, x: x + 30, y, cd: 0 }); t.stat = GD.tstat(t, W); return t; };
 const put = (W, d, td = {}, id = 'armyworm') => { GD.spawn(W, id, 0); const p = W.pests[W.pests.length - 1]; p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0, atk: 0 }, td) }); p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); p.hp = p.max = td.hp || 1e6; return p; };
 const run = (W, s) => { for (let i = 0; i < s * 60; i++) GD.step(W); };
@@ -86,7 +86,7 @@ const run = (W, s) => { for (let i = 0; i < s * 60; i++) GD.step(W); };
 }
 { // 關卡奇效組合:每關都有、塔存在、湊齊有加成
   Object.entries(GD.LVCOMBO).forEach(([q, a]) => { const L = (q[0] === 'n' ? GD.LV : GD.LVH)[+q.slice(1) - 1]; ok(L && GD.lvCombos(L).length >= a.length, q + ' 沒有這一關'); a.forEach(t => ok(t.every(k => KS.includes(k)), q + ' ' + t)); }); ok(Object.keys(GD.LVCOMBO).length === GD.LV.length + GD.LVH.length, '不是每關都有');
-  const W = mk(), c = GD.LVCOMBO.n1[0]; const ts = c.map(k => tow(W, k, 300)); GD.step(W); ok(ts.every(t => t.dm >= 1.19) && W.log.some(l => JSON.stringify(l).includes('奇效組合')), '組合沒有加成');
+  const W = GD.init(GD.LV[0], { pests: ctx.PESTS }), c = GD.LVCOMBO.n1[0]; W.pad = null; W.gold = 1e7; const ts = c.map(k => tow(W, k, 300)); GD.step(W); ok(ts.every(t => t.dm >= 1.19) && W.log.some(l => JSON.stringify(l).includes('奇效組合')), '組合沒有加成');
 }
 { // 科技:每個新節點的鍵都有塔、合體、領域在用;舊的欄位沒有跑位(新節點都在最後)
   const all = Object.values(GD.TECH).flatMap(b => b.t.flat()); ['phys', 'eco', 'magic', 'ctl'].forEach(s => ['evo.', 'fuse.', 'evoCost.', 'wonder.'].forEach(k => ok(all.some(N => N.fx && N.fx[k + s]), '少 ' + k + s))); ['merge', 'mergeCost', 'fieldN', 'fieldAdv', 'fieldCd', 'imb', 'thK', 'thR', 'brk'].forEach(k => ok(all.some(N => N.fx && N.fx[k]), '少科技 ' + k));

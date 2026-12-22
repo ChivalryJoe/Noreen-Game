@@ -1194,7 +1194,7 @@ function renderTabA(area) {
           return `<div class="tower-item ${k === tk ? 'active' : ''}" onclick="selectTower('${esc(k)}')">
             <span class="sc-dot sc-${esc(t.sc)}"></span>
             <span>${esc(t.em || '🗼')} ${esc(t.n)}</span>
-            <span style="margin-left:auto;font-size:11px" title="${esc(k)}">${t.isNew ? '🆕' : ''}${t.needsAiDesign || Object.values(DATA.SPEC[k] || {}).some(N => N.needsAiDesign) ? '🤖' : ''}${(b => b && b.nodes.some(n => ['hot', 'cold'].includes(GD.light(n.far))) ? '🔴' : '')(UI.bal && UI.bal.towers.find(x => x.k === k))}</span>
+            <span style="margin-left:auto;font-size:11px" title="${esc(k)}">${GD.cells(t)}格 ${t.isNew ? '🆕' : ''}${t.needsAiDesign || Object.values(DATA.SPEC[k] || {}).some(N => N.needsAiDesign) ? '🤖' : ''}${(b => b && b.nodes.some(n => ['hot', 'cold'].includes(GD.light(n.far))) ? '🔴' : '')(UI.bal && UI.bal.towers.find(x => x.k === k))}</span>
           </div>`;
         }).join('')}
       </div>
@@ -1203,7 +1203,7 @@ function renderTabA(area) {
       ${T ? `
       <div class="dag-toolbar">
         <strong style="font-size:16px">${esc(T.em || '🗼')} ${esc(T.n)}</strong>
-        ${GV.chip(esc((GD.SCHOOLS[T.sc] || { n: T.sc }).n), GV.SC[T.sc])}${GV.tags(T)}${GV.dmg(T)}${GV.flags(T, 'tower')}
+        ${GV.chip(esc((GD.SCHOOLS[T.sc] || { n: T.sc }).n), GV.SC[T.sc])}${GV.foot(T)}${GV.tags(T)}${GV.dmg(T)}${GV.flags(T, 'tower')}
         <span class="muted">💡 灰線 = OR(走過其中一個就行);紅色虛線 = AND(融合黑科技)</span>
         <div class="spacer"></div>
         <button onclick="addSpecNode(3)">＋ Lv 3 分支</button>
@@ -1220,7 +1220,7 @@ function renderTabA(area) {
                 <div class="nc-top"><span>${esc(T.em)} ${esc(T.n)}</span><span class="nc-id">${esc(tk)}</span></div>
                 <div class="nc-desc">${esc(T.d || '')}</div>
                 <div class="nc-tags">
-                  <span class="tag">造價 ${(T.cost || []).join('/')}</span>
+                  ${GV.foot(T)}<span class="tag">造價 ${(T.cost || []).join('/')}</span>
                   <span class="tag">傷害 ${(T.dmg || []).join('/')}</span>
                   <span class="tag">射程 ${T.rng}</span>${GV.fx(T.fx)}${bt ? bt.base.slice(0, 2).map(x => GV.pill(x.idx)).join('') : ''}
                 </div>
@@ -1428,7 +1428,7 @@ function addTower() {
   if (!id || !/^[a-zA-Z0-9_]+$/.test(id)) return;
   if (DATA.TOWERS[id]) return alert('此 ID 已存在！');
   mutate(() => {
-    DATA.TOWERS[id] = { n: '新防禦塔', em: '🗼', sc: 'phys', el: 'water', cost: [60, 70, 90], rng: 120, rate: 1.2, dmg: [8, 12, 16], d: '新塔說明' };
+    DATA.TOWERS[id] = { n: '新防禦塔', em: '🗼', sc: 'phys', el: 'water', cost: [60, 70, 90], footprint: [1, 2], rng: 120, rate: 1.2, dmg: [8, 12, 16], d: '新塔說明' };
     DATA.SPEC[id] = {
       a: { n: '路線 A', d: '特化 A', dm: 1.3, lv: 3, req: [] },
       b: { n: '路線 B', d: '特化 B', rg: 1.2, lv: 3, req: [] }
@@ -1459,6 +1459,7 @@ function editBaseTower() {
       </div>
       <div class="field"><label>屬性 (el)</label><input value="${esc(T.el||'')}" onchange="updTower('${k}','el',this.value)"></div>
     </div>
+    ${UI.foot('TOWERS.' + k)}
     <div class="field"><label>造價 Lv1,2,3 (cost)</label><input value="${(T.cost||[]).join(',')}" onchange="updTowerArr('${k}','cost',this.value)"></div>
     <div class="field"><label>傷害 Lv1,2,3 (dmg)</label><input value="${(T.dmg||[]).join(',')}" onchange="updTowerArr('${k}','dmg',this.value)"></div>
     <div class="field-row-3">

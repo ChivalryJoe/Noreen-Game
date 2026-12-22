@@ -1,6 +1,6 @@
 'use strict';
 /* ===== 守護家園 畫面(GAMES.guard) =====
-   canvas 畫地圖、塔、害蟲、英雄;點路旁邊的草地蓋塔(側邊欄)、點塔升級或賣掉、點英雄出現 ✨💥ℹ️✖ 圓鈕,再點路叫牠走過去。
+   canvas 畫地圖、塔、害蟲、英雄;點虛線格子蓋塔(側邊欄;也可以按住塔拖到地圖上,綠框可以蓋、紅框不行)、點塔升級或賣掉、點英雄出現 ✨💥ℹ️✖ 圓鈕,再點路叫牠走過去。
    每關開始先出「出發畫面」:選流派、帶哪些塔(塔位)、帶哪些英雄;英雄天賦也在這裡選。點英雄 → 選單裡放魔法、大絕招。
    防治派:點會放東西的塔 →「放籠子/網子」→ 點範圍裡的路;點壞掉的籠子、網子可以修;點政策建築發布政策。
    每波攻勢打完停下來,出「要調整嗎?」橫幅和「▶ 下一波」;長大的害蟲畫大一點加 💪;失敗畫面列出這一關的奇效組合。
@@ -76,6 +76,9 @@ const gdBadge = o => {
   const chip = (t, c) => `<span style="display:inline-block;padding:0 8px;margin:2px 4px 2px 0;border-radius:12px;font-size:16px;color:#fff;background:${c}">${t}</span>`;
   return e.map(t => chip(GD.ELEM[t].em + zh(GD.ELEM[t].n), GD.ELEM[t].c)).join('') + [['⚔️', '物理', '#8a6a3a'], ['✨', '魔法', '#7a55c0'], ['🎯', '真實', '#55606e']].filter((x, i) => S[i] >= .1).map(x => chip(x[0] + zh(x[1]), x[2])).join('');
 };
+/** 佔地的小方格圖(寬 × 高,一格一個小方塊)和文字「佔 2 格」 */
+const gdFoot = D => { const [w, h] = GD.fpOf(D); return `<span class="gdfoot" style="display:inline-grid;grid-template-columns:repeat(${w},10px);gap:2px;vertical-align:middle;margin:0 5px">${'<i style="width:10px;height:10px;border-radius:2px;background:#8a5a1a"></i>'.repeat(w * h)}</span>`; };
+const gdFootTxt = D => '<span style="white-space:nowrap">' + gdFoot(D) + zh('佔 ' + GD.cells(D) + ' 格') + '</span>';
 /** 進化樹:三層(3 → 5 → 5)加融合,照「要先走過」畫線;一層一列,上下捲。o:{ W, t }(關卡裡點塔打開,會標出走過的和現在能選的) */
 function gdEvo(k, o = {}, back) {
   const T = GD.TOWERS[k], sp = GD.SPEC[k] || {}, W = o.W || null, t = o.t || null, tk = W ? W.tk : gdTk(), path = (t && t.specPath) || [], can = (t && GD.picks(t)) || [], nm = id => sp[id].n;
@@ -90,9 +93,9 @@ function gdEvo(k, o = {}, back) {
   const ids = lv => Object.keys(sp).filter(id => sp[id].lv === lv && !sp[id].fus), tier = (lv, name) => `<div style="font-size:18px;margin:14px 0 4px"><b>${zh('第 ' + lv + ' 級:' + name)}</b></div><div class="gdtier" style="display:grid;grid-template-columns:repeat(${Math.max(1, ids(lv).length)},minmax(0,1fr));gap:8px;align-items:start">${ids(lv).map(card).join('')}</div>`;
   const fus = Object.keys(sp).filter(id => sp[id].fus), mg = Object.entries(GD.MERGE).filter(([, M]) => M.from.some(f => f[0] === k));
   const evoHtml = `<div style="position:relative"><svg class="gdlines" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></svg><div style="position:relative">` +
-    `<div style="font-size:18px">${gdBadge(t ? t.stat : T)}</div>${tier(3, '選一種')}${tier(6, '再選一種')}${tier(9, '終極奇觀')}` +
+    `<div style="font-size:18px">${gdBadge(t ? t.stat : T)}${gdFootTxt(T)}${zh(',進化以後佔的格子一樣多')}</div>${tier(3, '選一種')}${tier(6, '再選一種')}${tier(9, '終極奇觀')}` +
     (fus.length ? `<div style="font-size:18px;margin:16px 0 4px"><b>🧬 ${zh('融合黑科技(第 9 級)')}</b></div><div style="display:grid;grid-template-columns:repeat(${fus.length},minmax(0,1fr));gap:8px;align-items:start">${fus.map(card).join('')}</div>` : '') + '</div></div>';
-  const mgHtml = mg.length ? `<div style="font-size:18px;margin:16px 0 4px"><b>🤝 ${zh('兩座塔合體(都要第 6 級以上、靠在一起)')}</b></div>` + mg.map(([, M]) => `<div style="background:#fff;border:3px solid ${GD_SC[M.D.sc]};border-radius:14px;padding:6px 10px;margin:4px 0;font-size:16px;line-height:1.5"><b>${M.D.em} ${zh(M.D.n)}</b> 🏅${W ? GD.mergeFee(W, M) : M.fee}<br>${M.from.map(([a, b]) => GD.TOWERS[a].em + zh(GD.TOWERS[a].n + (b && b.length ? '(' + b.map(x => GD.SPEC[a][x].n).join('或') + ')' : ''))).join(' ➕ ')}<br>${zh(M.D.d)}${tech(M.tech)}</div>`).join('') : '';
+  const mgHtml = mg.length ? `<div style="font-size:18px;margin:16px 0 4px"><b>🤝 ${zh('兩座塔合體(都要第 6 級以上、靠在一起)')}</b></div>` + mg.map(([, M]) => `<div style="background:#fff;border:3px solid ${GD_SC[M.D.sc]};border-radius:14px;padding:6px 10px;margin:4px 0;font-size:16px;line-height:1.5"><b>${M.D.em} ${zh(M.D.n)}</b> 🏅${W ? GD.mergeFee(W, M) : M.fee}<br>${M.from.map(([a, b]) => GD.TOWERS[a].em + zh(GD.TOWERS[a].n + (b && b.length ? '(' + b.map(x => GD.SPEC[a][x].n).join('或') + ')' : ''))).join(' ➕ ')} ➡️ ${gdFootTxt(M.D)}<br>${zh(M.D.d)}${tech(M.tech)}</div>`).join('') : '';
   pb.innerHTML = evoHtml + mgHtml; pb.style.position = 'relative';
   const lines = () => {      // 照節點實際的位置畫線;融合的線用紅色虛線
     const sv = pb.querySelector('.gdlines'); if (!sv) return; const B = sv.getBoundingClientRect(), z = B.width / sv.clientWidth || 1, at = id => { const e = pb.querySelector(`[data-n="${id}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return { x: (q.left + q.width / 2 - B.left) / z, a: (q.top - B.top) / z, b: (q.bottom - B.top) / z }; };
@@ -105,10 +108,10 @@ function gdEvo(k, o = {}, back) {
 }
 /** 圖鑑:選一種塔看進化樹 */
 function gdEvoBook(back) {
-  const ov = overlay('🌳 進化樹', gdRow(zh('每一種塔都能進化三次:第 3、6、9 級各選一種。點一種塔看看。'), 'background:#fff7d6'), back, '好了'), pb = ov.querySelector('.pb');
+  const ov = overlay('🌳 進化樹', gdRow(zh('每一種塔都能進化三次:第 3、6、9 級各選一種。小方塊是蓋這座塔要佔幾格。點一種塔看看。'), 'background:#fff7d6'), back, '好了'), pb = ov.querySelector('.pb');
   Object.entries(GD.SCHOOLS).forEach(([s, X]) => {
     pb.insertAdjacentHTML('beforeend', gdRow('<b>' + X.em + ' ' + zh(X.n) + '</b>', 'background:' + GD_SC[s])); const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px'; pb.appendChild(d);
-    GD_ATK.filter(k => GD.TOWERS[k].sc === s).forEach(k => { const b = btn(GD.TOWERS[k].em + ' ' + GD.TOWERS[k].n, 0, 0, () => gdEvo(k)); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px'; d.appendChild(b); });
+    GD_ATK.filter(k => GD.TOWERS[k].sc === s).forEach(k => { const b = btn(GD.TOWERS[k].em + ' ' + GD.TOWERS[k].n, 0, 0, () => gdEvo(k)); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px'; b.insertAdjacentHTML('beforeend', gdFoot(GD.TOWERS[k])); d.appendChild(b); });
   });
   return ov;
 }
@@ -125,7 +128,8 @@ GAMES.guard = (play, done, loc, Ls) => {
   const free = k => gdFree(k, LO.chili), used = list => gdUsed(list, LO.chili);
   let chiliPaid = false;      // 這次從遊戲廳進來已經用掉一個辣椒(失敗重來、換隊伍都不再扣)
   const allow = () => LO.towers.concat(GD.SCHOOLS[LO.school].pol || []);
-  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, moving = null, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set(), logB = null;
+  // pv:蓋塔、搬家的預覽 { D, k 要蓋的塔, t 要搬的塔, x, y, down 手指按著, stay 選好塔、等著點地圖 };rot:2 格的塔要不要轉 90 度
+  let W, stopped = false, raf, acc = 0, last = 0, paused = false, phase = 'play', fails = 0, sel = null, panel = null, selPt = null, selTower = null, placing = null, pv = null, rot = 0, aim = null, prepO = null, spd = 1, fx = [], uiT = 0, told = new Set(), logB = null;
   play.innerHTML = `<div id="gdbar" style="position:absolute;left:12px;top:0;width:820px;height:42px;display:flex;align-items:center;gap:22px;font-size:22px;white-space:nowrap"></div>` +
     `<canvas id="cv" style="position:absolute;left:12px;top:46px;touch-action:none;border-radius:14px"></canvas>` +
     `<div id="gdbrk" style="position:absolute;left:162px;top:54px;width:700px;box-sizing:border-box;padding:8px 18px;font-size:22px;text-align:center;background:rgba(255,251,232,.95);border:4px solid #ffd27a;border-radius:20px;box-shadow:0 4px 12px rgba(60,40,0,.2);pointer-events:none;display:none"></div>` +
@@ -141,12 +145,18 @@ GAMES.guard = (play, done, loc, Ls) => {
   const line = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); };
   const bg = document.createElement('canvas'), bgG = hidpi(bg, BW, BH);
   (c => {
-    c.fillStyle = '#b6dc8f'; c.fillRect(0, 0, BW, BH);
+    c.fillStyle = M.bg; c.fillRect(0, 0, BW, BH);
     const R = GD.rnd(3); c.fillStyle = 'rgba(70,130,50,.22)'; for (let i = 0; i < 260; i++) { c.beginPath(); c.arc(R() * BW, R() * BH, 1.5 + R() * 2.5, 0, 7); c.fill(); }
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    M.fields.forEach(([x, y, w, h]) => { c.fillStyle = '#c99d6a'; rr(c, x, y, w, h, 12); c.fill(); c.font = '20px sans-serif'; for (let yy = y + 18; yy < y + h - 6; yy += 28) for (let xx = x + 18; xx < x + w - 6; xx += 28) c.fillText('🥬', xx, yy); });
-    M.routes.forEach(p => { c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#b88a55'; c.lineWidth = 52; line(c, p); c.stroke(); c.strokeStyle = '#e6c891'; c.lineWidth = 40; line(c, p); c.stroke(); });
-    M.routes.forEach(p => { c.font = '40px sans-serif'; c.fillText('🌿', Math.max(24, p[0][0] + 30), p[0][1] - 40); });
+    const E = GD.CELL, pad = GD.padMap(M), RT = M.routes.map(GD.route);
+    for (let i = 0; i < pad.length; i++) { const x = (i % GD.COLS + .5) * E, y = (Math.floor(i / GD.COLS) + .5) * E; if (!pad[i] && R() < .3 && RT.every(r => GD.near(r, x, y).dist > 50) && Math.hypot(x - M.home[0], y - M.home[1]) > 80) { c.globalAlpha = .75; c.font = '26px sans-serif'; c.fillText(M.deco[Math.floor(R() * M.deco.length)], x, y); c.globalAlpha = 1; } }
+    M.pads.forEach(([q, r, w, h]) => {      // 能蓋塔的虛線區塊:淺色底、細虛線分格、粗虛線外框
+      const x = q * E, y = r * E; c.fillStyle = 'rgba(255,255,255,.34)'; rr(c, x + 1, y + 1, w * E - 2, h * E - 2, 9); c.fill(); c.strokeStyle = 'rgba(70,95,45,.5)'; c.lineWidth = 1.5; c.setLineDash([5, 5]);
+      for (let i = 1; i < w; i++) { line(c, [[x + i * E, y + 3], [x + i * E, y + h * E - 3]]); c.stroke(); } for (let i = 1; i < h; i++) { line(c, [[x + 3, y + i * E], [x + w * E - 3, y + i * E]]); c.stroke(); }
+      c.strokeStyle = '#5d8a35'; c.lineWidth = 3; c.setLineDash([9, 6]); rr(c, x + 1.5, y + 1.5, w * E - 3, h * E - 3, 9); c.stroke(); c.setLineDash([]);
+    });
+    M.routes.forEach(p => { c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#b88a55'; c.lineWidth = 40; line(c, p); c.stroke(); c.strokeStyle = '#e6c891'; c.lineWidth = 32; line(c, p); c.stroke(); });
+    M.routes.forEach(p => { c.font = '30px sans-serif'; c.fillText('🌿', Math.max(16, Math.min(BW - 16, p[0][0])), Math.max(16, Math.min(BH - 16, p[0][1]))); });
     const [hx, hy] = M.home; c.font = '74px sans-serif'; c.fillText('🏡', hx - 8, hy - 16); c.font = '34px sans-serif'; c.fillText('🧑‍🌾', hx - 4, hy + 50);
   })(bgG);
 
@@ -185,7 +195,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       prepO = null; G.school = LO.school; G.towers = LO.towers.slice(); G.team = LO.team.slice(); G.chili = LO.chili;
       if (LO.chili && LO.towers.includes('heat') && !chiliPaid) { invAdd('辣椒', -1); if (!S.inv['辣椒']) delete S.inv['辣椒']; chiliPaid = true; toast('用了一個辣椒做火焰塔:這一關火焰塔不佔塔位,失敗重來不會再扣', 3400); }
       save(); mk();
-      if (gi === 0) once('start', '點路旁邊的草地蓋塔,點路可以放機關,蓋好按「▶ 開始」', 3800);
+      if (gi === 0) once('start', '點虛線格子蓋塔,點路可以放機關,蓋好按「▶ 開始」', 3800);
     }, '出發!');
     if (G.techMsg) { delete G.techMsg; save(); toast('科技樹改版了,星星都退回來,可以重新點', 4000); }
     const pb = prepO.querySelector('.pb'), line = () => { const d = document.createElement('div'); d.className = 'gdrow'; d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px'; pb.appendChild(d); return d; };
@@ -195,8 +205,8 @@ GAMES.guard = (play, done, loc, Ls) => {
       const r1 = line(); Object.entries(GD.SCHOOLS).forEach(([k, X]) => pbtn(r1, X.em + ' ' + X.n, () => { setSchool(k); render(); }, k === LO.school ? 'ok' : ''));
       pbtn(r1, '🌳 科技樹 ⭐' + gdTechLeft(), () => techTree(render, LO.school)); pbtn(r1, '🧬 進化樹', () => gdEvoBook());
       pb.insertAdjacentHTML('beforeend', gdRow(SC.em + ' ' + zh(SC.n + '「' + SC.sub + '」:' + SC.d), 'background:#fff7d6;font-size:20px'));
-      pb.insertAdjacentHTML('beforeend', gdRow('🏰 ' + zh('帶哪些塔:塔位 ' + slots + ' 個,至少要有一種' + SC.n + '的起手塔 🚩' + (SC.pol ? ';發電機、檢疫站不佔塔位' : '') + '。守護家園每過 3 關,塔位多 1 個;🎁 隱藏獎勵的塔不佔塔位。')));
-      const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + (free(k) ? '🎁' : '') + T.em + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : ''); });
+      pb.insertAdjacentHTML('beforeend', gdRow('🏰 ' + zh('帶哪些塔:塔位 ' + slots + ' 個,至少要有一種' + SC.n + '的起手塔 🚩' + (SC.pol ? ';發電機、檢疫站不佔塔位' : '') + '。守護家園每過 3 關,塔位多 1 個;🎁 隱藏獎勵的塔不佔塔位。小方塊是蓋一座要佔幾格。')));
+      const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + (free(k) ? '🎁' : '') + T.em + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : '').insertAdjacentHTML('beforeend', gdFoot(T)); });
       if (gdInvN('辣椒') > 0 || chiliPaid) pbtn(r2, '🌶️ 用辣椒做火焰塔' + (chiliPaid ? '(這次已經用了)' : '(還有 ' + gdInvN('辣椒') + ' 個)'), () => { toggleChili(); render(); }, LO.chili ? 'ok' : '');
       pbtn(r2, '🎁 隱藏獎勵', hideTable);
       pb.insertAdjacentHTML('beforeend', gdRow('🦸 ' + zh('英雄:這一派最多帶 ' + SC.heroes + ' 位,點一下帶或不帶' + (av.length < 5 ? '。在出門冒險交到麻糬、餅乾、點點,牠們也能來幫忙' : ''))));
@@ -286,7 +296,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
 
   /* ---------- 選單 ---------- */
-  function closePanel() { if (panel) { panel.remove(); panel = null; } selPt = null; selTower = null; placing = null; moving = null; }
+  function closePanel() { if (panel) { panel.remove(); panel = null; } selPt = null; selTower = null; placing = null; pv = null; }
   function openPanel(x, title) {      // 側邊欄:放在點的東西的另一側,不擋住它;內容太長就捲
     closePanel(); const d = document.createElement('div');
     d.style.cssText = `position:absolute;${x > BW / 2 ? 'left:24px' : 'right:24px'};top:54px;width:460px;max-height:548px;overflow-y:auto;box-sizing:border-box;z-index:5;background:rgba(255,251,232,.97);border:4px solid #f1e1b0;border-radius:22px;padding:10px 14px;box-shadow:0 6px 18px rgba(60,40,0,.25)`;
@@ -295,15 +305,30 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
   const tag = (k, lv, c, pk) => (c < GD.cost(W, k, lv, 1, pk) ? ' 🏷️' : '');      // 有升級優惠、開工優惠時,價錢後面標 🏷️
   const pbtn = (row, label, fn, cls = '', dim = false) => { const b = btn(label, 0, 0, fn, cls); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px' + (dim ? ';opacity:.45' : ''); row.appendChild(b); return b; };
+  const built = (k, t) => { SND.ok(); closePanel(); const T = GD.TOWERS[k]; if (!toolCard(k, T)) toast(T.n + ':' + T.d, 2400); return t; };
+  /** 蓋塔選單:點一種塔,放得下就蓋在點的那一格;按住塔拖到地圖上,會跟著手指出現綠框(可以蓋)或紅框(不行),放開才蓋 */
   function buildPanel(x, y) {
-    const row = openPanel(x, '蓋哪一種塔?'); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px';      // 兩欄:十幾種塔不用捲;名字太長的在格子裡換行
+    const row = openPanel(x, '蓋哪一種塔?也可以按住塔,拖到虛線格子上。'); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px';      // 兩欄:十幾種塔不用捲;名字太長的在格子裡換行
     W.allow.forEach(k => {
-      const T = GD.TOWERS[k], c = GD.cost(W, k, 1);
-      pbtn(row, `${T.em} ${T.n} 🏅\u2060${c}${tag(k, 1, c)}`, () => {
+      const T = GD.TOWERS[k], c = GD.cost(W, k, 1), room = !!GD.fit(W, T, x, y, rot); let drag = 0, x0 = 0, y0 = 0;
+      const b = pbtn(row, `${T.em} ${T.n} 🏅\u2060${c}${tag(k, 1, c)}`, () => {
+        if (drag) { drag = 0; return; }
         if (W.gold < c) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
-        if (GD.build(W, x, y, k)) { SND.ok(); closePanel(); if (!toolCard(k, T)) toast(T.n + ':' + T.d, 2400); }
-      }, '', W.gold < c).style.cssText += ';font-size:16px;padding:2px 2px;width:100%;box-sizing:border-box;white-space:normal';
+        if (GD.build(W, x, y, k, rot)) { built(k); return; }
+        closePanel(); pv = { D: T, k, x, y, stay: 1 }; toast(T.n + '要佔 ' + GD.cells(T) + ' 格,這裡放不下。點別的虛線格子就蓋在那裡', 3000);
+      }, '', W.gold < c || !room);
+      b.style.cssText += ';font-size:16px;padding:2px 2px;width:100%;box-sizing:border-box;white-space:normal;touch-action:pan-y'; b.insertAdjacentHTML('beforeend', gdFoot(T));
+      b.onpointerenter = e => { if (e.pointerType === 'mouse' && !drag) pv = { D: T, k, x, y }; }; b.onpointerleave = () => { if (pv && !pv.down && !pv.stay) pv = null; };      // 滑鼠移到塔上:先看會佔哪幾格
+      const down = b.onpointerdown; b.onpointerdown = e => { down(e); [x0, y0, drag] = [e.clientX, e.clientY, 0]; try { b.setPointerCapture(e.pointerId); } catch (_) { } };
+      b.onpointermove = e => {
+        if (!(e.buttons & 1) || W.gold < c) return; const [px, py] = pos(e);
+        if (!drag && Math.abs(e.clientX - x0) < 18 + Math.abs(e.clientY - y0) * .4) return;      // 橫著拉出去才算拖塔,直的是捲選單
+        drag = 1; if (panel) panel.style.opacity = .12; pv = { D: T, k, x: px, y: py, down: 1 };
+      };
+      b.onpointerup = e => { if (!drag) return; const [px, py] = pos(e), t = GD.build(W, px, py, k, rot); if (t) built(k); else { closePanel(); toast('紅框的地方不能蓋:要整座塔都在空的虛線格子裡', 2600); } };
+      b.onpointercancel = () => { if (drag) { drag = 0; closePanel(); } };
     });
+    pbtn(row, rot ? '🔄 2 格的塔:換方向(已經轉了)' : '🔄 2 格的塔:換方向', () => { rot = rot ? 0 : 1; buildPanel(x, y); }).style.cssText += ';font-size:16px;padding:2px 2px;grid-column:1/-1';
   }
   const seeEvo = (k, t) => { explainBegin(); gdEvo(k, { W, t }, () => { explainEnd(); if (t && W.towers.includes(t)) towerPanel(t); }); };      // 看進化樹的時候遊戲暫停
   function towerPanel(t) {
@@ -312,7 +337,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     const off = t.stat.power && !GD.powered(W, t) ? ' 🔌' + zh('沒電了:旁邊要有閃電塔或發電機') : '';
     const row = openPanel(t.x, `${T.em} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}${off}`); selTower = t;
     const lk = (W.links || []).filter(l => l.b === t).map(l => (l.I.em || '✨') + zh(l.I.n)).join(' ');
-    row.insertAdjacentHTML('beforebegin', '<div style="margin:-2px 0 8px">' + gdBadge(t.ax ? Object.assign({}, t.ax) : t.stat) + (lk ? '<div style="font-size:17px">🔗 ' + lk + '</div>' : '') + '</div>');
+    row.insertAdjacentHTML('beforebegin', '<div style="margin:-2px 0 8px">' + gdBadge(t.ax ? Object.assign({}, t.ax) : t.stat) + '<span style="font-size:17px">' + gdFootTxt(T) + '</span>' + (lk ? '<div style="font-size:17px">🔗 ' + lk + '</div>' : '') + '</div>');
     const up = pk => {
       const why = pk ? GD.pickWhy(W, t, pk) : ''; if (why) { toast(why, 3000); return; }
       if (!GD.upgrade(W, t, pk)) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
@@ -329,14 +354,14 @@ GAMES.guard = (play, done, loc, Ls) => {
     else pbtn(row, '⭐ 已經是最高級', () => { }, '', true);
     if (!t.parts) pbtn(row, '🌳 進化樹', () => seeEvo(t.k, t));
     if (t.lv >= 6 && !t.parts) GD.merges(W, t).filter(m => m.o || !m.why).forEach(m => {      // 合體:場上有合得起來的另一座才出現;條件不夠寫原因
-      const c = GD.mergeFee(W, m.M); pbtn(row, '🤝 合體「' + m.M.D.em + m.M.D.n + '」 🏅' + c, () => {
+      const c = GD.mergeFee(W, m.M); pbtn(row, '🤝 合體「' + m.M.D.em + m.M.D.n + '」(佔 ' + GD.cells(m.M.D) + ' 格) 🏅' + c, () => {
         if (m.why) { toast(m.why, 2600); return; } const n = GD.merge(W, t, m.key); if (!n) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
         SND.ok(); towerPanel(n); if (!toolCard('merge.' + m.key, m.M.D, m.M.D)) toast(m.M.D.n + '!' + m.M.D.d, 2800);
       }, m.why ? '' : 'ok', !!m.why || W.gold < c).style.cssText += ';white-space:normal;text-align:left;max-width:100%';
     });
     const SK = GD.skillOf(W, t);
     if (SK) { const w = Math.ceil((t.skT || 0) - W.t); pbtn(row, SK.em + ' ' + SK.n + (w > 0 ? ' ' + w + ' 秒' : ''), () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(SK.n + '!'); toast(SK.d, 2400); } else toast(SK.n + '還要等 ' + Math.ceil(t.skT - W.t) + ' 秒', 1600); }, 'ok', w > 0); }      // 科技樹的點選技能(冷卻中變灰)
-    if (W.tk.move) { const mc = GD.moveCost(W, t); pbtn(row, '🚚 搬家 ' + (mc ? '🏅' + mc : '免費'), () => { if (W.gold < mc) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; } const tt = t; closePanel(); moving = tt; selTower = tt; toast('點路旁邊的空地,把塔搬過去(再點一次這座塔就不搬了)', 2600); }, '', W.gold < mc); }      // 科技樹「搬家」
+    if (W.tk.move) { const mc = GD.moveCost(W, t); pbtn(row, '🚚 搬家 ' + (mc ? '🏅' + mc : '免費'), () => { if (W.gold < mc) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; } const tt = t; closePanel(); pv = { D: tt.D, t: tt, x: tt.x, y: tt.y, stay: 1 }; rot = GD.isRot(tt) ? 1 : 0; selTower = tt; toast('點空的虛線格子,把塔搬過去(再點一次這座塔就不搬了)', 2600); }, '', W.gold < mc); }      // 科技樹「搬家」
     if (t.stat.place) pbtn(row, '📍 搬' + (t.stat.place[0] === 'cage' ? '籠子' : '網子'), () => { const tt = t; closePanel(); placing = tt; selTower = tt; toast('點範圍裡的路,把' + (tt.stat.place[0] === 'cage' ? '籠子' : '網子') + '搬過去', 2400); });
     pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
@@ -411,13 +436,11 @@ GAMES.guard = (play, done, loc, Ls) => {
     if (phase !== 'play') return;
     const [x, y] = pos(e);
     if (aim) { Object.assign(aim, { x, y, down: 1 }); try { cv.setPointerCapture(e.pointerId); } catch (_) { } return; }      // 魔法、大絕招選地方:按住出現範圍圈、跟著手指,放開才放
+    if (pv && pv.stay) {      // 選好塔了(或要搬家):按住看綠框、紅框,放開就蓋;搬家時再點一次原來的塔就不搬
+      if (pv.t && GD.onTower(pv.t, x, y)) { closePanel(); return; } Object.assign(pv, { x, y, down: 1 }); try { cv.setPointerCapture(e.pointerId); } catch (_) { } return;
+    }
     const h = W.heroes.find(h => h.rest <= 0 && Math.hypot(h.x - x, h.y - 8 - (h.D.fly ? -18 : 0) - y) < 36);
     if (h) { SND.pop(); if (sel === h) { closePanel(); sel = null; } else heroBubble(h); return; }
-    if (moving) {      // 搬家:點空地;再點一次這座塔就取消
-      const t = moving; if (Math.hypot(t.x - x, t.y - y) < 32) { closePanel(); return; }
-      if (GD.move(W, t, x, y)) { SND.pop(); closePanel(); toast('搬好了!'); } else toast('要點路旁邊的空地(不能壓到路、別的塔和家)', 2400);
-      return;
-    }
     if (placing) {      // 搬籠子或網子:要點在塔的範圍裡的路上
       const t = placing; if (GD.place(W, t, x, y)) { SND.pop(); closePanel(); } else toast('要點在塔範圍裡的路上(關著害蟲的籠子不能搬)', 2400);
       return;
@@ -426,17 +449,22 @@ GAMES.guard = (play, done, loc, Ls) => {
       const n = W.routes.map(R => GD.near(R, x, y)).sort((a, b) => a.dist - b.dist)[0];
       GD.moveHero(W, sel, ...(n.dist < 70 ? [n.x, n.y] : [x, y])); sel.hold = W.t + GD.AUTO.hold; sel = null; closePanel(); SND.pop(); return;
     }
-    const t = W.towers.find(t => Math.hypot(t.x - x, t.y - y) < 32); if (t) { towerPanel(t); return; }
+    const t = W.towers.find(t => GD.onTower(t, x, y)); if (t) { towerPanel(t); return; }
     const o = W.objs.find(o => o.tid > 0 && o.hp < o.max && Math.hypot(o.x - x, o.y - y) < 26); if (o) { objPanel(o); return; }
     if (panel) { closePanel(); return; }      // 選單開著:點空的地方先關掉,不要馬上又跳出蓋塔選單
     const f = W.fields.find(f => Math.hypot(f.x - x, f.y - y) < 30); if (f) { fieldInfo(f); return; }
     if (GD.canBuild(W, x, y)) { buildPanel(x, y); return; }
     if (GD.fieldAt(W, x, y)) { fieldPanel(x, y); return; }
-    once('nobuild', '這裡不能蓋塔:要蓋在路旁邊的草地上,也不能太靠近別的塔;機關要放在路上', 2800);
+    once('nobuild', '這裡不能蓋塔:要蓋在空的虛線格子裡;機關要放在路上', 2800);
   };
-  cv.onpointermove = e => { if (aim && aim.down) [aim.x, aim.y] = pos(e); };
-  cv.onpointerup = e => { if (aim && aim.down) { const [x, y] = pos(e); doCast(aim.h, aim.kind, x, y); } };
-  cv.onpointercancel = () => { if (aim) aim.down = 0; };
+  cv.onpointermove = e => { if (aim && aim.down) [aim.x, aim.y] = pos(e); if (pv && pv.stay && (pv.down || e.pointerType === 'mouse')) [pv.x, pv.y] = pos(e); };
+  cv.onpointerup = e => {
+    if (aim && aim.down) { const [x, y] = pos(e); doCast(aim.h, aim.kind, x, y); return; }
+    if (!pv || !pv.down) return; pv.down = 0; const [x, y] = pos(e), { t, k } = pv;
+    if (t) { if (GD.move(W, t, x, y, rot)) { SND.pop(); closePanel(); toast('搬好了!'); } else toast('紅框的地方放不下:要整座塔都在空的虛線格子裡', 2400); return; }
+    if (GD.build(W, x, y, k, rot)) built(k); else if (W.gold < GD.cost(W, k, 1)) { closePanel(); toast('除害獎勵不夠,捉更多害蟲就有了'); } else { const out = !GD.canBuild(W, x, y) && !W.towers.some(q => GD.onTower(q, x, y)); if (out) closePanel(); toast(out ? '先不蓋了' : '紅框的地方放不下:要整座塔都在空的虛線格子裡', 2200); }      // 點到虛線外面 = 不蓋了
+  };
+  cv.onpointercancel = () => { if (aim) aim.down = 0; if (pv) pv.down = 0; };
 
   /* ---------- 下面一排按鈕 ---------- */
   const bWave = put(play, btn('▶ 開始', 14, 612, () => {
@@ -625,7 +653,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       [['mag', GD.magReady(h), '#2fb4e8'], ['ult', h.en >= 100, '#ff9f1a']].forEach(([k, ok, c]) => { const r = GD.skillR(h, k); if (r && !(k === 'mag' ? h.D.mag : h.D.ult).aim) { g.globalAlpha = ok ? .9 : .3; ring(h.x, cy, r, null, c, 2.5, [8, 7]); } });
     });
     g.globalAlpha = 1;
-    if (selPt) { ring(selPt[0], selPt[1], 110, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.75)', 2, [8, 8]); ring(selPt[0], selPt[1], 26, 'rgba(255,255,255,.45)', '#ffb300', 3, [6, 6]); }
+    if (selPt && !pv) { const E = GD.CELL, x = Math.floor(selPt[0] / E) * E, y = Math.floor(selPt[1] / E) * E; if (GD.canBuild(W, ...selPt)) { rr(g, x + 2, y + 2, E - 4, E - 4, 7); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill(); g.strokeStyle = '#ffb300'; g.lineWidth = 4; g.stroke(); } else ring(selPt[0], selPt[1], 26, 'rgba(255,255,255,.45)', '#ffb300', 3, [6, 6]); }
     if (selTower && selTower.stat.rng) ring(selTower.x, selTower.y, selTower.stat.rng * (selTower.rk || 1), placing ? 'rgba(255,220,0,.16)' : 'rgba(255,255,255,.14)', placing ? '#ffd400' : 'rgba(255,255,255,.8)', placing ? 4 : 2);
     if (W.t < W.boostT) W.towers.filter(t => t.stat.power).forEach(t => ring(t.x, t.y, 34, 'rgba(255,230,0,.35)'));      // 全力供電
     // 戰術領域:虛線圈 + 圖示;充能中變淡、外圈照時間補滿
@@ -646,16 +674,21 @@ GAMES.guard = (play, done, loc, Ls) => {
     // 塔
     W.towers.forEach(t => {
       if (t.cloneT > W.t) { g.save(); g.globalAlpha = .55; ring(t.x + 40, t.y - 14, 21, GD_SC[t.D.sc], '#fff', 2); label(t.D.em, t.x + 40, t.y - 13, 23); g.restore(); }      // 分身術:旁邊半透明的分身
-      ring(t.x, t.y, 27, t.pause > 0 ? '#bbb' : GD_SC[t.D.sc], '#fff', 3); label(t.D.em, t.x, t.y + 1, 30);
-      if (!t.D.pol) { const w = t.lv > 6 ? 9 : 13; for (let i = 0; i < t.lv; i++) label('⭐', t.x - (t.lv - 1) * w / 2 + i * w, t.y + 32, t.lv > 6 ? 10 : 12); }
-      if (t.D.pol) { g.fillStyle = '#7a4a10'; label('×' + t.uses, t.x + 24, t.y + 24, 17); }      // 政策還能發布幾次
-      if (t.parts) ring(t.x, t.y, 31, null, '#ff7ab8', 3);      // 合體塔:粉紅外圈
-      if (t.hpM && t.hp < t.hpM) barAt(t.x, t.y - 38, t.hp / t.hpM, 40);      // 塔受傷了
-      if (t.stat.power && !GD.powered(W, t)) label('🔌', t.x - 22, t.y - 22, 18);
-      if (t.p1 && !t.parts) { g.fillStyle = t.p3 ? '#e8483c' : t.p2 ? '#ff9a2e' : '#ffd23d'; g.beginPath(); g.arc(t.x + 21, t.y - 21, 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }      // 特化過:右上角小圓點(橘色 = 兩次)
-      if (t.pause > 0) label(W.t < (t.tiredT || 0) ? '💦' : '⚠️', t.x + 22, t.y - 22, 18);      // 💦 累了停一下(GD.tire)
-      const SK = GD.skillOf(W, t); if (SK && W.t >= (t.skT || 0)) { ring(t.x, t.y, 32, null, '#ffd400', 3); label(SK.em, t.x - 24, t.y + 20, 17); }      // 點選技能好了:金圈+圖示
+      const [hx, hy] = t.fp ? [t.fp[2] * GD.CELL / 2 - 2, t.fp[3] * GD.CELL / 2 - 2] : [27, 27], box = (m, fill, stroke, lw) => { rr(g, t.x - hx - m, t.y - hy - m, 2 * (hx + m), 2 * (hy + m), 10); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } };      // 塔身 = 佔的格子
+      const n = t.D.pol ? 1 : GD.cells(t.D), sz = n === 1 ? 23 : n === 2 ? 28 : 44; box(0, t.pause > 0 ? '#bbb' : GD_SC[t.D.sc], '#fff', 3); label(t.D.em, t.x, t.y - (t.D.pol ? 0 : 4), sz);
+      if (!t.D.pol) { if (t.lv <= 3) for (let i = 0; i < t.lv; i++) label('⭐', t.x - (t.lv - 1) * 5.5 + i * 11, t.y + hy - 8, 10); else { g.fillStyle = '#7a4a10'; label('⭐' + t.lv, t.x, t.y + hy - 8, 12); } }      // 超過 3 級寫數字,星星才不會壓到隔壁的塔
+      if (t.D.pol) { g.fillStyle = '#7a4a10'; label('×' + t.uses, t.x + hx - 10, t.y + hy - 9, 15); }      // 政策還能發布幾次
+      if (t.parts) box(1, null, '#ff7ab8', 3);      // 合體塔:粉紅外框
+      if (t.hpM && t.hp < t.hpM) barAt(t.x, t.y - hy - 3, t.hp / t.hpM, Math.min(2 * hx, 50));      // 塔受傷了
+      if (t.stat.power && !GD.powered(W, t)) label('🔌', t.x - hx + 6, t.y - hy + 6, 16);
+      if (t.p1 && !t.parts) { g.fillStyle = t.p3 ? '#e8483c' : t.p2 ? '#ff9a2e' : '#ffd23d'; g.beginPath(); g.arc(t.x + hx - 4, t.y - hy + 4, 6, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }      // 特化過:右上角小圓點(橘色 = 兩次)
+      if (t.pause > 0) label(W.t < (t.tiredT || 0) ? '💦' : '⚠️', t.x + hx - 6, t.y - hy + 6, 16);      // 💦 累了停一下(GD.tire)
+      const SK = GD.skillOf(W, t); if (SK && W.t >= (t.skT || 0)) { box(2, null, '#ffd400', 3); label(SK.em, t.x - hx + 6, t.y + hy - 8, 15); }      // 點選技能好了:金框+圖示
     });
+    if (pv && (pv.x || pv.y)) {      // 蓋塔、搬家的預覽框:綠色可以蓋,紅色壓到別的塔或超出虛線
+      const q = GD.ghost(W, pv.D, pv.x, pv.y, rot, pv.t ? [pv.t] : []), [c, r, w, h] = q.fp, E = GD.CELL; if (q.ok && pv.D.rng) ring(q.x, q.y, pv.D.rng, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.8)', 2, [8, 8]);
+      rr(g, c * E + 1, r * E + 1, w * E - 2, h * E - 2, 9); g.fillStyle = q.ok ? 'rgba(60,200,80,.45)' : 'rgba(235,60,50,.45)'; g.fill(); g.strokeStyle = q.ok ? '#1f9e3a' : '#d0261c'; g.lineWidth = 4; g.stroke(); g.save(); g.globalAlpha = .75; label(pv.D.em, q.x, q.y, 28); g.restore(); g.fillStyle = q.ok ? '#0d6b22' : '#9c140c'; label(q.ok ? '✔' : '✖', q.x + w * E / 2 - 10, q.y - h * E / 2 + 11, 16);
+    }
     // 英雄
     W.heroes.forEach(h => {
       const im = eelIm[h.id], k = GD_EEL[h.id], fy = h.D.fly ? -18 : 0, cy = h.y - 8 + fy;
@@ -729,7 +762,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     last = now; if (now - uiT > 250) { uiT = now; ui(); }
     draw(now); if (!stopped) raf = vRAF(loop);
   };
-  window.__gd = { evo: gdEvo, evoBook: gdEvoBook, towerPanel, fieldPanel, fieldInfo, buildPanel, closePanel, get W() { return W; }, get L() { return L; }, get phase() { return phase; }, techTree, hideTable, get chiliPaid() { return chiliPaid; }, auto: null, spec: null, setSpd, mk, starHelp, prep, LO,
+  window.__gd = { evo: gdEvo, evoBook: gdEvoBook, towerPanel, fieldPanel, fieldInfo, buildPanel, closePanel, get pv() { return pv; }, get W() { return W; }, get L() { return L; }, get phase() { return phase; }, techTree, hideTable, get chiliPaid() { return chiliPaid; }, auto: null, spec: null, setSpd, mk, starHelp, prep, LO,
     loadout: o => { Object.assign(LO, o); if (prepO) { prepO.remove(); prepO = null; } mk(); },      // 冒煙測試:跳過出發畫面,直接用指定的流派、塔、英雄
     run: n => { for (let i = 0; i < n && phase === 'play' && !FRZ.on; i++) tick(vnow()); } };      // run:冒煙測試直接推進 n 步(無頭瀏覽器很少有畫面影格)
   mk(); prep(); last = vnow(); raf = vRAF(loop);
