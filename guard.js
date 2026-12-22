@@ -78,11 +78,11 @@ GD.lvArr = (A, L) => !A ? 0 : L <= 3 ? (A[L - 1] != null ? A[L - 1] : A[A.length
  * 沒填 pAtk/mAtk/tAtk 時:奇幻派塔全算魔法、其他全算物理;攻擊方沒填類型、或害蟲沒填防禦屬性,那一格克制就是 1。元素(GD.ELEM)是另一個乘區。
  * 資料由 tools/guard_editor.html 編輯,寫進 guard_data.js。 */
 GD.PTYPES = ['pierce', 'impact', 'slash', 'abrade', 'snare'];                     // 物理攻擊:刺穿、撞擊、切割、磨破、綁住
-GD.PARMORS = ['soft', 'chitin', 'shell', 'flying', 'scale'];                      // 物理防禦:柔軟、脆殼、硬殼、會飛、鱗片
+GD.PARMORS = ['soft', 'chitin', 'shell', 'flying', 'scale'];                      // 物理防禦:柔軟、脆殼、硬殼、飛行、鱗片
 GD.MTYPES = ['sonic', 'thermal', 'volt', 'bio', 'mind', 'radiant'];               // 魔法攻擊:聲波、冷熱、電擊、藥劑、迷惑、亮光
 GD.MARMORS = ['mortal', 'resonant', 'moist', 'dull', 'insulated', 'noct'];        // 魔法防禦:血肉身、震動殼、濕黏皮、反應慢、防電殼、夜貓眼
 /** 克制表的中文名(畫面、編輯器、看板共用) */
-GD.CNAME = { pierce: '刺穿', impact: '撞擊', slash: '切割', abrade: '磨破', snare: '綁住', soft: '柔軟', chitin: '脆殼', shell: '硬殼', flying: '會飛', scale: '鱗片',
+GD.CNAME = { pierce: '刺穿', impact: '撞擊', slash: '切割', abrade: '磨破', snare: '綁住', soft: '柔軟', chitin: '脆殼', shell: '硬殼', flying: '飛行', scale: '鱗片',
   sonic: '聲波', thermal: '冷熱', volt: '電擊', bio: '藥劑', mind: '迷惑', radiant: '亮光', mortal: '血肉身', resonant: '震動殼', moist: '濕黏皮', dull: '反應慢', insulated: '防電殼', noct: '夜貓眼' };
 /** 克制:每一種攻擊剋兩種(×1.25)、被兩種擋(×0.8);每一種防禦也剛好被兩種剋、擋兩種,所以沒有最強也沒有沒用的 */
 GD.CK = { up: 1.25, dn: .8 };
