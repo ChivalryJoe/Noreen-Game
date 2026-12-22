@@ -83,19 +83,19 @@ GD.FXB = {
   // 破防
   breakP: { n: '破甲', em: '🔨', cat: 'brk', u: '%', def: 18, val: .16, d: '打到的害蟲物防變低:受到的物理傷害約多 {v}%,3 秒', kw: /軟化|降防|破甲|硬殼裂|外殼變軟|敲破/, hit: (W, p, v) => gfBrk(p.st, 'brkP', v) },
   burnP: { n: '燃燒破甲', em: '🔥', cat: 'brk', u: '%', def: 18, val: .24, d: '燒 3 秒,殼被烤軟:受到的物理傷害約多 {v}%', kw: /燒軟|烤軟|燃燒|燒起來/, hit: (W, p, v) => { if (!p.st.frozen) gfSt(p, 'burn', 3); gfBrk(p.st, 'brkP', v); } },
-  acidP: { n: '酸蝕破殼', em: '🧫', cat: 'brk', u: '%', def: 18, val: .24, d: '酸把硬殼慢慢溶掉 4 秒:受到的物理傷害約多 {v}%', kw: /酸|腐蝕|溶掉|生鏽/, hit: (W, p, v) => { gfSt(p, 'acid', 4); gfBrk(p.st, 'brkP', v, 4); } },
+  acidP: { n: '酸液溶殼', em: '🧫', cat: 'brk', u: '%', def: 18, val: .24, d: '酸把硬殼慢慢溶掉 4 秒:受到的物理傷害約多 {v}%', kw: /酸|腐蝕|溶掉|生鏽/, hit: (W, p, v) => { gfSt(p, 'acid', 4); gfBrk(p.st, 'brkP', v, 4); } },
   breakM: { n: '降魔防', em: '🔮', cat: 'brk', u: '%', def: 18, val: .16, d: '打到的害蟲魔防變低:受到的魔法傷害約多 {v}%,3 秒', kw: /魔防|魔抗|擋不住魔法/, hit: (W, p, v) => gfBrk(p.st, 'brkM', v) },
   shockM: { n: '感電降魔防', em: '🔋', cat: 'brk', u: '%', def: 18, val: .22, d: '感電 3 秒:受到的魔法傷害約多 {v}%', kw: /感電|電流留在|帶電/, hit: (W, p, v) => { gfSt(p, 'shock', 3); gfBrk(p.st, 'brkM', v); } },
   vuln: { n: '找到弱點', em: '🎯', cat: 'brk', u: '%', def: 15, val: .24, d: '打到的害蟲受到的傷害都多 {v}%,3 秒', kw: /弱點|更痛|受傷更重|看穿/, hit: (W, p, v) => { const s = p.st; s.vulnV = Math.max(s.vuln > 0 ? s.vulnV : 0, Math.min(.35, v / 100)); s.vuln = Math.max(s.vuln, 3); } },
   // 位移
   back: { n: '沿路擊退', em: '🌀', cat: 'mv', u: '像素', def: 24, val: .2, d: '沿著路把害蟲推回去 {v} 像素(同一隻 2 秒一次)', kw: /擊退|推回|沖回|吹回|往回推|後退/, hit: (W, p, v) => { GD.back(W, p, v); } },
   shove: { n: '推離道路', em: '💨', cat: 'mv', u: '像素', def: 36, val: .26, d: '把害蟲推離道路 {v} 像素,牠要自己走回來(同一隻 2 秒一次)', kw: /推離|吹到路外|撞飛|彈開|推出去/, hit: (W, p, v, src) => { const o = src && src.x != null ? src : p; if (GD.shove(W, p, p.x - o.x || 1, p.y - o.y, v)) W.ev.push({ k: 'shove', x: p.x, y: p.y }); } },
-  gather: { n: '牽引聚怪', em: '🧲', cat: 'mv', u: '像素', def: 30, val: .16, d: '把旁邊的害蟲往後拉到一起,最多 {v} 像素(2 秒一次)', kw: /牽引|聚|拉到一起|吸過來|集中/, hit: (W, p, v) => { const qs = gdNear(W, p, 90, q => q.ri === p.ri && q.d > p.d); qs.forEach(q => GD.back(W, q, Math.min(v, q.d - p.d))); } },
+  gather: { n: '拉成一堆', em: '🧲', cat: 'mv', u: '像素', def: 30, val: .16, d: '把旁邊的害蟲往後拉到一起,最多 {v} 像素(2 秒一次)', kw: /牽引|聚|拉到一起|吸過來|集中/, hit: (W, p, v) => { const qs = gdNear(W, p, 90, q => q.ri === p.ri && q.d > p.d); qs.forEach(q => GD.back(W, q, Math.min(v, q.d - p.d))); } },
   surge: { n: '大浪', em: '🌊', cat: 'mv', u: '像素', def: 50, val: .3, d: '每 7 秒一道大浪:範圍裡地上的害蟲沿路退 {v} 像素、變濕;地上的火會被沖熄', kw: /大浪|海嘯|洪水|洪峰|潮水/, tick: gfEvery(7, (W, t, v) => { const ps = gfIn(W, t); if (!ps.length) return false; ps.forEach(p => { GD.back(W, p, v); if (!p.st.frozen) { p.st.heat = 0; gfSt(p, 'wet', 3); } }); GD.wash(W, t.x, t.y, gfRg(t)); gfEv(W, 0, t.x, t.y, gfRg(t), 'water'); }) },
   // 打擊
   crit: { n: '重擊', em: '💥', cat: 'atk', u: '下', def: 4, val: .3, inv: 1, d: '每第 {v} 下打 2.5 倍', kw: /重擊|暴擊|每第.*下|特別用力/, tick: (W, t, v) => { if ((t.shN || 0) % Math.round(v) === Math.round(v) - 1) t.dm *= 2.5; } },
   exec: { n: '直接捉走', em: '🥅', cat: 'atk', u: '%', def: 12, val: .16, d: '力氣剩 {v}% 以下的害蟲直接捉走(大隻的不行)', kw: /直接捉走|一網打盡|收走/, hit: (W, p, v) => { if (!GD.big(p) && p.hp > 0 && p.hp <= p.max * v / 100) p.hp = 0; } },
-  burst: { n: '濺射', em: '✴️', cat: 'atk', u: '隻', def: 2, val: .5, d: '濺到旁邊 {v} 隻,每隻受四成傷害', kw: /濺|爆開|碎片|炸開|散開/, hit: (W, p, v, src, dmg) => { if (dmg > 0) gfBy(W, p, 60, v).forEach(q => gdHit(W, q, dmg * .4, null, { D: src.D, stat: src.ax || (src.stat && src.stat.sh) ? { sh: (src.ax || src.stat).sh, pType: (src.ax || src.stat).pType, mType: (src.ax || src.stat).mType, tags: (src.ax || src.stat).tags, vs: {}, fx: new Set() } : null })); } },
+  burst: { n: '濺傷', em: '✴️', cat: 'atk', u: '隻', def: 2, val: .5, d: '濺到旁邊 {v} 隻,每隻受四成傷害', kw: /濺|爆開|碎片|炸開|散開/, hit: (W, p, v, src, dmg) => { if (dmg > 0) gfBy(W, p, 60, v).forEach(q => gdHit(W, q, dmg * .4, null, { D: src.D, stat: src.ax || (src.stat && src.stat.sh) ? { sh: (src.ax || src.stat).sh, pType: (src.ax || src.stat).pType, mType: (src.ax || src.stat).mType, tags: (src.ax || src.stat).tags, vs: {}, fx: new Set() } : null })); } },
   vsBig: { n: '專打大隻', em: '🐘', cat: 'atk', u: '%', def: 40, val: .16, d: '對大隻、長大的害蟲多 {v}% 傷害', kw: /大隻|巨大|長大的|菁英/, hit: (W, p, v, src, dmg) => { if (dmg > 0 && (GD.big(p) || p.grow > 1.15)) p.hp -= dmg * v / 100; } },
   pure: { n: '真實傷害', em: '💎', cat: 'atk', u: '%', def: 20, val: .27, d: '另外多 {v}% 傷害,任何防禦都擋不住', kw: /真實|無視防禦|擋不住|穿過防禦/, hit: (W, p, v, src, dmg) => { if (dmg > 0) p.hp -= dmg * v / 100; } },
   ramp: { n: '越打越痛', em: '📈', cat: 'atk', u: '%', def: 10, val: .32, d: '一直打同一隻,每一下多 {v}%,最多 5 層', kw: /越打越|越來越|累積|疊加/, hit: (W, p, v, src, dmg) => { if (!src) return; if (src.rmP === p.uid) src.rmN = Math.min(5, src.rmN + 1); else { src.rmP = p.uid; src.rmN = 0; } if (dmg > 0) p.hp -= dmg * v / 100 * src.rmN; } },
@@ -119,7 +119,7 @@ GD.FXB = {
   rally: { n: '大絕招充能', em: '⭐', cat: 'sup', u: '%', def: 30, val: .16, d: '範圍裡的英雄大絕招充得快 {v}%', kw: /大絕招|充能/, rule: 1 },
   haste: { n: '加快別的塔', em: '⏩', cat: 'sup', u: '%', def: 12, val: .3, d: '範圍裡別的塔打得快 {v}%', kw: /塔.*(打得快|攻擊變快|加速)/, rule: 1 },
   power: { n: '加強別的塔', em: '💪', cat: 'sup', u: '%', def: 12, val: .3, d: '範圍裡別的塔力氣多 {v}%', kw: /塔.*(更痛|力氣多|攻擊力)/, rule: 1 },
-  imbue: { n: '跨塔賦魔', em: '✨', cat: 'sup', u: '元素', def: 'fire', val: .3, d: '範圍裡別的塔,攻擊都帶上「{v}」元素,傷害多一成', kw: /賦魔|附加.*元素|帶上.*元素|附魔/, rule: 1 },
+  imbue: { n: '分享元素', em: '✨', cat: 'sup', u: '元素', def: 'fire', val: .3, d: '範圍裡別的塔,攻擊都帶上「{v}」元素,傷害多一成', kw: /賦魔|附加.*元素|帶上.*元素|附魔/, rule: 1 },
   homeUp: { n: '修理家', em: '🏡', cat: 'sup', u: '心', def: .2, val: .12, d: '每 30 秒家回 {v} 顆心', kw: /家.*(回|修)/, tick: (W, t, v) => { if (W.wave < 0 || W.brk) return; if (t.huT == null) t.huT = W.t + 30; if (W.t < t.huT) return; t.huT = W.t + 30; if (W.hearts < W.maxHearts) { W.hearts = Math.min(W.maxHearts, Math.round((W.hearts + v) * 10) / 10); W.ev.push({ k: 'heal', x: t.x, y: t.y, r: 60, hs: [] }); } } }
 };
 /** 規則寫在 guard.js、guard_tech.js 的老積木:名稱、說明、價值 */
