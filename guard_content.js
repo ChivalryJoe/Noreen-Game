@@ -761,14 +761,32 @@ magnet|電磁脈衝 磁力沙堡 磁場導航 磁化水 磁力夾
 });
 
 /* ---------- 關卡奇效組合(補充;不改關卡資料) ----------
- * n1~n6 普通第幾關、h1~h10 困難第幾關;場上湊齊就 ×GD.COMBO_K(guard_fx.js)。 */
+ * n1~n36 普通第幾關、h1~h36 困難第幾關;場上湊齊就 ×GD.COMBO_K(guard_fx.js)。 */
 GD.LVCOMBO = {
   n1: [['water', 'thorn'], ['quake', 'water']], n2: [['light', 'bat'], ['bat', 'thorn']], n3: [['dust', 'heat'], ['quake', 'sonar']],
-  n4: [['thorn', 'heat'], ['cold', 'sonar']], n5: [['magnet', 'elec'], ['vacuum', 'heat']], n6: [['herb', 'thorn'], ['quake', 'oil']],
-  h1: [['light', 'bat', 'elec'], ['thorn', 'herb', 'water']], h2: [['dust', 'heat', 'vacuum'], ['bat', 'natural', 'habitat']], h3: [['quake', 'cold', 'sonar'], ['dust', 'magnet', 'monitor']],
-  h4: [['water', 'magnet', 'elec', 'medic'], ['thorn', 'herb', 'light', 'natural']], h5: [['oil', 'heat', 'vacuum', 'quake'], ['dark', 'bat', 'sleep', 'grav']], h6: [['cold', 'sonar', 'quake', 'water'], ['rock', 'blues', 'music', 'sonar']],
-  h7: [['dust', 'quake', 'heat', 'magnet', 'medic'], ['poison', 'thorn', 'herb', 'habitat', 'natural']], h8: [['light', 'elec', 'bat', 'monitor', 'vacuum'], ['sticky', 'thorn', 'grav', 'cold', 'sonar']],
-  h9: [['scare', 'dust', 'sonar', 'medic', 'magnet'], ['water', 'cold', 'elec', 'wind', 'quake']], h10: [['heat', 'wind', 'oil', 'quake', 'magnet', 'medic'], ['dark', 'sleep', 'grav', 'music', 'blues', 'herb']]
+  n4: [['quake', 'magnet'], ['wind', 'bat']], n5: [['elec', 'medic'], ['light', 'bat']], n6: [['water', 'quake'], ['quake', 'magnet']],
+  n7: [['water', 'quake'], ['water', 'magnet']], n8: [['water', 'dust'], ['natural', 'light']], n9: [['water', 'quake'], ['water', 'magnet']],
+  n10: [['water', 'natural'], ['cold', 'magnet']], n11: [['water', 'quake'], ['natural', 'scare']], n12: [['natural', 'thorn'], ['heat', 'quake']],
+  n13: [['elec', 'cold', 'medic'], ['sleep', 'light']], n14: [['sonar', 'magnet', 'elec'], ['natural', 'thorn', 'light']], n15: [['cold', 'sonar', 'heat'], ['light', 'magnet', 'medic']],
+  n16: [['elec', 'natural', 'magnet'], ['natural', 'thorn', 'elec']], n17: [['sonar', 'cold', 'rock'], ['dust', 'water']], n18: [['heat', 'magnet', 'monitor'], ['elec', 'cold', 'medic']],
+  n19: [['elec', 'dark', 'medic'], ['water', 'light', 'medic']], n20: [['wind', 'natural', 'light'], ['natural', 'light', 'medic']], n21: [['water', 'light', 'medic'], ['elec', 'rock', 'medic']],
+  n22: [['sonar', 'elec', 'rock'], ['cold', 'light', 'heat']], n23: [['light', 'cold', 'medic'], ['scare', 'heat']], n24: [['water', 'cold', 'light'], ['elec', 'rock', 'medic']],
+  n25: [['water', 'quake', 'grav'], ['elec', 'magnet', 'rock']], n26: [['elec', 'sonar', 'water'], ['sonar', 'magnet', 'rock']], n27: [['water', 'grav', 'natural'], ['sonar', 'magnet', 'rock']],
+  n28: [['elec', 'water', 'rock'], ['natural', 'thorn', 'wind']], n29: [['water', 'thorn', 'sonar'], ['sonar', 'wind', 'rock']], n30: [['elec', 'sonar', 'water'], ['wind', 'grav', 'natural']],
+  n31: [['thorn', 'dust', 'vacuum'], ['sonar', 'cold', 'rock']], n32: [['natural', 'thorn', 'sticky'], ['natural', 'sticky', 'water']], n33: [['natural', 'thorn', 'elec'], ['heat', 'wind', 'poison']],
+  n34: [['dark', 'poison', 'bat'], ['monitor', 'elec']], n35: [['dust', 'thorn', 'vacuum'], ['natural', 'sticky', 'wind']], n36: [['wind', 'dust', 'cold'], ['heat', 'bat', 'rock']],
+  h1: [['natural', 'quake'], ['water', 'magnet']], h2: [['wind', 'natural'], ['light', 'bat']], h3: [['quake', 'magnet'], ['wind', 'natural']],
+  h4: [['light', 'magnet'], ['magnet', 'medic']], h5: [['water', 'natural'], ['wind', 'bat']], h6: [['quake', 'magnet'], ['wind', 'natural']],
+  h7: [['quake', 'magnet'], ['cold', 'grav']], h8: [['water', 'quake'], ['quake', 'magnet']], h9: [['water', 'magnet'], ['quake', 'magnet']],
+  h10: [['water', 'natural'], ['wind', 'bat']], h11: [['cold', 'grav'], ['natural', 'quake']], h12: [['natural', 'thorn'], ['thorn', 'magnet']],
+  h13: [['thorn', 'magnet', 'light'], ['elec', 'natural', 'magnet']], h14: [['light', 'magnet', 'medic'], ['oil', 'heat']], h15: [['natural', 'thorn', 'elec'], ['light', 'cold', 'medic']],
+  h16: [['thorn', 'magnet', 'light'], ['elec', 'natural', 'magnet']], h17: [['sonar', 'cold', 'rock'], ['dust', 'water']], h18: [['cold', 'wind', 'heat'], ['vacuum', 'cold']],
+  h19: [['water', 'light', 'medic'], ['cold', 'sonar', 'heat']], h20: [['natural', 'bat', 'wind'], ['light', 'medic', 'vacuum']], h21: [['heat', 'light', 'rock'], ['water', 'light', 'medic']],
+  h22: [['light', 'bat', 'medic'], ['music', 'water']], h23: [['heat', 'natural', 'vacuum'], ['scare', 'heat']], h24: [['water', 'cold', 'elec'], ['heat', 'sonar', 'rock']],
+  h25: [['quake', 'dust', 'rock'], ['water', 'elec', 'grav']], h26: [['elec', 'sonar', 'water'], ['sonar', 'magnet', 'rock']], h27: [['elec', 'natural', 'rock'], ['sonar', 'magnet', 'rock']],
+  h28: [['elec', 'natural', 'rock'], ['sonar', 'magnet', 'rock']], h29: [['natural', 'thorn', 'magnet'], ['water', 'thorn', 'sonar']], h30: [['elec', 'water', 'rock'], ['sonar', 'magnet', 'rock']],
+  h31: [['sticky', 'poison', 'rock'], ['natural', 'sticky', 'poison']], h32: [['dust', 'thorn', 'vacuum'], ['natural', 'sticky', 'elec']], h33: [['cold', 'wind', 'medic'], ['habitat', 'water']],
+  h34: [['dark', 'poison', 'bat'], ['monitor', 'elec']], h35: [['dust', 'thorn', 'vacuum'], ['sticky', 'bat', 'sonar']], h36: [['poison', 'dust', 'rock'], ['cold', 'sonar', 'heat']]
 };
 /** 這一關全部的奇效組合(關卡自己的 + 補充的) */
 GD.lvCombos = L => { const L0 = L.src || L, i = (GD.LV || []).indexOf(L0), j = (GD.LVH || []).indexOf(L0), x = GD.LVCOMBO[i >= 0 ? 'n' + (i + 1) : j >= 0 ? 'h' + (j + 1) : ''] || []; return (L.combo || []).concat(x.map(t => ({ t, x: 1 }))); };

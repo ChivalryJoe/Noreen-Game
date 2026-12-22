@@ -34,15 +34,17 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 | `guard_content.js` | 新塔、3-5-5 進化樹、合體、戰術領域、互動的資料 |
 | `guard_data.js` | 編輯器寫回的覆蓋檔,最後載入 |
 | `guard_auto.js`、`guard_ui.js` | 英雄自動戰鬥、畫面 |
+| `guard_lv.js` | 18 張地圖(虛線格子)、6 章普通 36 關 + 困難 36 關 |
 | `guard_bal.js` | 平衡計算(遊戲不載入) |
 | `tools/guard_editor.html`、`tools/guard_dashboard.html` | 編輯器、唯讀試看板 |
 
-改完跑這些(可以同時跑);完整的 `gd_check.js` 和關卡模擬很久,要求時才跑:
+改完跑這些(可以同時跑):
 
 ```bash
 node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roundtrip_test.js && node tools/gd_auto_test.js && node tools/gd_check.js -u && node tools/gd_smoke.js
 ```
 
+- 改了關卡、塔、害蟲的數值,跑整章實戰驗證:`node tools/gd_campaign.js 1`(第 1 章;1~6 可以分開同時跑)、`seq`(只打普通模式,一路打到最後)、`adv`(冒險短關)。
 - 看數值有沒有偏掉:`node tools/gd_bal.js`(每一條進化路線的性價比都要在 ±15% 內,不是只看平均)。
 - 改了遊戲會載入的檔案,`sw.js` 的 `VERSION` 加一。
 - 新增的玩家文字要有注音:`gd_check.js -u` 會列出缺的字;新的字要重做字型(`tools/font_subset.py`)。

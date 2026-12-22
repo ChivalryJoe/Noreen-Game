@@ -1,22 +1,7 @@
-// 守護家園 關卡自動驗證。用法:
-//   node tools/gd_check.js          全部關卡(普通 1~6、困難 1~10、冒險短關)
-//   node tools/gd_check.js 2 -v     只看普通第 2 關,多印每一種起手塔和奇效組合的結果
-//   node tools/gd_check.js h3 h     h3 = 困難第 3 關;h = 困難全部
-//   node tools/gd_check.js 6 -s     另外列出 每座塔 4 條進化路線單獨帶過不過得了(只供參考)
-//   node tools/gd_check.js -q       只跑不蓋塔、起手塔、奇效組合(比較快)
-//   node tools/gd_check.js 0        只跑冒險短關
-//   node tools/gd_check.js -u       只跑機制的單元測試和注音(不模擬關卡,幾秒鐘)
-//   node tools/gd_check.js -t       只跑科技樹中段抽測:照每章做完的點數自動點科技樹(「廣」先點最便宜的、「深」一枝點完再換),
-//                                   再跑每關的奇效組合,印出過不過、心剩幾顆(只印報表,不算問題;可以加關卡編號只看那幾關)
-// 自動建塔的玩家(GD.bot)只帶兩隻 1 級的鰻、不放招;「要調整嗎?」停下來時先把錢用完再開下一波攻勢。每一關要(任何一項不符就算有問題):
-//   1. 不蓋塔、不帶英雄一定輸。
-//   2. 單帶一種起手塔(套用那種塔的流派特色)過得了的種類:普通第 1 關至少 8 種、第 2~3 關至少 4 種;
-//      普通第 4~6 關最多 4 種、困難最多 2 種(混搭多種塔要比較輕鬆;超過就列出過關的塔)。
-//   3. 奇效組合(L.combo)每一組都過得了,害蟲前進力再 ×1.2 也過得了(有餘裕);每組塔的種類不超過那一關的塔位。
-//   4. 第 3 顆星的每個條件(star3)都找得到一種過關又做到它的玩法,而且帶的塔不超過那一關的塔位。
-//      塔位照順序玩(困難關在那一章的普通關都過了才打):1 + floor(這關之前過了幾關 ÷ 3),最多全部的塔(K.length);
-//      第 1 章算出來是普通 1、1、1、2、2、2,困難 3、3、3、4、4、4、5、5、5、6。
-//   5. 同樣的玩法跑兩次,結果完全一樣。
+// 守護家園 機制的單元測試和注音(幾秒鐘)。關卡過不過得了、冒險短關在 tools/gd_campaign.js。用法:
+//   node tools/gd_check.js -u       單元測試和注音
+//   node tools/gd_check.js          另外多跑「科技樹全部點滿」的整關模擬
+// 自動建塔的玩家(GD.bot)只帶兩隻 1 級的鰻、不放招;固定用 tools/gd_fix.js 的舊地圖和舊關卡,正式關卡怎麼改都不影響。
 // 攻勢、長大另外驗(不分關):一開始停著等「開始」、攻勢打完停下來問「要調整嗎?」;長大 5 秒後才開始、最多 GD.GROW.max 倍、被影響就停。
 // 英雄另外驗(不分關):5 位英雄的魔法、大絕招都放得出來、有效果;天賦、覺醒全部點滿數值正常;經驗和等級對得上。
 // 防治派另外驗(不分關):只帶稻草人和發電機,每一種第 9 級都演化得到;沒電選不了要電的;每座塔最多放 2 個籠子或網子;
@@ -28,7 +13,6 @@
 // 特性鉤子另外驗(不分關):guard_trait.js 每個特性都要有單元測試 test 而且通過;假特性 _probe 證明 6 個鉤子都會被呼叫、說「不」時有效。
 // 共用機制另外驗(不分關,用測試專用的假鍵):科技樹改攻擊方式加在特化之後;打到後分裂;hit、cap、esc、bite 四個接點都會呼叫;
 //   電圍籬的反傷數值不變;點選技能有冷卻;特殊事件燈同一波同一個名稱只記一筆。
-// 冒險短關另外驗:三種害蟲組合 × 兩張地圖,不蓋塔一定輸、至少 8 種起手塔過得了、第 3 顆星的條件都拿得到。
 // 全部關卡另外檢查:注音(關卡文字、塔、反應、害蟲名,以及 guard_ui.js 字串裡的每個字都要有注音)。
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -36,13 +20,10 @@ const ctx = vm.createContext({ Math, console });
 vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\n\];/)[0], ctx, { filename: 'pests.js' });      // pests.js 其他部分要用到網頁,只取害蟲資料
 for (const f of ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_auto.js', 'guard_lv.js', 'tools/gd_fix.js']) vm.runInContext(rd(f), ctx, { filename: f });
 vm.runInContext('this.GD = GD; this.PESTS = PESTS;', ctx);
-const FIX = vm.runInContext('FIX', ctx), GD = ctx.GD, args = process.argv.slice(2), verbose = args.includes('-v'), units = args.includes('-u'), quick = args.includes('-q'), specs = args.includes('-s');
-const pick = new Set(args.filter(a => /^(\d+|h\d*)$/.test(a)).map(a => /^\d+$/.test(a) ? Number(a) : a));
+const FIX = vm.runInContext('FIX', ctx), GD = ctx.GD, args = process.argv.slice(2), units = args.includes('-u');
 const EELS = ['eelA', 'eelB'], K = GD.TOWER_KEYS.filter(k => !GD.TOWERS[k].pol);      // 政策建築不攻擊,不算起手塔
-const KA = K.filter(k => GD.TOWERS[k].dmg.some(d => d > 0));      // 有攻擊力的塔:單塔過關只算這些(音樂、睡眠和新的輔助塔自己打不死害蟲)
 const SPOTS = [[160, 200], [180, 330], [360, 300], [390, 500], [600, 290], [710, 290], [650, 90], [880, 260], [900, 470]], at = (W, i, k) => GD.build(W, ...SPOTS[i], k);      // 單元測試蓋塔的固定位置(田園地圖路旁)
 const run = (L, towers, o = {}) => GD.sim(L, Object.assign({ towers, heroes: EELS, pests: ctx.PESTS, mod: towers.length ? GD.SCHOOLS[GD.TOWERS[towers[0]].sc].mod : {} }, o));      // 第一種塔是起手塔:套用它那一派的特色
-const tag = r => (r.won ? '過 ' + '⭐'.repeat(1 + r.J.n) : '輸') + ' ❤' + r.hearts + ' 反應' + r.W.reactN + ' 塔' + r.W.maxTowers + ' 加速' + Math.round(r.W.accel);
 
 // 科技樹各枝的單元測試:每個效果鍵一個,回傳問題清單(空的 = 通過);比較「點了」和「沒點」
 const TT = (() => {
@@ -415,6 +396,7 @@ this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的
   for (const f of ['zhuyin2.js', 'zhuyin3.js', 'zhuyin4.js']) vm.runInContext(rd(f), z, { filename: f });
   const txt = [['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_auto.js', 'guard_ui.js'].map(f => fs.existsSync(path.join(root, f)) ? rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '').join('\n')];
   GD.LV.concat([GD.advLevel([ctx.PESTS.find(p => p.td)])]).forEach(L => { txt.push(L.t, L.key, L.hint); L.star3.forEach(c => txt.push(GD.star3txt(c))); });
+  GD.LVH.forEach(L => txt.push(L.t, L.key));
   txt.push(rd('guard_lv.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''));
   ctx.PESTS.filter(p => p.td).forEach(p => txt.push(p.n));
   const miss = new Map(); txt.join('\n').replace(/[㐀-鿿]/g, c => { if (!z.Zmap[c]) miss.set(c, (miss.get(c) || 0) + 1); return c; });
@@ -422,82 +404,13 @@ this.Zmap = Zmap;`, z, { filename: 'zhuyin.js' });      // 和 game.js 開頭的
 }
 
 let bad = 0; const t0 = Date.now();
-const nm = p => p.map(t => GD.TOWERS[t].em + GD.TOWERS[t].n).join('+');
-const slotsAt = n => Math.min(K.length, 1 + Math.floor(n / 3));      // 這關之前過了 n 關時的塔位
-const LEVELS = GD.LV.map((L, k) => ({ L, id: k + 1, tag: '第 ' + (k + 1) + ' 關', slots: slotsAt(k), min: k === 0 ? 8 : k < 3 ? 4 : 0, max: k < 3 ? 99 : 4 }))
-  .concat((GD.LVH || []).map((L, k) => ({ L, id: 'h' + (k + 1), tag: '困難第 ' + (k + 1) + ' 關', slots: slotsAt(GD.LV.filter(M => M.ch <= L.ch).length + k), min: 0, max: 2 })));      // 困難第 k+1 關:前面過了到這章為止的普通關,加上前面的困難關
-const want = V => !pick.size || pick.has(V.id) || (typeof V.id === 'string' && pick.has('h'));
-const ho = (L, p) => { const c = L.combo.find(c => c.t === p); return c && c.h ? { heroAt: c.h } : {}; };      // h:英雄站到哪種塔旁邊
-/** 用 pts 點科技樹(和結構無關,只照 GD.techCost、GD.techCan):deep = 一枝點完再換下一枝,不然先點最便宜的 */
-const techPick = (pts, deep, ch = 99) => {
-  const all = Object.keys(GD.TECH).flatMap((b, bi) => GD.TECH[b].t.flatMap((r, i) => r.map((_, k) => { const id = b + '.' + i + '.' + k; return { id, bi, c: GD.techCost(id) }; })));
-  const ids = []; let left = pts;
-  for (;;) {
-    const ok = all.filter(n => !ids.includes(n.id) && n.c <= left && GD.techCan(ids, n.id, ch)).sort((a, b) => deep ? a.bi - b.bi || a.c - b.c : a.c - b.c || a.bi - b.bi);
-    if (!ok.length) return { ids, left };
-    ids.push(ok[0].id); left -= ok[0].c;
-  }
-};
-if (args.includes('-t')) {      // 科技樹中段抽測:只印報表
-  const per = GD.LV.filter(L => L.ch === 1).length * 3 + (GD.LVH || []).filter(L => L.ch === 1).length * 6, Ls = LEVELS.filter(want);
-  const L0 = Ls[0].L, p0 = L0.combo[0].t, a = run(L0, p0, ho(L0, p0)), b = run(L0, p0, Object.assign({ tk: GD.techFx(techPick(0).ids) }, ho(L0, p0)));
-  if (a.won !== b.won || a.hearts !== b.hearts || a.W.t !== b.W.t) { bad++; console.log('✗ 0 點和沒點科技樹的結果不一樣'); }
-  const sum = {};
-  [1, 2, 3, 4, 5, 6].forEach(c => [0, 1].forEach(deep => {
-    const P = techPick(per * c, deep, c), tk = GD.techFx(P.ids), miss = []; let n = 0, ok = 0, h = 0;
-    Ls.forEach(V => V.L.combo.forEach(({ t: p }) => { const r = run(V.L, p, Object.assign({ tk }, ho(V.L, p))); n++; h += r.hearts; if (r.won) ok++; else miss.push(V.tag + ' ' + nm(p)); }));
-    sum[c + '' + deep] = h;
-    console.log(`  第 ${c} 章做完 ${per * c} 點(${deep ? '深' : '廣'}:${P.ids.length} 個、剩 ${P.left}):奇效組合過 ${ok}/${n},心平均 ${(h / n).toFixed(1)}` + '\n    ' + Object.keys(GD.TECH).map(b => GD.TECH[b].em + P.ids.filter(id => id.startsWith(b + '.')).length).join(' ') + (miss.length ? '\n    沒過:' + miss.join('、') : '') + (verbose ? '\n    ' + P.ids.map(id => GD.techNode(id).n).join(' ') : ''));
-  }));
-  if (sum['60'] < sum['10'] || sum['61'] < sum['11']) console.log('  ⚠ 點數多了,剩下的心反而變少');
-  console.log(`科技樹中段抽測(${Ls.length} 關、每章 ${per} 點);有問題 ${bad} 項;耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
-  process.exitCode = bad ? 1 : 0;
-  return;      // node 的 CommonJS 允許最外層 return:-t 只跑這一段
-}
-if (!units) LEVELS.filter(want).forEach(({ L, tag: lt, slots, min, max }) => {
-  const flags = [], memo = new Map(), sim = (p, o = {}) => { const k = p.join() + JSON.stringify(o); if (!memo.has(k)) memo.set(k, run(L, p, o)); return memo.get(k); };
-  // 1. 什麼都不做
-  const idle = run(L, [], { heroes: [] }); if (idle.won) flags.push('不蓋塔也過了');
-  // 2. 每一種起手塔
-  const soloWin = KA.filter(t => { const r = sim([t]); if (verbose) console.log('   ', GD.TOWERS[t].n.padEnd(4, ' '), tag(r)); return r.won; });
-  if (soloWin.length < min) flags.push(`單帶一種塔只有 ${soloWin.length} 種過得了(要 ${min} 種)`);
-  if (soloWin.length > max) flags.push(`單帶一種塔有 ${soloWin.length} 種過得了(最多 ${max} 種):${nm(soloWin)}`);
-  // 3. 奇效組合:過得了,前進力 ×1.2 也過得了
-  const combos = (L.combo || []).map(c => c.t);
-  if (!combos.length) flags.push('沒有奇效組合');
-  combos.forEach(p => {
-    if (p.length > slots) flags.push(`奇效組合 ${nm(p)} 有 ${p.length} 種塔,超過塔位 ${slots}`);
-    const r = sim(p, ho(L, p)), r2 = sim(p, Object.assign({ hpK: 1.2 }, ho(L, p)));
-    if (verbose) console.log('    ✨', nm(p), tag(r), '| ×1.2', tag(r2));
-    if (!r.won) flags.push('奇效組合過不了:' + nm(p)); else if (!r2.won) flags.push('奇效組合沒有餘裕(前進力 ×1.2 就輸):' + nm(p));
-  });
-  if (specs) K.forEach(t => console.log('    ' + GD.TOWERS[t].n + ' ' + [['1A', '2A', '3A'], ['1B', '2B', '3B'], ['1B', '2C', '3C'], ['1C', '2D', '3D']].map(sp => { const r = run(L, [t], { spec: sp }); return GD.SPEC[t][sp[2]].n + (r.won ? '過' + '⭐'.repeat(1 + r.J.n) : '輸'); }).join('  ')));
-  const head = `${lt}(塔位 ${slots})單塔過 ${soloWin.length}/${KA.length}、奇效 ${combos.filter(p => sim(p, ho(L, p)).won && sim(p, Object.assign({ hpK: 1.2 }, ho(L, p))).won).length}/${combos.length}`;
-  if (quick) { console.log((flags.length ? '✗ ' : '✓ ') + head + (flags.length ? '\n    ' + flags.join('\n    ') : '')); if (flags.length) bad++; return; }
-  // 4. 第 3 顆星的條件:照順序找(奇效組合 → 單塔 → 兩種 → 三種),每種另外試不帶英雄、加速、少蓋幾座;跑過的不重跑
-  const OPTS = [{}, { heroes: [] }, { spd: 1.75 }, { spd: 1.5 }, { maxT: 3 }, { maxT: 2 }];
-  const lists = combos.concat(K.map(t => [t]));
-  if (slots >= 2) K.forEach((a, i) => K.forEach((b, j) => { if (i !== j) lists.push([a, b]); }));      // 順序有差:第一種是起手塔(決定流派)
-  if (slots >= 3) K.forEach((a, i) => K.forEach((b, j) => K.forEach((c, l) => { if (j > i && l > j) lists.push([a, b, c]); })));
-  L.star3.forEach(c => {
-    let hit = null;
-    for (const p of lists) { if (p.length > slots) continue; for (const o of OPTS) { const r = sim(p, o); if (r.won && GD.star3ok(r.W, c, o.heroes ? 0 : 2)) { hit = [p, o]; break; } } if (hit) break; }
-    if (!hit) flags.push('拿不到:' + GD.star3txt(c));
-    else if (verbose) console.log('    ⭐3「' + GD.star3txt(c) + '」例:' + nm(hit[0]) + (hit[1].heroes ? ' 不帶英雄' : '') + (hit[1].spd ? ' ' + hit[1].spd + '倍' : '') + (hit[1].maxT ? ' 最多 ' + hit[1].maxT + ' 座' : ''));
-  });
-  // 5. 同樣輸入同樣結果
-  const a = run(L, ['water', 'cold']), b = run(L, ['water', 'cold']);
-  if (a.won !== b.won || a.hearts !== b.hearts || a.W.t !== b.W.t || a.W.reactN !== b.W.reactN) flags.push('同樣的玩法結果不一樣');
-  console.log(`${flags.length ? '✗' : '✓'} ${head}  ${L.t.slice(0, 14)}…` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
-  if (flags.length) bad++;
-});
 // 下面是單元測試:用測試專用的節點(gd_test_nodes.js,一個節點一種效果),先關掉塔和塔的賦魔、塔和英雄的互動、奇效組合、元素相剋、害蟲的防禦,一次只看一條規則(這些在 gd_content_test.js 驗)
 const KEEP = { SPEC: GD.SPEC, INTERACTIONS: GD.INTERACTIONS, comboOn: GD.comboOn, elemMul: GD.elemMul };
 const TD0 = ctx.PESTS.filter(p => p.td).map(p => [p, p.td]), PLAIN = ['pDef', 'mDef', 'pArmor', 'mArmor', 'tags'];
 const unitMode = on => { TD0.forEach(([p, td]) => { p.td = on ? Object.fromEntries(Object.entries(td).filter(([k]) => !PLAIN.includes(k))) : td; }); if (!on) return Object.assign(GD, KEEP); const N = require('./gd_test_nodes.js'); GD.SPEC = Object.fromEntries(Object.entries(KEEP.SPEC).map(([k, S]) => [k, Object.assign({}, S, N[k])])); GD.INTERACTIONS = {}; GD.comboOn = () => []; GD.elemMul = () => 1; };
 unitMode(1);
 // 攻勢、長大
-if (!pick.size) {
+{
   const flags = [], L = FIX.LV[0], A = GD.atk(L);
   { const W = GD.init(L, { pests: ctx.PESTS });
     for (let i = 0; i < 600; i++) GD.step(W); if (!W.brk || W.wave !== -1 || W.pests.length) flags.push('沒按「開始」害蟲就來了');
@@ -521,7 +434,7 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 // 英雄
-if (!pick.size) {
+{
   const flags = [], L = FIX.LV[0], ids = Object.keys(GD.HEROES);
   if (GD.heroLv(0) !== 1 || GD.heroLv(GD.HXP[9]) !== 10 || GD.heroLv(GD.HXP[2] - 1) !== 2) flags.push('經驗和等級對不上');
   [[0, 0, 0, 0], [1, 1, 1, 1]].forEach(tk => ids.forEach(id => {
@@ -557,7 +470,7 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 // 重力塔:會飛的被拉到地上、小黑洞往中間拉、傳送門把走最遠的傳回去
-if (!pick.size) {
+{
   const flags = [], L = FIX.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS, towers: ['grav'] }); W.gold = 1e6; return W; };
   const put = (W, d) => { GD.spawn(W, 'armyworm', 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
   { const W = mk(), p = put(W, 300); p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { fly: 1 }) });      // 假的會飛害蟲
@@ -573,7 +486,7 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 // 防治派
-if (!pick.size) {
+{
   const flags = [], L = FIX.LV[0], mk = () => { const W = GD.init(L, { pests: ctx.PESTS }); W.gold = 1e6; return W; };
   const spotNear = (W, x, y, r) => SPOTS.findIndex(([sx, sy]) => GD.canBuild(W, sx, sy) && Math.hypot(sx - x, sy - y) <= r);
   const grow = (W, t, path) => { for (let lv = t.lv; lv < 9; lv++) { const P = GD.picks(t); if (!GD.upgrade(W, t, P ? path[[2, 5, 8].indexOf(t.lv)] : undefined)) return false; } return true; };
@@ -619,7 +532,7 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 // 科技樹
-if (!pick.size) {
+{
   const flags = [], ids = Object.keys(GD.TECH).flatMap(b => GD.TECH[b].t.flatMap((r, i) => r.map((_, k) => b + '.' + i + '.' + k))), C = GD.TECH_COST, MAX = 468;      // MAX:6 章做完的點數
   Object.entries(GD.TECH).forEach(([b, B]) => { if (B.t.length !== 8) flags.push(b + ' 不是 8 層'); B.t.forEach((r, i) => {
     const big = i === 3 || i === 7, ks = r.filter(N => !N.ch && N.kind !== 'unlock').map(N => N.kind).sort().join().replace(/mech(,mech)+/, 'mech');      // 普通層:一個數值、至少一個小機制,另外可以有解鎖節點
@@ -656,7 +569,7 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 // 特性鉤子:每個特性都要有單元測試;假特性 _probe 證明 guard.js 的 6 個鉤子都會呼叫
-if (!pick.size) {
+{
   const flags = [], ks = Object.keys(GD.TRAIT);
   ks.forEach(k => { const T = GD.TRAIT[k]; if (typeof T.test !== 'function') flags.push(k + ' 沒有單元測試'); else T.test().forEach(e => flags.push(k + ':' + e)); });
   const n = {}, no = {}, c = k => { n[k] = (n[k] || 0) + 1; };      // n:每個鉤子被呼叫幾次;no[k] 打開時那個鉤子說「不」
@@ -686,7 +599,7 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 // 共用機制(guard-tech 03):用測試專用的假鍵和假接點
-if (!pick.size) {
+{
   const flags = [], L = FIX.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
   const put = (W, d, id = 'armyworm') => { GD.spawn(W, id, 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
   const go = (W, k) => { for (let i = 0; i < k; i++) GD.step(W); };
@@ -756,13 +669,13 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 // 新塔:每座新塔的單元測試(TW;掛在特性上的由「特性鉤子」那段跑)
-if (!pick.size) {
+{
   const ks = Object.keys(TW).filter(k => !GD.TRAIT[k]), flags = ks.flatMap(k => TW[k]().map(e => (GD.TOWERS[k] ? GD.TOWERS[k].n : '特化整理') + ':' + e));
   console.log(`${flags.length ? '✗' : '✓'} 新塔:${Object.keys(TW).length} 組新塔、特化整理的單元測試(油塔掛在特性 oily、音樂塔家族掛在 groove)` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
 // 科技樹各枝:每個效果鍵「點和沒點」的差別
-if (!pick.size) {
+{
   const flags = [], ks = Object.keys(TT); ks.forEach(k => TT[k]().forEach(e => flags.push(e)));
   const miss = [...new Set(Object.values(GD.TECH).flatMap(B => B.t.flat().flatMap(N => Object.keys(N.fx))))].filter(k => !GD.TECH_TODO.has(k) && !TT[k] && !/^((evo|fuse|evoCost|wonder)\.\w+|merge|mergeCost|fieldN|fieldAdv|fieldCd|imb|imbR|thK|thR|brk)$/.test(k) && !/^((dmg|rng|rate|dur|cost)\.(phys|eco|magic|ctl|all)|rx|gold|natural|ctrl|xp|ult|hhp|hdmg|hrest|hmcd|gold0|hearts|sell|pol|objhp|capT)$/.test(k));      // 數值鍵在「科技樹」那段驗
   if (miss.length) flags.push('做好了(不在 GD.TECH_TODO)卻沒有單元測試:' + miss.join(' '));
@@ -770,21 +683,6 @@ if (!pick.size) {
   if (flags.length) bad++;
 }
 unitMode(0);
-// 冒險短關
-if (!units && (!pick.size || pick.has(0))) {
-  const flags = [], P = id => ctx.PESTS.find(p => p.id === id), res = [];
-  [['giantsnail', 'armyworm'], ['giantsnail'], ['armyworm']].forEach(ids => [0, 1].forEach(k => {
-    const L = GD.advLevel(ids.map(P), k), nm = ids.map(id => P(id).n).join('+') + '·' + GD.MAPS[L.map].n;
-    if (run(L, [], { heroes: [] }).won) flags.push(nm + ':不蓋塔也過了');
-    const all = []; K.forEach(t => [{}, { heroes: [] }, { spd: 1.75 }, { maxT: 3 }, { maxT: 2 }].forEach(o => { const r = run(L, [t], o); if (r.won) all.push([t, r, o]); }));
-    const n = all.filter(([, , o]) => !o.heroes && !o.spd && !o.maxT).length; res.push(n);
-    if (n < 8) flags.push(nm + ':起手塔只有 ' + n + ' 種過得了');
-    L.star3.forEach(c => { if (!all.some(([, r, o]) => GD.star3ok(r.W, c, o.heroes ? 0 : 2))) flags.push(nm + ':拿不到 ' + GD.star3txt(c)); });
-    if (verbose) console.log('    ' + nm + ' 起手塔過 ' + n + '/' + K.length);
-  }));
-  console.log(`${flags.length ? '✗' : '✓'} 冒險短關:6 種組合,起手塔過 ${Math.min(...res)}~${Math.max(...res)}/${K.length}` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
-  if (flags.length) bad++;
-}
 const zm = zhuyinMissing(); if (zm.length) { bad++; console.log('✗ 注音缺字(補進 zhuyin4.js):' + zm.join('')); }
 console.log(`有問題 ${bad} 項;注音${zm.length ? '缺 ' + zm.length + ' 字 ✗' : ' ✓'};耗時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
 process.exitCode = bad ? 1 : 0;

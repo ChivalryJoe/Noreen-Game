@@ -256,12 +256,17 @@ GD.coverage = (W, pts, r = 115) => pts.map(([x, y]) => W.routes.reduce((a, R) =>
  * 先看能蓋到多少路線,再加旁邊的塔能不能分享元素(互相加強 +、抵消 -);位置一樣好就選貼著別的塔或格子邊緣的,留整塊的空地給 4 格的大塔。
  */
 GD.autoSpot = (W, k) => {
-  const D = GD.TOWERS[k], B = W._spot = W._spot || { cov: {}, top: {} }, r = Math.max(90, Math.min(D.rng || 110, 150)), I = GD.INTERACTIONS || {}, S = GD.spots(W, D); if (!S.length) return null;
-  const cov = s => { const q = r + ':' + s.x + ',' + s.y; return B.cov[q] != null ? B.cov[q] : (B.cov[q] = GD.coverage(W, [[s.x, s.y]], r)[0]); };
+  const sig = W.towers.map(t => t.id + '@' + t.x + ',' + t.y).join(); if (!W._spot) W._spot = { cov: {}, top: {}, at: {} }; if (W._spot.sig !== sig) { W._spot.sig = sig; W._spot.at = {}; } if (k in W._spot.at) return W._spot.at[k];      // 塔沒有變就不用重算
+  return (W._spot.at[k] = gaBest(W, k));
+};
+const gaBest = (W, k) => {
+  const D = GD.TOWERS[k], B = W._spot, r = Math.max(90, Math.min(D.rng || 110, 150)), I = GD.INTERACTIONS || {}, S = GD.spots(W, D); if (!S.length) return null;
+  const covR = s => { const q = r + ':' + s.x + ',' + s.y; return B.cov[q] || (B.cov[q] = W.routes.map(R => GD.coverage({ routes: [R] }, [[s.x, s.y]], r)[0])); }, sum = a => a.reduce((p, c) => p + c, 0), cov = s => sum(covR(s));
   if (!B.top[k]) B.top[k] = Math.max(1, ...GD.spots(Object.assign(Object.create(W), { towers: [] }), D).map(cov));      // 整張地圖都空著的時候最好的位置
+  const got = W.routes.map((R, i) => 1 + sum(W.towers.map(t => covR(t)[i])) / B.top[k]), lo = Math.min(...got), wt = got.map(g => lo / g);      // 好幾條路線:塔比較少的那條先顧
   let best = null;
   S.forEach(s => {
-    const c = cov(s) / B.top[k]; if (c < .35) return; let v = c;
+    const c = cov(s) / B.top[k]; if (c < .35) return; let v = sum(covR(s).map((n, i) => n * wt[i])) / B.top[k];
     if (!D.pol) W.towers.forEach(t => { if (t.D.pol || Math.hypot(t.x - s.x, t.y - s.y) > GD.LINK.r) return; const J = I[GD.ttKey(k, t.k)]; if (J) v += /dmg\s*[*×]\s*0/.test(J.bonus || '') ? -.15 : .08; });
     const [x, y, w, h] = s.fp; let edge = 0; for (let i = 0; i < w; i++) edge += !GD.cellsFree(W, x + i, y - 1, 1, 1) + !GD.cellsFree(W, x + i, y + h, 1, 1); for (let i = 0; i < h; i++) edge += !GD.cellsFree(W, x - 1, y + i, 1, 1) + !GD.cellsFree(W, x + w, y + i, 1, 1);
     v += .06 * edge / (2 * (w + h)); if (!best || v > best.v) best = Object.assign(s, { v, cov: c });

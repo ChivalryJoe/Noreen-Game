@@ -24,7 +24,8 @@ DATA.INTERACTIONS['tt:heat+thorn'].bonus = 'dmg*1.3; el:heat; fx:acidP=22'; DATA
 const js = ed.build(); new Function(js);      // 語法檢查
 const g = load(js);
 ok(g.GD.cells(g.GD.TOWERS.water) === 4 && g.GD.cells(g.GD.MERGE.firestorm.D) === 2 && g.GD.cells(g.GD.TOWERS.light) === 1, 'footprint');
-{ const m = vm.createContext({}); vm.runInContext(rd('tools/guard_migrate.js') + '\nthis.mig = migrateDraft;', m); const old = { _v: 3, TOWERS: { quake: { n: '舊' } }, MERGE: { starforge: { D: {} } }, SPEC: {} }; m.mig(old, base.GD); ok(old.TOWERS.quake.footprint.join() === '2,2' && old.MERGE.starforge.D.footprint, 'old draft gets footprint'); }
+{ const m = vm.createContext({}); vm.runInContext(rd('tools/guard_migrate.js') + '\nthis.mig = migrateDraft;', m); const old = { _v: 3, TOWERS: { quake: { n: '舊' } }, MERGE: { starforge: { D: {} } }, SPEC: {} }; m.mig(old, base.GD); ok(old.TOWERS.quake.footprint.join() === '2,2' && old.MERGE.starforge.D.footprint, 'old draft gets footprint');
+  const o2 = { _v: 3, SPEC: {}, LVCOMBO: { n1: [['water', 'heat']], h7: [['bat', 'dark']] }, LV: [1], PESTD: { mikania: { pDef: 1 }, armyworm: { hp: 99 } } }, B2 = { LVCOMBO: { n1: [], n36: [] }, LV: [1, 2], PESTD: { mikania: { hp: 110 }, armyworm: { hp: 26 } }, TOWERS: {}, MERGE: {} }; m.mig(o2, B2); ok(o2.LVCOMBO.n36 && !o2.LVCOMBO.h7 && o2.LV.length === 2 && o2.PESTD.mikania.hp === 110 && o2.PESTD.armyworm.hp === 99, 'old draft cannot bring old levels back'); }
 ok(g.GD.TOWERS.water.minRng === 77 && g.GD.TOWERS.water.pAtk[2] === 3, 'tower fields');
 ok(g.PESTS.find(p => p.id === 'armyworm').td.pDef === 9, 'pest td');
 ok(g.GD.DEF_K === 0.1 && g.GD.P_COUNTER.pierce.shell === 0.25 && g.GD.FRZ.pre === 1.5 && g.GD.DOT.heat === 7, 'globals');
@@ -38,7 +39,7 @@ ok(g.GD.DEF_K === 0.1 && g.GD.P_COUNTER.pierce.shell === 0.25 && g.GD.FRZ.pre ==
   ok(G.HERO_COMBO['eelA+eelB'].d === '改過' && typeof G.HERO_COMBO['eelA+eelB'].fn === 'function' && G.HERO_COMBO['eelA+eelB'].fx.wet === 1, 'hero combo keeps its program');
   ok(G.heroStat && G.HEROES.eelA.mag.fx.chill === 1 && G.HIDE.water.q === '新謎語', 'hero skill fx, hide');
   ok(P.length === 3 && P.map(x => x.id).join() === 'SPEC.water.1A,TECH.phys.t.0.0,MERGE.firestorm.D' && P[0].note === '備註"引號"' && P.every(x => x.tab && x.n && x.d), '_pendingAiSpecs ' + JSON.stringify(P));
-  ok(!g.PESTS.find(p => p.id === 'mikania').td, 'pest without battle data stays out');
+  ok(g.PESTS.filter(p => p.td).length === 14 && g.PESTS.find(p => p.id === 'mikania').td.hp === 110, 'every pest keeps its battle data');
   const W = G.init(G.LV[0], { heroes: [], tk: G.techFx(['phys.0.0']) }), w = G.tstat({ k: 'cold', D: G.TOWERS.cold, lv: 1 }, W); ok(w.fxv.wet === 1 && !G.tstat({ k: 'bat', D: G.TOWERS.bat, lv: 1 }, W).fxv.wet, 'tech adds a block to one school');
   ok(vm.runInContext('GV.unbound().length', g) === 0, 'everything still bound ' + vm.runInContext('JSON.stringify(GV.unbound())', g));
 }

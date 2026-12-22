@@ -265,17 +265,18 @@ function mgCard(g, n, J, R, its, x, cash) {
 const MG_PAGE = 20;
 const mgStars = (g, n) => { const b = mgBest(g, n); return b ? (typeof b === 'number' ? b : b.s || 0) : 0; };
 function mgList(g, page) {
-  const st = mgState(), T = mgTab(g); if (MG_TABS.includes(T)) st.tab = g; const nx = mgNext(g), N = mgN(g), cur = Math.min(nx, N);
-  const pages = Math.ceil(N / MG_PAGE), pg = Math.min(pages - 1, page != null ? page : Math.floor((cur - 1) / MG_PAGE));
-  const sc = screen('bg-home', `<div class="title" style="top:96px;left:20px;right:20px;white-space:nowrap;font-size:34px">${gameIcon(g, 40)} ${zh(T[2])} · ${zh(N + ' 關')}</div><div id="mgt" style="position:absolute;left:20px;top:10px;width:770px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px"></div>
+  const st = mgState(), T = mgTab(g); if (MG_TABS.includes(T)) st.tab = g; const N = mgN(g), CH = MG_CH[g], per = CH ? MG_CHN : MG_PAGE, any = MG_FREE.has(g);
+  const todo = any ? Array.from({ length: N }, (_, i) => i + 1).find(n => mgGate(g, n) === true && !mgStars(g, n)) || N + 1 : 0, nx = any ? todo : mgNext(g), cur = Math.min(nx, N);      // any:下一關 = 開著、還沒過的第一關
+  const pages = Math.ceil(N / per), pg = Math.min(pages - 1, page != null ? page : any && nx > N ? 0 : Math.floor((cur - 1) / per));
+  const sc = screen('bg-home', `<div class="title" style="top:96px;left:20px;right:20px;white-space:nowrap;font-size:34px">${gameIcon(g, 40)} ${zh(T[2])} · ${zh(CH ? '第 ' + (pg + 1) + ' 章 ' + CH[pg].n : N + ' 關')}</div><div id="mgt" style="position:absolute;left:20px;top:10px;width:770px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px"></div>
     <div class="mgf"><div class="mgft"></div><div class="mgfb"><div id="mgl"></div></div></div>`);
   fitTitle(sc.querySelector('.title'));
   const ft = sc.querySelector('.mgft');
-  for (let p = 0; p < pages; p++) {      // 資料夾頁籤:1~20 / ⭐ 6/60
-    const a = p * MG_PAGE + 1, b = Math.min(N, a + MG_PAGE - 1); let got = 0;
+  for (let p = 0; p < pages; p++) {      // 資料夾頁籤:1~20 / ⭐ 6/60(有分章的寫第幾章,章名在標題)
+    const a = p * per + 1, b = Math.min(N, a + per - 1); let got = 0;
     for (let n = a; n <= b; n++) got += mgStars(g, n);
     const t = document.createElement('div'); t.className = 'mgtab' + (p === pg ? ' on' : '');
-    t.innerHTML = `${a}~${b}<small>⭐ ${got}/${(b - a + 1) * 3}</small>`;
+    t.innerHTML = `${CH ? CH[p].em + ' ' + (p + 1) : a + '~' + b}<small>⭐ ${got}/${(b - a + 1) * 3}</small>`;
     t.onclick = () => { if (p === pg) return; SND.pop(); mgList(g, p); };
     ft.appendChild(t);
   }
@@ -286,9 +287,11 @@ function mgList(g, page) {
     t.onclick = () => { SND.pop(); say(nm, 'guide'); mgList(k); }; sc.querySelector('#mgt').appendChild(t);
   });
   const box = sc.querySelector('#mgl');
-  for (let n = pg * MG_PAGE + 1; n <= Math.min(N, (pg + 1) * MG_PAGE); n++) {
-    const c = document.createElement('div'), gm = mgGate(g, n), ok = n < nx, now = n === cur && nx <= N && gm === true, lock = n > nx || gm !== true;
+  if (CH) box.style.cssText = 'grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,204px)';      // 一章 6 關:3 欄 × 2 排
+  for (let n = pg * per + 1; n <= Math.min(N, (pg + 1) * per); n++) {
+    const c = document.createElement('div'), gm = mgGate(g, n), ok = any ? mgStars(g, n) > 0 : n < nx, now = n === cur && nx <= N && gm === true, lock = (!any && n > nx) || gm !== true;
     c.className = 'mgcell' + (now ? ' now' : ok ? ' ok' : '') + (lock ? ' lock' : '');
+    if (CH) c.style.paddingTop = '52px';
     const s = ok && mgStars(g, n);      // 過關的格子顯示最高星數(舊存檔沒有星數就打勾)
     c.innerHTML = `<div style="font-size:40px;line-height:1.1">${n}</div><div style="font-size:${now ? 34 : 22}px">${s ? sbadge(s) : ok ? '✓' : lock ? uiImg('lock', 'bi') : gameIcon(g, 34)}</div>`;
     if (!lock) c.onclick = () => { SND.pop(); mgPlay(g, n); };

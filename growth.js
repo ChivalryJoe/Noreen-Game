@@ -56,6 +56,9 @@ function careXP(kind) { return xpOnce('care:' + kind + ':' + gDay(), XP_VAL[kind
 const STEP_GAMES = new Set(['foodchain', 'sokoban', 'slide', 'lights', 'ferry', 'maze', 'colorzzle']);
 const STAR_RULES = {};
 const MG_GATE = {};
+const MG_FREE = new Set();      // 只照 MG_GATE 開、不用照順序一關一關過的遊戲(守護家園·困難:先玩哪一章都可以)
+const MG_CH = {};      // 關卡表照章翻頁:MG_CH[遊戲] = [{ n 章名, em 圖示 }](每章 MG_CHN 關);沒寫就每頁 20 關
+const MG_CHN = 6;
 const MG_EXTRA = {};      // 小遊戲關卡表多放的按鈕:MG_EXTRA[遊戲](畫面)(虎頭蜂的「🛠 自訂關卡」在 hornet_edit.js)      // 關卡鎖:MG_GATE[g](n) 回傳 true = 可以玩,字串 = 鎖住的原因(例如虎頭蜂進階篇)
 function starRules(g, sp) {
   if (STAR_RULES[g]) return typeof STAR_RULES[g] === 'function' ? STAR_RULES[g](sp) : STAR_RULES[g];      // 函式 = 條件依關卡不同(虎頭蜂的創意星)

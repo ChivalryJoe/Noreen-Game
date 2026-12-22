@@ -597,7 +597,7 @@ GD.onTower = (t, x, y, m = 0) => { if (!t.fp) return Math.hypot(t.x - x, t.y - y
  */
 GD.init = (L, o = {}) => {
   const M = GD.MAPS[L.map], pests = o.pests || (typeof PESTS !== 'undefined' ? PESTS : []), tk = o.tk || {}, v = k => tk[k] || 0;
-  const mod = Object.assign({ rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1 }, o.mod);
+  const mod = Object.assign({ rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1 }, o.mod); mod.gold *= L.rw || 1;      // L.rw:越後面的章節除害獎勵越多(guard_lv.js 的 GD.CH)
   mod.rx *= 1 + v('rx'); mod.rxGold += v('rxGold'); mod.gold *= 1 + v('gold'); mod.natural += v('natural'); mod.ctrl *= 1 + v('ctrl'); mod.xp *= 1 + v('xp'); mod.ult *= 1 + v('ult');
   const hearts = (L.hearts || 5) + v('hearts');
   const W = {
@@ -885,7 +885,7 @@ const gdNear = (W, p, r, f) => W.pests.filter(q => q !== p && !q.gone && q.hp > 
  * 所有推、拉、傳送都走這裡:位置永遠是「路上走了 p.d」+「離路多遠 p.off」,所以不會卡在路外面。
  * GD.back 沿著路往起點推;GD.shove 推離道路中心線,之後進入「走回道路」(GD.step):期間 p.d 不會增加,碰不到家門。 */
 GD.PUSH = { cd: 2, big: .5, huge: .25, off: 70, home: 6 };      // cd 同一隻幾秒才能再推一次;big 大隻(前進力 ≥150)、huge 超大隻(≥300)推動的比例;off 最遠推離道路幾像素;home 走回道路最多幾秒
-GD.big = p => p.max >= 150 || p.grow > 1.5;
+GD.big = p => p.P.td.boss || p.max >= 150 || p.grow > 1.5;
 GD.mass = p => (p.P.td.boss || p.max >= 300 ? GD.PUSH.huge : GD.big(p) ? GD.PUSH.big : 1);
 /** 重新算害蟲的位置(p.d 或 p.off 改了以後) */
 const gdPos = (W, p) => { const [x, y] = GD.at(W.routes[p.ri], p.d); p.x = x + (p.off ? p.off[0] : 0); p.y = y + (p.off ? p.off[1] : 0); };
@@ -1039,20 +1039,23 @@ GD.ON.hit.push((W, t, p) => {
 GD.ON.bite.push((W, p, o) => { const t = W.towers.find(q => q.id === o.tid); if (o.shock && (o.wall || (t && GD.powered(W, t)))) gdHit(W, p, 6, 'elec', null); });
 
 /* ---------- 每一步 ---------- */
-function gdSpawn(W, id, ri) {
-  const P = W.PD[id]; if (!P) return;
+/** 小王(1)、大王(2):波次裡害蟲的第 6 欄。前進力 = add + 原本 × k;走得慢、咬得痛、進家門扣比較多心、獎勵多;不會長大、關不進籠子(p.P.td.boss) */
+GD.BOSS = { 1: { n: '小王', add: 250, k: 4, spd: .8, atk: 1.6, home: 2, reward: 60, size: 1.7 }, 2: { n: '大王', add: 600, k: 6, spd: .65, atk: 2.2, home: 3, reward: 140, size: 2.3 } };
+const gdBoss = (W, id, b) => { const c = W._boss = W._boss || {}, k = id + b, B = GD.BOSS[b], P = W.PD[id]; return c[k] || (c[k] = Object.assign({}, P, { n: P.n + B.n, td: Object.assign({}, P.td, { boss: b, hp: B.add + P.td.hp * B.k, spd: P.td.spd * B.spd, atk: P.td.atk * B.atk, home: Math.max(P.td.home || 1, B.home), reward: B.reward }) })); };
+function gdSpawn(W, id, ri, boss) {
+  const P = boss && W.PD[id] ? gdBoss(W, id, boss) : W.PD[id]; if (!P) return;
   const R = W.routes[ri || 0], [x, y] = GD.at(R, 0);
   const hp = P.td.hp * W.hpK, p = { uid: ++W.uid, id, P, ri: ri || 0, d: 0, x, y, hp, max: hp, st: gdSt0(), off: null, offT: 0, eng: null, acd: 0, trap: null, trapT: 0, hitT: -9, calm: 0, grow: 1,
     tr: (P.td.traits || []).map(k => GD.TRAIT[k]).concat(Object.keys(GD.TECH_TR).filter(k => W.tk[k]).map(k => GD.TRAIT[GD.TECH_TR[k]])).filter(Boolean) };
   if (W.t < W.quarT) p.st.check = 3;      // 檢疫站發布中:剛進來的先停下來被檢查
   W.pests.push(p);
   for (const T of p.tr) if (T.spawn) T.spawn(W, p);
-  W.ev.push({ k: 'spawn', id });
+  W.ev.push({ k: 'spawn', id, boss, n: P.n });
 }
 GD.spawn = gdSpawn;      // 驗證用
 function gdWave(W) {
   W.wave++; const wv = W.L.waves[W.wave]; W.night = !!wv.night;
-  wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri }); });
+  wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0, boss = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri, boss }); });
   W.queue.sort((a, b) => a.at - b.at); W.waveT = W.L.gap || 10; W.ev.push({ k: 'wave', i: W.wave });
   if (W.wave === 0 || wv.brk) gdOn('atk', W, GD.atkNo(W));
 }
@@ -1110,7 +1113,7 @@ GD.step = W => {
     if (W.L.waves[W.wave + 1].brk) { if (!W.pests.length) { W.brk = true; gdOn('brk', W); } }
     else { W.waveT -= dt; if (W.waveT <= 0) gdWave(W); }
   }
-  while (W.queue.length && W.queue[0].at <= W.t) { const q = W.queue.shift(); gdSpawn(W, q.id, q.ri); }
+  while (W.queue.length && W.queue[0].at <= W.t) { const q = W.queue.shift(); gdSpawn(W, q.id, q.ri, q.boss); }
   // 區域(霧、毒霧、霜、黏液、熱石)
   W.zones.forEach(z => { z.t -= dt; }); W.zones = W.zones.filter(z => z.t > 0);
   // 光環:發電的風車讓範圍裡的塔打得快(音樂塔家族的加成在 guard_tech.js 的 tower、hero 接點)
@@ -1134,7 +1137,7 @@ GD.step = W => {
     if (o.k !== 'cage' || o.rest > 0) return;
     for (const p of W.pests) {
       if (o.held.length >= o.cap) break;
-      if (!p.gone && p.hp > 0 && !p.trap && !gdFly(p) && p.ri === o.ri && Math.abs(p.d - o.d) < o.cr) { p.trap = o; p.trapT = o.capT; p.eng = null; o.held.push(p); W.ev.push({ k: 'trap', x: o.x, y: o.y }); }
+      if (!p.gone && p.hp > 0 && !p.trap && !p.P.td.boss && !gdFly(p) && p.ri === o.ri && Math.abs(p.d - o.d) < o.cr) { p.trap = o; p.trapT = o.capT; p.eng = null; o.held.push(p); W.ev.push({ k: 'trap', x: o.x, y: o.y }); }
     }
   });
   // 害蟲
@@ -1164,7 +1167,7 @@ GD.step = W => {
     if (p.hp <= 0) return;
     for (const T of p.tr) if (T.tick) T.tick(W, p, dt);
     // 長大:沒被打到、沒有狀態、不在區域裡、沒被關或擋住,滿 GD.GROW.t 秒就開始長大(被影響就停,不縮回去)
-    if (inZ || p.trap || p.eng || W.t - p.hitT < .1 || GD_TICK.some(k => s[k] > 0)) p.calm = 0;
+    if (inZ || p.trap || p.P.td.boss || p.eng || W.t - p.hitT < .1 || GD_TICK.some(k => s[k] > 0)) p.calm = 0;
     else if ((p.calm += dt) > GD.GROW.t && p.grow < GD.GROW.max) {
       const g = Math.min(GD.GROW.max, p.grow * Math.pow(GD.GROW.k, dt)), f = g / p.grow; p.grow = g; p.hp *= f; p.max *= f;
       if (!W.grew) { W.grew = 1; W.ev.push({ k: 'grow', id: p.id, x: p.x, y: p.y }); }
