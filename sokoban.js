@@ -48,13 +48,14 @@ const SKB = {
   fit: (L, k, i) => L.goals.includes(i) && (L.gtype[i] || 0) === (L.btype[k] || 0),      // 第 k 隻寄居蟹放在 i 格,算不算住進大小剛好的殼
   won: (L, s) => s.b.every((i, k) => SKB.fit(L, k, i)),
   key: (s, L) => s.p + '|' + (L ? s.b.map((i, k) => i + ':' + (L.btype[k] || 0)).sort().join(',') : s.b.join(',')),
-  // 廣度優先搜尋最少步數;cap = 最多看幾個狀態(提示用,太大就放棄)
+  // 廣度優先搜尋最少步數;cap = 最多看幾個狀態。null = 真的推不出來了,undefined = 太多種走法、沒算完(兩種要分開說)
   solve(L, s0, cap = 3e5) {
-    const prev = new Map([[SKB.key(s0, L), null]]), q = [s0];
+    const prev = new Map([[SKB.key(s0, L), null]]), q = [s0], D = new Set(SKB.dead(L));
     for (let i = 0; i < q.length; i++) {
       const s = q[i]; if (SKB.won(L, s)) { const out = []; let k = SKB.key(s, L); while (prev.get(k)) { const [pk, d] = prev.get(k); out.push(d); k = pk; } return out.reverse().join(''); }
-      if (q.length > cap) return null;
-      for (const d of 'URDL') { const t = SKB.move(L, s, d); if (!t) continue; const k = SKB.key(t, L); if (!prev.has(k)) { prev.set(k, [SKB.key(s, L), d]); q.push({ p: t.p, b: t.b }); } }
+      if (q.length > cap) return undefined;
+      for (const d of 'URDL') { const t = SKB.move(L, s, d); if (!t || t.b.some(x => D.has(x))) continue;      // 推進死角一定過不了,不用再往下找
+        const k = SKB.key(t, L); if (!prev.has(k)) { prev.set(k, [SKB.key(s, L), d]); q.push({ p: t.p, b: t.b }); } }
     }
     return null;
   },
@@ -92,7 +93,7 @@ MGL.sokoban = [
     m: ['#########', '# 1     #', '##  #   #', '##  ### #', '##$1    #', '#   .  @#', '#########'] },
   { t: '漩渦加兩個寄居蟹', par: 27, sol: 'URRRDDRRDRUUULURRRDRRDDLDRR',
     m: ['##########', '# #     .#', '#1 #    1#', '##$ # @# #', '#  $    ##', '#   . # ##', '##########'] },
-  { t: '三個寄居蟹:一次推三顆', par: 21, sol: 'LLLLUUULRRDDLDRULLLUU',
+  { t: '三個寄居蟹:一次只能推一隻,先想好順序', par: 21, sol: 'LLLLUUULRRDDLDRULLLUU',
     m: ['#########', '#.   #  #', '# $     #', '# #  ## #', '#   $## #', '##.  .$@#', '#########'] },
   { t: '冰塊加水流:兩種機關一起出現', par: 31, sol: 'LURRURDDLDRRRUURRDLDLUULULDDLDR',
     m: ['##########', '##>      #', '# $  $   #', '# @  # < #', '#    __. #', '#  #>##.##', '##########'] },
@@ -124,17 +125,17 @@ MGL.sokoban = [
 
 GAMES.sokoban = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [];
-  let L, s, hist, hints = 0, dead = false, cs, ox, oy, els, tipAt = -1;
+  let L, s, hist, dead = false, cs, ox, oy, els, tipAt = -1;
   // 走偏標準解才要現場算:Worker 裡算到 30 萬個盤面;退回主執行緒只算 6 萬,不會卡太久。30 萬在 iPad 上可能要好幾秒,所以等 10 秒
   const SW = solverWorker('SKB', SKB, [], { wait: 10000, fallback: (L, s) => SKB.solve(L, s, 6e4) });
   let asking = false, slow = 0;      // asking:按了提示還在算,先不能推;退一步、重來、離開會立刻取消
-  const cancelAsk = () => { SW.cancel(); asking = false; clearTimeout(slow); };
+  const cancelAsk = () => { SW.cancel(); if (asking) PERF.hint--; asking = false; clearTimeout(slow); };
   play.innerHTML = `<div class="say" id="skt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div><div id="skb" style="position:absolute;left:0;top:60px;width:740px;height:560px;touch-action:none"></div>`;
   const bar = play.querySelector('#skt'), board = play.querySelector('#skb');
   const xy = i => [ox + (i % L.w) * cs, oy + Math.floor(i / L.w) * cs];
   const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + zh('步數') + ' ' + hist.length + '　' + zh('目標') + ' ≤ ' + Math.round(Ls[si].par * buff('par', 1)); };
   function load() {
-    cancelAsk(); const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; mv.length = 0; hints = 0; tipAt = -1;
+    cancelAsk(); const sp = Ls[si]; L = SKB.parse(sp.m); s = L.start; hist = []; mv.length = 0; tipAt = -1;
     cs = Math.min(70, Math.floor(700 / L.w), Math.floor(540 / L.h)); ox = (740 - L.w * cs) / 2; oy = (560 - L.h * cs) / 2;
     const deadSet = buff('dead', 0) ? new Set(SKB.dead(L)) : new Set(), col = ['', '#7e57c2', '#00897b', '#ef6c00'];
     let h = '';
@@ -169,13 +170,13 @@ GAMES.sokoban = (play, done, loc, Ls) => {
   }
   function win() {
     dead = true; SND.ok();
-    const par = Ls[si].par * buff('par', 1), sc = Math.max(0, Math.min(1, par / Math.max(1, hist.length)) - hints * .1);   // 重來不扣分(重來 = 整局重新挑戰)
+    const par = Ls[si].par * buff('par', 1), sc = Math.min(1, par / Math.max(1, hist.length));   // 重來不扣分(重來 = 整局重新挑戰);用提示最多 2 顆星,由 judgeStars 處理
     scs.push(sc); si++;
     const F = SOKO_FACTS[sokoN++ % SOKO_FACTS.length]; toast('寄居蟹都住進新殼了!', 1600); say(F, 'guide'); setTimeout(() => toast('🐚 ' + F, 4200), 1700);      // 每過一回合說一個寄居蟹小知識
     setTimeout(() => { if (si >= Ls.length) done({ sc: scs.reduce((a, b) => a + b, 0) / scs.length }); else { saveResume({ si, scs }); dead = false; load(); } }, 2600);
   }
   function hint(free) {
-    if (asking) return;
+    if (dead || asking) { if (!free) PERF.hint--; return; }      // 沒有給提示,就不算用了提示
     const sp = Ls[si];      // 照著標準解走的時候直接給下一步;走了別的路就現場算(算不出來就請小朋友退一步)
     if (sp.sol && sp.sol.startsWith(movesSoFar()) && sp.sol[hist.length]) return showHint(sp.sol[hist.length], free);
     const at = s;      // 自動提示(free)不鎖操作:小朋友一動,答案就作廢
@@ -183,13 +184,13 @@ GAMES.sokoban = (play, done, loc, Ls) => {
     SW.ask(L, at, 3e5).then(sol => {
       if (!free) { asking = false; clearTimeout(slow); }
       if (dead || s !== at || document.querySelector('#stage .overlay')) return;      // 正在看說明就不插話
-      const show = () => showHint(sol && sol[0], free);
+      const show = () => showHint(sol === undefined ? sol : sol && sol[0], free);
       if (free) show(); else explainRun(show);      // 等答案的時候「說明中」可能已經解除,重新鎖住到念完
     });
   }
   function showHint(d, free) {
+    if (d === undefined) { if (!free) PERF.hint--; const t = '這裡的走法太多,我也還沒想出來。退一步再按提示,或自己再試試看'; toast(t, 3200); say(t); return; }
     if (!d) { toast('這樣好像推不出來了,按「↶ 退一步」或「↺ 重來」'); say('好像推不出來了,退一步或重來試試'); return; }
-    if (!free) hints++;
     const b = pad[d]; b.style.boxShadow = '0 0 0 6px #ffd54f'; vTimeout(() => { b.style.boxShadow = ''; }, 1600);      // 遊戲時間:說明念完後還亮著
     toast('試試看往' + { U: '上', D: '下', L: '左', R: '右' }[d] + '走'); if (free) compFire();
   }

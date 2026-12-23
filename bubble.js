@@ -50,21 +50,24 @@ MGL.bubble = [
   { t: '終極挑戰:之字形、五種顏色、全部機關', path: 'zig', n: 50, nc: 5, v: 26, tun: [[.18, .26], [.5, .58], [.8, .86]], sp: ['bomb', 'slow', 'back'] }
 ];
 
-MGL.bubble.forEach((s, i) => { if (i >= 6) s.fs = 1; });      // 第 7 關起用第二組魚
+// goal = 第 3 顆星的射擊次數(用模擬玩家每關試玩算出來的:認真瞄準大約一半的機會做得到);第 7 關起用第二組魚
+const BUB_GOAL = [16, 25, 34, 42, 32, 43, 66, 42, 48, 66, 50, 52, 68];
+MGL.bubble.forEach((s, i) => { s.goal = BUB_GOAL[i]; if (i >= 6) s.fs = 1; });
+STAR_RULES.bubble = ['全部的泡泡都破掉', '射擊次數不超過目標的 1.5 倍', '射擊次數不超過目標,而且珊瑚都沒有破'];
 GAMES.bubble = (play, done, loc, Ls) => {
-  const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [];
+  const RS = loadResume(); let si = RS ? RS.si : 0; const scs = RS ? RS.scs || [] : [], oks = RS && RS.oks || [true, true];      // oks:每一回合都有達成第 2、3 顆星的條件嗎
   const W = 960, H = 560, R = BBL.R, D = BBL.D, eelIm = eelImage(90);
   play.innerHTML = `<canvas id="cv" style="position:absolute;left:32px;top:56px;touch-action:none;border-radius:24px;border:6px solid #5a4a3a"></canvas><div class="say" id="bbt" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = play.querySelector('#cv'), g = hidpi(cv, W, H), bar = play.querySelector('#bbt');
   const learned = {};      // 這一場已經介紹過哪些魚(第一次破掉才說完整知識)
-  let sp, P, gun, balls, shots, shot, cur, nxt, aim = -Math.PI / 2, corals, lost, restarts, popped, raf, last, stop = false, paused = false, fx, eff, hintAt = 0, hintBall = null, over = false, spawnLeft, intro;
+  let sp, P, gun, balls, shots, shot, cur, nxt, aim = -Math.PI / 2, corals, lost, popped, raf, last, stop = false, paused = false, fx, eff, hintAt = 0, hintBall = null, over = false, spawnLeft, intro;
   const tunAt = s => (sp.tun || []).some(([a, b]) => s >= a * P.L && s <= b * P.L);
   const colorsLeft = () => [...new Set(balls.map(b => b.c))];
   const pickColor = () => { const cs = colorsLeft(); return cs.length ? rand(cs) : 0; };
-  const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + '🪸'.repeat(Math.max(0, corals)) + '　' + zh('剩下') + ' ' + (balls.length + spawnLeft) + ' ' + zh('顆') + '　' + zh('射了') + ' ' + shots; };
+  const info = () => { bar.innerHTML = (Ls.length > 1 ? zh('第' + (si + 1) + '回合') + ' / ' + Ls.length + '　' : '') + '🪸'.repeat(Math.max(0, corals)) + '　' + zh('剩下') + ' ' + (balls.length + spawnLeft) + ' ' + zh('顆') + '　' + zh('射了') + ' ' + shots + '　' + zh('目標') + ' ≤ ' + sp.goal; };
   function load() {
     sp = Ls[si]; const pd = BUB_PATHS[sp.path] || BUB_PATHS.arc; P = bubPath(pd.pts); gun = pd.gun;
-    corals = 3 + buff('hp', 0); lost = 0; restarts = 0; shots = 0; popped = 0; over = false; fx = []; eff = { slow: 0, back: 0, push: 0 }; hintBall = null;
+    corals = 3 + buff('hp', 0); lost = 0; shots = 0; popped = 0; over = false; fx = []; eff = { slow: 0, back: 0, push: 0 }; hintBall = null;
     reset(); cur = pickColor(); nxt = pickColor(); info();
   }
   function reset() {      // 彩珠全部從起點後面排隊,一開始快速游進來
@@ -103,7 +106,7 @@ GAMES.bubble = (play, done, loc, Ls) => {
   }
   function reach() {      // 彩珠游進貝殼洞
     SND.bad(); const real = perfMiss(); if (real) { corals--; lost++; }
-    if (corals <= 0) { restarts++; toast('珊瑚都被打破了,沒關係,這一關重新開始!', 2600); say('沒關係,重新開始這一關'); corals = 3 + buff('hp', 0); reset(); info(); return; }
+    if (corals <= 0) { toast('珊瑚都被打破了,沒關係,這一關重新開始!', 2600); say('沒關係,重新開始這一關'); load(); return; }      // 整回合重新挑戰,射擊次數也歸零
     balls.shift(); toast(real ? '彩珠游進貝殼洞,打破一片珊瑚!' : '夥伴擋住了這一次!', 2000); eff.push = P.L * .25; info(); if (!balls.length) setTimeout(win, 500);
   }
   function checkPop(m, combo) {
@@ -157,15 +160,17 @@ GAMES.bubble = (play, done, loc, Ls) => {
   }
   function win() {
     if (over) return; over = true; SND.ok(); toast('全部的泡泡都破掉了!', 1800);
-    const sc = Math.max(0, Math.min(1, sp.n * .55 / Math.max(1, shots)) - lost * .12 - (restarts ? .3 : 0)); scs.push(sc); si++;
-    setTimeout(() => { if (stop) return; if (si >= Ls.length) done({ sc: scs.reduce((a, b) => a + b, 0) / scs.length }); else { saveResume({ si, scs }); load(); } }, 1400);
+    oks[0] = oks[0] && shots <= sp.goal * 1.5; oks[1] = oks[1] && shots <= sp.goal && !lost;
+    scs.push(Math.max(0, Math.min(1, sp.goal / Math.max(1, shots)) - lost * .12)); si++;
+    setTimeout(() => { if (stop) return; if (si >= Ls.length) done({ sc: scs.reduce((a, b) => a + b, 0) / scs.length, ok: oks, rules: STAR_RULES.bubble }); else { saveResume({ si, scs, oks }); load(); } }, 1400);
   }
   // 瞄準:按住拖曳改方向,放開發射;點小鰻交換顏色
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
   let down = null;
   cv.onpointerdown = e => { if (paused) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { } const [x, y] = pos(e); if (Math.hypot(x - gun[0], y - gun[1]) < 52) { [cur, nxt] = [nxt, cur]; SND.pop(); down = null; return; } down = [x, y]; aim = Math.atan2(y - gun[1], x - gun[0]); };
   cv.onpointermove = e => { if (!down || paused) return; const [x, y] = pos(e); aim = Math.atan2(y - gun[1], x - gun[0]); };
-  cv.onpointerup = cv.onpointercancel = e => { if (!down) return; down = null; if (!paused) fire(); };
+  cv.onpointercancel = () => { down = null; };      // 系統手勢打斷觸控:不發射
+  cv.onpointerup = e => { if (!down) return; down = null; if (!paused) fire(); };
   function aimLine() {      // 虛線:平常短短的;高空視野看得到整條,直到打中泡泡
     const full = buff('aim', 0), len = full ? 1200 : 150; let x = gun[0], y = gun[1], ex = x, ey = y;
     for (let d = 0; d < len; d += 6) {
@@ -232,7 +237,9 @@ GAMES.bubble = (play, done, loc, Ls) => {
   window.__bubble = { get balls() { return balls; }, get P() { return P; }, get gun() { return gun; }, get cur() { return cur; }, set cur(c) { cur = c; }, set aim(a) { aim = a; }, fire, get shots() { return shots; }, clear() { balls.length = 0; setTimeout(win, 50); }, reach, get corals() { return corals; } };
   return {
     stop() { stop = true; vCAF(raf); },
-    hint() {      // 找一個跟手上同色、已經有兩顆連在一起、看得到的位置
+    hint() {
+      if (over) { PERF.hint--; return; }      // 已經過關,不算用了提示
+      // 找一個跟手上同色、已經有兩顆連在一起、看得到的位置
       for (let i = 0; i < balls.length - 1; i++) { const b = balls[i]; if (b.c === cur && balls[i + 1].c === cur && touching(i, i + 1) && b.s > 0 && b.s < P.L && !tunAt(b.s)) { hintBall = b; hintAt = vnow() + 2200; toast('瞄準發光的那裡'); return; } }
       const k = balls.findIndex(b => b.c === nxt && b.s > 0 && b.s < P.L && !tunAt(b.s));
       toast(k >= 0 ? '點小鰻換成下一顆的顏色試試看' : '找跟手上泡泡同色的地方射過去'); say('找同色的地方射過去');

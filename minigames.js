@@ -278,6 +278,7 @@ GAMES.diff = (play, done, loc, Ls) => {
     <g fill="none" stroke="#4a3826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${art.extra || ''}</g>
     ${fid && typeof friendInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${friendInner(fid)}</g>` : ''}</svg>`;
   const STICK = ['🎈', '🐦', '🦋', '⭐', '🌸', '🍎', '🐞', '🎀', '🍄', '🐝'], NEWC = ['#e53935', '#1e88e5', '#ffd54f', '#8e24aa', '#26a69a', '#ff7043'];
+  const cdif = (p, q) => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(p.slice(i, i + 2), 16) - parseInt(q.slice(i, i + 2), 16)), 0);      // 兩個顏色差多少:太像的(黃太陽換成同一種黃)看不出來,不能選
   const MIRR = ['🐦', '🐟', '🐌', '🦆', '🐢', '🐇', '🦒', '🐿️', '🐊', '🦜', '🐳', '🐕'];      // 左右不對稱的圖,照鏡子才看得出來
   // 回合計畫:出門冒險每個小關一輪(依序換玩法);遊戲廳一關三輪,a 找不同 / b 誰不屬於這裡 / c 相似物種大比對
   const plan = Ls.length > 1 ? Ls.map((sp, i) => ({ s: sp, m: 'abc'[i % 3] })) : [...(Ls[0].m || 'abc')].map(m => ({ s: Ls[0], m }));
@@ -304,7 +305,7 @@ GAMES.diff = (play, done, loc, Ls) => {
       }
       c.used = 1; const rad = Math.max(24, Math.min(70, Math.max(c.w, c.h) / 2 + 4)), el = rg[c.i];   // 整個物件都要點得到(例如一整棟房子)
       if (kind === 'h') { el.style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
-      else if (kind === 'c') { el.setAttribute('fill', rand(NEWC)); out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
+      else if (kind === 'c') { el.setAttribute('fill', rand(NEWC.filter(q => cdif(q, el.getAttribute('fill')) > 130))); out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
       else if (kind === 'b') { el.setAttribute('transform', `translate(${c.x} ${c.y}) scale(1.35) translate(${-c.x} ${-c.y})`); out.push({ x: c.x, y: c.y, r: rad * 1.35, w: c.w * 1.35, h: c.h * 1.35 }); }
       else { const dx = rand([-1, 1]) * rnd(26, 40), dy = rand([-1, 1]) * rnd(14, 26); el.setAttribute('transform', `translate(${dx} ${dy})`); out.push({ x: c.x + dx / 2, y: c.y + dy / 2, r: rad + 20, w: c.w + Math.abs(dx), h: c.h + Math.abs(dy) }); }
     }
@@ -326,6 +327,7 @@ GAMES.diff = (play, done, loc, Ls) => {
     const setZ = (z, ox, oy) => { zoom = Math.max(1, Math.min(2.6, z)); if (ox != null) play.querySelectorAll('.zw svg').forEach(v => v.style.transformOrigin = ox + '% ' + oy + '%'); play.querySelectorAll('.zw svg').forEach(v => v.style.transform = 'scale(' + zoom + ')'); document.getElementById('zbtn').innerHTML = zh(zoom > 1.05 ? '↩ 還原' : '🔍 放大'); };
     document.getElementById('zbtn').onclick = () => setZ(zoom > 1.05 ? 1 : 2, 50, 50);
     const tap = (s, e) => {
+      if (found.size === diffs.length) return;      // 全部找到了:等說明念完的時候亂點,不算失誤
       const [x, y] = svgPoint(s, e, 600, 400);
       let hit = -1, best = 1e9;     // 點在圓圈內,或點在那個物件的範圍內都算;多個符合就選最近的
       diffs.forEach((d, k) => { if (found.has(k)) return; const dist = Math.hypot(d.x - x, d.y - y);

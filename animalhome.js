@@ -20,18 +20,18 @@ AH.AN = {
     fact: '台灣黑熊住在中高海拔的森林裡,胸前有一塊白白的 V 字。牠很會爬樹,有時候會爬到樹上吃果子,也能爬過擋路的灌木叢。', no: ['海邊的沙灘沒有大樹,黑熊住在森林。', '城市裡沒有黑熊的食物,黑熊住在山裡的森林。'] },
   owl: { e: '🦉', n: '領角鴞', home: '森林和村子邊的樹上', opts: [['🌳', '森林和村子邊的樹上'], ['🌊', '大海裡'], ['🏔️', '高山的雪地']],
     fact: '領角鴞是夜裡出來活動的貓頭鷹,住在森林和村子附近的樹洞裡。牠的耳朵很靈,在黑暗中靠聽聲音找方向和找食物。', no: ['領角鴞是鳥,不住在海裡。', '領角鴞不住在高山的雪地。'] },
-  pangolin: { e: '🦔', n: '穿山甲', home: '低海拔森林的土洞', opts: [['🌲', '低海拔森林的土洞'], ['🏖️', '海邊的沙灘'], ['🏙️', '熱鬧的城市']],
+  pangolin: { e: '🦔', n: '穿山甲', home: '低海拔森林的土洞', hw: '森林', opts: [['🌲', '低海拔森林的土洞'], ['🏖️', '海邊的沙灘'], ['🏙️', '熱鬧的城市']],
     fact: '穿山甲在晚上出來找螞蟻和白蟻吃,牠有一雙很會挖土的前爪,白天就躲在自己挖的土洞裡睡覺。', no: ['沙灘上沒有螞蟻可以吃。', '城市裡沒有牠的土洞。'] },
   civet: { e: '🦝', n: '白鼻心', home: '森林的大樹上', opts: [['🌳', '森林的大樹上'], ['🏜️', '乾乾的沙漠'], ['🌊', '大海裡']],
     fact: '白鼻心臉上有一條白白的線,很會爬樹,晚上在樹上找果子吃,也會在樹與樹之間跳來跳去。', no: ['沙漠裡沒有大樹,白鼻心住在森林。', '白鼻心不會游到大海裡生活。'] }
 };
 AH.CH = [
   { n: '石虎回家', e: '🐆', k: 'tiger', know: '石虎要過馬路回家。路上有一種叫「生態廊道」的安全通道,石虎走進去,車子就撞不到牠。每走一步,車子也會走一步,看清楚再走。' },
-  { n: '陸蟹回家', e: '🦀', k: 'crab', know: '螃蟹是橫著走的,所以陸蟹只能往左或往右走,不能往前往後。想想看,什麼時候橫著過馬路最安全?' },
+  { n: '陸蟹回家', e: '🦀', k: 'crab', know: '大多數的螃蟹習慣橫著走,往前走又慢又不順。在這裡,陸蟹只能往左或往右走。想想看,什麼時候橫著過馬路最安全?' },
   { n: '鮭魚回家', e: '🐟', k: 'fish', know: '櫻花鉤吻鮭要逆著水流,往上游走。小瀑布可以一躍而上,高高的水壩跳不過去,要找魚梯。' },
   { n: '琵鷺回家', e: '🦢', k: 'bird', know: '黑面琵鷺飛行時,每飛三格就要停在濕地休息一下。路上沒有濕地,牠們就飛不到家了。' },
-  { n: '海龜回家', e: '🐢', k: 'turtle', know: '小海龜在沙灘上爬得慢,走一格的時間,車子和海鳥都走兩步;在海裡游得快,走一格只要一步。' },
-  { n: '黑熊回家', e: '🐻', k: 'bear', know: '台灣黑熊很會爬樹。灌木叢擋住路的時候,黑熊會先爬上旁邊的大樹,再跳過灌木,到另一邊去。' },
+  { n: '海龜回家', e: '🐢', k: 'turtle', know: '小海龜在沙灘上爬得慢,走一格要算兩步,海鳥也會飛兩步;在海裡游得快,走一格只要一步。' },
+  { n: '黑熊回家', e: '🐻', k: 'bear', know: '台灣黑熊很會爬樹。在這裡,灌木叢太密了走不過去,要先爬上旁邊的大樹,再跳到灌木的另一邊去。' },
   { n: '夜間觀察', e: '🌙', k: 'night', know: '很多動物晚上才出來活動。夜裡看不遠,但是動物的眼睛會反光,看到亮亮的眼睛,就要小心繞開。' }
 ];
 // 關卡:an 動物、W×H 格子、st 起點、hm 家、hz 危險、vis 夜間視野(沒有就是白天)、cmp 聽方向、t 新東西、h 說明
@@ -39,20 +39,20 @@ AH.LV = [
   { ch: 0, an: 'tiger', t: '生態廊道', h: '馬路上有車子。石虎走進綠色的生態廊道,就不會被撞到。', st: [0, 4], hm: [6, 0], g: ['.......', 'RRRCRRR', 'RRRCRRR', '.......', '.......'], hz: [{ ax: 'x', lane: 1, p0: 0, d: 1, len: 5, k: '🚗' }, { ax: 'x', lane: 2, p0: 6, d: -1, len: 5, k: '🚙' }] },
   { ch: 0, an: 'tiger', t: '兩條馬路', h: '兩條馬路,車子往不同的方向開。車子一排一排的,找空檔再走。', st: [0, 5], hm: [8, 0], g: ['.........', 'RRRRRRCRR', 'RRRRRRCRR', '.........', 'RRCRRRRRR', '.........'], hz: [{ ax: 'x', lane: 1, p0: 0, d: 1, len: 6, k: '🚗' }, { ax: 'x', lane: 2, p0: 8, d: -1, len: 6, k: '🚙' }, { ax: 'x', lane: 4, p0: 3, d: -1, len: 7, k: '🚗' }] },
   { ch: 0, an: 'tiger', t: '大公車', h: '車子很多,公車也很長。想一想,走廊道要繞多遠?', st: [0, 6], hm: [8, 0], g: ['.........', 'RRCRRRRRR', 'RRCRRRRRR', '.........', 'RRRRRRCRR', 'RRRRRRCRR', '.........'], hz: [{ ax: 'x', lane: 1, p0: 0, d: 1, len: 6, k: '🚌' }, { ax: 'x', lane: 2, p0: 8, d: -1, len: 6, k: '🚗' }, { ax: 'x', lane: 4, p0: 3, d: 1, len: 6, k: '🚙' }, { ax: 'x', lane: 5, p0: 8, d: -1, len: 7, k: '🚌' }] },
-  { ch: 1, an: 'crab', t: '只能橫著走', h: '陸蟹只能往左右走,往前往後都不行。可以停下來等一等。', st: [0, 2], hm: [8, 2], g: ['...R..R..', '...R..R..', '...R..R.o', '...R..R..', '...R..R..'], hz: [{ ax: 'y', lane: 3, p0: 0, d: 1, len: 1, k: '🚗' }, { ax: 'y', lane: 6, p0: 3, d: -1, len: 1, k: '🚙' }] },
-  { ch: 1, an: 'crab', t: '三條馬路', h: '三條馬路,有一條有螃蟹專用的地下道。', st: [0, 2], hm: [8, 2], g: ['..R.R.R..', '..R.R.R..', '..R.C.R.o', '..R.R.R..', '..R.R.R..'], hz: [{ ax: 'y', lane: 2, p0: 0, d: 1, len: 2, k: '🚗' }, { ax: 'y', lane: 4, p0: 1, d: -1, len: 2, k: '🚙' }, { ax: 'y', lane: 6, p0: 3, d: 1, len: 1, k: '🚌' }] },
+  { ch: 1, an: 'crab', t: '只能橫著走', h: '陸蟹只能往左右走,往前往後都不行。可以停下來等一等。', st: [0, 2], hm: [8, 2], g: ['s..R..R..', 's..R..R..', 's..R..R..', 's..R..R..', 's..R..R..'], hz: [{ ax: 'y', lane: 3, p0: 0, d: 1, len: 1, k: '🚗' }, { ax: 'y', lane: 6, p0: 3, d: -1, len: 1, k: '🚙' }] },
+  { ch: 1, an: 'crab', t: '三條馬路', h: '三條馬路,有一條有螃蟹專用的地下道。', st: [0, 2], hm: [8, 2], g: ['s.R.R.R..', 's.R.R.R..', 's.R.C.R..', 's.R.R.R..', 's.R.R.R..'], hz: [{ ax: 'y', lane: 2, p0: 0, d: 1, len: 2, k: '🚗' }, { ax: 'y', lane: 4, p0: 1, d: -1, len: 2, k: '🚙' }, { ax: 'y', lane: 6, p0: 3, d: 1, len: 1, k: '🚌' }] },
   { ch: 2, an: 'fish', t: '小瀑布和水壩', h: '小瀑布可以往上跳,水壩太高,要走旁邊的魚梯。', st: [2, 7], hm: [2, 0], g: ['#www#', '#www#', '#www#', '#DDL#', '#www#', '#fff#', '#www#', '#www#'] },
   { ch: 2, an: 'fish', t: '小心水鳥', h: '水鳥從上面飛過,會抓魚。魚躲進岩縫就安全。', st: [3, 7], hm: [3, 0], g: ['#wwwww#', '#wwwCw#', '#wwwww#', '#DDDLD#', '#wCwww#', '#wwfww#', '#wwwww#', '#wwwww#'], hz: [{ ax: 'x', lane: 4, p0: 0, d: 1, len: 2, k: '🦅' }, { ax: 'x', lane: 1, p0: 5, d: -1, len: 1, k: '🦅' }] },
   { ch: 3, an: 'bird', t: '飛三格要休息', h: '黑面琵鷺每飛三格,第三格要停在濕地。', st: [0, 4], hm: [8, 0], g: ['.........', '.........', '.........', '.........', '.........'].map((r, y) => r.split('').map((c, x) => [[0, 4], [3, 4], [6, 2], [8, 0], [3, 2], [5, 0]].some(p => p[0] === x && p[1] === y) ? 'p' : 'w').join('')) },
   { ch: 3, an: 'bird', t: '濕地變少了', h: '有些濕地被填掉了,要找路線。', st: [0, 5], hm: [8, 0], g: ['.........', '.........', '.........', '.........', '.........', '.........'].map((r, y) => r.split('').map((c, x) => [[0, 5], [3, 5], [3, 2], [5, 1], [6, 0], [8, 0], [7, 4], [1, 1]].some(p => p[0] === x && p[1] === y) ? 'p' : 'w').join('')) },
   { ch: 4, an: 'turtle', t: '沙灘上爬得慢', h: '在沙灘上走一格要兩步的時間,海鳥也會多走一步。', st: [4, 5], hm: [4, 0], g: ['ooooooooo', 'ooooooooo', 'ooooooooo', 'sssssssss', 'sssssssss', 'sssssssss'], hz: [{ ax: 'x', lane: 4, p0: 0, d: 1, len: 1, k: '🐦' }] },
-  { ch: 4, an: 'turtle', t: '兩隻海鳥', h: '兩隻海鳥在沙灘上空巡邏。', st: [1, 5], hm: [7, 0], g: ['ooooooooo', 'ooooooooo', 'ooosssooo', 'sssssssss', 'sssssssss', 'sssssssss'], hz: [{ ax: 'x', lane: 4, p0: 0, d: 1, len: 1, k: '🐦' }, { ax: 'x', lane: 3, p0: 6, d: -1, len: 2, k: '🐦' }] },
+  { ch: 4, an: 'turtle', t: '兩隻海鳥', h: '兩隻海鳥在沙灘上空巡邏。', st: [1, 5], hm: [7, 0], g: ['ooooooooo', 'ooooooooo', 'ooosssooo', 'sssssssss', 'sssssssss', 'sssssssss'], hz: [{ ax: 'x', lane: 4, p0: 0, d: 1, len: 1, k: '🐦' }, { ax: 'x', lane: 3, p0: 6, d: 1, len: 1, k: '🐦' }] },
   { ch: 5, an: 'bear', t: '爬樹跳過灌木', h: '灌木叢擋住路。先爬上樹,再跳過去。', st: [0, 5], hm: [8, 0], g: ['.........', '.........', 'bbbbbbbbb', '....t....', '.........', '.........'] },
   { ch: 5, an: 'bear', t: '兩道灌木', h: '有兩道灌木叢,要找對的樹。', st: [0, 6], hm: [8, 0], g: ['.........', '.....t...', 'bbbbbbbbb', '.....t...', '.........', 'bbbbbbbbb', '..t......'] },
-  { ch: 6, an: 'tiger', t: '夜裡的石虎', h: '夜裡看不遠,但是車子的燈光和動物的眼睛會亮亮的。石虎的視力很好,看得比較遠。', st: [0, 5], hm: [8, 0], vis: 3, g: ['.........', 'RRRRRRCRR', 'RRRRRRCRR', '.........', 'RRCRRRRRR', '.........'], hz: [{ ax: 'x', lane: 1, p0: 0, d: 1, len: 1, k: '👀' }, { ax: 'x', lane: 1, p0: 4, d: 1, len: 1, k: '👀' }, { ax: 'x', lane: 2, p0: 8, d: -1, len: 2, k: '👀' }, { ax: 'x', lane: 4, p0: 3, d: -1, len: 1, k: '👀' }, { ax: 'x', lane: 4, p0: 7, d: -1, len: 2, k: '👀' }] },
-  { ch: 6, an: 'owl', t: '用聽的找家', h: '領角鴞看不遠,但是耳朵很靈,聽得出家在哪個方向。', st: [0, 5], hm: [8, 0], vis: 1, cmp: 1, g: ['.....#...', '.###.#.#.', '.#.....#.', '.#.###.#.', '...#.....', '.#...#.#.'], hz: [{ ax: 'x', lane: 2, p0: 0, d: 1, len: 1, k: '👀' }, { ax: 'x', lane: 4, p0: 6, d: -1, len: 1, k: '👀' }] },
+  { ch: 6, an: 'tiger', t: '夜裡的石虎', h: '夜裡看不遠,但是車子的燈光和動物的眼睛會亮亮的。石虎的視力很好,看得比較遠。', st: [0, 5], hm: [8, 0], vis: 3, g: ['.........', 'RRRRRRCRR', 'RRRRRRCRR', '.........', 'RRCRRRRRR', '.........'], hz: [{ ax: 'x', lane: 1, p0: 0, d: 1, len: 1, k: '👀' }, { ax: 'x', lane: 1, p0: 4, d: 1, len: 1, k: '👀' }, { ax: 'x', lane: 2, p0: 8, d: -1, len: 2, k: '🚗' }, { ax: 'x', lane: 4, p0: 3, d: -1, len: 1, k: '👀' }, { ax: 'x', lane: 4, p0: 7, d: -1, len: 2, k: '🚗' }] },
+  { ch: 6, an: 'owl', t: '用聽的找家', h: '夜裡的樹林很暗,我們看不遠。領角鴞的耳朵很靈,聽得出家在哪個方向。', st: [0, 5], hm: [8, 0], vis: 1, cmp: 1, g: ['.....#...', '.###.#.#.', '.#.....#.', '.#.###.#.', '...#.....', '.#...#.#.'], hz: [{ ax: 'x', lane: 2, p0: 0, d: 1, len: 1, k: '👀' }, { ax: 'x', lane: 4, p0: 6, d: -1, len: 1, k: '👀' }] },
   { ch: 6, an: 'pangolin', t: '穿山甲挖土堆', h: '穿山甲遇到土堆,要挖一下才能過去,多花一步的時間。', st: [0, 5], hm: [8, 0], vis: 1, g: ['.mmm.m...', '.m.m.m.m.', '.m.....m.', '.m.mmm.m.', '...m...m.', '.m.m.m...'], hz: [{ ax: 'x', lane: 4, p0: 0, d: 1, len: 1, k: '👀' }] },
-  { ch: 6, an: 'civet', t: '樹上跳來跳去', h: '白鼻心可以在樹和樹之間跳過去。路上有車,要在樹上過馬路。', st: [0, 5], hm: [8, 0], vis: 2, g: ['....t.t.t', '.t.......', 'RRRRRRRRR', '..t...t..', '.........', 't...t....'], hz: [{ ax: 'x', lane: 2, p0: 0, d: 1, len: 1, k: '👀' }] }
+  { ch: 6, an: 'civet', t: '樹上跳來跳去', h: '白鼻心可以在樹和樹之間跳過去。路上有車,從樹上過馬路最安全。', st: [0, 5], hm: [8, 0], vis: 2, g: ['....t.t.t', '.t.......', 'RRRRRRRRR', '..t...t..', '.........', 't...t....'], hz: [{ ax: 'x', lane: 2, p0: 0, d: 1, len: 1, k: '🚗' }] }
 ].map((L, i, A) => Object.assign(L, { i, W: L.g[0].length, H: L.g.length, n: A.filter(x => x.ch === L.ch).indexOf(L) + 1 }));
 
 // ---- 規則 ----
@@ -100,24 +100,18 @@ AH.step = (L, st, m, P) => {
   }
   return { ok: true, st: { x: m.x, y: m.y, t: t % P0, c: m.c } };
 };
-// 最少步數:BFS(起點 → 家);from 可以是中途的狀態。回傳 [{x,y,wait,hop}] 或 null
+// 最少步數(沙灘、土堆一格算 2 步):依步數分層找(起點 → 家);from 可以是中途的狀態。回傳 [{x,y,cost,wait,hop}] 或 null
 AH.solve = (L, from) => {
   const P = AH.P(L), s0 = from || { x: L.st[0], y: L.st[1], t: 0, c: 0 }, key = s => s.x + ',' + s.y + ',' + s.t + ',' + s.c;
-  if (s0.x === L.hm[0] && s0.y === L.hm[1]) return [];
-  const prev = new Map([[key(s0), null]]); let q = [s0];
-  while (q.length) {
-    const nx = [];
-    for (const s of q) for (const m of AH.moves(L, s)) {
-      const r = AH.step(L, s, m, P); if (!r.ok) continue; const k = key(r.st); if (prev.has(k)) continue;
-      prev.set(k, { s, m });
-      if (r.st.x === L.hm[0] && r.st.y === L.hm[1]) { const path = []; let kk = k; while (prev.get(kk)) { const e = prev.get(kk); path.push(e.m); kk = key(e.s); } return path.reverse(); }
-      nx.push(r.st);
-    }
-    q = nx;
+  const prev = new Map(), qs = [[[s0, null]]];      // qs[d] = 走 d 步到得了的狀態
+  for (let d = 0; d < qs.length; d++) for (const [s, from] of qs[d] || []) {
+    const k = key(s); if (prev.has(k)) continue; prev.set(k, from);
+    if (s.x === L.hm[0] && s.y === L.hm[1]) { const path = []; for (let e = from; e; e = prev.get(key(e.s))) path.push(e.m); return path.reverse(); }
+    for (const m of AH.moves(L, s)) { const r = AH.step(L, s, m, P); if (r.ok) (qs[d + m.cost] = qs[d + m.cost] || []).push([r.st, { s, m }]); }
   }
   return null;
 };
-AH.LV.forEach(L => { const p = AH.solve(L); L.min = p ? p.length : -1; });
+AH.LV.forEach(L => { const p = AH.solve(L); L.min = p ? p.reduce((a, m) => a + m.cost, 0) : -1; });
 MGL.maze = AH.LV;
 STAR_RULES.maze = ['過關', '第一次就選對家', '步數不超過最少步數的 1.5 倍'];
 
@@ -126,6 +120,9 @@ AH.TER = { '.': ['#cfeaa5', ''], '#': ['#9e9e9e', '🪨'], R: ['#5b5b66', ''], C
   s: ['#f1dd9b', ''], o: ['#3f9bd1', ''], b: ['#4f8f4a', '🌿'], t: ['#8ac37d', '🌳'], m: ['#a67c52', '🟤'], p: ['#bfe6d0', '🌾'] };
 AH.HIT = { '👀': '前面有亮亮的眼睛,小心!先繞開再走。', '🦅': '水鳥會抓到魚!等水鳥飛過去再走。', '🐦': '海鳥會抓走小海龜!等海鳥飛過去再走。' };
 AH.HITDEF = '那裡有車子,會撞到!等車子過去再走。';
+// [原地等會被碰到, 提示先等一下];沒列到的都是車子
+AH.WAIT = { '👀': ['亮亮的眼睛靠過來了', '亮亮的眼睛走開'], '🦅': ['水鳥會飛過來', '水鳥飛過去'], '🐦': ['海鳥會飛過來', '海鳥飛過去'] };
+AH.WAITDEF = ['車子會撞過來', '車子過去'];
 GAMES.maze = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? Math.min(RS.si || 0, Ls.length - 1) : 0, stopped = false, steps = RS ? RS.steps || 0 : 0, minSum = RS ? RS.minSum || 0 : 0, allFirst = RS ? RS.allFirst !== false : true;
   let L, AN, CH, st, hist, cs, ox, oy, P, steps0 = 0, cellEls = [], hzEls = [], anEl, fogEls = [], seen, lit = 0, phase = 'pick', busy = false;
@@ -199,13 +196,14 @@ GAMES.maze = (play, done, loc, Ls) => {
     if (phase !== 'walk' || busy) return; const ms = AH.moves(L, st), m = ms.find(q => !q.wait && q.x === x && q.y === y);
     if (m) act(m); else if (x === st.x && y === st.y) act(ms[0]); else { SND.soft(); const msg = AN.n + '一步走不到那裡喔。亮亮的格子才能走'; toast(msg, 2400); }
   }
+  const hzAt = m => (L.hz.find(h => [1, 2, 0].some(i => i <= m.cost && AH.hazCells({ W: L.W, H: L.H, hz: [h] }, st.t + i).has(m.x + ',' + m.y))) || L.hz[0]).k;      // 這一步會碰到哪一種危險
   function act(m) {
     if (phase !== 'walk' || busy) return; const r = AH.step(L, st, m, P);
     if (!r.ok) {      // 會被撞到:只警告,不演出,不算一步
       perfMiss(); SND.soft(); anEl.classList.remove('bad'); void anEl.offsetWidth; anEl.classList.add('bad'); if (!m.wait) cellEls[m.y * L.W + m.x].style.background = '#ef9a9a'; setTimeout(() => { if (!m.wait) cellEls[m.y * L.W + m.x].style.background = (AH.TER[AH.cell(L, m.x, m.y)] || AH.TER['.'])[0]; }, 600);
-      const kind = (L.hz || []).find(h => h.k in AH.HIT), t = m.wait ? '這裡等不得,車子會撞過來!換個方向走。' : (kind ? AH.HIT[kind.k] : AH.HITDEF); toast(t, 3000); say(t); return;
+      const k = hzAt(m), t = m.wait ? '這裡等不得,' + (AH.WAIT[k] || AH.WAITDEF)[0] + '!換個方向走。' : AH.HIT[k] || AH.HITDEF; toast(t, 3000); say(t); return;
     }
-    hist.push({ st, steps }); st = r.st; steps++; SND.pop(); render();
+    hist.push({ st, steps }); st = r.st; steps += m.cost; SND.pop(); render();
     if (st.x === L.hm[0] && st.y === L.hm[1]) { win(); return; }
     if (!AH.solve(L, st)) { const t = '這樣走不通了,按「上一步」或「重來」,換個方法試試'; toast(t, 3600); say(t); }
   }
@@ -226,11 +224,11 @@ GAMES.maze = (play, done, loc, Ls) => {
   return {
     stop() { stopped = true; },
     hint() {
-      if (phase === 'pick') { const t = AN.n + '的家是' + AN.home.slice(0, 2) + '那一類的地方'; toast(t, 3000); say(t); return; }
+      if (phase === 'pick') { const t = AN.n + '的家是' + (AN.hw || AN.home.slice(0, 2)) + '那一類的地方'; toast(t, 3000); say(t); return; }
       if (phase !== 'walk' || busy) return; const p = AH.solve(L, st);
       if (!p) { const t = '這樣走不通了,按「上一步」或「重來」試試'; toast(t, 3200); say(t); return; }
-      const m = p[0]; if (m.wait) { const t = '先等一下,等車子過去'; toast(t, 3200); say(t); return; }
-      cellEls[m.y * L.W + m.x].classList.add('hint'); const dx = m.x - st.x, dy = m.y - st.y, t = '往' + (m.hop ? '前跳' : '') + (dx > 0 ? '右' : dx < 0 ? '左' : dy > 0 ? '下' : '上') + '走,看紅色的格子'; toast(t, 3200); say(t);
+      const m = p[0]; if (m.wait) { const t = '先等一下,等' + (AH.WAIT[hzAt(p.find(q => !q.wait))] || AH.WAITDEF)[1]; toast(t, 3200); say(t); return; }
+      cellEls[m.y * L.W + m.x].classList.add('hint'); const dx = m.x - st.x, dy = m.y - st.y, t = m.hop ? '跳過去,看紅色的格子' : '往' + (dx > 0 ? '右' : dx < 0 ? '左' : dy > 0 ? '下' : '上') + '走,看紅色的格子'; toast(t, 3200); say(t);
     }
   };
 };

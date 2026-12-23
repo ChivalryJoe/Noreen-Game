@@ -148,7 +148,7 @@ function playTime() {
 function playMenu() {
   const sc = screen('bg-home', `<div class="title" style="top:16px">${zh('玩耍')}</div>`);
   const e = S.eels[S.active];
-  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🐾', GAME_NAMES.maze, '帶動物走回自己的家', () => playMini('maze')], ['🐢', GAME_NAMES.stars, '接越多,得到的食材越多', () => playMini('stars')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
+  [['🤗', '摸摸與丟球', '摸摸鰻、丟球給牠接', playTime], ['🐾', GAME_NAMES.maze, '帶動物走回自己的家', () => playMini('maze')], ['🐢', GAME_NAMES.stars, '幫海龜找食物,吃越多,得到的食材越多', () => playMini('stars')], ['🧠', '知識問答', '考考去過的景點', quizPick]]
     .forEach(([em, n, d, fn], i) => {
       const c = document.createElement('div'); c.className = 'card';
       c.style.cssText = `left:${20 + i * 250}px;top:170px;width:234px;height:340px`;

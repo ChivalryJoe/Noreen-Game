@@ -73,9 +73,10 @@ function judgeStars(g, res) {
   else if (STEP_GAMES.has(g)) { ok2 = sc >= 1 / 1.5 - 1e-6; ok3 = sc >= .97; }
   else { ok2 = miss <= 2; ok3 = miss === 0; }
   const hint = PERF.hint > 0;
-  let s = 1 + (ok2 ? 1 : 0) + (ok2 && ok3 ? 1 : 0);
+  const k3 = !!ok3 && (!!ok2 || !!(res && res.solo));      // solo:第 3 顆星自己算,不必先拿到第 2 顆(虎頭蜂的創意星)
+  let s = 1 + (ok2 ? 1 : 0) + (k3 ? 1 : 0);
   if (hint && s > 2) s = 2;
-  return { s, sc, miss, hint, ok: [true, !!ok2, !!(ok2 && ok3)], rules: res && res.rules };
+  return { s, sc, miss, hint, ok: [true, !!ok2, k3], rules: res && res.rules };
 }
 const starTxt = s => '⭐'.repeat(s) + '☆'.repeat(3 - s);
 const sbadge = b => { const s = typeof b === 'number' ? b : b && b.s; return s ? `<span style="font-size:22px;letter-spacing:1px;white-space:nowrap">${starTxt(s)}</span>` : ''; };
@@ -104,9 +105,9 @@ function starMissTxt(g, J) {
 // 結算逐項打勾
 function starCheckHtml(g, J) {
   const R = J.rules || starRules(g);
-  return R.map((t, i) => `<div class="row" style="font-size:22px">${J.ok[i] && (i < 2 || !J.hint) ? '✅' : '⬜'} ${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
+  return R.map((t, i) => `<div class="row" style="font-size:22px">${J.ok[i] && (i < 2 || !J.hint || !J.ok[1]) ? '✅' : '⬜'} ${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
     (J.hint ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次用了提示,所以最多 2 顆星。')}</div>` : '') +
-    (!STEP_GAMES.has(g) && !(J.ok[2]) ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次失誤 ' + J.miss + ' 次。')}</div>` : '');
+    (!STEP_GAMES.has(g) && !STAR_RULES[g] && !(J.ok[2]) ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次失誤 ' + J.miss + ' 次。')}</div>` : '');
 }
 // 記錄最高星數;回傳 { s, newStars [第一次拿到的第幾顆星], best 破紀錄, old }
 function recordStars(store, key, J) {

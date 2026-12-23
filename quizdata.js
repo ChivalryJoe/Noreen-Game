@@ -398,7 +398,7 @@ const QJAPAN = `日本是一個什麼樣的國家?|由很多島組成的島國|�
 function autoQuiz(loc) {
   const out = [], seed = hashStr(loc.id), others = seededShuffle(LOCS.filter(l => l !== loc && l.country === loc.country), seed);
   const wrongNames = n => others.slice(0, n).map(l => l.n);
-  { const cn = loc.cn || (loc.city === 1 ? '台北市' : '新北市'); out.push({ q: loc.n + (loc.country === 'jp' ? '在日本的哪裡?' : '在哪一個縣市?'), o: [cn, ...(loc.country === 'jp' ? ['北海道', '東京都', '京都府', '大阪府', '沖繩縣', '福岡縣', '長野縣', '愛知縣'] : ['台北市', '新北市', '高雄市', '台中市', '花蓮縣', '澎湖縣', '宜蘭縣', '台南市']).filter(x => x !== cn).slice(0, 3)], a: 0 }); }
+  if (loc.id !== 'zao') { const cn = loc.cn || (loc.city === 1 ? '台北市' : '新北市'); out.push({ q: loc.n + (loc.country === 'jp' ? '在日本的哪裡?' : '在哪一個縣市?'), o: [cn, ...(loc.country === 'jp' ? ['北海道', '東京都', '京都府', '大阪府', '沖繩縣', '福岡縣', '長野縣', '愛知縣'] : ['台北市', '新北市', '高雄市', '台中市', '花蓮縣', '澎湖縣', '宜蘭縣', '台南市']).filter(x => x !== cn).slice(0, 3)], a: 0 }); }
   out.push({ q: loc.e + ' 是哪一個景點的圖示?', o: [loc.n, ...wrongNames(3)], a: 0 });
   const ing = allLoot();
   loc.recipes.forEach(rid => {
@@ -417,7 +417,7 @@ function autoQuiz(loc) {
     if (f !== 'cabbage') out.push({ q: F.n + '是動物還是植物?', o: [plant ? '植物' : '動物', plant ? '動物' : '植物', '石頭', '機器人'], a: 0 });   // 翠玉白菜是玉雕,不出這題
     // 只有真的會這樣叫的動物才出「叫聲」題(蝴蝶、貝類、樹、烏龜、熊、鹿、羊…不出)
     const cry = (['meow', 'bark', 'moo', 'quack', 'hoot', 'bird'].includes(F.snd) && !['goat'].includes(f)) || ['bat', 'macaque'].includes(f) ? CRY_NAME[F.snd] : null;
-    if (cry) out.push({ q: F.n + '的叫聲,是哪一種聲音?', o: [cry, ...Object.values(CRY_NAME).filter(x => x !== cry).slice(0, 3)], a: 0 });
+    if (cry) out.push({ q: F.n + '的叫聲,是哪一種聲音?', o: [cry, ...Object.values(CRY_NAME).filter(x => x !== cry && !(x === CRY_NAME.bird && ['hoot', 'quack'].includes(F.snd))).slice(0, 3)], a: 0 });
   });
   return out;
 }

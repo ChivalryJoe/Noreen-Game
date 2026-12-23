@@ -217,7 +217,7 @@ function friendList() { friendBox('我的朋友', f => friendChat(f)); }
 function quizPick() {
   const played = LOCS.filter(l => (S.played[l.id] || []).length || S.prog[l.id] > 0 || S.stamps.includes(l.id));
   if (!played.length) { toast('先出門冒險,玩過的景點才能考考你!'); return; }
-  const o = overlay('選一個去過的景點', `<div class="row" style="font-size:20px">${zh('問答題庫:每個景點 30 題,每次抽 5 題')}</div>` +
+  const o = overlay('選一個去過的景點', `<div class="row" style="font-size:20px">${zh('從每個景點自己的題庫隨機抽題')}</div>` +
     played.map(l => `<div class="row">${locIcon(l, 56)}${zh(l.n)}<button class="btn" data-l="${l.id}" style="position:static;margin-left:auto">${zh('考我')}</button></div>`).join(''), () => playMenu());
   o.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { o.remove(); playMini('quiz', LOCS.find(l => l.id === b.dataset.l)); });
 }

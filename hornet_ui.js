@@ -15,9 +15,9 @@ MG_GATE.bridge = n => {
 const HN_TELL = {
   hole: '虎頭蜂會咬碎木頭纖維來做蜂窩,所以畫的線也被咬破了!',
   alarm: '蜂窩被打擾了!蜂窩會放出警戒費洛蒙,叫同伴一起飛出來攻擊。不要去碰蜂窩!',
-  smoke: '虎頭蜂怕煙,碰到煙就會飛走。煙會往上飄,碰到線會順著線滑。不過煙飄進蜂窩,蜂窩會緊張。',
+  smoke: '遊戲裡的虎頭蜂碰到煙就會飛走。煙會往上飄,碰到線會順著線滑。不過煙飄進蜂窩,蜂窩會緊張。真的看到虎頭蜂,不要用煙去薰牠喔。',
   bait: '虎頭蜂聞到糖水,就飛進誘捕瓶裡出不來了。果農就是這樣保護果園的。',
-  push: '真實的虎頭蜂推不動箱子,但是一大群一起攻擊,非常可怕。',
+  push: '真實的虎頭蜂推不動箱子,但是一大群一起攻擊,非常危險。',
   wind: '風很大的時候,小昆蟲飛不穩,會被吹回去。',
   nodraw: '紅色 ✕ 的地方不能畫:紅色虛線圈裡、地形裡面、太靠近別條線。線會沿著邊緣走,手指不要放開就好。',
   dry: '墨水用完了!可以按「↶ 上一步」收回一條線再畫。',
@@ -187,9 +187,9 @@ GAMES.bridge = (play, done, loc, Ls) => {
   function win() {
     phase = 'won'; SND.ok();
     const st = HN.stats(W, { ink: W.ink, lines: drawn }), creative = !!L.cs.f(st, L), first = PERF.miss === 0;      // 第 2 顆星:這一局沒輸過(PERF.miss 會算進再生護盾)
-    const ok = L.goal === 'squash' ? '壓扁 ' + L.need + ' 隻了!' : L.goal === 'trap' ? '全部抓到了!' : '撐住了!', msg = ok + (creative ? '過關,還拿到了創意星!' : '過關!還有別的過法喔,看看創意星的挑戰');
+    const ok = L.goal === 'squash' ? '壓扁 ' + L.need + ' 隻了!' : L.goal === 'trap' ? '全部抓到了!' : '撐住了!', msg = ok + (creative && !(first && PERF.hint) ? '過關,還拿到了創意星!' : '過關!還有別的過法喔,看看創意星的挑戰');
     toast(msg, 2600); say(msg);
-    setTimeout(() => !stopped && done({ ok: [first, creative], rules: STAR_RULES.bridge(Ls[0]), st }), 1600);
+    setTimeout(() => !stopped && done({ ok: [first, creative], solo: 1, rules: STAR_RULES.bridge(Ls[0]), st }), 1600);
   }
   function render(now) { hnRender(g, W, L, now, { phase, bad, cur, ghost, sad, eelIm }); }
   const loop = now => {

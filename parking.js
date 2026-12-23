@@ -50,7 +50,7 @@ PK.moves = (L, st) => {
 PK.apply = (L, st, m) => { const pos = st.pos.slice(); pos[m.i] = m.to; return { pos, t: st.t + 1 }; };
 PK.done = (L, st) => L.v.every((v, i) => (v.k !== 'eel' && !v.pr) || st.pos[i] < 0);
 PK.key = (L, st, P) => st.pos.join(',') + '|' + (st.t % P);
-// 最少步數(BFS)。回傳 [moves] 或 null;from 可以是中途的狀態。limit 避免無解時算太久
+// 最少步數(BFS)。回傳 [moves];null = 真的走不通,undefined = 超過 limit 沒算完。from 可以是中途的狀態
 PK.solve = (L, from, limit) => {
   const P = L.P || PK.period(L), s0 = from || PK.init(L); if (PK.done(L, s0)) return [];
   const prev = new Map([[PK.key(L, s0, P), null]]); let q = [s0], depth = 0, count = 0; const cap = limit || 400000;
@@ -59,7 +59,7 @@ PK.solve = (L, from, limit) => {
     for (const s of q) for (const m of PK.moves(L, s)) {
       const s2 = PK.apply(L, s, m), k = PK.key(L, s2, P); if (prev.has(k)) continue; prev.set(k, { s, m });
       if (PK.done(L, s2)) { const path = []; let kk = k; while (prev.get(kk)) { const e = prev.get(kk); path.push(e.m); kk = PK.key(L, e.s, P); } return path.reverse(); }
-      nx.push(s2); if (++count > cap) return null;
+      nx.push(s2); if (++count > cap) return undefined;
     }
     q = nx;
   }
@@ -72,17 +72,19 @@ PK.CH = [
   { n: '機車和大車', e: '🚌', know: '機車很小,只佔一格。公車和遊覽車很長,要佔三格。大車轉彎的時候,後輪會比前輪更靠內側,這叫「內輪差」,所以走在大車旁邊很危險。' },
   { n: '斑馬線', e: '🚶', know: '行人走在斑馬線上的時候,車子一定要停下來,禮讓行人先走。每走一步,行人也會走一步,看看什麼時候路是空的。' },
   { n: '救護車來了', e: '🚑', know: '救護車和消防車鳴笛的時候,其他的車子都要把路讓出來,因為他們是去救人的。要等救護車先走,鰻家的車才可以走。' },
-  { n: '單行道', e: '➡️', know: '單行道的路,車子只能朝一個方向開。看到有箭頭的車,牠只能照著箭頭的方向走,不能倒退。' },
+  { n: '單行道', e: '➡️', know: '單行道的路,車子只能朝一個方向開。看到有箭頭的車,它只能照著箭頭的方向走,不能倒退。' },
   { n: '出口紅綠燈', e: '🚦', know: '出口有紅綠燈,是為了讓大家輪流通過。紅燈要停下來等,綠燈才可以走。每走一步,燈號也會換一次。' },
   { n: '台灣和日本', e: '🇯🇵', know: '台灣的車子靠右邊行駛,日本的車子靠左邊行駛。所以出口外面的車流不一樣,同一個停車場,在兩個國家的走法也不一樣。' },
   { n: '日本的平交道', e: '🚂', know: '日本有黃色車牌的小車,叫輕型車,車子小,很適合窄窄的街道。遇到平交道,一定要先停下來、看一看、聽一聽,確定沒有火車才可以過。' },
-  { n: '漁港大逃脫', e: '⚓', know: '漁港裡有竹筏、膠筏和漁船。海巡艇負責巡邏和救人,所以要先讓牠走。退潮的時候,淺灘的水很淺,船會擱淺,不能開過去。' }
+  { n: '漁港大逃脫', e: '⚓', know: '漁港裡有竹筏、膠筏和漁船。海巡艇負責巡邏和救人,所以要先讓它走。退潮的時候,淺灘的水很淺,船會擱淺,不能開過去。' }
 ];
 PK.WHY = {
   zebra: '要禮讓行人!行人正在過馬路,車子不能開過去,也不能停在斑馬線上。',
   rail: '平交道的火車來了!要停下來、看一看、聽一聽,等火車過去才能過。',
+  zebraStop: '斑馬線要留給行人走,車子不能停在斑馬線上。',
+  railStop: '平交道上不能停車,要一次開過去。',
   tide: '現在退潮了,淺灘的水太淺,船會擱淺,不能開過去。',
-  prio: '鳴笛的救援車(救護車、消防車、海巡艇)要先走!先讓牠們出去。',
+  prio: '鳴笛的救援車(救護車、消防車、海巡艇)要先走!先讓它們出去。',
   light: '出口是紅燈,要停下來等綠燈。'
 };
 PK.SIDE = { TW: ['🇹🇼', '台灣靠右行駛'], JP: ['🇯🇵', '日本靠左行駛'] };
@@ -100,18 +102,18 @@ PK.blockedMoves = (L, st, i) => {
     let why = '';
     const sw = PK.swept(L, st, m).filter(([x, y]) => x >= 0 && y >= 0 && x < L.W && y < L.H); for (const [x, y] of sw) { const g = PK.gateAt(L, x, y); if (g && !PK.open(g, st.t)) { why = g.k; break; } }
     if (!why && m.exit && L.v[i].k === 'eel') why = L.v.some((v, j) => v.pr && st.pos[j] >= 0) ? 'prio' : (L.exitGate && !PK.open(L.exitGate, st.t) ? 'light' : '');
-    if (!why && m.to >= 0) { const g = PK.cells(L, L.v[i], m.to).map(([x, y]) => PK.gateAt(L, x, y)).find(q => q && !q.stop); if (g) why = g.k; }
+    if (!why && m.to >= 0) { const g = PK.cells(L, L.v[i], m.to).map(([x, y]) => PK.gateAt(L, x, y)).find(q => q && !q.stop); if (g) why = g.k + 'Stop'; }      // 沒有行人、火車,但是停在上面也不行
     if (why) out.push({ m, why });
   });
   return out;
 };
-STAR_RULES.parking = ['過關', '步數不超過最少步數的 1.5 倍', '用最少步數,而且沒有違規(沒擋救護車、沒有不禮讓)'];
+STAR_RULES.parking = ['過關', '步數不超過最少步數的 1.5 倍', '用最少步數,而且沒有違規(沒有點到 🚫)'];
 
 GAMES.parking = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? Math.min(RS.si || 0, Ls.length - 1) : 0, stopped = false, steps = RS ? RS.steps || 0 : 0, minSum = RS ? RS.minSum || 0 : 0, viol = RS ? RS.viol || 0 : 0, busy = false, fin = false;
-  let L, CH, st, hist = [], sel = -1, cs, ox, oy, vEls = [], markers = [], steps0 = 0, gEls = [];
+  let L, CH, st, hist = [], sel = -1, cs, ox, oy, vEls = [], markers = [], steps0 = 0, viol0 = 0, gEls = [];
   const SW = solverWorker('PK', PK, ['LV']); let asking = false;      // asking:提示還在算,車子先不能動;上一步、重來、離開會立刻取消
-  const cancelAsk = () => { SW.cancel(); asking = false; };
+  const cancelAsk = () => { SW.cancel(); if (asking) PERF.hint--; asking = false; };
   const im = eelImage(56), eelSrc = im.src;
   if (!document.getElementById('pkcss')) document.head.insertAdjacentHTML('beforeend', `<style id="pkcss">
     .pkv{position:absolute;box-sizing:border-box;border:3px solid rgba(0,0,0,.35);border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:left .3s ease,top .3s ease,opacity .5s;z-index:5;user-select:none;touch-action:manipulation;overflow:hidden}
@@ -120,7 +122,7 @@ GAMES.parking = (play, done, loc, Ls) => {
     .pkm.no{background:rgba(229,57,53,.85)}.pkm.hint{background:#43a047}@keyframes pkp{50%{transform:scale(1.15)}}
     .pkg{position:absolute;box-sizing:border-box;z-index:3;display:flex;align-items:center;justify-content:center}</style>`);
   function stage() {
-    cancelAsk(); L = Ls[si] || PK.LV[0]; CH = PK.CH[L.ch]; st = PK.init(L); hist = []; sel = -1; busy = false; fin = false; steps0 = steps; L.P = L.P || PK.period(L);
+    cancelAsk(); L = Ls[si] || PK.LV[0]; CH = PK.CH[L.ch]; st = PK.init(L); hist = []; sel = -1; busy = false; fin = false; steps0 = steps; viol0 = viol; L.P = L.P || PK.period(L);
     cs = Math.min(74, Math.floor(450 / L.H), Math.floor(540 / L.W)); ox = 56; oy = 132;
     play.innerHTML = `<div class="say" style="left:62px;top:0;width:900px;text-align:center;font-size:24px;box-sizing:border-box;padding:0 20px">${Ls.length > 1 ? zh('第' + (si + 1) + '輪') + ' ' : ''}${CH.e} ${zh(CH.n + ':' + L.t)}</div><div id="pkh" class="say" style="left:62px;top:60px;width:900px;text-align:center;font-size:24px;box-sizing:border-box;padding:0 20px"></div>
       <div id="pkside" class="say" style="left:640px;top:150px;width:360px;font-size:22px;box-sizing:border-box;padding:12px 18px;line-height:1.7"></div><div id="pkbd"></div><div id="pkbar"></div>`;
@@ -179,12 +181,13 @@ GAMES.parking = (play, done, loc, Ls) => {
       if (stopped) return; busy = false; render();
       if (PK.done(L, st)) { win(); return; }
       const at = st;      // 不擋操作:回覆時盤面還是這一個,才說走不通
-      SW.ask(L, at, 80000).then(p => { if (p || stopped || fin || st !== at) return; const t = '這樣走不通了,按「上一步」或「重來」,換個方法試試'; toast(t, 3600); say(t); });
+      SW.ask(L, at, 80000).then(p => { if (p !== null || stopped || fin || st !== at) return; const t = '這樣走不通了,按「上一步」或「重來」,換個方法試試'; toast(t, 3600); say(t); });
     }, 380);
   }
   function undo() { if (busy || fin) return; cancelAsk(); const h = hist.pop(); if (!h) { toast('還沒有走任何一步'); return; } st = h.st; steps = h.steps; sel = -1; SND.pop(); render(); }
-  function restart() { if (busy || fin) return; cancelAsk(); if (hist.length) steps = hist[0].steps; hist = []; st = PK.init(L); sel = -1; SND.pop(); render(true); }
+  function restart() { if (busy || fin) return; cancelAsk(); steps = steps0; viol = viol0; hist = []; st = PK.init(L); sel = -1; SND.pop(); render(true); }
   function showHint(p) {
+    if (p === undefined) { PERF.hint--; const t = '這裡的走法太多,我也還沒想出來。按「上一步」再試試看'; toast(t, 3200); say(t); return; }
     if (!p) { const t = '這樣走不通了,按「上一步」或「重來」試試'; toast(t, 3200); say(t); return; }
     const m = p[0], v = L.v[m.i], K = PK.KIND[v.k]; sel = m.i; render(); vEls[m.i].classList.add('hint');
     const t = m.exit ? '讓' + K[1] + '開出去!' : '把' + K[1] + (v.o === 'h' ? (m.dir > 0 ? '往右' : '往左') : (m.dir > 0 ? '往下' : '往上')) + '開 ' + m.n + ' 格'; toast(t, 3600); say(t);
@@ -204,7 +207,8 @@ GAMES.parking = (play, done, loc, Ls) => {
   return {
     stop() { stopped = true; asking = false; SW.stop(); },
     hint() {
-      if (fin || busy || asking) return; asking = true; const at = st;
+      if (fin || busy || asking) { PERF.hint--; return; }      // 沒有給提示,就不算用了提示
+      asking = true; const at = st;
       SW.ask(L, at, 80000).then(p => {
         asking = false;
         if (stopped || fin || st !== at || document.querySelector('#stage .overlay')) return;      // 正在看關卡說明就不插話

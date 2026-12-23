@@ -12,54 +12,62 @@ VG.IT = {
   pomelo: ['文旦', '', '#e8d84a', 'o'], persimmon: ['柿子', '', '#f58a1f', 'o'], sugarapple: ['釋迦', '', '#a5c46a', 'o'], zizania: ['茭白筍', '', '#ece8c8', 'e'], sweetpotato: ['地瓜', '🍠'],
   tangerine: ['橘子', '🍊'], wax: ['蓮霧', '', '#e84a85', 'o'], tomato: ['番茄', '🍅'], radish: ['白蘿蔔', '', '#f4f4f0', 'e'], spinach: ['菠菜', '', '#2e8b3d', 'l'], tonghao: ['茼蒿', '', '#6fbf5a', 'l'],
   cherry: ['櫻桃', '🍒'], edamame: ['毛豆', '', '#7cc24a', 'e'], eggplant: ['茄子', '🍆'], peach: ['桃子', '🍑'], chestnut: ['栗子', '🌰'], apple: ['蘋果', '🍎'], matsutake: ['松茸', '🍄'], pear: ['梨子', '🍐'],
-  napa: ['白菜', '', '#cfe8a8', 'l'], mikan: ['蜜柑', '🍊']
+  napa: ['白菜', '', '#cfe8a8', 'l'], mikan: ['蜜柑', '🍊'], onion: ['新洋蔥', '🧅']
 };
-VG.TW = [['berry', 'loquat', 'mulberry', 'cabbage', 'bamboo'], ['mango', 'melon', 'lychee', 'pine', 'kale', 'luffa', 'corn'],
+VG.TW = [['berry', 'loquat', 'mulberry', 'cabbage', 'bamboo'], ['mango', 'melon', 'lychee', 'pine', 'kale', 'luffa', 'eggplant'],
   ['pomelo', 'persimmon', 'sugarapple', 'zizania', 'sweetpotato'], ['tangerine', 'wax', 'tomato', 'radish', 'spinach', 'tonghao']];
-VG.JP = [['berry', 'bamboo', 'cherry', 'cabbage'], ['melon', 'edamame', 'eggplant', 'corn', 'peach'], ['chestnut', 'persimmon', 'apple', 'matsutake', 'pear'], ['mikan', 'napa', 'radish', 'spinach']];
+VG.JP = [['berry', 'bamboo', 'onion', 'cabbage'], ['melon', 'edamame', 'eggplant', 'corn', 'peach', 'cherry'], ['chestnut', 'persimmon', 'apple', 'matsutake', 'pear'], ['mikan', 'napa', 'radish', 'spinach']];
+// 非當季只從這裡挑:那個季節真的不是產季的才放。很多蔬果跨季(高麗菜、地瓜、番茄全年都有,竹筍夏天也產,草莓冬天就有),不能用「不在這一季的清單上」來判斷
+// 台灣照農業部「各月份可供應之國產蔬菜、水果品項參考資料」
+VG.NOT = {
+  tw: [['pomelo', 'persimmon'], ['berry', 'mulberry', 'persimmon', 'tangerine', 'wax', 'spinach', 'tonghao'], ['loquat', 'mulberry', 'lychee', 'wax'], ['mulberry', 'mango', 'melon', 'lychee', 'luffa', 'pomelo', 'zizania']],
+  jp: [['persimmon', 'chestnut', 'matsutake', 'pear'], ['spinach', 'mikan', 'persimmon', 'matsutake'], ['berry', 'bamboo', 'cherry'], ['chestnut', 'pear', 'matsutake', 'peach', 'cherry', 'melon']]
+};
 VG.SE = ['春', '夏', '秋', '冬']; VG.SEM = ['🌸', '☀️', '🍂', '❄️'];
 VG.FACT = {
   berry: '草莓喜歡涼涼的天氣,台灣的草莓從冬天結到春天,苗栗大湖最有名。', loquat: '枇杷在春天成熟,黃橙橙的,果肉很多汁。', mulberry: '桑椹是桑樹的果實,春天成熟,紫黑色的,吃完舌頭會染色。',
   cabbage: '高麗菜喜歡涼爽的天氣,春天的高麗菜葉子軟軟甜甜的。', bamboo: '竹筍是竹子剛冒出來的嫩芽,春天下過雨以後長得特別快。',
   mango: '芒果是夏天的水果,台南玉井是很有名的產地。', melon: '西瓜裡面有好多水分,夏天吃最消暑。', lychee: '荔枝外殼紅紅粗粗的,剝開有白白多汁的果肉,夏天才吃得到。',
-  pine: '鳳梨是夏天的水果,台語叫旺來,有「好運來」的意思。', kale: '空心菜的莖是空心的,夏天長得又快又多。', luffa: '絲瓜是夏天的蔬菜,長長的,老了以後可以做成菜瓜布。', corn: '玉米是夏天的蔬菜,甜甜的,可以煮湯也可以烤。',
+  pine: '鳳梨是夏天的水果,台語叫旺來,有「好運來」的意思。', kale: '空心菜的莖是空心的,夏天長得又快又多。', luffa: '絲瓜是夏天的蔬菜,長長的,老了以後可以做成菜瓜布。', corn: '玉米在日本是夏天的蔬菜,甜甜的,可以煮湯也可以烤。',
   pomelo: '文旦在中秋節前後成熟,是中秋節的應景水果。', persimmon: '柿子在秋天變成橘紅色,有的要先去掉澀味才好吃。', sugarapple: '釋迦長得像一顆一顆的佛頭,台東最有名。',
   zizania: '茭白筍是長在水田裡的蔬菜,白白胖胖的,秋天最好吃。', sweetpotato: '地瓜是長在土裡的根,秋天烤起來又香又甜。',
   tangerine: '橘子在冬天成熟,有很多維他命 C。', wax: '蓮霧是冬天到春天的水果,屏東的蓮霧很有名。', tomato: '番茄在冬天到春天最多,生吃、煮湯都好吃。',
   radish: '白蘿蔔在冬天最甜最好吃,最適合煮湯。', spinach: '菠菜喜歡涼涼的天氣,冬天長得最好。', tonghao: '茼蒿是冬天的青菜,吃火鍋的時候常常放。',
   cherry: '日本的櫻桃要到初夏才成熟,山形縣最有名。', edamame: '毛豆就是還沒長老的大豆,日本夏天常常煮來當零嘴。', eggplant: '茄子是夏天的蔬菜,紫紫長長的,日本人很愛吃。',
   peach: '桃子在日本的夏天最好吃,又軟又多汁。', chestnut: '栗子是秋天的味道,日本秋天有很多栗子點心。', apple: '日本的青森縣是有名的蘋果產地。',
-  matsutake: '松茸是秋天的菇,味道很香,價錢很貴。', pear: '日本的梨子水分多又脆,秋天成熟。', napa: '白菜是日本冬天吃火鍋的主角。', mikan: '蜜柑是日本冬天的橘子,一家人會圍著暖桌一起吃。'
+  matsutake: '松茸是秋天的菇,味道很香,價錢很貴。', pear: '日本的梨子水分多又脆,秋天成熟。', napa: '白菜是日本冬天吃火鍋的主角。', mikan: '蜜柑是日本冬天的橘子,一家人會圍著暖桌一起吃。',
+  onion: '日本春天剛收成的新洋蔥,水分多,也比較不辣,切成薄片就可以生吃。'
 };
 VG.OFF = '沒有發光的,不是現在這個季節的蔬果。它們有的要從很遠的地方運來,有的要用溫室或冷藏,成本比較高,所以比較貴。先買當季的吧。';
+VG.OFFM = '這個不在年夜飯的菜單上,不用買。先買菜單上有的吧。';
 VG.CH = [
-  { n: '春天的蔬果攤', e: '🌸', know: '春天天氣變暖,草莓、枇杷、桑椹、高麗菜和竹筍都在這個季節最好吃。當季的蔬果數量多、又新鮮,價錢也比較便宜。三個一樣的放進菜籃就會消掉,菜籃只有 7 格。' },
-  { n: '夏天的蔬果攤', e: '☀️', know: '夏天又熱又有太陽,芒果、西瓜、荔枝和鳳梨都甜滋滋的。空心菜、絲瓜和玉米也長得很好。' },
+  { n: '春天的蔬果攤', e: '🌸', know: '春天天氣變暖,草莓、枇杷、桑椹、高麗菜和竹筍,都是這個季節的當季蔬果。當季的蔬果數量多、又新鮮,價錢也比較便宜。三個一樣的放進菜籃就會消掉,菜籃只有 7 格。' },
+  { n: '夏天的蔬果攤', e: '☀️', know: '夏天又熱又有太陽,芒果、西瓜、荔枝和鳳梨都甜滋滋的。空心菜、絲瓜和茄子也長得很好。' },
   { n: '秋天的蔬果攤', e: '🍂', know: '秋天涼快下來了,文旦、柿子、釋迦、茭白筍和地瓜都成熟了。' },
   { n: '冬天的蔬果攤', e: '❄️', know: '冬天可以吃橘子、蓮霧和番茄,還有白蘿蔔、菠菜和茼蒿。冬天的青菜又甜又脆。' },
   { n: '年夜飯大採買', e: '🧧', know: '過年的年夜飯,是全家人團圓一起吃的飯。這一章用一整年的蔬果做年夜飯,春夏秋冬各買幾樣,代表一年到頭都有好收成。菜單上的才要買,別的不用買。' },
   { n: '京都的蔬果攤', e: '🗾', know: '日本的四季很分明,每個季節都有「旬」的食物。「旬」就是剛好最好吃的時候。日本的當季蔬果,和台灣不太一樣。' }
 ];
 // 關卡表:[章, 名字, 提示, 季節或選單, 當季種類, 非當季種類, 層數, 菜籃最少需要幾格(生成上限 pk)]
-VG.MENU = [['bamboo', 'corn', 'sweetpotato', 'radish'], ['loquat', 'luffa', 'zizania', 'tomato', 'spinach', 'cabbage'], ['berry', 'mulberry', 'pine', 'corn', 'pomelo', 'sweetpotato', 'tangerine', 'tonghao']];
+VG.MENU = [['bamboo', 'eggplant', 'sweetpotato', 'radish'], ['loquat', 'luffa', 'zizania', 'tomato', 'spinach', 'cabbage'], ['berry', 'mulberry', 'pine', 'eggplant', 'pomelo', 'sweetpotato', 'tangerine', 'tonghao']];
 VG.LV = (() => {
   const R = [
-    [0, '春天第一攤', '發光的是春天的蔬果。三個一樣的放進菜籃就消掉,菜籃最多 7 格。', 0, 3, 1, 2, 3], [0, '春天的水果', '菜籃快滿的時候,先湊齊三個一樣的。', 0, 4, 1, 2, 4], [0, '春天全部到齊', '不是春天的蔬果比較貴,別去拿。', 0, 5, 2, 3, 4],
+    [0, '春天第一攤', '發光的是春天的蔬果。三個一樣的放進菜籃就消掉,菜籃最多 7 格。', 0, 3, 1, 2, 3], [0, '春天的滋味', '菜籃快滿的時候,先湊齊三個一樣的。', 0, 4, 1, 2, 4], [0, '春天全部到齊', '不是春天的蔬果比較貴,別去拿。', 0, 5, 2, 3, 4],
     [1, '夏天來了', '夏天的蔬果發光了,把它們都買齊。', 1, 4, 1, 2, 3], [1, '西瓜和荔枝', '菜籃裡不同的種類太多,就會滿喔。', 1, 5, 2, 3, 4], [1, '夏天大採買', '夏天的蔬果最多,要想好先拿哪個。', 1, 7, 2, 3, 5],
     [2, '秋天的味道', '秋天的蔬果發光了,把它們都買齊。', 2, 3, 1, 2, 3], [2, '中秋前後', '被壓在下面的,要先拿掉上面的。', 2, 4, 2, 3, 4], [2, '秋天大豐收', '秋天的蔬果都來了。', 2, 5, 2, 3, 5],
-    [3, '冬天的暖暖菜', '冬天的蔬果發光了,把它們都買齊。', 3, 4, 1, 2, 3], [3, '冬天的水果', '菜籃只有 7 格,別讓它滿了。', 3, 5, 2, 3, 4], [3, '冬天大採買', '冬天的蔬果都來了。', 3, 6, 2, 3, 5],
+    [3, '冬天來了', '冬天的蔬果發光了,把它們都買齊。', 3, 4, 1, 2, 3], [3, '冬天的滋味', '菜籃只有 7 格,別讓它滿了。', 3, 5, 2, 3, 4], [3, '冬天大採買', '冬天的蔬果都來了。', 3, 6, 2, 3, 5],
     [4, '年夜飯的菜單(一)', '年夜飯的菜單上,春夏秋冬各有一樣。只買菜單上的。', 'm0', 4, 2, 2, 3], [4, '年夜飯的菜單(二)', '菜單變長了。蔬果旁邊的小圖,是它的季節。', 'm1', 6, 2, 3, 4], [4, '年夜飯的菜單(三)', '最豐盛的年夜飯,八樣蔬果。', 'm2', 8, 3, 3, 5],
     [5, '京都的春天', '日本春天的蔬果發光了。', 'j0', 4, 2, 2, 4], [5, '京都的夏天', '日本夏天的蔬果發光了。', 'j1', 5, 2, 3, 4], [5, '京都的秋天', '日本秋天的蔬果發光了。', 'j2', 5, 2, 3, 5], [5, '京都的冬天', '日本冬天的蔬果發光了。', 'j3', 4, 3, 3, 5]
   ];
   return R.map(([ch, t, h, s, nin, noff, Z, pk], i, A) => {
     const rg = ch === 5 ? VG.JP : VG.TW; let inK, offK, pool;
     if (typeof s === 'string' && s[0] === 'm') { inK = VG.MENU[+s[1]].slice(); pool = VG.TW.flat().filter(k => !inK.includes(k)); }
-    else { const si = typeof s === 'string' ? +s[1] : s, mine = rg[si]; inK = mine.slice(0, nin); pool = rg.reduce((a, l, j) => j === si ? a : a.concat(l), []).filter((k, j, a) => a.indexOf(k) === j && !mine.includes(k)); }
+    else { const si = typeof s === 'string' ? +s[1] : s, mine = rg[si]; inK = mine.slice(0, nin); pool = VG.NOT[ch === 5 ? 'jp' : 'tw'][si]; }
     offK = pool.slice().sort((a, b) => ((a.charCodeAt(0) * 7 + i * 13 + a.length) % 17) - ((b.charCodeAt(0) * 7 + i * 13 + b.length) % 17)).slice(0, noff);
     return { ch, t, h, s: typeof s === 'string' && s[0] === 'j' ? +s[1] : s, inK, offK, Z, pk, seed: 7001 + i * 97, i, n: A.slice(0, i).filter(x => x[0] === ch).length + 1 };
   });
 })();
-STAR_RULES.veg = ['當季的蔬果全部買齊', '菜籃從來沒有超過 5 格', '菜籃不超過 5 格,而且一個非當季的都沒拿'];
+STAR_RULES.veg = L => L && L.ch === 4 ? ['年夜飯菜單上的全部買齊', '菜籃從來沒有超過 5 格', '菜籃不超過 5 格,而且沒拿菜單上沒有的'] : ['當季的蔬果全部買齊', '菜籃從來沒有超過 5 格', '菜籃不超過 5 格,而且一個非當季的都沒拿'];
 MGL.veg = VG.LV;
 
 // ---- 堆法(純函式)----
@@ -145,7 +153,7 @@ GAMES.veg = (play, done, loc, Ls) => {
     bd.innerHTML = `<div style="position:absolute;left:30px;top:118px;width:660px;height:372px;background:#b98b52;border-radius:20px;border:5px solid #8a6330"></div>`;
     tEls = G.t.map((t, i) => {
       const e = document.createElement('div'); e.className = 'vgt' + (t.off ? ' off' : ' in'); e.style.cssText = `left:${bx + t.x * sz - t.z * 4}px;top:${by + t.y * sz - t.z * 4}px;width:${sz - 4}px;height:${sz - 4}px;z-index:${10 + t.z}`;
-      e.innerHTML = VG.icon(t.k, Math.round(sz * .45)) + `<span class="nm">${nm(t.k)}</span>` + (t.off ? '<span class="ex">貴</span>' : ''); e.onclick = () => pick(i); bd.appendChild(e); return e;
+      e.innerHTML = VG.icon(t.k, Math.round(sz * .45)) + `<span class="nm">${nm(t.k)}</span>` + (t.off && L.ch !== 4 ? '<span class="ex">貴</span>' : ''); e.onclick = () => pick(i); bd.appendChild(e); return e;
     });
     const kb = document.getElementById('vgk'), bw = 7 * 72 + 6, bl = 30 + (660 - bw) / 2;
     kb.innerHTML = `<div style="position:absolute;left:${bl - 8}px;top:496px;width:${bw + 10}px;height:84px;background:#8a6330;border-radius:0 0 26px 26px;border:5px solid #6a4a20"></div>` + [0, 1, 2, 3, 4, 5, 6].map(j => `<div class="vgs" id="vgs${j}" style="left:${bl + j * 72}px;top:504px;width:66px;height:66px"></div>`).join('');
@@ -157,14 +165,14 @@ GAMES.veg = (play, done, loc, Ls) => {
     G.t.forEach((t, i) => { const e = tEls[i], fr = VG.free(G, st, i); e.classList.toggle('gone', !!st.tk[i]); e.classList.toggle('blk', !st.tk[i] && !fr); });
     const bag = pre || st.bag; for (let j = 0; j < 7; j++) { const s = document.getElementById('vgs' + j); s.innerHTML = bag[j] ? VG.icon(bag[j], 38) + `<span style="font-size:11px;position:absolute;bottom:2px;color:#fff">${nm(bag[j])}</span>` : ''; s.style.position = 'absolute'; s.style.background = bag.length >= 6 ? 'rgba(229,57,53,.35)' : bag.length >= 5 ? 'rgba(255,179,0,.3)' : ''; }
     const chips = L.inK.map(k => { const done = !G.t.some((t, i) => t.k === k && !st.tk[i]) && !st.bag.includes(k); return `<span style="display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:10px;${done ? 'background:#d8f3dc;color:#2e7d32;text-decoration:line-through;opacity:.85' : ''}">${VG.icon(k, 22)} ${zh(nm(k))}${typeof L.s !== 'number' ? VG.SEM[VG.seasonOf(L, k)] : ''}${done ? ' <b style="color:#2e7d32;text-decoration:none;display:inline-block">✓</b>' : ''}</span>`; }).join('');
-    document.getElementById('vgp').innerHTML = `${typeof L.s === 'number' ? VG.SEM[L.s] + ' ' + zh((L.ch === 5 ? '日本的' : '') + VG.SE[L.s] + '天的蔬果') : '🧧 ' + zh('年夜飯菜單')}<br>${chips}<div style="font-size:16px;margin-top:6px">${zh('發光的是要買的。有「貴」的不是這個季節。')}</div>`;
+    document.getElementById('vgp').innerHTML = `${typeof L.s === 'number' ? VG.SEM[L.s] + ' ' + zh((L.ch === 5 ? '日本的' : '') + VG.SE[L.s] + '天的蔬果') : '🧧 ' + zh('年夜飯菜單')}<br>${chips}<div style="font-size:16px;margin-top:6px">${zh(L.ch === 4 ? '發光的是菜單上的。其他的不用買。' : '發光的是要買的。有「貴」的不是這個季節。')}</div>`;
     document.getElementById('vgi').innerHTML = `🧺 ${zh('菜籃 ' + st.bag.length + '/7')}  ·  ${zh('最多用到 ' + st.pk + ' 格')}${st.pk > 5 ? ' ⚠️' : ''}  ·  ${zh('星星:不超過 5 格')}`;
   }
   function pick(i) {
     if (busy || fin || dead) return; if (!VG.free(G, st, i)) { toast('被壓住了,先拿上面的', 1800); return; }
     busy = true; hist.push({ st, peak }); const t = G.t[i], s2 = VG.pick(G, st, i); st = s2; SND.pop(); peak = Math.max(peak, st.pk);
     render(s2.pre); const sl = document.getElementById('vgs' + (s2.pre.length - 1)); if (sl && s2.cleared) sl.classList.add('pop');
-    if (t.off) { perfMiss(); if (!offSaid) { offSaid = true; toast(VG.OFF, 6000); say(VG.OFF); } }
+    if (t.off) { perfMiss(); if (!offSaid) { offSaid = true; const m = L.ch === 4 ? VG.OFFM : VG.OFF; toast(m, 6000); say(m); } }
     vTimeout(() => {
       if (stopped) return; busy = false; render();
       if (s2.cleared) { SND.ok(); const k = s2.cleared, f = nm(k) + ':' + VG.FACT[k]; toast(f, 4200); if (!seen[k]) { seen[k] = 1; if (!vBusy) say(nm(k) + '。' + VG.FACT[k]); } }
@@ -177,12 +185,12 @@ GAMES.veg = (play, done, loc, Ls) => {
   function restart() { if (busy || fin) return; if (hist.length) { peak = hist[0].peak; } hist = []; st = VG.init(G); dead = false; SND.pop(); render(); }
   function win() {
     fin = true; SND.ok(); const o = st.off, ok5 = st.pk <= 5; offAll += o;
-    const msg = '菜單上的蔬果都買齊了!' + (ok5 ? '菜籃都沒有超過 5 格,整理得很好。' : '下次試試看,菜籃不要超過 5 格。') + (o ? '不過有拿到不是當季的,比較貴喔。' : ''); toast(msg, 5200); say(msg);
+    const msg = (L.ch === 4 ? '菜單上' : '當季') + '的蔬果都買齊了!' + (ok5 ? '菜籃都沒有超過 5 格,整理得很好。' : '下次試試看,菜籃不要超過 5 格。') + (o ? L.ch === 4 ? '不過有拿到菜單上沒有的喔。' : '不過有拿到不是當季的,比較貴喔。' : ''); toast(msg, 5200); say(msg);
     const last = si + 1 >= Ls.length;
     whenVoiceDone(() => vTimeout(() => {
       if (stopped) return;
       if (!last) { si++; saveResume({ si, peak, off: offAll }); toast('太棒了!下一輪'); vTimeout(() => !stopped && stage(), 900); return; }
-      done({ sc: Math.max(.3, 1 - offAll * .1 - (peak > 5 ? .2 : 0)), ok: [peak <= 5, peak <= 5 && offAll === 0], rules: STAR_RULES.veg });
+      done({ sc: Math.max(.3, 1 - offAll * .1 - (peak > 5 ? .2 : 0)), ok: [peak <= 5, peak <= 5 && offAll === 0], rules: STAR_RULES.veg(L) });
     }, 700));
   }
   stage();

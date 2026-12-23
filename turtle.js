@@ -4,7 +4,7 @@
    shortcut: 食物與垃圾都用 canvas 畫的向量圖(不用圖片檔),看起來像的地方是故意的;之後有美術圖再換掉 drawItem 就好。 */
 const TU = {};
 TU.CH = [
-  { n: '革龜吃水母', e: '🪼', food: 'jelly', trash: 'bag', fn: '水母', tn: '塑膠袋', know: '革龜最愛吃水母。可是在海裡,飄著的塑膠袋看起來很像水母,海龜常常搞錯。看仔細:水母會一縮一縮地游,塑膠袋不會動。' },
+  { n: '革龜吃水母', e: '🪼', food: 'jelly', trash: 'bag', fn: '水母', tn: '塑膠袋', know: '革龜最愛吃水母。可是在海裡,飄著的塑膠袋看起來很像水母,海龜常常搞錯。看仔細:水母會一縮一縮地[˙ㄉㄜ]游,塑膠袋只是跟著水漂。' },
   { n: '綠蠵龜吃海草', e: '🌿', food: 'grass', trash: 'rope', fn: '海草', tn: '塑膠繩', know: '綠蠵龜長大以後,最愛吃海草和海藻。海裡的塑膠繩和海草一樣細細長長的,要看清楚,綠色柔軟的才是海草。' },
   { n: '玳瑁吃海綿', e: '🧽', food: 'sponge', trash: 'foam', fn: '海綿', tn: '保麗龍', know: '玳瑁的嘴巴尖尖的像鳥嘴,很會從珊瑚礁的縫裡找海綿吃。黃黃、有小洞的是海綿,白白的碎塊是保麗龍,不能吃。' }
 ];
@@ -24,11 +24,11 @@ TU.LV = [
   { ch: 1, t: '海草和塑膠繩', h: '綠蠵龜要吃海草。細細長長的塑膠繩不能吃!', goal: 7, trash: .3, net: 0, air: 30, sp: 1 },
   { ch: 1, t: '繩子變多了', h: '塑膠繩混在海草裡,看清楚顏色和形狀。', goal: 9, trash: .4, net: 0, air: 26, sp: 1.05 },
   { ch: 1, t: '漁網和海草', h: '漁網又漂來了,別讓牠纏住。', goal: 9, trash: .4, net: 3, air: 26, sp: 1.1 },
-  { ch: 1, t: '綠蠵龜大挑戰', h: '繩子很多,還有漁網,氣用得很快。', goal: 11, trash: .45, net: 3, air: 22, sp: 1.2 },
+  { ch: 1, t: '綠蠵龜大挑戰', h: '繩子很多,還有漁網,氣用得[˙ㄉㄜ]很快。', goal: 11, trash: .45, net: 3, air: 22, sp: 1.2 },
   { ch: 2, t: '海綿和保麗龍', h: '玳瑁要吃海綿。白白的保麗龍不能吃!', goal: 8, trash: .35, net: 0, air: 28, sp: 1.1 },
   { ch: 2, t: '保麗龍碎塊', h: '保麗龍碎塊漂得很快,要看仔細。', goal: 10, trash: .45, net: 0, air: 24, sp: 1.25 },
   { ch: 2, t: '漁網來了', h: '漂得快的漁網,要提早閃開。', goal: 10, trash: .45, net: 3, air: 24, sp: 1.3 },
-  { ch: 2, t: '玳瑁大挑戰', h: '所有的垃圾都來了,你是海龜的好幫手!', goal: 12, trash: .5, net: 4, air: 20, sp: 1.4 }
+  { ch: 2, t: '玳瑁大挑戰', h: '保麗龍和漁網都變多了,氣用得[˙ㄉㄜ]很快,你是海龜的好幫手!', goal: 12, trash: .5, net: 4, air: 20, sp: 1.4 }
 ].map((L, i, A) => Object.assign(L, { i, n: A.filter(x => x.ch === L.ch).indexOf(L) + 1 }));
 STAR_RULES.stars = ['吃夠食物過關', '沒有誤吃垃圾', '換氣條從來沒有見底'];
 MGL.stars = TU.LV;
@@ -61,13 +61,16 @@ TU.draw = (g, k, x, y, s, t) => {
 
 GAMES.stars = (play, done, loc, Ls) => {
   const L = Ls[0] && Ls[0].goal ? Ls[0] : TU.LV[0], CH = TU.CH[L.ch], W = 1024, H = 540;
-  let stopped = false, raf, over = false, ex = 512, ey = 200, tx = 512, ty = 200, down = false, items = [], nets = [], fx = [], eaten = 0, trashEaten = 0, airEmpty = false, air = 100, slowUntil = 0, tangled = null, told = new Set();
+  let stopped = false, raf, over = false, ex = 512, ey = 200, tx = 512, ty = 200, pid = null, items = [], nets = [], fx = [], eaten = 0, trashEaten = 0, airEmpty = false, air = 100, slowUntil = 0, tangled = null, told = new Set();
   const t0 = vnow(); let last = t0, nextSpawn = t0 + 700, nextNet = t0 + 4000, netsLeft = L.net, hintAt = 0;
   play.innerHTML = `<canvas id="cv" width="${W}" height="${H}" style="position:absolute;left:0;top:40px;touch-action:none"></canvas><div class="say" id="tsc" style="left:20px;top:0;font-size:22px;padding:0 20px;z-index:3"></div>`;
   const cv = document.getElementById('cv'), g = hidpi(cv, W, H), pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
-  cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch (x) { } down = true; [tx, ty] = pos(e); if (tangled) { tangled.tap++; SND.pop(); if (tangled.tap >= tangled.need) { tangled.net.gone = 1; tangled = null; toast('掙脫了!快去換氣', 2000); } } };
-  cv.onpointermove = e => { if (down) [tx, ty] = pos(e); };
-  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+  cv.onpointerdown = e => {
+    if (pid === null || pid === e.pointerId || e.isPrimary) { pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { } [tx, ty] = pos(e); }      // 只有第一根手指能帶海龜走;isPrimary:漏接放開事件時還能重新接手
+    if (tangled) { tangled.tap++; SND.pop(); if (tangled.tap >= tangled.need) { tangled.net.gone = 1; tangled = null; toast('掙脫了!快去換氣', 2000); } }
+  };
+  cv.onpointermove = e => { if (e.pointerId === pid) [tx, ty] = pos(e); };
+  cv.onpointerup = cv.onpointercancel = e => { if (e.pointerId === pid) pid = null; };
   const tell = (k, txt) => { if (told.has(k)) return; told.add(k); toast(txt, 5200); say(txt); };
   const hud = () => { document.getElementById('tsc').innerHTML = CH.e + ' ' + zh(CH.n) + '  ' + zh('吃到') + ' ' + eaten + ' / ' + L.goal + '  ·  ' + zh('換氣') + ' ' + '▮'.repeat(Math.max(0, Math.ceil(air / 10))) + '<span style="opacity:.25">' + '▮'.repeat(10 - Math.max(0, Math.ceil(air / 10))) + '</span>'; };
   const spawn = now => {
@@ -89,7 +92,7 @@ GAMES.stars = (play, done, loc, Ls) => {
       items = items.filter(i => {
         if (Math.hypot(i.x - ex, i.y - ey) < 52) {
           if (i.bad) { trashEaten++; perfMiss(); slowUntil = now + 4000; SND.soft(); fx.push({ x: i.x, y: i.y, t: 0, txt: '😖' }); tell('h' + i.k, TU.HARM[i.k]); }
-          else { eaten++; SND.pop(); fx.push({ x: i.x, y: i.y, t: 0, txt: '+1' }); if (eaten >= L.goal) win(); }
+          else { eaten++; SND.pop(); fx.push({ x: i.x, y: i.y, t: 0, txt: '+1' }); if (eaten >= L.goal && !over) win(); }
           return false;
         }
         return i.x > -80 && i.x < W + 80;
@@ -136,7 +139,7 @@ LG.CH = [
   { n: '小海灘的夜晚', e: '🏖️', know: '小海龜孵出來以後,會朝最亮的地方爬,那是月光照著的大海。可是房子的燈光太亮,牠們就會爬錯方向。把窗戶的燈關掉,小海龜才找得到海。' },
   { n: '路燈變紅光', e: '🏮', know: '海邊的路燈也會讓小海龜迷路。有些保護區把路燈換成紅色的燈,小海龜比較不會被紅光影響,人也還是看得清楚路。' },
   { n: '連動的窗戶', e: '🔗', know: '有些房子的燈用同一個開關,按一個,另一個也會跟著亮或暗。找出它們的關係,想一想要按哪裡。' },
-  { n: '望安保護區', e: '🐢', know: '澎湖的望安島,是台灣綠蠵龜最重要的產卵地,那裡設有保護區。晚上把不需要的燈關掉,不但保護小海龜,也能節省電。' }
+  { n: '望安保護區', e: '🐢', know: '澎湖的望安島,是台灣綠蠵龜很重要的產卵地,那裡設有保護區。晚上把不需要的燈關掉,不但保護小海龜,也能節省電。' }
 ];
 LG.LV = [
   { ch: 0, t: '按一格,它和旁邊的燈一起換', h: '按一格,它和上下左右的燈會一起換亮暗。把所有的燈都關掉!', n: 3, k: 2, seed: 11 },

@@ -28,7 +28,7 @@ function placeFriends(map) {
 const FRIENDS_D4 = `plum|國花梅花|🌸|plant|plant|我是梅花,是中華民國的國花。我在寒冷的冬天快結束的時候開花,有五片圓形的花瓣,香氣濃郁的,象徵不怕冷、很堅強。
 tung|油桐花|🤍|plant|plant|我是油桐花。每年四、五月我會開出白色的小花,風一吹就一朵一朵落下來,像下雪一樣,客家人還有一個桐花祭。
 kapok|木棉花|🌺|plant|plant|我是木棉花。春天的時候,我的葉子還沒長出來,樹上就先開滿大大的橘紅色花,花掉到地上還會發出啪的一聲。
-phoenix|鳳凰花|🌺|plant|plant|我是鳳凰花,也叫鳳凰木。我在六月畢業的季節開滿紅色的花,所以大家一看到我,就想到要和同學說再見了。台南市把我選成市花。
+phoenix|鳳凰花|🌺|plant|plant|我是鳳凰花,也叫鳳凰木。我在六月畢業的季節開滿紅色的花,所以大家一看到我,就想到要和同學說再見了。台南市把我選成市樹。
 hydrangea|八仙花|💠|plant|plant|我是八仙花,也叫繡球花。我的花團圓形的,顏色會跟著土壤改變:泥土比較酸就變藍色,比較鹼就變粉紅色,春末夏初開得最漂亮。
 calla|海芋|🤍|plant|plant|我是海芋。我白色的「花瓣」像一個小喇叭,其實是包著花的苞片,裡面黃黃細緻的才是花。陽明山竹子湖每年春天都有很多人來看我。
 ginger|野薑花|🤍|plant|plant|我是野薑花。我的花是白色的,像一隻隻小蝴蝶,有很濃很香的味道,喜歡長在水邊潮濕的地方,夏天和秋天開花。
@@ -46,7 +46,7 @@ stripeSquirrel|條紋松鼠|🐿️|squeak|mam|我是條紋松鼠。我的背上
 mole|台灣鼴鼠|🐾|squeak|mam|我是台灣鼴鼠。我的眼睛很小,前腳像一雙大鏟子,最會在土裡挖地道。我住在地底下,平常很難被看見。
 wildBoar|山豬|🐗|squeak|mam|我是山豬,也叫台灣野豬。我有大大的鼻子,會在地上拱土找食物,公山豬還有長長的獠牙。我在原住民族的文化裡是很重要的動物。
 weasel|黃鼠狼|🐾|squeak|mam|我是黃鼠狼,身體細細長長,毛是黃褐色的,動作靈活,可以鑽進很小的洞裡。我喜歡抓老鼠吃,是農田的小幫手。
-hedgehog|刺蝟|🦔|squeak|mam|我是刺蝟。我的背上有很多又硬又尖的刺,遇到危險就縮成一顆刺球。在金門的草叢和田野間,可以找到我的蹤跡。
+hedgehog|刺蝟|🦔|squeak|mam|我是刺蝟。我的背上有很多又硬又尖的刺,遇到危險就縮成一顆刺球。我在日本是外來種,是被人從外國帶來的,現在箱根附近的小田原也找得到我。
 bambooViper|赤尾青竹絲|🐍|squeak|mam|我是赤尾青竹絲。我的身體是綠色的,尾巴尖尖紅色的,常躲在草叢和樹枝上。我有毒,看到我請慢慢走開,不要靠近。
 cobra|眼鏡蛇|🐍|squeak|mam|我是台灣眼鏡蛇。我生氣的時候會把脖子兩邊撐開,變得扁扁的,是有毒的蛇。看到我請走開,趕快告訴大人。
 pitViper|龜殼花|🐍|squeak|mam|我是龜殼花。我的身上有一塊一塊像龜殼的花紋,頭是三角形的,是有毒的蛇。我常常躲在草叢和石頭邊,走路要小心。
@@ -164,7 +164,7 @@ placeFriends({ rabbit: ['gaomei', 'qigu'],
   lotus: ['lotus', 'guanziling'], roselle: ['taimali', 'luye', 'chishang'], cosmos: ['yuli', 'chishang'], sunflower: ['yuli', 'qixingtan', 'luye'],
   wisteria: ['maokong', 'chiang'], osmanthus: ['xitou', 'sanxia'], magnolia: ['longshan', 'lukang'],
   badger: ['wulai', 'maokong'], mongoose: ['wulai', 'taroko'], redSquirrel: ['chiang', 'baguashan', 'sanyi'], stripeSquirrel: ['xitou', 'alishan'],
-  hedgehog: ['shuitou', 'juguang', 'guningtou'], mole: ['hehuan', 'alishan'], wildBoar: ['sandimen', 'wutai', 'taroko'], weasel: ['beipu', 'neiwan'],
+  hedgehog: ['hakone'], mole: ['hehuan', 'alishan'], wildBoar: ['sandimen', 'wutai', 'taroko'], weasel: ['beipu', 'neiwan'],
   bambooViper: ['wulai', 'taipingshan', 'sanxia'], cobra: ['daxi', 'guanziling'], pitViper: ['maokong', 'lalashan'], treeLizard: ['taroko', 'sanxia'],
   gecko: ['jiufen', 'shilin', 'lukang'], skink: ['yangming', 'shoushan'], boxTurtle: ['xitou', 'sanyi', 'wutai'], pondTurtle: ['lotus', 'bitan', 'lantan'],
   rhinoBeetle: ['xitou', 'lalashan', 'sanyi'], stagBeetle: ['alishan', 'lalashan'], armBeetle: ['taipingshan', 'wulai'], longhorn: ['yangming', 'baguashan'],

@@ -35,9 +35,9 @@ MK.CH = [
   { n: '預算和找錢', e: '🧾', know: '媽媽給的錢有預算,不能花超過。老闆有時候也會算錯,找錢的時候要自己算:付出去的錢減掉要付的錢,就是應該找回來的。買到的種子要種到開心農場,澆水等它長大、收成了,才變成食材,種子不能直接吃。' },
   { n: '京都錦市場', e: '🗾', know: '京都的錦市場有「京都的廚房」的稱號,賣新鮮的魚、漬物、乾貨和玉子燒。日本用日圓,硬幣有一、五、十、五十、一百、五百圓,五圓和五十圓中間有個洞。五圓的日文念起來和「有緣」一樣,大家覺得五圓硬幣會帶來好緣分。' }
 ];
-// 關卡:wal 錢包(面額:張數)、tx 每個攤位一筆交易 { st, r:[行], wr 這一筆老闆找錯多少(負的是少找) }、行 { o:[可以買的商品], g 公克 或 n 個數, up 可以多買一點 }、
+// 關卡:wal 錢包(面額:張數;要夠付最貴的買法,才不會買到一半沒錢)、tx 每個攤位一筆交易 { st, r:[行], wr 這一筆老闆找錯多少(負的是少找) }、行 { o:[可以買的商品], g 公克 或 n 個數, up 可以多買一點 }、
 //       sl 預算比最省多幾元、show 收據給多少提示(2 每一行加總 1 只有每一行 0 都要自己算)、gift 過關第一次送的種子
-MK.W = { tw: { 100: 1, 50: 1, 10: 3, 5: 2, 1: 10 }, tw2: { 100: 2 }, jp: { 1000: 1, 500: 1, 100: 4, 50: 1, 10: 4, 5: 2 }, jp2: { 1000: 2 } };
+MK.W = { tw: { 100: 1, 50: 1, 10: 3, 5: 2, 1: 10 }, tw2: { 100: 2 }, tw3: { 100: 3 }, tw4: { 100: 2, 50: 2, 10: 3, 5: 2, 1: 10 }, jp: { 1000: 1, 500: 1, 100: 4, 50: 1, 10: 4, 5: 2 }, jp2: { 1000: 2 } };
 MK.LV = [
   { ch: 0, t: '三顆雞蛋', h: '媽媽的清單:雞蛋 3 顆。想一想一顆多少錢,三顆要付多少。', reg: 'tw', wal: MK.W.tw, show: 2, sl: 20, tx: [{ st: 'egg', r: [{ o: ['egg'], n: 3 }] }] },
   { ch: 0, t: '雞蛋和鴨蛋', h: '雞蛋 6 顆、鴨蛋 3 顆,兩種都在蛋攤買。', reg: 'tw', wal: MK.W.tw, show: 2, sl: 10, tx: [{ st: 'egg', r: [{ o: ['egg'], n: 6 }, { o: ['duck'], n: 3 }] }] },
@@ -47,9 +47,9 @@ MK.LV = [
   { ch: 1, t: '魚和米', h: '虱目魚 450 公克、白米 900 公克。自己算算看一共多少錢。', reg: 'tw', wal: MK.W.tw, show: 0, sl: 10, tx: [{ st: 'fish', r: [{ o: ['milkfish'], g: 450 }] }, { st: 'grain', r: [{ o: ['rice'], g: 900 }] }] },
   { ch: 2, t: '一盒比較划算嗎', h: '要買 12 顆雞蛋。一整盒 10 顆比較便宜,剩下的再單買。', reg: 'tw', wal: MK.W.tw, show: 1, sl: 0, tx: [{ st: 'egg', r: [{ o: ['egg'], n: 12 }] }] },
   { ch: 2, t: '買多比較便宜', h: '白米要買至少 1500 公克。滿 1800 公克每斤比較便宜,算算看哪個划算。', reg: 'tw', wal: MK.W.tw, show: 0, sl: 0, tx: [{ st: 'grain', r: [{ o: ['rice'], g: 1500, up: 1 }] }] },
-  { ch: 2, t: '兩樣都要省', h: '豬五花或雞胸肉都可以,買 600 公克,選便宜的。再買雞蛋 9 顆。', reg: 'tw', wal: MK.W.tw, show: 0, sl: 0, tx: [{ st: 'meat', r: [{ o: ['pork', 'chicken'], g: 600 }] }, { st: 'egg', r: [{ o: ['egg'], n: 9 }] }] },
+  { ch: 2, t: '兩樣都要省', h: '豬五花或雞胸肉都可以,買 600 公克,選便宜的。再買雞蛋 9 顆。', reg: 'tw', wal: MK.W.tw4, show: 0, sl: 0, tx: [{ st: 'meat', r: [{ o: ['pork', 'chicken'], g: 600 }] }, { st: 'egg', r: [{ o: ['egg'], n: 9 }] }] },
   { ch: 3, t: '老闆找對了嗎', h: '錢包裡只有兩張 100 元,會找錢。數一數找的錢對不對!', reg: 'tw', wal: MK.W.tw2, show: 0, sl: 10, tx: [{ st: 'egg', r: [{ o: ['egg'], n: 5 }] }, { st: 'fish', r: [{ o: ['mackerel'], g: 300 }], wr: -10 }] },
-  { ch: 3, t: '三個攤位', h: '雞胸肉 450 公克、雞蛋 8 顆、白米 600 公克。有人會找錯錢喔。', reg: 'tw', wal: MK.W.tw2, show: 0, sl: 5, tx: [{ st: 'meat', r: [{ o: ['chicken'], g: 450 }] }, { st: 'egg', r: [{ o: ['egg'], n: 8 }], wr: -5 }, { st: 'grain', r: [{ o: ['rice'], g: 600 }] }] },
+  { ch: 3, t: '三個攤位', h: '雞胸肉 450 公克、雞蛋 8 顆、白米 600 公克。有人會找錯錢喔。', reg: 'tw', wal: MK.W.tw3, show: 0, sl: 5, tx: [{ st: 'meat', r: [{ o: ['chicken'], g: 450 }] }, { st: 'egg', r: [{ o: ['egg'], n: 8 }], wr: -5 }, { st: 'grain', r: [{ o: ['rice'], g: 600 }] }] },
   { ch: 3, t: '種子和魚', h: '買鯖魚 300 公克、番茄種子 1 包。種子要種到開心農場。', reg: 'tw', wal: MK.W.tw2, show: 0, sl: 5, gift: { 番茄: 1 }, tx: [{ st: 'fish', r: [{ o: ['mackerel'], g: 300 }], wr: 10 }, { st: 'seed', r: [{ o: ['s_tomato'], n: 1 }] }] },
   { ch: 4, t: '京都的雞蛋', h: '要 6 顆雞蛋。一顆 40 圓,一盒 6 顆 210 圓。', reg: 'jp', wal: MK.W.jp, show: 1, sl: 0, tx: [{ st: 'jegg', r: [{ o: ['j_egg'], n: 6 }] }] },
   { ch: 4, t: '魚和漬物', h: '日本的價錢是每 100 公克多少圓。鯖魚 300 公克、千枚漬 150 公克。', reg: 'jp', wal: MK.W.jp, show: 0, sl: 0, tx: [{ st: 'jfish', r: [{ o: ['j_mackerel'], g: 300 }] }, { st: 'jdry', r: [{ o: ['j_pickle'], g: 150 }] }] },
@@ -60,8 +60,9 @@ MGL.calc = MK.LV;
 
 // ---- 算錢(純函式)----
 MK.jin = g => { const n = g / 600; return Number.isInteger(n) ? n + ' 斤' : Number.isInteger(n * 2) ? (n < 1 ? '半斤' : Math.floor(n) + ' 斤半') : Math.round(n * 100) / 100 + ' 斤'; };
-// 秤重的錢:台灣單價是一斤、日本是 100 公克。滿 bulk.min 公克,整個改用 bulk.p
-MK.priceW = (it, g, reg) => { const p = it.bulk && g >= it.bulk.min ? it.bulk.p : it.p; return p * g / (reg === 'jp' ? 100 : 600); };
+// 秤重的錢:台灣單價是一斤、日本是 100 公克。滿 bulk.min 公克,整個改用 bulk.p。不是整數就四捨五入
+MK.exactW = (it, g, reg) => { const p = it.bulk && g >= it.bulk.min ? it.bulk.p : it.p; return p * g / (reg === 'jp' ? 100 : 600); };
+MK.priceW = (it, g, reg) => Math.round(MK.exactW(it, g, reg));
 // 一個一個賣:s 單買、b 整盒
 MK.priceP = (it, s, b) => s * it.p + b * (it.box ? it.box.p : 0);
 // 這一行(一個清單項目)花多少、買得對不對。c = { 商品: 公克或個數, 商品+'#': 整盒數 }
@@ -108,7 +109,7 @@ GAMES.calc = (play, done, loc, Ls) => {
     .mkm.drag{transition:none;z-index:60;cursor:grabbing}.mkp{position:absolute;box-sizing:border-box;border-radius:16px;background:rgba(255,255,255,.88);border:4px solid #c9a96a;padding:8px 12px}
     .mkc{position:absolute;box-sizing:border-box;border-radius:16px;background:#fffaf0;border:4px solid #c9a96a;padding:6px 10px;font-size:20px;display:flex;align-items:center;gap:8px}
     .mks{position:absolute;box-sizing:border-box;width:200px;height:170px;border-radius:20px;background:linear-gradient(#ffe9b8,#ffd37a);border:5px solid #c98a2a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:0 5px 0 #a8701c}
-    .mks.ok{filter:grayscale(.6);opacity:.65}.mkb{display:inline-block;min-width:34px;height:42px;line-height:42px;padding:0 3px;border-radius:12px;background:#ffb300;border:0;font-size:16px;font-weight:700;color:#4a3000;cursor:pointer;margin:0 2px;text-align:center;box-shadow:0 3px 0 #b87d00}</style>`);
+    .mks.ok{filter:grayscale(.6);opacity:.65}.mkb{display:inline-block;box-sizing:border-box;min-width:48px;height:48px;line-height:48px;padding:0 3px;border-radius:12px;background:#ffb300;border:0;font-size:17px;vertical-align:middle;font-weight:700;color:#4a3000;cursor:pointer;margin:0 2px;text-align:center;box-shadow:0 3px 0 #b87d00}</style>`);
   const nm = k => MK.IT[k].n, u = () => MON.u;
   const lineText = r => {
     const it = MK.IT[r.o[0]], names = r.o.map(nm).join('或'), q = it.u === 'w' ? ((reg === 'tw' && L.ch === 1 && L.n <= 2) ? MK.jin(r.g) : (r.up ? '至少 ' : '') + r.g + ' 公克') : r.n + ' ' + it.un;
@@ -140,9 +141,9 @@ GAMES.calc = (play, done, loc, Ls) => {
       const it = MK.IT[k], x = wide ? 24 : 24 + (i % 2) * 490, y = wide ? 126 + i * 150 : 126 + Math.floor(i / 2) * 162;
       const price = it.u === 'w' ? (reg === 'jp' ? '100 公克 ' + it.p + ' ' + u() : '一斤 ' + it.p + ' ' + u()) + (it.bulk ? ',滿 ' + it.bulk.min + ' 公克一斤 ' + it.bulk.p + ' ' + u() : '') : '一' + it.un + ' ' + it.p + ' ' + u() + (it.box ? ',一盒 ' + it.box.n + ' ' + it.un + ' ' + it.box.p + ' ' + u() : '');
       let ctl;
-      if (it.u === 'w') { const g = c[k] || 0; ctl = `<span class="mkb" data-k="${k}" data-d="-100">−100</span><span class="mkb" data-k="${k}" data-d="-50">−50</span> <b style="font-size:19px;display:inline-block;min-width:130px;text-align:center;white-space:nowrap">⚖️ ${g} ${zh('公克')}${reg === 'tw' && g ? ' <small style="font-size:15px">' + zh('=' + MK.jin(g)) + '</small>' : ''}</b> <span class="mkb" data-k="${k}" data-d="50">+50</span><span class="mkb" data-k="${k}" data-d="100">+100</span>`; }
+      if (it.u === 'w') { const g = c[k] || 0; ctl = `<span class="mkb" data-k="${k}" data-d="-100">−100</span><span class="mkb" data-k="${k}" data-d="-50">−50</span> <b style="font-size:19px;display:inline-block;min-width:130px;text-align:center;white-space:nowrap;vertical-align:middle">⚖️ ${g} ${zh('公克')}${reg === 'tw' && g ? '<small style="font-size:15px">' + zh('=' + MK.jin(g)) + '</small>' : ''}</b> <span class="mkb" data-k="${k}" data-d="50">+50</span><span class="mkb" data-k="${k}" data-d="100">+100</span>`; }
       else { ctl = `<span class="mkb" data-k="${k}" data-d="-1">−</span> <b style="font-size:24px;display:inline-block;min-width:80px;text-align:center">${c[k] || 0} ${zh(it.un)}</b> <span class="mkb" data-k="${k}" data-d="1">+</span>` + (it.box ? `${wide ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '<br>'}<span class="mkb" data-k="${k}#" data-d="-1">−</span> <b style="font-size:20px;display:inline-block;min-width:130px;text-align:center">${c[k + '#'] || 0} ${zh('盒(' + it.box.n + it.un + ')')}</b> <span class="mkb" data-k="${k}#" data-d="1">+</span>` : ''); }
-      return `<div class="mkp" style="left:${x}px;top:${y}px;width:${wide ? 960 : 480}px;height:${wide ? 138 : 152}px;font-size:20px"><span style="font-size:44px;vertical-align:middle">${it.e}</span> <b>${zh(it.n)}</b> <span style="font-size:17px;color:#7a5a20">${zh(price)}</span><div style="margin-top:6px;white-space:nowrap">${ctl}</div></div>`;
+      return `<div class="mkp" style="left:${x}px;top:${y}px;width:${wide ? 960 : 480}px;height:${wide ? 138 : 152}px;font-size:20px"><span style="font-size:44px;vertical-align:middle${it.bulk ? ';float:left;margin-right:6px' : ''}">${it.e}</span> <b>${zh(it.n)}</b> <span style="font-size:17px;color:#7a5a20">${zh(price)}</span><div style="margin-top:6px;white-space:nowrap;clear:both">${ctl}</div></div>`;
     };
     play.innerHTML = head(`${MK.ST[s][1]} ${zh(MK.ST[s][0])}  ·  🧾 ${zh('清單:' + (ti >= 0 ? L.tx[ti].r.map(lineText).join('、') : '這個攤位不用買東西'))}`) + items.map(card).join('') + `<div id="mkbar"></div>`;
     play.querySelectorAll('.mkb').forEach(b => b.onclick = () => {
@@ -166,7 +167,7 @@ GAMES.calc = (play, done, loc, Ls) => {
   // ---- 3. 結帳:拖硬幣鈔票付錢、數找的錢 ----
   function checkout(ti, total, lines) {
     view = 'pay'; curTx = ti; curTotal = total; tray = []; pending = null; const t = L.tx[ti], s = t.st, sh = L.show;
-    const rcpt = lines.map(l => { const it = MK.IT[l.k], q = it.u === 'w' ? l.c[l.k] + ' 公克' : (l.c[l.k] || 0) + ' ' + it.un + ((l.c[l.k + '#']) ? '+' + l.c[l.k + '#'] + ' 盒' : ''); return `<div>${it.e} ${zh(it.n + ' ' + q)}${sh >= 1 ? ' = <b>' + l.cost + '</b> ' + zh(u()) : ''}</div>`; }).join('');
+    const rcpt = lines.map(l => { const it = MK.IT[l.k], q = it.u === 'w' ? l.c[l.k] + ' 公克' : (l.c[l.k] || 0) + ' ' + it.un + ((l.c[l.k + '#']) ? '+' + l.c[l.k + '#'] + ' 盒' : ''); return `<div>${it.e} ${zh(it.n + ' ' + q)}${sh >= 1 ? ' = <b>' + l.cost + '</b> ' + zh(u()) : ''}${it.u === 'w' && MK.exactW(it, l.c[l.k], reg) % 1 ? '<br><small>' + zh('(四捨五入到整數)') + '</small>' : ''}</div>`; }).join('');
     play.innerHTML = head(`${MK.ST[s][1]} ${zh(MK.ST[s][0] + ':結帳')}`) +
       `<div class="mkp" style="left:740px;top:122px;width:260px;height:260px;font-size:20px;line-height:1.6"><b>${zh('小單子')}</b>${rcpt}${sh >= 2 ? `<hr><b>${zh('一共 ' + total + ' ' + u())}</b>` : `<hr><span style="color:#a05a10">${zh(sh ? '自己加起來' : '自己算算看')}</span>`}</div>
       <div class="mkp" style="left:30px;top:122px;width:340px;height:430px"><b>👛 ${zh('我的錢包')}</b></div><div class="mkp" id="mktr" style="left:390px;top:122px;width:340px;height:430px;background:rgba(255,250,220,.95)"><b>🧾 ${zh('要付的錢')}</b><div id="mksum" style="font-size:20px;margin-top:2px"></div></div>
@@ -252,7 +253,7 @@ GAMES.calc = (play, done, loc, Ls) => {
       if (fin || busy) return;
       if (view === 'market') { const ti = txDone.findIndex(d => !d); const t = L.tx[ti]; const m = '先去' + MK.ST[t.st][0] + ':' + t.r.map(lineText).join('、'); toast(m, 4200); say(m); return; }
       if (view === 'stall') { const t = L.tx[curTx], o = t ? MK.opt(L, t.r[0]) : null; if (!t) { toast('回市場看看清單'); return; } const m = t.r.map(r => { const q = MK.opt(L, r), k = Object.keys(q.c).find(x => q.c[x] > 0 && !x.includes('#')) || Object.keys(q.c)[0], it = MK.IT[k.replace('#', '')]; return it.n + (it.u === 'w' ? ' ' + q.c[k] + ' 公克' : ' ' + Object.keys(q.c).map(x => x.includes('#') ? q.c[x] + ' 盒' : q.c[x] + ' ' + it.un).filter(z => !/^0 /.test(z)).join('+')); }).join('、'); toast('比較省的買法:' + m, 5200); say('比較省的買法:' + m); return; }
-      if (view === 'pay' && !pending) { const t = L.tx[curTx]; const tot = t.r.reduce((a, r) => a + MK.opt(L, r).cost, 0); toast('這一筆比較省的買法是 ' + tot + ' ' + u() + '。付的錢要大於或等於它', 4200); say('這一筆比較省的買法是 ' + tot + ' ' + u()); return; }
+      if (view === 'pay' && !pending) { const t = L.tx[curTx]; const tot = t.r.reduce((a, r) => a + MK.opt(L, r).cost, 0); const m = curTotal > tot ? '你選的東西一共 ' + curTotal + ' ' + u() + ',付的錢要大於或等於它。按「回去改」,還有更省的買法' : '這一筆一共 ' + tot + ' ' + u() + '。付的錢要大於或等於它'; toast(m, 4200); say(m); return; }
       toast('付的錢減掉東西的錢,就是要找的錢', 3600);
     }
   };
