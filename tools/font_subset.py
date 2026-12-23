@@ -1,4 +1,4 @@
-"""把 jf open 粉圓只留遊戲用到的字，輸出 fonts/huninn.woff2。
+"""把 jf open 粉圓只留遊戲用到的字，改名成 NoreenRound，輸出 fonts/NoreenRound.woff2。
 
 新增文字後重跑一次：
     tools/.venv/bin/python tools/font_subset.py
@@ -19,7 +19,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'tools', 'fonts', 'jf-openhuninn-2.1.ttf')
-OUT = os.path.join(ROOT, 'fonts', 'huninn.woff2')
+OUT = os.path.join(ROOT, 'fonts', 'NoreenRound.woff2')
 
 files = []
 for pat in ('*.js', '*.html', '*.json', 'eel_adventure/**/*.js', 'eel_adventure/**/*.html', 'eel_adventure/**/*.json'):
@@ -45,6 +45,10 @@ font = subset.load_font(SRC, opt)
 s = subset.Subsetter(opt)
 s.populate(unicodes=keep)
 s.subset(font)
+# 修改過的字型不能再用保留名稱 'open huninn'、'huninn'(OFL 第 3 條);版權、商標、作者、授權(ID 0、7、9、13…)照原文留著
+for rec in font['name'].names:
+    if rec.nameID in (1, 3, 4, 6, 16, 18, 21, 25):
+        rec.string = 'NoreenRound'
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 subset.save_font(font, OUT, opt)
 print(f'{len(keep)} 個字 → {OUT} ({os.path.getsize(OUT) / 1024:.0f} KB)')

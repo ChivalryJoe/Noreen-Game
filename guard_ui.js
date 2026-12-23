@@ -116,6 +116,18 @@ function gdEvoBook(back) {
   });
   return ov;
 }
+/* 表情符號小圖快取:戰鬥中每幀有幾百個表情符號,先各畫成一張小圖再貼。只收純彩色表情符號(金額、倒數、✔✖ 照舊直接畫字);滿了丟最舊的 */
+const GD_SPR = new Map(), GD_SPR_MAX = 200, GD_EMO = /^(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|\p{Emoji_Modifier}|\u200D)+$/u;
+/** t 文字、px 字級、k 畫布倍率、a 填色的透明度 → 小圖(文字在正中央,單位是畫布像素);不能快取回傳 null */
+function gdSprite(t, px, k, a) {
+  const key = t + '|' + px + '|' + k + '|' + a, hit = GD_SPR.get(key); if (hit) return hit;
+  if (!GD_EMO.test(t)) return null;
+  const c = document.createElement('canvas'), s = c.getContext('2d'), font = px * k + 'px sans-serif'; if (!s) return null;
+  s.font = font; c.width = 2 * Math.ceil(s.measureText(t).width / 2 + px * k * .25); c.height = 2 * Math.ceil(px * k);      // 四周留邊,不切到字形
+  s.font = font; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillStyle = 'rgba(0,0,0,' + a + ')'; s.fillText(t, c.width / 2, c.height / 2);      // 改大小會清掉設定,字型要再設一次
+  if (GD_SPR.size >= GD_SPR_MAX) GD_SPR.delete(GD_SPR.keys().next().value);
+  GD_SPR.set(key, c); return c;
+}
 GAMES.guard = (play, done, loc, Ls) => {
   const LL = Ls[0] && Ls[0].hard ? GD.LVH : GD.LV, gi = Math.max(0, Math.min(LL.length - 1, (Ls[0] && Ls[0].gi) || 0)), L = Ls[0] && Ls[0].adv && loc ? gdAdvLv(loc) : LL[gi], M = GD.MAPS[L.map], BW = GD.W, BH = GD.H;
   // 出發時的選擇(上次的選擇照現在的塔位、朋友整理成合法的)
@@ -638,7 +650,12 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
 
   /* ---------- 畫面 ---------- */
-  const label = (t, x, y, sz) => { g.font = sz + 'px sans-serif'; g.fillText(t, x, y); };
+  const gk = g.getTransform().a; GD_SPR.clear();      // 每次進遊戲重做小圖
+  const label = (t, x, y, sz) => {
+    const px = Math.ceil(sz), m = /([\d.]+)\)$/.exec(g.fillStyle), c = gdSprite(t, px, gk, m ? Math.round(m[1] * 20) / 20 : 1);      // 填色半透明時,表情符號也會跟著變淡;取整成 20 級,小圖才不會一直增加
+    if (!c) { g.font = sz + 'px sans-serif'; g.fillText(t, x, y); return; }
+    const r = sz / px / gk, w = c.width * r, h = c.height * r; g.drawImage(c, Math.round((x - w / 2) * gk) / gk, Math.round((y - h / 2) * gk) / gk, w, h);      // 對齊畫布像素,才不會糊
+  };
   const ring = (x, y, r, fill, stroke, lw = 3, dash) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { if (dash) g.setLineDash(dash); g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); g.setLineDash([]); } };
   const barAt = (x, y, f, w = 38) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - w / 2, y, w, 6); g.fillStyle = f > .5 ? '#5bd45b' : f > .25 ? '#ffc23d' : '#ff5a4a'; g.fillRect(x - w / 2, y, w * Math.max(0, f), 6); };
   function draw(now) {

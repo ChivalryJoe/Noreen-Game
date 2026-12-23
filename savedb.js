@@ -226,6 +226,8 @@ function saveWarn(msg) {
 }
 addEventListener('pagehide', () => { if (_saveT) saveNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && _saveT) saveNow(); });
+// 請瀏覽器不要自動清掉存檔(iPad Safari 太久沒開會清);沒有這個功能或被拒絕都照常玩
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
 
 /* ---------- 匯出 / 匯入 / 還原 ---------- */
 async function exportData(name) {      // 主存檔字串 + 圖片,一起打包

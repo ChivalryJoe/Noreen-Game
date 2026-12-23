@@ -37,7 +37,7 @@
     on: { sfx: true, bgm: true }, buf: {}, ctx: null, loaded: false, timer: 0, cur: null,
     ac() {
       if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) try { this.ctx = new C(); } catch (e) { } }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { });
+      if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
       return this.ctx;
     },
     async load(man, base) {      // 第一次碰螢幕時呼叫(iPad 規定要使用者操作後才能出聲)
@@ -75,6 +75,11 @@
     },
     stopBgm() { clearInterval(this.timer); this.timer = 0; if (this.cur) { try { this.cur.stop(); } catch (e) { } this.cur = null; } }
   };
+
+  // 切到別的 App 再回來,iOS 會把聲音停住:回來時叫醒,叫不醒就等下一次碰螢幕(還沒建立就不建立)
+  const wake = () => { if (AU.ctx && !document.hidden) AU.ac(); };
+  document.addEventListener('visibilitychange', wake);
+  ['pageshow', 'pointerdown', 'pointerup'].forEach(k => addEventListener(k, wake, true));
 
   /* ---------- 操作:鍵盤 + 觸控按鈕(preview.html 呼叫 EA.press) ---------- */
   const IN = EA.input = { held: {}, hit: new Set() };       // held 按住中;hit 這一格剛按下

@@ -1,3 +1,10 @@
+[NoreenRound]
+這是 jf open 粉圓(jf open huninn)2.1 的修改版,改名為 NoreenRound:只留遊戲用到的字,另外補了 377 個字
+(374 個來自 Google Fonts 的 Huninn,3 個來自 Chiron GoRound TC)。原本的版權和保留字型名稱列在下面。
+
+[Huninn](Google Fonts 版,用來補字)
+Copyright 2025 The Huninn Project Authors (https://github.com/justfont/Huninn)
+
 [Kosugi Maru]
 Copyright (c) 2010 MOTOYA CO.,LTD.      
 

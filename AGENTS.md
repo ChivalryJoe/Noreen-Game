@@ -1,8 +1,11 @@
-# AGENTS.md：明信片與動植物美術交接
+# AGENTS.md：花園鰻大冒險 統一規範
 
-這份是給 OpenAI Codex（以及操作它的畫家）看的工作規範，也是這一波美術規格**唯一的準則**。其他文件和這份衝突時，以這份為準。
+## 你是哪一種角色（先看這裡）
 
-`docs/ui-proposal/art-style-B.md`（B 扁平貼紙風）已經廢止，不要照它畫。
+- **做美術交接的**（OpenAI Codex，以及操作它的畫家）：只看第 1～10 節，那是這一波美術規格**唯一的準則**。裡面的限制全部照舊，包括不改任何程式碼、只在第 6 節那 6 個資料夾新增檔案。第 11 節以後不是給你的工作。
+- **寫程式的**（Claude、Codex 等代理和開發者）：看第 11 節起，每次對話都要遵守。第 1 節的「不改任何程式碼」、第 10 節的「不要自己改」管的是美術角色：第 11 節起要跟著程式現況更新；第 1～10 節沒有使用者指示不要動。碰到明信片、動植物、要小心的生物的圖，才照第 1～10 節。
+
+美術規格和其他文件衝突時，以第 1～10 節為準。`docs/ui-proposal/art-style-B.md`（B 扁平貼紙風）已經廢止，不要照它畫。
 
 ## 1. 你要做什麼
 
@@ -169,3 +172,147 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 ## 10. 這份文件怎麼改
 
 這份文件和 `tools/art_pair.mjs` 只由專案負責人那邊修改。覺得規格有問題、門檻不合理時，寫在回報裡，不要自己改。
+
+---
+
+（第 11 節起給寫程式的代理和開發者）
+
+## 11. 專案全貌與技術棧
+
+- iPad 用的繁體中文網頁遊戲（靜態 PWA），主要玩家 12 歲。照顧花園鰻、到台灣和日本冒險、玩小遊戲學自然知識。
+- **純 Web**：HTML、CSS、JavaScript，沒有框架、沒有打包、沒有編譯。`index.html` 用 `<script>` 依序載入，改完重新整理就看得到。唯一的執行期套件是 `vendor/planck.min.js`（物理引擎）。
+- **JS 有 99 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 98 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
+- **全域腳本**：檔案共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。改函式前先搜尋整個專案有沒有別的檔也在改它。
+- 預計未來用 **Capacitor** 打包成 App（還沒開始，見第 18 節）。
+
+| 分組 | 主要檔案 |
+|---|---|
+| 核心、存檔、成長 | `game.js`、`savedb.js`、`growth.js`、`life*.js`、`levels.js`、`kidui.js` |
+| 語音、注音、伴讀 | `voice.js`、`zhuyin*.js`、`read.js` |
+| 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`town2.js`、`ranch*.js`、`port.js`、`wool.js`、`cook*.js`、`outfits.js` |
+| 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js` |
+| 小遊戲 | `emini.js`（名稱和順序）、`minigames.js`、`games2.js`、`games3.js`、`parking*.js`、`sokoban.js`、`ferry.js`、`rhythm.js` 等；求解器走 `solverw.js` |
+| 虎頭蜂來了！ | `hornet*.js` |
+| 守護家園 | `guard*.js`（見第 14 節） |
+
+名詞照 `GLOSSARY.md`；架構決定在 `docs/adr/`；本機工作票的寫法在 `docs/agents/`。
+
+## 12. 紅線與防呆
+
+1. **不隨意改英文屬性 key**（`flying`、`pierce`、塔和害蟲的代號、存檔欄位等）。要改玩家看到的名稱，只改顯示文字（例如 `GD.CNAME`、資料裡的 `n`）。key 會被規則、編輯器、`guard_data.js`、存檔引用，改了不一定會報錯，只會悄悄失效。
+2. **不隨意改已經收斂的平衡數值**：28 座塔的 659 條進化路線，性價比都在 ±15% 內。使用者要求調整才動，動完跑 `node tools/gd_bal.js` 和相關章節的 `gd_campaign.js`。
+3. **改了中文字，一定要跑 `node tools/gd_check.js -u`** 查注音缺字，並確認字型有新的字（第 16 節）。
+4. **只動被要求的東西**，不順手重構；沒有同意不加第三方套件。
+5. **倉庫是公開的**：不要 commit `.env`、個人資料、本機路徑、參考照片。`.scratch/` 是本機工作票，不進 git。
+6. **不改、不刪 `img/`、`audio/` 裡現有的檔案**，除非使用者指定。
+7. **舊存檔要能繼續用**：新欄位要能補上預設值；不隨意改 `savedb.js` 的 `SAVE_VER`。
+8. 遊戲沒有失敗懲罰、沒有恐怖內容。文字用繁體中文，簡單、完整、正確。
+
+## 13. 工作方式
+
+### 編輯器待設計需求主動偵測（強制優先）
+
+每次啟動對話、被要求匯入或檢查最新的編輯器資料（`guard_data.js` 或相關設定檔）時：
+
+1. **第一時間**自動掃描資料裡有沒有 `needsAiDesign: true` 或 `_pendingAiSpecs`（標記「待 AI 設計新機制」的項目）。
+2. 有的話，**動手改程式之前**先列出所有被標記的項目：名稱、中文描述、備註。
+3. 用 **Plan 模式**提出具體的遊戲機制和反應實作方案，讓使用者討論拍板，拍板後才實作。
+
+```bash
+grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
+```
+
+### 討論、規劃階段（Plan 模式或設計討論）
+
+說清楚建議的設計方向、取捨和背後的原因，並提供具體選項讓使用者決定。
+
+### 實作、執行階段（寫程式、改數值、跑測試）
+
+- **全程靜默執行**：不輸出中間思考過程、階段性進度播報，也不寫「接下來我要讀哪支檔案」這類說明。
+- **省 token**：先搜尋再讀需要的段落，不整份讀大檔；測試輸出只看錯誤和總結；有多種做法時選花費最少的。
+- 驗證網頁只用 headless 瀏覽器確認沒有 console error、DOM 正常渲染；**除非明確要求，否則不產生截圖**。
+- 完成後只輸出精簡的 Markdown 表格和驗收摘要。沒跑的測試、沒做的事要寫出來。
+
+## 14. 守護家園的檔案
+
+| 檔案 | 內容 |
+|---|---|
+| `guard.js`、`guard_trait.js`、`guard_tech.js`、`guard_fx.js` | 規則（積木表 `GD.FXB` 在 `guard_fx.js`） |
+| `guard_content.js` | 新塔、3-5-5 進化樹、合體、戰術領域、互動的資料 |
+| `guard_data.js` | 編輯器寫回的覆蓋檔，最後載入 |
+| `guard_auto.js`、`guard_ui.js` | 英雄自動戰鬥、畫面 |
+| `guard_lv.js` | 18 張地圖（虛線格子）、6 章普通 36 關 + 困難 36 關 |
+| `guard_bal.js` | 平衡計算（遊戲不載入） |
+| `tools/guard_editor.html`、`tools/guard_dashboard.html` | 編輯器、唯讀試看板 |
+
+現況：28 座塔加 2 座政策建築（發電機、檢疫站），佔 1、2、4 格；科技樹 6 枝 × 8 層，共 122 個節點。每一關的設計看 `docs/多格塔位與全新關卡設計總結報告.md`。
+
+## 15. 測試與驗證指令
+
+用法以各檔檔頭為準。改完守護家園跑這一串（可以同時跑）：
+
+```bash
+node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roundtrip_test.js && node tools/gd_auto_test.js && node tools/gd_check.js -u && node tools/gd_smoke.js
+```
+
+| 指令 | 驗什麼 |
+|---|---|
+| `node tools/gd_check.js -u` | 機制單元測試和守護家園文字的注音缺字。不加 `-u` 會多跑「科技樹全部點滿」的整關模擬 |
+| `node tools/gd_dmg_test.js` | 攻防公式：物理、魔法、真實、克制、元素 |
+| `node tools/gd_content_test.js` | 內容：塔、積木、進化、合體、戰術領域、平衡 |
+| `node tools/gd_grid_test.js` | 虛線格子和佔地 |
+| `node tools/gd_roundtrip_test.js` | 編輯器匯出 `guard_data.js` 再載入，值真的進去 |
+| `node tools/gd_auto_test.js` | 英雄自動戰鬥（`-v` 印每一關的比較） |
+| `node tools/gd_smoke.js [game\|editor\|board]` | 遊戲、編輯器、試看板的畫面冒煙測試。**要有 playwright 才測得到遊戲畫面**；沒有的話自動改跑下一列，只測編輯器和試看板 |
+| `node tools/gd_page_smoke.js` | 編輯器、試看板冒煙測試，只要電腦有 Chrome。改了編輯器或試看板就跑 |
+| `node tools/gd_campaign.js 1` | 第 1 章整章實戰驗證；1～6 可以分開同時跑 |
+| `node tools/gd_campaign.js n3 h5` | 只看普通第 3 關、困難第 5 關 |
+| `node tools/gd_campaign.js seq` | 只打普通模式，一路打到最後 |
+| `node tools/gd_campaign.js adv` | 出門冒險的短關 |
+| `node tools/gd_bal.js [塔的代號]` | 每一條進化路線的性價比都要在 ±15% 內，不是只看平均 |
+| `node tools/gd_base.js > x.json` | 改 `guard.js` 前後各跑一次再 diff，看結果有沒有變 |
+| `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
+| `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
+| `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
+
+- 改了關卡、塔、害蟲的數值：跑整章實戰驗證 `gd_campaign.js`，再用 `gd_bal.js` 看數值有沒有偏掉。
+- `tools/gd_smoke_edit.js` 是 `gd_smoke.js` 用的模組，不能單獨跑；`gd_fix.js`、`gd_test_nodes.js` 是測試資料。
+- 改過的 JS 都先跑 `node --check <檔案>`。
+- 沒有 playwright 時，遊戲畫面要用專案負責人本機的冒煙工具（不在這個倉庫）；沒跑就在回報寫明。
+- 觸控手感、iPad Safari 才有的行為，電腦測不到，一律標「待實機驗證」。
+
+## 16. 注音與字型
+
+- 新增的玩家文字都要有注音。`gd_check.js -u` 會列出**守護家園**缺的字，補進 `zhuyin4.js`；虎頭蜂用 `hn_check.js`。它不查 `guard_data.js` 和其他檔案的文字，改到那些要自己對 `zhuyin*.js`。
+- 破音字在文字裡用 `字[注音]` 指定，或加進 `zhuyin3.js` 的上下文規則。文字不要為了避開讀音而改得不自然。
+- 裝置朗讀念錯：改 `voice.js` 的 `TTS_FIX`，不要改句子（配音檔的檔名是照句子算出來的，改句子就對不到檔）。
+- 字型只留遊戲用到的字，檔案是 `fonts/NoreenRound.woff2`。`gd_check.js` **不查字型**；有新的字要重做字型（`tools/font_subset.py`）。重做前先讀檔頭：有一批字是後來另外補的，直接重跑會少掉。
+- 字型改過字，不能用原本的保留名稱，所以叫 `NoreenRound`；授權檔 `fonts/OFL.txt` 要跟著字型走。
+
+## 17. 發版與 git
+
+- 改了遊戲會載入的檔案，`sw.js` 的 `VERSION` 加一（`eel-vN`）。
+- 新的 JS 要同時加進 `index.html` 的 `<script>` 和 `sw.js` 的 `FILES`。`FILES` 只要有一個檔案不存在，離線快取就整批裝不起來，刪檔、改名時要一起改。
+- 工作分支是 `claude/content-overhaul`。`main` 是線上正式版（GitHub Pages），使用者說「上線」才動。開工前先 `git fetch`，看別人有沒有更新。
+- 只 stage 自己改的檔案，不用 `git add .`。
+
+## 18. 待辦路線圖
+
+都還沒開始，沒有使用者指示不要動手。
+
+1. **語音**：暫時維持現狀（`audio/` 的 mp3，沒有的句子用裝置朗讀），未來換成 BreezyVoice。檔名的算法要和 `voice.js` 的 `vkey()` 一樣，並重做清單 `audio/index.json`，可參考 `tools/gen_voice.py`。
+2. **搬到 Cloudflare Pages**：
+   - 網址一變，瀏覽器裡的舊存檔不會跟過去，要先用「存檔保險箱」匯出，到新網址再匯入。
+   - 倉庫有一萬多個檔案（大多是 `audio/`），先查官方現在的檔案數和大小限制。
+3. **Capacitor 打包 App**：用白名單挑檔案，不要整個倉庫打包。
+
+| 要不要進 App | 檔案 |
+|---|---|
+| 要 | `index.html`、`style.css`、`index.html` 載入的 98 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
+| 不要 | `tools/`（含編輯器、試看板）、`guard_bal.js`、`docs/`、`handoff_for_friend/`、所有 `*.md`、`.env`、`.scratch/`、`.github/`、`node_modules/`、`package*.json`、`serve.ps1` |
+| 待決定 | `eel_adventure/`（闖關篇，目前停用）；`audio/`、`img/` 合計約 320 MB，全部放進去還是分批下載；`img/` 裡遊戲還沒用到的圖 |
+
+- 不能直接拿 `sw.js` 的 `FILES` 當白名單：它沒有列 `audio/` 和大部分的 `img/`，又列了試看板用的 `guard_bal.js`、`tools/guard_view.js`、`tools/guard_dashboard.html`。
+- **service worker 在 App 裡要不要用：待決定**。檔案已經在 App 裡，不需要離線快取；不用就不註冊（`index.html` 最後一段）。要用就先把 `tools/` 那幾個檔從 `FILES` 拿掉。
+- App 的存檔和網頁版分開，要用「存檔保險箱」搬。App 裡的語音、音效、存檔都要實機驗證。
+- 上架前先看 `game.js` 的 `CREDITS`：要標示的授權都在那裡；日本地圖資料營利使用還要通知對方。

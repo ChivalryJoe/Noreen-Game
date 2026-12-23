@@ -60,6 +60,10 @@ function tone(f, d, type = 'sine', at = 0, v = .12) {
     o.connect(g); g.connect(TONE_OUT); o.start(t); o.stop(t + d);
   } catch (e) { }
 }
+// 切到別的 App 或螢幕關掉再回來,iOS 會把聲音停在 suspended / interrupted:回來時叫醒,叫不醒就等下一次碰螢幕(觸控要到 pointerup 才算使用者操作)
+const wakeAC = () => { if (AC && AC.state !== 'running' && !document.hidden) AC.resume().catch(() => { }); };
+document.addEventListener('visibilitychange', wakeAC);
+['pageshow', 'pointerdown', 'pointerup'].forEach(k => addEventListener(k, wakeAC, true));
 
 /* ===== 小遊戲「說明中」:開場說明、按提示時,遊戲時間停住,等說明語音念完再 0.5 秒才開始 =====
    遊戲裡的計時都用 vnow()(說明中不會走)、vRAF(說明中畫面停在最後一格)、vTimeout(說明中不會到時間)。
@@ -139,11 +143,18 @@ const FRIENDS = {
 };
 // 動植物的真實照片(img/ 資料夾);沒有照片的角色先用表情符號
 const PHOTOS = {};   // 已不使用真實照片:所有動植物都改成可愛風格的畫(見 species.js)
-// 圖片來源與授權(Wikimedia Commons)
-const CREDITS = {};
+// 來源與授權:[項目, 原文名稱・作者・授權(照原文,不加注音), 說明]
+const CREDITS = [
+  ['字型', 'NoreenRound ・ SIL Open Font License 1.1', '由 justfont 的 jf open 粉圓修改:只留遊戲用到的字,再補上缺的字'],
+  ['補字用的字型', 'Chiron GoRound TC ・ The Chiron GoRound TC Project Authors ・ SIL Open Font License 1.1', '補了 3 個字'],
+  ['物理引擎', 'planck.js ・ Erin Catto, Ali Shakiba ・ MIT License', ''],
+  ['淡水地圖', '© OpenStreetMap contributors ・ ODbL', '經過簡化'],
+  ['台灣縣市地圖', 'g0v/twgeojson ・ Chia-liang Kao ・ CC0 1.0', '經過簡化'],
+  ['日本地圖', 'Global Map Japan ・ dataofjapan/land', '出處是日本國土地理院的「日本地球地圖」,經過轉換和簡化']      // 原名「地球地図日本」(字型沒有「図」「国」);要標出處,營利使用還要通知對方
+];
 function credits() {
-  const rows = Object.keys(CREDITS).map(k => { const c = CREDITS[k]; return `<div class="row" style="font-size:20px;line-height:1.5"><span style="width:50px;height:50px;flex:none">${face(k, 50)}</span><div><b>${zh(c.n)}</b><br><span style="font-size:17px">${c.file}<br>作者:${c.by} ・ ${c.lic} ・ Wikimedia Commons</span></div></div>`; }).join('');
-  overlay('圖片來源', rows + `<div style="font-size:17px;line-height:1.5;margin-top:8px">角色圖案是原創的可愛畫風,保留真實動植物的特徵。地圖資料 © OpenStreetMap contributors (ODbL)。</div>`);
+  const rows = CREDITS.map(([n, src, d]) => `<div class="row" style="font-size:20px;line-height:1.9"><div><b>${zh(n)}</b><br>${src}${d ? '<br>' + zh(d) : ''}</div></div>`).join('');
+  overlay('來源與授權', `<div style="font-size:20px;line-height:1.9">${zh('角色圖案是原創的可愛畫風,保留真實動植物的特徵。')}</div>` + rows);
 }
 // 點擊動植物:先叫聲,再念自我介紹(內容請對照景點導覽說明修改)
 const INTRO = {
@@ -279,7 +290,7 @@ function vvDebug(v) {
     f.innerHTML = [['left:0;top:0', '#e53935'], ['right:0;top:0', '#1e88e5'], ['left:0;bottom:0', '#43a047'], ['right:0;bottom:0', '#fdd835']].map(([p, c]) => `<i style="position:absolute;${p};width:30px;height:30px;background:${c};opacity:.85"></i>`).join('');
     d = vp.appendChild(Object.assign(document.createElement('div'), { id: 'vvdbg' }));
     d.style.cssText = 'position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.78);color:#fff;font:13px/1.45 monospace;padding:4px 8px;pointer-events:none;white-space:pre;border-radius:6px';
-    d.innerHTML = '<div></div><span id="vvzy" style="display:inline-block;font:20px/1.25 Huninn,sans-serif;background:#fff;color:#000;padding:2px 6px;border-radius:4px;white-space:nowrap">' + zyHTML('鰻', 'ㄇㄢˊ') + zyHTML('險', 'ㄒㄧㄢˇ') + zyHTML('的', '˙ㄉㄜ') + '</span><div></div>';
+    d.innerHTML = '<div></div><span id="vvzy" style="display:inline-block;font:20px/1.25 NoreenRound,sans-serif;background:#fff;color:#000;padding:2px 6px;border-radius:4px;white-space:nowrap">' + zyHTML('鰻', 'ㄇㄢˊ') + zyHTML('險', 'ㄒㄧㄢˇ') + zyHTML('的', '˙ㄉㄜ') + '</span><div></div>';
   }
   f.style.transform = stage.style.transform;
   const r = x => Math.round(x * 10) / 10, sr = stage.getBoundingClientRect(), z = document.getElementById('vvzy');
