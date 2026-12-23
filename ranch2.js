@@ -107,7 +107,7 @@ function ranch2() {
   put(sc, btn('🛒 小動物攤', 660, 400, () => animalStall(), 'ok', 300));
   put(sc, btn('🥚 孵蛋器', 660, 470, () => incubator(), '', 300));
   put(sc, btn('📖 牧場動物', 660, 540, () => ranchBook(), '', 300));
-  backBtn(sc, () => home());
+  backBtn(sc, () => town());
   say(msgs.length ? msgs.join(' ') : r.fresh ? '歡迎來到快樂牧場!送你兩隻母雞和一些小米,每天餵牠們吃東西吧' : '歡迎來到快樂牧場!', key);
   if (msgs.length) toast(msgs[0], 3000);
   if (r.fresh) { delete r.fresh; save(); }

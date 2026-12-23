@@ -1,7 +1,7 @@
 /* NoreenRound:jf open 粉圓 2.1 的修改版(SIL OFL 1.1,見 fonts/OFL.txt)。只留遊戲用到的字;新增文字後跑 tools/.venv/bin/python tools/font_subset.py */
 @font-face{font-family:"NoreenRound";src:url("fonts/NoreenRound.woff2") format("woff2");font-display:block}
 /* 後來補的字(tools/font_extra.mjs) */
-@font-face{font-family:"NoreenRound";src:url("fonts/NoreenRoundExtra.ttf") format("truetype");font-display:block;unicode-range:U+87F3,U+7736,U+83A7,U+68CD,U+80FA}
+@font-face{font-family:"NoreenRound";src:url("fonts/NoreenRoundExtra.ttf") format("truetype");font-display:block;unicode-range:U+87F3,U+7736,U+83A7,U+68CD,U+80FA,U+6628,U+7165}
 :root{--ink:#6b5a3a;--cream:#fffbe8;--edge:#f1e1b0;--edge2:#e2cf9a;--leaf:#7fcf8c;--leaf2:#5fb872;--sun:#ffd966;--sun2:#f4b942;--sky:#bfeaff}
 *{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -378,3 +378,76 @@ input,select{font-family:inherit;color:var(--ink)}
 .fgrid .scz.on{background:none}
 .fgrid .scz.off{opacity:.55}
 .fgrid .scz svg{width:40px;height:64px}
+/* 小鎮地圖(townmap.js):房子、居民、裝飾都用絕對位置放在 1024×768 的舞台上;z-index 用腳底的 y,前面的蓋住後面的 */
+#tmap{position:absolute;inset:0;overflow:hidden}
+#tmap .tbg{position:absolute;left:0;top:0}
+#tlots,#tdeco,#tres,#tsup{position:absolute;left:0;top:0;width:0;height:0}
+.tlot{position:absolute;width:170px;height:158px;cursor:pointer;touch-action:manipulation}
+.tlot svg{position:absolute;left:-4px;top:-14px;overflow:visible;transition:transform .15s}
+.tlot:active svg{transform:scale(.95)}
+.tnm{position:absolute;left:50%;top:126px;transform:translateX(-50%);white-space:nowrap;background:rgba(255,251,232,.95);border:3px solid #c89a5a;border-radius:14px;padding:0 10px;font-size:20px;line-height:1.6;color:#5a3a1a}
+.tnm small{color:#e8960a;margin-left:4px;font-size:15px}
+.tlot.empty .tnm{background:rgba(238,232,215,.9);border-color:#b8a888;color:#7a6a4a}
+.tmk,.twk{position:absolute;right:14px;top:-4px;font-size:34px;pointer-events:none;animation:wig .9s infinite}
+.twk{right:auto;left:10px;animation:none}
+#tmap .tw{fill:#cfeaf7}
+#tmap.lit .tw{fill:#ffe27a}
+#tmap.lit .tglow{opacity:.45}
+.tdc{position:absolute;pointer-events:none}
+.tdc.fruit{pointer-events:auto;cursor:pointer;animation:wig 1.6s infinite}
+.tdc svg{display:block;overflow:visible}
+#tmap.edit .tdc{pointer-events:auto;touch-action:none;cursor:move;animation:none}
+#tmap.edit .tdc.sel{outline:4px dashed #ff9d2e;outline-offset:3px;border-radius:10px}
+#tmap.edit .tlot,#tmap.edit .trs{pointer-events:none;opacity:.75}
+#tmap.edit #tsup{display:none}
+.tfall{animation:tfall .7s linear infinite}
+@keyframes tfall{to{stroke-dashoffset:-13}}
+.tmill{transform-origin:40px 42px;animation:tmill 7s linear infinite}
+@keyframes tmill{to{transform:rotate(360deg)}}
+.tswing{transform-origin:40px 17px;animation:tswing 2.6s ease-in-out infinite alternate}
+@keyframes tswing{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.trs{position:absolute;width:66px;height:66px;cursor:pointer;transition:left 4s ease-in-out,top 4s ease-in-out;filter:drop-shadow(0 4px 3px rgba(60,40,10,.35))}
+.trs.vis::after{content:"";position:absolute;inset:-5px;border:4px dashed #ff8aa8;border-radius:50%}
+.tbb{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#fff;border:3px solid #e0c690;border-radius:16px;padding:1px 7px;white-space:nowrap}
+.tbb.ok{border-color:#6fc04a;background:#f0ffe6}
+.tbb b{color:#3a9a2a;font-size:24px}
+.tpic{display:inline-flex;align-items:center;line-height:1.15;flex:none}
+.tsp{position:absolute;width:60px;height:60px;font-size:46px;line-height:60px;text-align:center;cursor:pointer;z-index:700;animation:wig 1.4s infinite}
+.tflags{display:none;position:absolute;left:0;right:0;top:122px;justify-content:space-around;pointer-events:none;z-index:2}
+#tmap.fest .tflags{display:flex}
+.tflags i{border:15px solid transparent;border-top:26px solid #ff8aa8;border-bottom:0}
+.tflags i:nth-child(3n+1){border-top-color:#ffd54f}
+.tflags i:nth-child(3n+2){border-top-color:#7fd0f0}
+#thud{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:16px;background:rgba(255,251,232,.93);border:4px solid #e0c690;border-radius:999px;padding:4px 20px;font-size:22px;line-height:1.7;color:#5a3a1a;cursor:pointer;white-space:nowrap;z-index:5}
+.tbarw{position:relative;width:170px;height:32px;border-radius:13px;background:#eadfc0;overflow:hidden}
+.tbarw i{position:absolute;left:0;top:0;bottom:0;background:#8fd05a;border-radius:13px}
+.tbarw b{position:relative;display:block;text-align:center;font-size:16px;line-height:32px}
+#tbar{z-index:900}
+#tbar .btn{background-color:rgba(255,251,232,.93)}
+#tbar .btn.go{background-color:#ffd966}
+.tbg1{position:absolute;right:-6px;top:-10px;min-width:30px;height:30px;border-radius:15px;background:#e5473f;color:#fff;font-size:20px;line-height:30px;text-align:center}
+.editing>.btn.bk{display:none}
+#tdr{position:absolute;left:0;right:0;bottom:0;height:132px;display:flex;gap:8px;align-items:center;justify-content:center;background:rgba(255,247,214,.96);border-top:4px solid #e0c47a;z-index:901}
+#tdr .btn{position:static;font-size:26px;padding:0 14px}
+.tdi{width:134px;height:124px;box-sizing:border-box;text-align:center;font-size:15px;line-height:1.7;white-space:nowrap;letter-spacing:0;background:#fff;border-radius:14px;cursor:grab;touch-action:none;padding-top:2px}
+.tdi svg{height:52px;display:block;margin:0 auto;pointer-events:none}
+.tdi small{color:#a8641a;font-size:15px}
+#tedt{position:absolute;left:12px;top:72px;font-size:22px;background:rgba(255,251,232,.95);border-radius:16px;padding:2px 16px;z-index:901;color:#5a3a1a}
+.tms .btn.ok{z-index:902}
+.tcnt{font-size:22px;color:#8a6a2a}
+.tob{flex:1;min-width:0;font-size:21px;line-height:1.6}
+.tob small{font-size:18px;color:#8a6a2a}
+.tob small.twy{color:#b8564a}
+.toa{flex:none;display:flex;flex-direction:column;gap:10px}
+.toa .btn,.tbr>.btn{min-height:48px;font-size:20px;padding:2px 14px;flex:none;line-height:1.5}
+.tbr>.btn:disabled{opacity:.5}
+.tnds{display:flex;flex-wrap:wrap;gap:4px 10px}
+.tnd{display:inline-flex;align-items:center;gap:4px;background:#f6edd4;border-radius:12px;padding:0 10px;white-space:nowrap}
+.tnd.ok{background:#dff5cf}
+.trw{color:#a8641a;font-size:19px}
+.tpv{flex:none;width:112px;height:92px;overflow:hidden}
+.tpv svg{width:112px;height:94px}
+.tstb{display:flex;gap:8px;align-items:center}
+.tstb .btn{position:static;margin:0;font-size:19px;padding:0 12px;min-height:44px}
+.tmet{display:flex;flex-wrap:wrap;gap:10px;font-size:17px;text-align:center}
+@media (prefers-reduced-motion:reduce){.tmill,.tfall,.tswing,.tmk,.tsp,.tdc.fruit{animation:none}}

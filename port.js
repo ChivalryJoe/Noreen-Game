@@ -124,7 +124,7 @@ function port2() {
     invAdd('鹽', 2); D.salt = null; save(); SND.ok(); toast('收到 2 份鹽!'); msg('鹽田靠太陽和風把海水曬乾,留下白白的鹽'); labels();
   }
   function portBook() { overlay('📖 漁港', FT.map(t => portKnowHtml(t)).join('')); }
-  backBtn(sc, () => home());
+  backBtn(sc, () => town());
   render(); labels();
   const iv = setInterval(() => { render(); labels(); }, 1000); cleanup = () => clearInterval(iv);
   say(first ? '歡迎來到漁港!送你一組苗,放進養殖場試試看吧' : '歡迎來到漁港!', key);

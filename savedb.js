@@ -72,6 +72,7 @@ const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VE
  * @property {Object<string,1>|null} eraBadge   時光隧道徽章
  * @property {{rec:Object, deco:Array}|null} fest2   節慶任務紀錄
  * @property {1|null} compSet               選過要不要帶夥伴了
+ * @property {Object|null} town             小鎮 {pts 發展點數, lv, wood 建材, b 房子等級/動工, own 裝飾庫存, deco[] 擺出來的, fr 居民友好, st 聽過幾個故事, day, done, ord[] 訂單, vis 訪客, wishes, bp[] 藍圖, met, sv, fest, sup, tea, gift, nid, intro}
  * @property {Array<HnDesign|null>|null} hnMy   虎頭蜂自訂關卡 16 格(HnDesign 在 hornet_edit.js)
  */
 /**
@@ -89,7 +90,7 @@ const SAVE_SCHEMA = () => ({
   played: {}, settings: { mute: false }, prog: {}, shards: 0, resume: null, farm: null, ranch: null, factory: null, daily: null,
   recipeSrc: {}, festivals: {}, best: {}, comp: null, rare: {}, mastery: {}, mg: { tab: 'diff', next: {}, best: {} }, bee: 0, lastExport: 0,
   lv: 1, xp: 0, xpDay: null, xpOnce: {}, wallet: { twd: 0, jpy: 0 }, bank: null, clock: { max: 0 }, bkAsked: 0, home: {},   // ver 6:共用等級與經驗、錢包、銀行、時間保護(growth.js)
-  sleep: null, buff: null, pests: null, port: null, ranch2: null, wool: null, wooly: null, shop: null, seed: null, mkGot: null, dq: null, made: null, eraBadge: null, fest2: null, compSet: null, hnMy: null, gd: null
+  sleep: null, buff: null, pests: null, port: null, ranch2: null, wool: null, wooly: null, shop: null, seed: null, mkGot: null, dq: null, made: null, eraBadge: null, fest2: null, compSet: null, hnMy: null, gd: null, town: null
 });
 const SAVE_MIGRATIONS = {
   2: d => { d.resume = d.resume || null; d.shards = d.shards || 0; },

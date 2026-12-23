@@ -147,7 +147,7 @@ function farm2() {
       sp.t = setTimeout(() => { const p = data.plots[i]; if (p) { p.last += 30000; save(); } toast('麻雀偷吃了一點,要多等一下'); SND.soft(); sparrowGo(); render(); }, 10000);
     }
   }
-  backBtn(sc, () => home());
+  backBtn(sc, () => town());
   render();
   const iv = setInterval(() => { render(); sparrowTick(); }, 1000);
   cleanup = () => { clearInterval(iv); if (sp) clearTimeout(sp.t); };
@@ -189,7 +189,7 @@ function shopScreen() {
     <div id="shw" style="position:absolute;left:380px;top:230px;font-size:34px;color:#6b4a1a">${zh('口袋裡有')} ${money(wallet().twd, 'twd')}</div>`);
   put(sc, btn('🛒 買東西', 380, 320, () => shopBuy(), 'go', 260));
   put(sc, btn('💰 賣食材', 380, 420, () => shopSell(), '', 260));
-  backBtn(sc, () => home());
+  backBtn(sc, () => town());
   say('歡迎光臨雜貨舖!', key);
 }
 function shopWallet() { const w = document.getElementById('shw'); if (w) w.innerHTML = zh('口袋裡有') + ' ' + money(wallet().twd, 'twd'); }
@@ -240,5 +240,5 @@ function bankScreen() {
     <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('銀行可以存錢、換日圓、借一點錢。')}</div>
     <div style="position:absolute;left:60px;top:200px;font-size:230px;line-height:1">🏦</div>`);
   put(sc, btn('🏦 進銀行', 380, 300, () => bankMenu(), 'go', 260));
-  backBtn(sc, () => home());
+  backBtn(sc, () => town());
 }
