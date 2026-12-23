@@ -898,7 +898,7 @@ function runGame(loc, g) {
 }
 // 中途存檔:小遊戲每過一個回合就記下進度,離開再回來可以接著玩
 const RES = { loc: null, g: null };
-function saveResume(d) { if (!RES.loc) return; S.resume = { loc: RES.loc, g: RES.g, d }; save(); }
+function saveResume(d) { if (!RES.loc) return; S.resume = { loc: RES.loc, g: RES.g, d, k: ADV.mg ? 0 : ADV_PICK[RES.g] }; save(); }
 function loadResume() { return S.resume && S.resume.loc === RES.loc && S.resume.g === RES.g ? S.resume.d : null; }
 function clearResume() { if (S.resume) { S.resume = null; save(); } }
 function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, title 標題, back 左上角🏠要去哪, extra 額外按鈕}
@@ -927,7 +927,7 @@ function playGame(loc, g, done, opt = {}) {   // opt:{key 存檔用的代號, ti
   const init = () => (H = GAMES[g](play, res => { SND.ok(); setTimeout(() => done(res), 900); }, loc, L));
   const go = () => { if (!sc.isConnected) return; if (first) explainRun(init); else { MG_QUIET = true; try { init(); } finally { MG_QUIET = false; } } };   // 之後的關卡直接開始、不念開場說明
   // 開始前的目標卡:這一關的新東西(小遊戲頁)+ 三顆星的條件(透明 3 顆星);按「開始」才開始,有時間性的遊戲才不會偷跑
-  const nw = opt.L && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
+  const nw = (opt.L || L[0].rules) && L[0].t ? `<div class="row" style="font-size:26px;background:#fff7d6"><div style="flex:1;min-width:0">🆕 ${zh(L[0].t)}</div></div>` : '';
   if (first) { if (MS) { MS.seen[g] = 1; save(); } overlay(ttl, nw + starGoalHtml(g, L[0]), go, '▶ 開始!'); if (nw) say(L[0].t); } else go();
   if (opt.L) {      // 角落「關卡說明」:隨時看這一關的新東西和星星條件;有新東西還沒看過就亮紅點閃爍,看過一次就消失
     const hk = g + ':' + (opt.key || ''), seenH = () => (MS.hint = MS.hint || {})[hk], lb = btn('📖', 0, 0, () => {   // 小圓鈕放在 💡 左邊,標題才能置中

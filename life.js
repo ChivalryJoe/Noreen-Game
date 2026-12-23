@@ -166,7 +166,7 @@ function playMini(g, loc) {
   put(sc, btn('🏠', 14, 14, () => playMenu(), '', 70));
   let H; const hb = put(sc, btn('💡 提示', 0, 12, () => { if (H && H.hint && !FRZ.on) explainRun(() => H.hint()); }, 'go')); hb.style.left = 'auto'; hb.style.right = '14px';
   midTitle(sc.querySelector('.title'));   // 正中央,左右讓出 🏠 和 💡
-  explainRun(() => { H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null, advSpecs(g).map(s => Object.assign({}, s, { T: 0 }))); });   // 玩耍的接星星:時間自己選;開場說明念完才開始
+  explainRun(() => { H = GAMES[g](sc.querySelector('#play'), () => { SND.ok(); setTimeout(() => miniReward(g), 900); }, loc || null, advSpecs(g, 1).map(s => Object.assign({}, s, { T: 0 }))); });   // 玩耍的接星星:時間自己選;開場說明念完才開始
   cleanup = () => H && H.stop && H.stop();
 }
 function miniReward(g) {
@@ -188,7 +188,7 @@ const mgN = g => MGL[g] ? MGL[g].length : MG_N;      // 每個小遊戲的關卡
 const mgSpec = (g, n) => (MGL[g] || [])[n - 1] || {};
 const mgNext = g => Math.min(mgN(g) + 1, mgState().next[g] || 1);   // 舊存檔的進度超過關卡數 = 全部破關(存檔裡的數字不改)
 const mgGate = (g, n) => MG_GATE[g] ? MG_GATE[g](n) : true;      // true 或鎖住的原因
-const mgNewOpen = (g, n) => MG_NEW[g] && n >= MG_NEW[g] && (n === MG_NEW[g] || mgStars(g, n - 1) > 0);      // 試玩新章:第一關直接開,後面照順序
+const mgNewOpen = (g, n) => MG_NEW[g] && n >= MG_NEW[g] && (n === MG_NEW[g] || !!mgBest(g, n - 1));      // 試玩新章:第一關直接開,後面照順序
 // 關卡表的每一頁 [{ a 第一關, b 最後一關, c 章 }]
 const mgPages = g => { const N = mgN(g), P = []; for (let a = 1, i = 0; a <= N; i++) { const c = (MG_CH[g] || [])[i], b = Math.min(N, a + (c ? c.k || MG_CHN : MG_PAGE) - 1); P.push({ a, b, c }); a = b + 1; } return P; };
 const mgBest = (g, n) => (mgState().best[g] || {})[n] || null;
@@ -218,6 +218,7 @@ function mgHall(page) {
   if (pg < pages - 1) put(sc, btn('下一頁 ▶', 0, 636, () => mgHall(pg + 1), 'go')).style.cssText += ';left:auto;right:102px';
   say('想玩哪一個小遊戲?', 'guide');
 }
+const mgJoin = g => { const st = mgState(); while (MG_NEW[g] && st.next[g] >= MG_NEW[g] && mgBest(g, st.next[g])) st.next[g]++; };      // 前面補完了:新章已經過的關接上進度
 /** 小遊戲頁的過關結算:評級 → 最高紀錄 → 食材、經驗、零用錢。
  * @returns {{J: object, R: object, its: string[], x: {got: number, ups: number[]}, cash: number}} */
 function mgSettle(g, n, res) {
@@ -229,7 +230,7 @@ function mgSettle(g, n, res) {
   for (let i = 0; i < J.s; i++) { const it = rand(lack.length ? lack : pool); its.push(it); invAdd(it); }      // 星越多食材越多
   // 第一次拿到的每一顆星:經驗 + 零用錢(小遊戲頁的關卡用台幣)
   const k = R.newStars.length, x = k ? gainXP(k * XP_VAL.star, 'star') : { got: 0, ups: [] }, cash = k ? earn(k * 5, 'twd', '小遊戲星星') : 0;
-  while (MG_NEW[g] && st.next[g] >= MG_NEW[g] && mgStars(g, st.next[g])) st.next[g]++;      // 前面補完了:新章已經過的關接上進度
+  mgJoin(g);
   add(e, 'mood', 5); save();
   return { J, R, its, x, cash };
 }
@@ -295,7 +296,7 @@ function mgList(g, page) {
   const big = CH && PG[pg].b - PG[pg].a < 6;
   if (big) box.style.cssText = 'grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,204px)';      // 一章 6 關:3 欄 × 2 排
   for (let n = PG[pg].a; n <= PG[pg].b; n++) {
-    const c = document.createElement('div'), gm = mgGate(g, n), ok = mgStars(g, n) > 0 || (!any && n < nx), now = n === cur && nx <= N && gm === true, lock = (!any && n > nx && !mgNewOpen(g, n)) || gm !== true;
+    const c = document.createElement('div'), gm = mgGate(g, n), ok = !!mgBest(g, n) || (!any && n < nx), now = n === cur && nx <= N && gm === true, lock = (!any && n > nx && !mgNewOpen(g, n)) || gm !== true;
     c.className = 'mgcell' + (now ? ' now' : ok ? ' ok' : '') + (lock ? ' lock' : '');
     if (big) c.style.paddingTop = '52px';
     const s = ok && mgStars(g, n);      // 過關的格子顯示最高星數(舊存檔沒有星數就打勾)
