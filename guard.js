@@ -294,7 +294,7 @@ GD.MOD0 = { rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult:
 GD.SCHOOLS = {
   phys: { n: '理化派', sub: '反應實驗室', em: '🔬', starts: ['water', 'cold', 'heat', 'elec', 'wind'], heroes: 3, mod: { rx: 1.5, rxGold: 15, up: .95, base: .95, swap: .2 }, d: '兩種元素輪流打同一隻害蟲,後面那一下多兩成;反應的效果也多一半,每一種反應第一次發生,多拿 🏅15。升級便宜一點;只用一種元素會比較弱。' },
   eco: { n: '生態派', sub: '自然平衡', em: '🌿', starts: ['natural', 'sticky', 'light'], heroes: 3, mod: { gold: 1.25, natural: 3, build: .75, up: 1.15, base: .88, herd: [.05, 8] }, d: '蓋塔便宜,適合蓋很多座:旁邊每多一座塔,攻擊多半成,最多算 8 座。捉到害蟲多拿四分之一的除害獎勵,天敵塔打怕牠的害蟲是 3 倍(別派 2 倍)。塔分開蓋會比較弱,升級也貴一點。' },
-  magic: { n: '奇幻派', sub: '英雄同行', em: '✨', starts: ['dark', 'poison', 'music', 'sleep', 'grav'], heroes: 5, mod: { ctrl: 1.3, cost: 1.15, xp: 1.5, ult: 1.3, base: 1.3, seats: 6, focus: .08 }, d: '場上最多 6 座塔,但是每一座都特別強;每空一個位子,塔和英雄再強一點。兩座塔合體就會空出一個位子。最多帶 5 位英雄,英雄經驗多一半、大絕招充得快;跳舞、睡著這些時間長一點。不過塔比較貴,蓋錯了很可惜。' },
+  magic: { n: '奇幻派', sub: '英雄同行', em: '✨', starts: ['dark', 'poison', 'music', 'sleep', 'grav'], heroes: 5, mod: { ctrl: 1.3, cost: 1.15, xp: 1.5, ult: 1.3, base: 1.3, seats: 6, focus: .08 }, d: '場上最多 6 座塔,但是每一座都特別強;場上每少蓋一座,塔和英雄就再強一點。兩座塔合體會變成一座,就可以再蓋別的。最多帶 5 位英雄,英雄經驗多一半、大絕招充得快;跳舞、睡著這些時間長一點。不過塔比較貴,蓋錯了很可惜。' },
   ctl: { n: '防治派', sub: '除蟲演化史', em: '👒', starts: ['scare'], heroes: 3, pol: ['gen', 'quar'], mod: { ctrl: 1.2, seats: 10, stack: [.08, 5], field: 1 }, d: '稻草人可以一路演化到第 9 級,還能蓋發電機、檢疫站(不佔塔位);不過第 1、2 級比較弱。' }
 };
 

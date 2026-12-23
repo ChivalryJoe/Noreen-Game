@@ -347,7 +347,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
   const seeEvo = (k, t) => { explainBegin(); gdEvo(k, { W, t }, () => { explainEnd(); if (t && W.towers.includes(t)) towerPanel(t); }); };      // 看進化樹的時候遊戲暫停
   /** 塔的面板:流派規則現在給這座塔多少 */
-  const sch = t => { const m = W.mod, s = m.herd ? '旁邊有 ' + (t.herdN || 0) + ' 座塔:攻擊 ×' + (m.base * GD.herdK(m, t.herdN || 0)).toFixed(2) : m.focus ? '空[ㄎㄨㄥˋ] ' + Math.max(0, m.seats - GD.seatsUsed(W)) + ' 個位子:攻擊 ×' + (m.base * GD.focusK(m, GD.seatsUsed(W))).toFixed(2) : ''; return s ? '<div style="font-size:17px">' + GD.SCHOOLS[LO.school].em + ' ' + zh(s) + '</div>' : ''; };
+  const sch = t => { const m = W.mod, s = m.herd ? '旁邊有 ' + (t.herdN || 0) + ' 座塔:攻擊 ×' + (m.base * GD.herdK(m, t.herdN || 0)).toFixed(2) : m.focus ? '場上 ' + GD.seatsUsed(W) + ' 座,最多 ' + m.seats + ' 座:攻擊 ×' + (m.base * GD.focusK(m, GD.seatsUsed(W))).toFixed(2) : ''; return s ? '<div style="font-size:17px">' + GD.SCHOOLS[LO.school].em + ' ' + zh(s) + '</div>' : ''; };
   function towerPanel(t) {
     const T = t.D, N = GD.node(t), P = GD.picks(t), mx = GD.maxLv(t), c = t.lv < mx ? GD.cost(W, t.k, t.lv + 1) : 0;
     if (T.pol) { policyPanel(t); return; }
