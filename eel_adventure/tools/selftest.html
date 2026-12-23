@@ -60,7 +60,7 @@
     check('checkSpec:attacks 合法 → 通過', !bad(s => s.attacks = { melee: { range: 40, hitbox: [90, 100], damage: 2 }, magic: { speed: 5, radius: 12, range: 600 } }));
     check('checkSpec:frame_ms 長度不對 → 錯', bad(s => s.animations.idle.frame_ms = [100, 100]));
     check('checkSpec:frame_ms 合法 → 通過', !bad(s => s.animations.idle.frame_ms = [100, 100, 100, 100, 100, 100]));
-    check('checkSpec:飛行怪獸可以沒有 jump', (() => { const s = JSON.parse(JSON.stringify(D.specs.Minion_1_2)); delete s.animations.jump; return EA.checkSpec(s, D).length === 0; })(), D.specs.Minion_1_2.ai);
+    check('checkSpec:飛行怪獸可以沒有 jump', (() => { const s = JSON.parse(JSON.stringify(D.specs.Minion_2_2)); delete s.animations.jump; return EA.checkSpec(s, D).length === 0; })(), D.specs.Minion_2_2.ai);
     check('checkSpec:走路怪獸沒有 jump → 錯', bad(s => delete s.animations.jump));
 
     check('checkSpec:扇形大絕招合法 → 通過', !bad(s => { s.ultimate_kind = 'cone'; s.attacks = { ultimate: { range: 600, cone: [40, 260] } }; }));
@@ -145,6 +145,26 @@
       hB = boot([it('池上便當', '全穀')], 1); hB.hp = 2; GB.eatBento(0); check('便當:池上便當體力全滿', hB.hp === hB.spec.stats.hp);
       let ate = null; GB.h = { eat: x => { ate = x.n; } }; hB = boot([it('t', '全穀')], 1); GB.eatBento(0); check('便當:吃的時候通知主遊戲扣冰箱', ate === 't');
       GB.start(1, { hero: 'Hero_Xiaoju' }); GB.halt();
+    }
+
+    // ⑦ 波波眼(pouncer + dive):落點要準、躲得掉、落地和喘氣時打得到、剩六成體力才放絕招
+    {
+      await EA.loadSheets(D, ['Monster_1_2']);
+      const GP = new EA.Game(cv, D, {}); for (const k of ['left', 'right', 'jump', 'melee', 'magic', 'ult']) press(k, false);
+      const boot = d => { GP.start(1, { hero: 'Hero_Xiaoju' }); GP.halt(); const a = GP.arenas[0], h = GP.hero; GP.foes = []; GP.fight(a); GP.intro = null; const p = a.foe; p.x = (a.x0 + a.x1) * 32; p.y = h.y = a.y * 64; h.x = p.x - d; h.vx = h.vy = p.vx = p.vy = 0; h.ground = p.ground = true; GP.warn = []; GP.shots = []; return [h, p]; };
+      let [h, p] = boot(330); p.cd = 0; p.jcd = 0; p.ucd = 999; let mark = null, air = new Set(), land = 0, rest = 0, minD = 0;
+      for (let n = 0; n < 160 && !(land && !p.rest); n++) { p.cd = land ? 99 : p.cd; GP.tick(); if (p.mark && !mark) { mark = p.mark; h.x = p.x - 480; minD = n; } if (p.big) air.add(p.anim.act + p.anim.i); if (p.rest && !land) land = n; if (p.rest) rest++; }
+      check('波波眼:撲之前先畫落點,至少 1 秒後才落地', mark && land - minD >= 60, land - minD);
+      check('波波眼:落在影子上(差 25 以內)', mark && Math.abs(p.x - mark.x) < 25, mark && (p.x - mark.x).toFixed(1));
+      check('波波眼:空中只播跳躍圖 F1~F3', [...air].join() === 'jump0,jump1,jump2', [...air].join());
+      check('波波眼:走開就不會受傷;落地後至少停 45 格', h.hp === h.spec.stats.hp && rest >= 45, h.hp + '/' + rest);
+      [h, p] = boot(300); p.ucd = 0; p.cd = 0; p.hp = p.max; GP.tick(); check('波波眼:體力還很多時不放絕招', !p.dive);
+      const dive = run => { [h, p] = boot(300); p.ucd = 0; p.cd = 0; p.hp = p.max * .5; let lock = 0, at = 0, gasp = 0, hurt = 0; for (let n = 0; n < 420; n++) { GP.tick(); if (n && !p.dive) break; if (p.mark && p.mark.lock) { lock++; press(h.x < p.mark.x ? 'left' : 'right', run); } if (p.dive && p.dive.p > 3) { press('left', false); press('right', false); at = at || Math.abs(p.x - h.x); } if (p.dive && p.dive.p === 5) { gasp++; if (gasp === 20) { const b = p.hp; GP.dmgFoe(p, 3, 1, false); hurt = b - p.hp; } } } return { lost: h.spec.stats.hp - h.hp, lock, gasp, hurt, done: !p.dive && !p.mark && p.lift === 0 }; };
+      const s1 = dive(false), s2 = dive(true);
+      check('天降落擊(本體):站著不動會被砸到', s1.lost > 0 && s1.done, JSON.stringify(s1));
+      check('天降落擊(本體):落點鎖住後再跑也來得及;喘氣 1.5 秒打得到', s2.lost === 0 && s2.lock >= 36 && s2.gasp >= 85 && s2.hurt > 0 && s2.done, JSON.stringify(s2));
+      [h, p] = boot(300); p.ucd = 0; p.cd = 0; p.hp = 5; for (let n = 0; n < 110; n++) GP.tick(); GP.draw(); GP.dmgFoe(p, 99, 1, false); for (let n = 0; n < 60; n++) GP.tick(); GP.draw(); check('天降落擊(本體):在空中被打倒會掉回地面,落點會消失', p.dead && p.lift < 1 && !GP.warn.length, p.lift);
+      check('波波眼:特效圖兩張都有載入', EA.sheet.Monster_1_2 && ['fx', 'ultimate_fx'].every(k => EA.sheet.Monster_1_2[k] && EA.sheet.Monster_1_2[k].ok));
     }
   } catch (e) { out.ok = false; out.error = String(e && e.stack || e); }
   document.getElementById('out').textContent = 'SELFTEST_JSON:' + JSON.stringify(out) + ':END';

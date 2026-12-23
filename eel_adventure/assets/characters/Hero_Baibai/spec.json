@@ -44,7 +44,9 @@
         "F5",
         "F6"
       ],
-      "fps": 8
+      "fps": 6,
+      "direction": "left_to_right",
+      "baseline": 0.92
     },
     "walk": {
       "file": "Hero_Baibai_walk.png",
@@ -138,6 +140,11 @@
           "F6"
         ]
       }
-    }
+    },
+    "body_frac": 0.4868,
+    "body_ref": [
+      0.534,
+      1
+    ]
   }
 }

@@ -1,25 +1,25 @@
 {
   "id": "Monster_1_2",
-  "name": "紫曜雷角魔",
-  "name_en": "Viohorn",
+  "name": "波波眼",
+  "name_en": "Bubbleye",
   "role": "miniboss",
   "stage": 1,
-  "magic_element": "thunder",
+  "magic_element": "water",
   "stats": {
     "hp": 36,
-    "atk": 2,
+    "atk": 1,
     "speed": 2.2,
     "jump": 13
   },
-  "melee_name": "雷角衝撞",
-  "melee_desc": "低下頭,用發光的紫色雷角往前衝撞。看到牠低頭就趕快跳起來!",
-  "magic_name": "紫電球",
-  "magic_desc": "從角尖射出一顆紫色電球,慢慢飛過來,可以跳過去或用近戰打掉。",
-  "ultimate_name": "紫曜落雷",
-  "ultimate_desc": "舉起雷角召喚落雷。地上會先出現紫色記號,看到記號就快閃開!",
+  "melee_name": "水球壓壓",
+  "melee_desc": "把身體鼓成一顆大水球,往前壓下來。看到牠變圓就往後退!",
+  "magic_name": "眼眼水彈",
+  "magic_desc": "眼睛開始滴水,就是要射水彈了。可以跳過去,也可以用近戰打掉。",
+  "ultimate_name": "天降水流星",
+  "ultimate_desc": "捲著水柱飛上天,再砸下來。地上的大圈變紅就不會再動了,趕快跑出去!牠落地後會喘氣,是反擊的好機會。",
   "json_file": "assets/monsters/Monster_1_2/spec.json",
-  "template": true,
-  "ai": "brute",
+  "template": false,
+  "ai": "pouncer",
   "box": [
     100,
     110
@@ -27,12 +27,10 @@
   "draw_h": 160,
   "placeholder": {
     "body": "round",
-    "color": "#7b3fbf",
-    "accent": "#ffe14d",
+    "color": "#4fc3dc",
+    "accent": "#d8f6ff",
     "features": [
-      "horn1",
-      "spikes",
-      "tail"
+      "tentacles"
     ]
   },
   "animations": {
@@ -50,7 +48,10 @@
         "F5",
         "F6"
       ],
-      "fps": 8
+      "fps": 7,
+      "key_timings": "第1~6格身體輕輕起伏、眼柄搖擺",
+      "direction": "left_to_right",
+      "baseline": 0.92
     },
     "walk": {
       "file": "Monster_1_2_walk.png",
@@ -62,7 +63,12 @@
         "F5",
         "F6"
       ],
-      "fps": 10
+      "fps": 10,
+      "key_timings": "小跳步:第3格蹲下、第4格往上跳、第5格往下落",
+      "direction": "left_to_right",
+      "baseline": 0.92,
+      "frame_w": 368,
+      "frame_h": 368
     },
     "jump": {
       "file": "Monster_1_2_jump.png",
@@ -74,7 +80,12 @@
         "F5",
         "F6"
       ],
-      "fps": 10
+      "fps": 10,
+      "key_timings": "第1格起跳、第2格最高點、第3格往下撲、第4格落地壓扁、第5~6格恢復",
+      "direction": "left_to_right",
+      "baseline": 0.92,
+      "frame_w": 352,
+      "frame_h": 352
     },
     "melee": {
       "file": "Monster_1_2_melee.png",
@@ -86,10 +97,15 @@
         "F5",
         "F6"
       ],
-      "fps": 14,
+      "fps": 8,
       "hit_frames": [
         "F4"
-      ]
+      ],
+      "key_timings": "第2~3格鼓成大水球,第4格壓下來打中,第5~6格恢復",
+      "direction": "left_to_right",
+      "baseline": 0.92,
+      "frame_w": 400,
+      "frame_h": 400
     },
     "magic": {
       "file": "Monster_1_2_magic.png",
@@ -101,10 +117,13 @@
         "F5",
         "F6"
       ],
-      "fps": 12,
+      "fps": 8,
       "hit_frames": [
         "F4"
-      ]
+      ],
+      "key_timings": "第2~3格眼睛滴水蓄力,第4格射出水彈",
+      "direction": "left_to_right",
+      "baseline": 0.92
     },
     "ultimate": {
       "file": "Monster_1_2_ultimate.png",
@@ -120,7 +139,12 @@
       "hit_frames": [
         "F4",
         "F5"
-      ]
+      ],
+      "key_timings": "第1格蓄力、第2格捲上天空、第3格在天上瞄準、第4格砸下、第5格炸開、第6格喘氣",
+      "direction": "left_to_right",
+      "baseline": 0.92,
+      "frame_w": 480,
+      "frame_h": 480
     },
     "hurt": {
       "file": "Monster_1_2_hurt.png",
@@ -144,7 +168,49 @@
           "F5",
           "F6"
         ]
-      }
+      },
+      "key_timings": "第一列受擊(3格),第二列融化暈倒(6格)",
+      "direction": "left_to_right",
+      "baseline": 0.92,
+      "rows": 2
+    },
+    "body_frac": 0.4094,
+    "body_ref": [
+      0.9376,
+      0.9179
+    ]
+  },
+  "ultimate_kind": "dive",
+  "fx": {
+    "file": "Monster_1_2_fx.png",
+    "frame_w": 320,
+    "frame_h": 320,
+    "rows": [
+      "magic_projectile",
+      "magic_impact",
+      "melee_hit"
+    ],
+    "frames": [
+      4,
+      6,
+      4
+    ]
+  },
+  "portrait": "Monster_1_2_portrait.png",
+  "ultimate_fx": {
+    "file": "Monster_1_2_ultimate_fx.png",
+    "frame_w": 480,
+    "frame_h": 480,
+    "rows": [
+      "ultimate_fx"
+    ],
+    "frames": [
+      6
+    ]
+  },
+  "attacks": {
+    "ultimate": {
+      "damage": 2
     }
   }
 }

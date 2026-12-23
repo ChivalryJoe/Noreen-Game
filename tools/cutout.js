@@ -2,6 +2,7 @@
 /* 通用去背(專案裡唯一的一份):闖關篇上傳工具(eel_adventure/tools/upload.js)和指令列(tools/cutout.mjs,在無頭 Chrome 裡跑)共用。
    Cutout.cut(imageData, W, H, opt)   從邊框往內把背景挖空,邊緣去白邊、挖掉被圍住的背景小洞;回傳 'alpha'(本來就透明)| 'white' | 'color'
      opt.soft:半透明的東西(泡泡):白底時物件裡面也依「跟白色差多少」變半透明
+     opt.eyes:保護眼白(薄外框裡的圓形、黑眼珠裡的反光、牙齒不挖),另外多挖細長的小空隙(觸手之間)
      opt.holes:被圍住、夠大(全圖 0.2% 以上)、大半是純白的洞一律挖掉(把手內側不是深色描邊時用)
      opt.tight:白底的門檻收緊(亮度 232 以上才算背景),淺色物件的淡描邊才不會被當成背景漏進去;指令列預設開
    Cutout.parts(imageData, W, H, minArea)   彼此不相連的物件外框 [{x0,y0,x1,y1,n}](被別塊包住的小塊併進外面那塊) */
@@ -29,7 +30,7 @@
       if (i < n - W && !bg[i + W] && isBg(i + W)) { bg[i + W] = 1; st[sp++] = i + W; }
     }
     const pure = light ? i => Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) >= 250 : i => (p[i * 4] - med[0]) ** 2 + (p[i * 4 + 1] - med[1]) ** 2 + (p[i * 4 + 2] - med[2]) ** 2 <= 100;
-    d.pockets = pockets(p, W, H, bg, isBg, pure, opt.holes);
+    d.pockets = pockets(p, W, H, bg, isBg, pure, opt.holes, opt.eyes);
     const B = light ? [255, 255, 255] : med;
     for (let i = 0; i < n; i++) {
       if (bg[i]) { p[i * 4 + 3] = 0; continue; }
@@ -44,7 +45,7 @@
     if (opt.soft && light) soft(p, n);
     return light ? 'white' : 'color';
   }
-  function pockets(p, W, H, bg, isBg, pure, holes) {      // 被手臂和身體圍住的背景(從邊框挖不到):跟背景同色、離外面很近、周圍是深色描邊的才挖掉;holes:夠大、大半是純白的一律挖
+  function pockets(p, W, H, bg, isBg, pure, holes, eyes) {      // 被手臂和身體圍住的背景(從邊框挖不到):跟背景同色、離外面很近、周圍是深色描邊的才挖掉;holes:夠大、大半是純白的一律挖
     const n = W * H, nb = (i, f) => { const x = i % W; if (x > 0) f(i - 1); if (x < W - 1) f(i + 1); if (i >= W) f(i - W); if (i < n - W) f(i + W); };
     let top = H, bot = -1;
     for (let i = 0; i < n; i++) if (!bg[i]) { const y = (i / W) | 0; if (y < top) top = y; bot = y; }
@@ -58,11 +59,19 @@
       const c = [i0]; seen[i0] = 1; let near = 0, np = 0;
       for (let k = 0; k < c.length; k++) { const i = c[k]; if (dist[i] && (!near || dist[i] < near)) near = dist[i]; if (pure(i)) np++; nb(i, j => { if (!bg[j] && !seen[j] && isBg(j)) { seen[j] = 1; c.push(j); } }); }
       if (holes && c.length >= n * .002 && np >= c.length * .5) { for (const i of c) bg[i] = 1; cnt++; continue; }      // 杯把手裡面那種一大塊純白;眼睛反光太小不會被挖
-      if (c.length < 12 || !near || np < c.length * .25) continue;      // 細長的口袋邊緣多,純白只佔 3~4 成;身體上的淺色亮面幾乎沒有純白
+      let low = np < c.length * .25, round = false;
+      if (eyes) {
+        let x0 = W, x1 = 0, y0 = H, y1 = 0; for (const i of c) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        const w = x1 - x0 + 1, h = y1 - y0 + 1, asp = Math.max(w / h, h / w), fill = c.length / (w * h);
+        if (c.length < n * 4.5e-5 || (asp <= 1.5 && near <= 6 * Math.max(.5, Math.sqrt(n / 3.8e6)))) continue;      // 反光、牙齒;眼白的外框很薄,離外面很近
+        round = asp <= 1.7 && fill >= .68;      // 臉上的大眼睛:實心的圓,下面看到周圍夠黑就不挖
+        if (low && c.length < n * 3.2e-4 && fill < .65 && !(asp <= 1.25 && fill >= .42)) low = false, np = -1;      // 細長的小空隙:邊緣多、純白少,改看下面的深色描邊
+      }
+      if (c.length < 12 || !near || low) continue;      // 細長的口袋邊緣多,純白只佔 3~4 成;身體上的淺色亮面幾乎沒有純白
       id++; for (const i of c) mark[i] = -id;
       let ring = c, dark = 0, tot = 0;      // 往外 4 像素一圈:手臂和身體之間的口袋會碰到深色描邊(約 6 成),魔法光球的白心旁邊是亮的(0)
       for (let s = 0; s < 4; s++) { const nx = []; for (const i of ring) nb(i, j => { if (mark[j] === id || mark[j] === -id || bg[j]) return; mark[j] = id; nx.push(j); tot++; if (Math.max(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) < 170) dark++; }); ring = nx; }
-      if (dark < tot * .3) continue;
+      if (dark < tot * (np < 0 ? .345 : .3) || (round && dark >= tot * .56)) continue;
       for (const i of c) bg[i] = 1;
       cnt++;
     }

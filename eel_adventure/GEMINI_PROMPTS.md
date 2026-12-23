@@ -120,9 +120,9 @@ ultimate_fx:1 列 6 格,純黑底或純白底,不畫怪獸。畫【天降落擊 
 規則:
 - 文字用繁體中文,每欄 300 字以內,招式說明寫給 12 歲小朋友,告訴他怎麼躲。
 - magic_element 用一小段中文,裡面只含下面其中一個字詞(遊戲靠它挑顏色):雷、水、風、火、冰、岩、星、影、治癒。
-- ai:大魔王和小魔王用 brute(近戰突擊)、caster(遠程魔法)、jumper(跳躍突襲)、flyer(飛行);小兵用 walk、hop(跳躍)、fly(飛行)、shoot(遠程)。
+- ai:大魔王和小魔王用 brute(近戰突擊)、caster(遠程魔法)、jumper(跳躍突襲)、pouncer(小跳步移動,撲之前地上先出現落點,落地後會停住讓人反擊)、flyer(飛行);小兵用 walk、hop(跳躍)、fly(飛行)、shoot(遠程)。
 - hover_height:走路填 0;飄浮或飛行填 60~160(最大 200)。飄浮 = ai 用 brute 或 caster;飛行 = ai 用 flyer 或 fly。
-- ultimate_kind:cone(扇形光束)、strikes(天降落擊)、wave(地面衝擊波)、burst(四方爆發)。
+- ultimate_kind:cone(扇形光束)、strikes(天降落擊)、wave(地面衝擊波)、burst(四方爆發)、dive(怪獸自己飛上天再砸下來;絕招圖 F1 蓄力、F2 升空、F3 天上瞄準、F4 砸下、F5 炸開、F6 喘氣)。
 - cone 要有 attacks.ultimate:range 光束長度 400~650;cone 是 [靠怪獸端的高度, 最遠端的高度],第二個數字 200~280。其他型態不要寫 range 和 cone。
 - attacks 可以選填附魔,寫在 melee、magic、ultimate 裡:element 是那一招的顏色(thunder、water、wind、fire、ice、rock、star、shadow),status 是異常狀態:freeze(結冰)、burn(灼傷)、paralyze(麻痺)。一隻怪獸最多一到兩招有 status;不需要就不寫。
 - hit_frames 要和圖上打中的那一格相同,只能用 F1~F6。
@@ -176,4 +176,4 @@ ultimate_fx:1 列 6 格,純黑底或純白底,不畫怪獸。畫【天降落擊 
 | `fx` | 3 列(4 / 6 / 4 格)黑底或白底 | `<ID>_fx.png` | 小魔王、大魔王 |
 | `ultimate_fx` | 1×6 黑底或白底 | `<ID>_ultimate_fx.png` | 主角、小魔王、大魔王 |
 
-**遊戲目前會顯示的特效圖只有扇形光束的 `ultimate_fx`。** `fx` 和其他型態的 `ultimate_fx` 會收下存好,畫面仍用程式畫的特效。
+**遊戲會顯示的特效圖**:`fx` 第 1 列(魔法彈)和第 2 列(命中)所有怪獸都會用;第 3 列(近戰命中)只有 `pouncer` 落地時用。`ultimate_fx` 只有扇形光束(`cone`)和本體落擊(`dive`,用 F5~F6)會用。其他型態會收下存好,畫面仍用程式畫的特效。

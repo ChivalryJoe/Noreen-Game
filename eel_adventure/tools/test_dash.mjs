@@ -35,7 +35,7 @@ if (process.env.DASH_DEBUG) fs.writeFileSync(process.env.DASH_DEBUG, r.so + '\n=
 const dom = r.so, errs = (r.se.match(/CONSOLE[^\n]*(Uncaught|Error)[^\n]*/g) || []);
 let bad = 0; const ok = (n, c) => { console.log(`${c ? '✅' : '❌'} ${n}`); if (!c) bad++; };
 ok('閘門頁畫出來(有完成度)', /必要項目完成度/.test(dom));
-ok('閘門:飛行怪獸的跳躍圖不列必要(224 - 7 = 217 張)', /必要 \d+ \/ 217 張/.test(dom));
+ok('閘門:飛行怪獸的跳躍圖不列必要(224 - 6 = 218 張)', /必要 \d+ \/ 218 張/.test(dom));
 ok('編輯器畫出來(有角色清單)', /id="edList"/.test(dom) && /Monster_1_1/.test(dom));
 ok('編輯器有 hover_height 欄位(非主角)', /data-f="hover_height"/.test(dom));
 ok('貼上 Gemini JSON:錯的擋下、對的只送認得的欄位', /data-paste="❌❌✅\|1\|name,animations"/.test(dom));

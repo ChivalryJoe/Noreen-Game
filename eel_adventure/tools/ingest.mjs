@@ -127,13 +127,13 @@ const jobs = [], superseded = [];
 for (const [id, M] of pendingImgs) {
   const slots = [];
   for (const [slot, L] of M) { L.sort((a, b) => a.stamp < b.stamp ? -1 : a.stamp > b.stamp ? 1 : 0); const last = L.pop(); superseded.push(...L.map(x => ({ id, slot, ...x }))); slots.push({ slot, ...last }); }
-  const A = specs[id].animations; jobs.push({ id, slots, frame_w: A.frame_w, frame_h: A.frame_h, body_frac: A.body_frac || null });
+  const A = specs[id].animations; jobs.push({ id, slots, frame_w: A.frame_w, frame_h: A.frame_h, body_frac: A.body_frac || null, body_ref: A.body_ref || null });
 }
 const exe = jobs.length && chrome();
 if (jobs.length && !exe) { console.error('找不到 Chrome 或 Edge:請設定環境變數 CHROME_PATH'); process.exit(1); }
 let cur = null, finish = null;
 const srv = serve(ROOT, (q, s, u, end) => {
-  if (u === '/__job' && cur) { end(200, JSON.stringify({ id: cur.id, frame_w: cur.frame_w, frame_h: cur.frame_h, body_frac: cur.body_frac, slots: cur.slots.map(x => ({ slot: x.slot, url: '/__in/' + x.slot })) }), 'application/json'); return true; }
+  if (u === '/__job' && cur) { end(200, JSON.stringify({ id: cur.id, frame_w: cur.frame_w, frame_h: cur.frame_h, body_frac: cur.body_frac, body_ref: cur.body_ref, slots: cur.slots.map(x => ({ slot: x.slot, url: '/__in/' + x.slot })) }), 'application/json'); return true; }
   if (u.startsWith('/__in/') && cur) { const x = cur.slots.find(y => y.slot === u.slice(6)); if (!x) { end(404); return true; } end(200, fs.readFileSync(x.f), 'application/octet-stream'); return true; }
   if (u === '/__done' && q.method === 'POST') { let b = ''; q.setEncoding('utf8'); q.on('data', c => { b += c; }); q.on('end', () => { end(204); let r; try { r = JSON.parse(b); } catch { r = { ok: false, msg: ['回報看不懂'] }; } if (finish) finish(r); }); return true; }
   if (q.method !== 'GET') { end(405); return true; }      // 這個伺服器只讀,存檔都由 node 自己做
@@ -176,7 +176,7 @@ for (const J of jobs) {
       const a = A[def.action] = A[def.action] || { frames: 6 }; Object.assign(a, { file, direction: 'left_to_right', baseline: 0.92 });
       if (r.out && (r.out[0] !== A.frame_w || r.out[1] !== A.frame_h)) Object.assign(a, { frame_w: r.out[0], frame_h: r.out[1] }); else { delete a.frame_w; delete a.frame_h; }
       if (def.action === 'hurt') a.rows = 2;
-      if (x.slot === 'idle' && r.bodyFrac) A.body_frac = r.bodyFrac;
+      if (x.slot === 'idle' && r.bodyFrac) { A.body_frac = r.bodyFrac; A.body_ref = r.ref; }      // body_ref:待機第 1 格的 [寬高比, 身高比例],其他動作圖靠它對齊大小
     } else s[x.slot] = { file, frame_w: r.out[0], frame_h: r.out[1], rows: def.rows.map(q => q.name), frames: def.rows.map(q => q.frames) };      // fx / ultimate_fx:先記下來,引擎還沒用
   }
   const bad = EA.checkSpec(Object.assign(clone(s), { _path: e.spec }), { man });

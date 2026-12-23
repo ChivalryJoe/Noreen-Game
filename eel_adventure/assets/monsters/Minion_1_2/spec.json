@@ -11,14 +11,14 @@
     "speed": 1
   },
   "melee_name": "觸手碰碰",
-  "melee_desc": "飄過來碰到會痛。",
+  "melee_desc": "一跳一跳地靠過來,碰到會痛。先往後退,等牠落地再打!",
   "magic_name": "(無)",
   "magic_desc": "(小兵不用魔法)",
   "ultimate_name": "(無)",
   "ultimate_desc": "(小兵沒有絕招)",
   "json_file": "assets/monsters/Minion_1_2/spec.json",
   "template": true,
-  "ai": "fly",
+  "ai": "hop",
   "box": [
     56,
     56

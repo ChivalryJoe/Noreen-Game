@@ -1,0 +1,1724 @@
+{
+  "version": 1,
+  "characters": {
+    "Hero_Baibai": {
+      "slots": {
+        "idle": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Hero_Baibai_idle.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "out": "Hero_Baibai_idle.png",
+          "size": [
+            256,
+            256
+          ]
+        },
+        "portrait": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "hero",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_1_2": {
+      "slots": {
+        "fx": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_fx.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "out": "Monster_1_2_fx.png",
+          "size": [
+            320,
+            320
+          ]
+        },
+        "hurt": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_hurt.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_hurt.png",
+          "size": [
+            320,
+            320
+          ]
+        },
+        "idle": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_idle.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_idle.png",
+          "size": [
+            320,
+            320
+          ]
+        },
+        "jump": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_jump.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_jump.png",
+          "size": [
+            352,
+            352
+          ]
+        },
+        "magic_cast": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_magic_cast.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_magic.png",
+          "size": [
+            320,
+            320
+          ]
+        },
+        "melee": {
+          "state": "warn",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_melee.20261223-202200.png",
+          "checks": [
+            {
+              "level": "warn",
+              "msg": "腳底高低不一(最多差身高的 77%),動畫會上下抖"
+            },
+            {
+              "level": "warn",
+              "msg": "1 格的特效超出格子下緣(基準線下面只留 8%),已經往上移"
+            }
+          ],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_melee.png",
+          "size": [
+            400,
+            400
+          ]
+        },
+        "portrait": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_portrait.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_portrait.png",
+          "size": [
+            256,
+            256
+          ]
+        },
+        "ultimate": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_ultimate.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_ultimate.png",
+          "size": [
+            480,
+            480
+          ]
+        },
+        "ultimate_fx": {
+          "state": "ok",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_ultimate_fx.20261223-202200.jpg",
+          "checks": [],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "out": "Monster_1_2_ultimate_fx.png",
+          "size": [
+            480,
+            480
+          ]
+        },
+        "walk": {
+          "state": "warn",
+          "stamp": "20261223-202200",
+          "original": "Monster_1_2_walk.20261223-202200.jpg",
+          "checks": [
+            {
+              "level": "warn",
+              "msg": "腳底高低不一(最多差身高的 47%),動畫會上下抖"
+            }
+          ],
+          "accepted": false,
+          "processed": "2026-12-23T12:50:22.028Z",
+          "hue": 195,
+          "out": "Monster_1_2_walk.png",
+          "size": [
+            368,
+            368
+          ]
+        }
+      },
+      "role": "miniboss",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Hero_Xiaoju": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "hero",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Hero_Slot_3": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "hero",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Minion_1_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_1_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_2_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 2,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_2_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 2,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_3_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 3,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_3_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 3,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_4_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 4,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_4_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 4,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_5_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 5,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Minion_5_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "minion",
+      "stage": 5,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "melee",
+        "magic_cast",
+        "hurt"
+      ]
+    },
+    "Monster_1_3": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_1_4": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_2_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 2,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_2_3": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 2,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_2_4": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 2,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_3_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 3,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_3_3": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 3,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_3_4": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 3,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_4_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 4,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_4_3": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 4,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_4_4": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 4,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_5_2": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 5,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_5_3": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 5,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_5_4": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "miniboss",
+      "stage": 5,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_1_1": {
+      "slots": {
+        "portrait": {
+          "state": "ok",
+          "legacy": true
+        },
+        "idle": {
+          "state": "ok",
+          "legacy": true
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "boss",
+      "stage": 1,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_2_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "boss",
+      "stage": 2,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_3_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "boss",
+      "stage": 3,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_4_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "boss",
+      "stage": 4,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    },
+    "Monster_5_1": {
+      "slots": {
+        "portrait": {
+          "state": "missing"
+        },
+        "idle": {
+          "state": "missing"
+        },
+        "walk": {
+          "state": "missing"
+        },
+        "jump": {
+          "state": "missing"
+        },
+        "melee": {
+          "state": "missing"
+        },
+        "magic_cast": {
+          "state": "missing"
+        },
+        "fx": {
+          "state": "missing"
+        },
+        "ultimate": {
+          "state": "missing"
+        },
+        "ultimate_fx": {
+          "state": "missing"
+        },
+        "hurt": {
+          "state": "missing"
+        }
+      },
+      "role": "boss",
+      "stage": 5,
+      "required": [
+        "portrait",
+        "idle",
+        "walk",
+        "jump",
+        "melee",
+        "magic_cast",
+        "fx",
+        "ultimate",
+        "ultimate_fx",
+        "hurt"
+      ]
+    }
+  },
+  "storage": {
+    "limit_mb": 500,
+    "raw_mb": 16.2,
+    "repo_mb": 0,
+    "repo_source": "本機 .git 資料夾",
+    "measured": "2026-12-23T12:50:22.028Z"
+  },
+  "stages": {
+    "1": {
+      "required": 81,
+      "accepted": 0,
+      "done": 13,
+      "error": 0
+    },
+    "2": {
+      "required": 52,
+      "accepted": 0,
+      "done": 0,
+      "error": 0
+    },
+    "3": {
+      "required": 53,
+      "accepted": 0,
+      "done": 0,
+      "error": 0
+    },
+    "4": {
+      "required": 53,
+      "accepted": 0,
+      "done": 0,
+      "error": 0
+    },
+    "5": {
+      "required": 52,
+      "accepted": 0,
+      "done": 0,
+      "error": 0
+    }
+  },
+  "generated": "2026-12-23T12:50:22.028Z"
+}

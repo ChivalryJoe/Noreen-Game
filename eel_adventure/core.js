@@ -53,8 +53,8 @@
   // 飄在空中的怪獸最高離地多少像素:主角單跳最高約 140,近戰框再往上 ~96,留一點餘地 → 200 以內主角跳起來一定打得到
   EA.HOVER_MAX = 200;
   // ai = 移動型態 + 戰鬥傾向;ultimate_kind 沒寫就照屬性(EA.ELEM 的 ult)
-  EA.AI = { minion: ['walk', 'hop', 'fly', 'shoot'], miniboss: ['brute', 'caster', 'jumper', 'flyer'], boss: ['boss', 'brute', 'caster', 'jumper', 'flyer'] };
-  EA.ULT_KINDS = ['strikes', 'wave', 'burst', 'cone'];
+  EA.AI = { minion: ['walk', 'hop', 'fly', 'shoot'], miniboss: ['brute', 'caster', 'jumper', 'pouncer', 'flyer'], boss: ['boss', 'brute', 'caster', 'jumper', 'pouncer', 'flyer'] };      // pouncer:小跳步移動,撲之前先在地上畫落點
+  EA.ULT_KINDS = ['strikes', 'wave', 'burst', 'cone', 'dive'];      // dive:怪獸自己飛上天再砸下來
   EA.STATUS = ['freeze', 'burn', 'paralyze'];      // attacks.*.status;attacks.*.element 是 EA.ELEM 的代號(只換那一招的顏色)
   EA.elemFor = (s, act) => EA.ELEM[(((s.attacks || {})[act]) || {}).element] || EA.elemOf(s);
   // 攻擊資料:spec.attacks.{melee,magic,ultimate} 沒寫的欄位,就用原本寫死在引擎裡的數字(所以沒寫 = 行為完全不變)
@@ -93,7 +93,7 @@
   EA.picUrl = (D, s) => dirOf(D, s) + s.portrait;
   EA.loadSheets = (D, ids) => Promise.all((ids || Object.keys(D.specs)).map(id => D.specs[id]).filter(s => s && !s._err && s.animations)
     .flatMap(s => [...ACTIONS.filter(a => s.animations[a]).map(a => EA.loadImg(EA.sheetUrl(D, s, a)).then(r => { (EA.sheet[s.id] = EA.sheet[s.id] || {})[a] = r; })),
-      ...(s.ultimate_fx ? [EA.loadImg(dirOf(D, s) + s.ultimate_fx.file).then(r => { (EA.sheet[s.id] = EA.sheet[s.id] || {}).ultimate_fx = r; })] : []),
+      ...['fx', 'ultimate_fx'].filter(k => s[k]).map(k => EA.loadImg(dirOf(D, s) + s[k].file).then(r => { (EA.sheet[s.id] = EA.sheet[s.id] || {})[k] = r; })),
       ...(s.portrait ? [EA.loadImg(EA.picUrl(D, s)).then(r => { EA.pic[s.id] = r; })] : [])]));
   // 主遊戲 sw.js 會把網址含 /audio/ 的回應永久存在 eel-audio 快取(連 404 也存):只刪冒險自己「讀失敗」的那幾筆,以後補上的音檔才讀得到
   EA.purgeAudio404 = async () => { try { if (!window.caches) return; const c = await caches.open('eel-audio'); for (const r of await c.keys()) if (r.url.includes('/eel_adventure/')) { const m = await c.match(r); if (!m || !m.ok) await c.delete(r); } } catch (e) { } };
