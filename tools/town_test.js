@@ -58,4 +58,14 @@ run(`
 // 6) 舊存檔:town 補成 null,其他場景的見面禮不會被地圖用掉
 run(`
   const d = { name: '舊', active: 'a', eels: { a: mkEel('甲'), b: mkEel('乙') }, ver: 7, t: 0, inv: { 蔥: 3 }, farm: { plots: [{ k: '蔥', w: 3, last: 0 }] } }; S = migrateSave(d); assert.equal(S.town, null); tmRoll(townData()); assert.equal(S.inv.蔥, 3); assert.equal(S.farm.plots[0].w, 3); assert.equal(S.factory, null); assert.equal(S.ranch2, null);`);
+// 9) 農場(farm.js):小鎮需要的作物(含加工品、料理缺的原料)、不會自己把小鎮建起來、每種作物都有田和圖
+run(`S = migrateSave({ name: '測', active: 'a', eels: { a: mkEel('甲'), b: mkEel('乙') }, ver: SAVE_VER, t: 0 }); assert.equal(Object.keys(farmNeeds()).length, 0); assert.equal(farmReady().length, 0); assert.equal(S.town, null);
+  const T = townData(), need = (...q) => { T.ord = [{ id: 1, who: 'rabbit', need: q }]; return JSON.stringify(farmNeeds()); }, it = (k, n) => ({ t: 'item', k, n });
+  assert.equal(need(it('蔥', 2)), '{"蔥":2}'); assert.equal(need(it('虱目魚', 2)), '{}'); assert.equal(need(it('麵條', 2)), '{"小麥":2}'); S.inv.麵條 = 2; assert.equal(need(it('麵條', 2)), '{}'); S.inv.麵粉 = 1; assert.equal(need(it('麵條', 3)), '{}');
+  S.inv = {}; const r = Object.keys(RECIPES).find(x => Object.keys(RECIPES[x].need).some(k => KIND[k] === 'plant')), k = Object.keys(RECIPES[r].need).find(k => KIND[k] === 'plant'); assert(JSON.parse(need({ t: 'dish', k: RECIPES[r].n, n: 1 }))[k] >= RECIPES[r].need[k]);
+  T.ord = []; T.vis = { f: 'cat', w: it('蔥', 1), ok: 0 }; assert.equal(farmNeeds().蔥, 1); T.vis.ok = 1; assert.equal(Object.keys(farmNeeds()).length, 0);
+  T.ord = [{ id: 1, who: 'rabbit', need: [it('蔥', 2)] }]; assert.equal(farmReady().length, 0); S.inv.蔥 = 2; assert.equal(farmReady().length, 1);
+  Object.keys(KIND).filter(k => KIND[k] === 'plant').forEach(k => { assert(ZONES.some(z => z.id === zoneOf(k)), k); const s = farmShape(k); assert(s === 'self' || FARM_DRAW[s], k + s); for (let w = 0; w < 4; w++) assert(/<svg|fic/.test(farmPlants(k, w)), k + w); });
+  assert(ZONES.every(z => FARM_GROUND[z.id])); assert.equal(zoneOf('菱角'), 'paddy'); assert.equal(zoneOf('酸橘'), 'orch');`);
+
 console.log('小鎮規則測試 ✓');
