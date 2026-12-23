@@ -233,6 +233,11 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 - 驗證網頁只用 headless 瀏覽器確認沒有 console error、DOM 正常渲染；**除非明確要求，否則不產生截圖**。
 - 完成後只輸出精簡的 Markdown 表格和驗收摘要。沒跑的測試、沒做的事要寫出來。
 
+### Advisor（審查模型）
+
+- 模型：**Opus 5.6**（`claude-opus-5-6`）。
+- 僅當主線程使用 Sonnet 執行複雜任務時才呼叫 Advisor；若主線程已是 Opus 5.6，則無需再呼叫 Advisor 重複審查。
+
 ## 14. 守護家園的檔案
 
 | 檔案 | 內容 |
