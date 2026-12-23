@@ -5,6 +5,7 @@
    算的時候先決定拿的順序,再照順序分配蔬果,所以一定有一條「菜籃從沒超過 pk 格」的解。
    shortcut: 沒有圖檔的蔬果(枇杷、荔枝…)用 CSS 色塊+形狀代替,旁邊都有名字;之後有美術圖再換 VG.icon。 */
 const VG = {};
+const VEG_N3 = { stall: 16, bag: 14 };      // 三個字以上的菜名字級(px):攤位上、菜籃裡。iPad 試玩後要微調,改這裡就好
 // 名字, emoji(沒有就用色塊), 顏色, 形狀(o 圓、l 葉子、e 長條、p 尖尖的)
 VG.IT = {
   berry: ['草莓', '🍓'], loquat: ['枇杷', '', '#f5a623', 'o'], mulberry: ['桑椹', '', '#5e2a84', 'o'], cabbage: ['高麗菜', '🥬'], bamboo: ['竹筍', '', '#c9b27a', 'p'],
@@ -344,7 +345,7 @@ VN.play = (play, done, L) => {
   if (!document.getElementById('vncss')) document.head.insertAdjacentHTML('beforeend', `<style id="vncss">
     .say.vnbar{background:#fffbe8;border-radius:22px;box-sizing:border-box;width:900px;left:62px;text-align:center}
     .vn{position:absolute;box-sizing:border-box;border-radius:14px;background:#fffdf5;border:3px solid #cdb98a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;user-select:none;touch-action:manipulation}
-    .vn b{font-size:19px;line-height:1.1;color:#4a3826;white-space:nowrap;letter-spacing:0}.vn b .zy{margin:0 .06em 0 0}.vn b.n3{font-size:16px}.vn b.n3 .zy{margin:0}.vn b.n3 .p{margin-left:0}.vns b.n3{font-size:14px}
+    .vn b{font-size:19px;line-height:1.1;color:#4a3826;white-space:nowrap;letter-spacing:0}.vn b .zy{margin:0 .06em 0 0}.vn b.n3{font-size:${VEG_N3.stall}px}.vn b.n3 .zy{margin:0}.vn b.n3 .p{margin-left:0}.vns b.n3{font-size:${VEG_N3.bag}px}
     .vnt{box-shadow:2px 3px 0 rgba(0,0,0,.28);transition:opacity .25s,transform .25s,filter .2s}.vnt.blk{filter:brightness(.68)}.vnt.gone{opacity:0;pointer-events:none;transform:scale(.4)}.vnt.away{transform:translateX(120px) rotate(12deg)}
     .vn.hint,.vnc.hint,#vncart.hint{animation:vnh .7s ease-in-out 5;z-index:40!important}@keyframes vnh{50%{transform:scale(1.1);box-shadow:0 0 0 6px #ffb300}}.vn.no{animation:vnn .4s}@keyframes vnn{25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
     .vns{background:rgba(255,255,255,.2);border:3px dashed rgba(255,255,255,.6);cursor:default}.vns.on{background:#fffdf5;border:3px solid #cdb98a}#vnice{background:#dff3ff;border:3px solid #6db3dc}

@@ -6,6 +6,14 @@
    heat 轉火力、rollpin 擀麵棍、pinch 沿邊捏合、put 拖進鍋子。
    資料和規則(CG.D、CG.LV、CG.next…)不碰畫面,用 ../交接工具/solver/cook_check.mjs 驗證。 */
 const CG = {};
+/* 手感參數:iPad 試玩後要微調,改這裡就好 */
+CG.TUNE = {
+  heatLag: .8,       // 轉火力:溫度要幾秒才追上火力。越大,升溫和掉溫都越慢
+  heatDrop: .14,     // 轉火力:中途那一次,溫度一下子掉多少(0~1,整支溫度計 = 1)
+  heatGain: .84,     // 轉火力:掉溫以後,同樣的火力只剩幾成效果。越小,要補的火越多
+  rollFast: .3,      // 擀麵棍:一下少於幾秒算太快。越小越寬鬆
+  putSpill: 1.8      // 拖材料:放手時超過多快(每毫秒幾像素)算濺出來。越大越寬鬆
+};
 /* 每道菜:ty 類型、ing 食材(鹽、糖、油、醬油和水不列)、pre 每一步要先完成哪幾步(沒寫 = 前一步)、
    g 手勢(沒寫就照 GEST 和 CG.KIND)、fire 火力目標、it 要放進去的材料、v 菜單上的做法用字、w 太早做這一步時的說明 */
 CG.D = {
@@ -80,8 +88,8 @@ CG.G = {
     const tick = now => {
       if (over) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
       if (t0) {
-        tot += dt; T += (gain * F - T) / .8 * dt; if (Math.abs(T - c) <= h) zone += dt;
-        if (gain === 1 && zone > 2.2) { gain = .84; T -= .14; q('#ht').innerHTML = zh('溫度掉下來了,火轉大一點!'); SND.soft(); }
+        tot += dt; T += (gain * F - T) / CG.TUNE.heatLag * dt; if (Math.abs(T - c) <= h) zone += dt;
+        if (gain === 1 && zone > 2.2) { gain = CG.TUNE.heatGain; T -= CG.TUNE.heatDrop; q('#ht').innerHTML = zh('溫度掉下來了,火轉大一點!'); SND.soft(); }
         if (zone >= 4.5) { over = true; fin(Math.max(.3, Math.min(1, 1 - (tot - zone - 3) / 10))); return; } if (tot > 20) { over = true; fin(.3); return; }
       }
       draw(now);
@@ -98,7 +106,7 @@ CG.G = {
     g.onpointerdown = e => { on = true; dy = y - GP(e, g)[1]; cap(g, e); }; g.onpointerup = g.onpointercancel = () => { on = false; };
     g.onpointermove = e => {
       if (!on) return; y = Math.max(Y0 - 10, Math.min(Y1 + 10, GP(e, g)[1] + dy)); draw(); const at = y <= Y0 + 6 ? -1 : y >= Y1 - 6 ? 1 : 0; if (!at || at === end) return;
-      const d = (vnow() - t) / 1000; t = vnow(); if (end) { sc.push(d < .3 ? .4 : d > 3 ? .8 : 1); SND.pop(); const n = sc.length; dg.setAttribute('rx', 90 + n * 25); dg.setAttribute('ry', 58 + n * 9); g.querySelector('#ct').innerHTML = n + ' / 6' + (d < .3 ? '<br>' + zh('慢一點') : ''); if (n >= 6) { on = false; g.onpointermove = null; fin(mean(sc)); } } end = at;
+      const d = (vnow() - t) / 1000; t = vnow(); if (end) { sc.push(d < CG.TUNE.rollFast ? .4 : d > 3 ? .8 : 1); SND.pop(); const n = sc.length; dg.setAttribute('rx', 90 + n * 25); dg.setAttribute('ry', 58 + n * 9); g.querySelector('#ct').innerHTML = n + ' / 6' + (d < CG.TUNE.rollFast ? '<br>' + zh('慢一點') : ''); if (n >= 6) { on = false; g.onpointermove = null; fin(mean(sc)); } } end = at;
     };
     return () => { };
   },
@@ -123,7 +131,7 @@ CG.G = {
     g.onpointerup = () => {
       if (on < 0) return; const i = on, z = trail[trail.length - 1]; on = -1; if (trail.length === 1) { sel = sel === i ? -1 : i; ring(); return; }      // 沒有移動 = 點選
       if (!pot(z[1], z[2])) { at(i, ...H[i]); err++; SND.soft(); return; }
-      const a = trail.find(p => z[0] - p[0] < 90) || z, v = Math.hypot(z[1] - a[1], z[2] - a[2]) / Math.max(16, vnow() - a[0]); drop(i, v > 1.8 ? .5 : 1);
+      const a = trail.find(p => z[0] - p[0] < 90) || z, v = Math.hypot(z[1] - a[1], z[2] - a[2]) / Math.max(16, vnow() - a[0]); drop(i, v > CG.TUNE.putSpill ? .5 : 1);
     };
     g.onpointercancel = () => { if (on >= 0) at(on, ...H[on]); on = -1; };
     return () => { };
@@ -202,7 +210,7 @@ CG.play = (play, done, loc, L) => {
     const w = q('#cgw'), own = e => { if (pid !== null && e.pointerId !== pid) e.stopPropagation(); }; w.addEventListener('pointerdown', e => { if (pid === null) pid = e.pointerId; else own(e); }, true); w.addEventListener('pointermove', own, true); w.addEventListener('pointerup', own, true); w.addEventListener('pointercancel', own, true);
     M.force = v => { M.stage = 'run'; fin(v); };      // 測試用
     const tool = () => { const t = g.querySelector('#kn,#sp'), [x, y] = kind === 'slide' ? [60, 247] : [515, 215]; if (t && !CG.G[kind]) { t.style.left = x + 'px'; t.style.top = y + 'px'; } if (s.t === 'bake') g.querySelector('#fb').innerHTML = zh('🧤 出爐!'); };      // cook2 的刀子、湯匙要碰到才出現:先放在起點;烤箱的東西叫出爐
-    const run = () => { live = kind; st.innerHTML = ''; stopG = (CG.G[kind] ? CG.G[kind](g, s, fin, { fire: D.fire && D.fire[i], it: D.it && D.it[i] }) : GESTS[kind](g, R, s, fin)) || null; M.stage = 'run'; tool(); };
+    const run = () => { live = kind; st.innerHTML = ''; g.style.overflow = ''; stopG = (CG.G[kind] ? CG.G[kind](g, s, fin, { fire: D.fire && D.fire[i], it: D.it && D.it[i] }) : GESTS[kind](g, R, s, fin)) || null; M.stage = 'run'; tool(); };
     const fin = v => {
       if (dead || M.stage !== 'run') return; clear(); M.stage = 'mark'; best = Math.max(best, v); M.sc[M.di][M.dn.length] = best; SND.ok();
       g.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:34px;line-height:2;color:#c0501e"><div>${'⭐'.repeat(gradeOf(v) + 1)} ${zh(['普通,也可以吃喔', '好吃!', '太棒了,完美!'][gradeOf(v)])}</div></div>`;
@@ -211,7 +219,7 @@ CG.play = (play, done, loc, L) => {
     // 示範:先畫出操作區(時間不走),手指圖示走一次;點一下畫面就開始
     const demo = () => {
       clear(); M.stage = 'demo'; const t = GESTS[kind] ? GESTS[kind](g, R, s, () => { }) : CG.G[kind](g, s, () => { }, { fire: D.fire && D.fire[i], it: D.it && D.it[i] }); if (t) t(); g.onpointerdown = g.onpointermove = g.onpointerup = g.onpointercancel = null; tool(); { const n = g.querySelector('#cnt'); if (n) n.style.display = 'none'; }      // 示範的手指會經過計數
-      const [e, path] = CG.DEMO[kind], o = document.createElement('div'); o.style.cssText = 'position:absolute;inset:0;z-index:5;cursor:pointer'; o.innerHTML = `<div style="position:absolute;left:0;top:0;font-size:62px;line-height:1;pointer-events:none">${e}</div>`; g.appendChild(o); st.innerHTML = '<span class="cgn">' + zh('看手指怎麼動。點一下畫面就開始') + '</span>';
+      const [e, path] = CG.DEMO[kind], o = document.createElement('div'); o.style.cssText = 'position:absolute;inset:0;z-index:5;cursor:pointer'; o.innerHTML = `<div style="position:absolute;left:0;top:0;font-size:62px;line-height:1;pointer-events:none">${e}</div>`; g.appendChild(o); g.style.overflow = 'visible'; /* 畫圈的手指會超出下緣一點 */ st.innerHTML = '<span class="cgn">' + zh('看手指怎麼動。點一下畫面就開始') + '</span>';
       const h = o.firstChild, dx = e === '👆' ? -31 : 0, dy = e === '👆' ? 0 : -31; h.animate(path().map(([x, y]) => ({ transform: `translate(${x + dx}px,${y + dy}px)` })), { duration: 1900, iterations: 1, fill: 'both' });
       let gone = false; const go = () => { if (gone || dead) return; gone = true; clear(); run(); }; o.onpointerdown = ev => { ev.stopPropagation(); go(); }; later(go, 2300);
     };
