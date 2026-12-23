@@ -1,4 +1,4 @@
-/* 守護家園 科技樹的效果和新塔(油塔、天敵棲地、音樂塔家族…)的規則。設計:.scratch/guard-tech/spec.md §3、§4、§5、§6。
+/* 守護家園 科技樹的效果和新塔(油塔、天敵棲地、音樂塔家族…)的規則。
  * 只放規則,不碰畫面:接 guard.js 的接點 GD.ON、點選技能 GD.SKILL、科技樹給害蟲的特性 GD.TECH_TR(特性放在 GD.TRAIT,gd_check 會跑每個 test)。
  * 要讓孩子回頭看「發生了什麼、為什麼」的,用 GD.ev 發帶 log 的事件(特殊事件燈)。每個效果做好,就從 GD.TECH_TODO 拿掉。
  * node 的 tools/gd_check.js 會載入這個檔,每個效果鍵在那裡都有「點和沒點」的單元測試。 */
@@ -8,7 +8,7 @@ const gtLog = (W, n, em, what, why, x, y) => GD.ev(W, { k: 'tlog', x, y, log: { 
 /** 這座塔是不是 sc 派的 */
 const gtSc = (t, sc) => !!t && !!t.D && t.D.sc === sc;
 
-/* ---------- 🔬 理化枝(guard-tech 04) ---------- */
+/* ---------- 🔬 理化枝 ---------- */
 // 水花四濺 splash.water、跳躍電流 chain.elec、寒流 pierce.cold:guard.js 的通用做法(打到後分裂、改攻擊方式)
 Object.assign(GD.TECH_TR, { rxExpand: 'expand', capPuddle: 'puddle', resonance: 'reson' });
 Object.assign(GD.TRAIT, {
@@ -70,7 +70,7 @@ GD.ON.rx.push((W, r) => {
 GD.ON.tower.push((W, t) => { if (W.triK && gtSc(t, 'phys')) t.dm *= 1 + W.triK; });
 ['splash.water', 'rxExpand', 'capIce', 'chain.elec', 'capPuddle', 'pierce.cold', 'skill.phys', 'rxChain', 'resonance', 'tri'].forEach(k => GD.TECH_TODO.delete(k));
 
-/* ---------- 🌿 生態枝(guard-tech 05) ---------- */
+/* ---------- 🌿 生態枝 ---------- */
 // 雙光源 tg.light:guard.js 的通用做法(改攻擊方式)。最後被哪座塔打到記在 p.by(天敵繁殖、食物網看是不是天敵塔捉到的)
 const gtWeak = p => (p.P.td.weak || []).includes('natural');
 GD.ON.hit.push((W, t, p) => { p.by = t; });
@@ -137,7 +137,7 @@ GD.ON.tower.push((W, t) => {
 });
 ['ecoTerr', 'tg.light', 'lureDmg', 'huntWeak', 'vsGrow.eco', 'ecoGrow', 'skill.eco', 'foodWeb', 'diversity', 'balance'].forEach(k => GD.TECH_TODO.delete(k));
 
-/* ---------- ✨ 奇幻枝(guard-tech 06) ---------- */
+/* ---------- ✨ 奇幻枝 ---------- */
 // 控制結束的那一格:上一格還有、這一格沒了(只看 GD_TICK 倒數的狀態)
 const gtEnd = (p, ks, tag) => { const s = p.st, on = ks.filter(k => s[k] > 0), was = p[tag] || []; p[tag] = on; return was.filter(k => !on.includes(k)); };
 Object.assign(GD.TECH_TR, { dizzy: 'dizzy', lostPoison: 'lostPoison', circle: 'circle', fresh: 'fresh' });
@@ -222,7 +222,7 @@ GD.SKILL.magic = { n: '全場催眠', em: '💫', d: '範圍裡的害蟲全部�
   } };
 ['cross', 'dizzy', 'lostPoison', 'night.magic', 'echo.magic', 'heroEcho', 'skill.magic', 'circle', 'fresh', 'clone'].forEach(k => GD.TECH_TODO.delete(k));
 
-/* ---------- 👒 防治枝(guard-tech 07) ---------- */
+/* ---------- 👒 防治枝 ---------- */
 // 政策宣導的「每種政策多發布 1 次」是 pol 鍵(guard.js GD.build 已經有);受傷都不畫血
 Object.assign(GD.TECH_TR, { escHurt: 'legHurt', wallDmg: 'wall' });
 Object.assign(GD.TRAIT, {
@@ -299,7 +299,7 @@ GD.SKILL.ctl = { n: '大喊', em: '📣', d: '範圍裡的害蟲往回跑一段'
   } };
 ['poke', 'thorn', 'autoCage', 'escHurt', 'repair', 'wallDmg', 'skill.ctl', 'polStun', 'ipm', 'smartGen'].forEach(k => GD.TECH_TODO.delete(k));
 
-/* ---------- 🦸 英雄枝(guard-tech 08) ---------- */
+/* ---------- 🦸 英雄枝 ---------- */
 // guard.js 的接點:hero(每格,先把 h.dm 攻擊倍數、h.vk 走路倍數設回 1)、h.mk 下一次魔法的效果倍數、D.mN 魔法能存幾次(魔法連發 mag2 在 GD.init)、magic、ult、tired
 // 連續技(combo):每第 N 下普通攻擊 ×2(h.atkN 是已經打了幾下)
 GD.ON.hero.push((W, h) => { if (W.tk.combo && (h.atkN || 0) % W.tk.combo === W.tk.combo - 1) h.dm *= 2; });
@@ -369,7 +369,7 @@ const gtHName = h => (typeof gdHeroName === 'function' ? gdHeroName(h.id) : GD.H
 GD.HERO_COMBO = GT_COMBO;
 ['combo', 'hdash', 'coopMag', 'xpShare', 'heroAura', 'ultKeep', 'mag2', 'relay', 'ultCombo', 'revive'].forEach(k => GD.TECH_TODO.delete(k));
 
-/* ---------- 🏡 家園枝(guard-tech 09) ---------- */
+/* ---------- 🏡 家園枝 ---------- */
 // 搬家(move):GD.move、GD.moveCost 在 guard.js;每波攻勢第一次免費,第 2 波攻勢起歸零(開始前的準備時間算第 1 波,和畫面一樣)
 // 開工優惠(firstBuild):每波攻勢開始後蓋的第一座塔便宜(GD.cost 看 W.fb,GD.build 用掉);家的護盾每波攻勢重來
 GD.ON.atk.push((W, n) => { if (n > 1) W.mvN = 0; if (W.tk.firstBuild) W.fb = 1; W.wsUsed = 0; });
@@ -410,7 +410,7 @@ GD.ON.tower.push((W, t) => {
 // 升級優惠(upDisc)在 GD.cost;★★大 好鄰居(slot)在 GD.slots(帶出門的塔位,不進關卡)
 ['move', 'record', 'upDisc', 'homeRegen', 'growGold', 'firstBuild', 'interest', 'waveShield', 'rally', 'slot'].forEach(k => GD.TECH_TODO.delete(k));
 
-/* ---------- 🛢️ 油塔(guard-tech 11):新塔的規則也放這裡,用同一套接點、特性、特殊事件燈 ---------- */
+/* ---------- 🛢️ 油塔:新塔的規則也放這裡,用同一套接點、特性、特殊事件燈 ---------- */
 // 油區:走過的害蟲身上沾油、走快 ×1.15;凝固的油(oilS)只剩畫面,沒有作用
 Object.assign(GD.ZONE, {
   oil: { n: '油區', c: 'rgba(120,80,20,.35)', tick: (W, p, z) => gtOilOn(p, z.by), spd: () => 1.15 },
@@ -474,7 +474,7 @@ Object.assign(GD.TRAIT, {
 const GT_NEWRX = { burn: '沾油的害蟲碰到火', oilfire: '燒著的油被水打到', solid: '沾油的害蟲被冷到' };
 GD.ON.rx.push((W, r, p) => { if (GT_NEWRX[r] && W.react[r] === 1) { const R = GD.REACT[r]; gtLog(W, R.n, R.em, R.d, '新反應(油塔):' + GT_NEWRX[r], ...(p ? [p.x, p.y] : W.M.home)); } });
 
-/* ---------- 🌼 天敵棲地(guard-tech 12) ---------- */
+/* ---------- 🌼 天敵棲地 ---------- */
 // 不攻擊的塔(idle):每格把冷卻設回 1,永遠不會打(只給加成、做自己的事)
 GD.ON.tower.push((W, t) => { if (t.D.idle) t.cd = 1; });
 /** o(塔或英雄)在不在一座沒暫停的天敵棲地範圍裡(f:那座要有這個特化) */
@@ -525,12 +525,12 @@ GD.ON.step.push((W, dt) => {
   W.bugs = W.bugs.filter(b => b.ttl > 0);
 });
 
-/* ---------- 🎤🎷🎸 音樂塔家族(guard-tech 13) ----------
+/* ---------- 🎤🎷🎸 音樂塔家族 ----------
  * 塔、英雄、害蟲在幾種音樂塔的範圍裡:只有一種 → 單一效果(同種每多一座 +50%,最多 2 倍,GD.buffK);
  * 兩種以上 → 改用組合效果,不是兩個單一效果一起算(組合沒寫到塔或英雄的,塔或英雄照單一效果)。音樂塔自己不吃音樂的加成。 */
 const GT_MU = { music: 1, blues: 2, rock: 4 };
 /**
- * 組合效果(spec §6),鍵是位元相加(1 流行、2 藍調、4 搖滾)。n、em、d 對塔和英雄(t、h 有寫才算);pn、pem、pd 對害蟲
+ * 組合效果,鍵是位元相加(1 流行、2 藍調、4 搖滾)。n、em、d 對塔和英雄(t、h 有寫才算);pn、pem、pd 對害蟲
  * @type {Object<number, {n:string, em:string, d:string, t?:number, h?:number, pn:string, pem:string, pd:string}>}
  */
 const GT_MC = {
@@ -693,7 +693,7 @@ Object.assign(GD.TRAIT, {
     test: () => gtTest('groove')
   }
 });
-/* ---------- 📡 監測站(guard-tech 14) ----------
+/* ---------- 📡 監測站 ----------
  * 範圍裡的害蟲「被標記」(p.mkT 到什麼時候、p.mkF 是哪些特化);塔打標記的 ×1.2。標記算「被一種塔打過」(綜合防治)。 */
 /** 這一下本來就特別有效嗎?(弱點分析) */
 const gtEff = (p, el, src) => {

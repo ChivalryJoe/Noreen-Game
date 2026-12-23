@@ -5,7 +5,7 @@
 **這是舊信箱。** 儀表板現在把圖傳到私有倉庫,由電腦跑 `npm run ingest` 處理(看上一層的 `README.md`「手機上傳」)。直接在 GitHub 網站傳檔到這裡,仍會照下面的舊規則處理。
 
 ## 用 GitHub 網站上傳
-1. 在 GitHub 打開這個專案,**先把分支切到 `feat/eel-adventure`**(檔案列表上面的分支選單)。`main` 分支也有這個資料夾(給 GitHub Pages 放儀表板網頁),傳到那裡不會處理。
+1. 在 GitHub 打開這個專案,**先把分支切到 `claude/content-overhaul`**(檔案列表上面的分支選單)。`main` 分支也有這個資料夾(給 GitHub Pages 放儀表板網頁),傳到那裡不會處理。
 2. 進到 `eel_adventure/inbox/` → 「Add file」→「Upload files」→ 選圖片。
    - 手機上找不到「Add file」:把瀏覽器切成電腦版網站(Safari、Chrome 的選單裡有「要求桌面版網站」或「電腦版網站」)。
 3. 檔名寫「哪一隻 + 哪張圖」,例如 `Monster_1_1_待機.jpg`。

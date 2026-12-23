@@ -207,6 +207,9 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 6. **不改、不刪 `img/`、`audio/` 裡現有的檔案**，除非使用者指定。
 7. **舊存檔要能繼續用**：新欄位要能補上預設值；不隨意改 `savedb.js` 的 `SAVE_VER`。
 8. 遊戲沒有失敗懲罰、沒有恐怖內容。文字用繁體中文，簡單、完整、正確。
+9. **不刪闖關篇**：`eel_adventure/`（花園鰻大冒險的闖關篇）和 `feat/eel-adventure` 分支是**規劃中、還沒開放的新模式**。正式完工並合併進 `main` 之前，嚴禁當成過時或沒用到的檔案、分支刪掉。
+   - `main` 裡已經有這個資料夾（給線上儀表板用）、分支的 commit 也都在工作分支裡，但**這不算完工**，不能拿來當刪除的理由。
+   - 等正式完工、使用者下令發版合併，才照正常流程併入 `main`，再刪除 `feat/eel-adventure`。
 
 ## 13. 工作方式
 
@@ -235,8 +238,8 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 
 ### Advisor（審查模型）
 
-- 模型：**Opus 5.6**（`claude-opus-5-6`）。
-- 僅當主線程使用 Sonnet 執行複雜任務時才呼叫 Advisor；若主線程已是 Opus 5.6，則無需再呼叫 Advisor 重複審查。
+- 僅當目前主線程的模型等級**低於** Advisor 模型時才呼叫。
+- 主線程已是同級或更高階的模型時，不呼叫，避免重複消耗。
 
 ## 14. 守護家園的檔案
 
@@ -300,6 +303,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 - 新的 JS 要同時加進 `index.html` 的 `<script>` 和 `sw.js` 的 `FILES`。`FILES` 只要有一個檔案不存在，離線快取就整批裝不起來，刪檔、改名時要一起改。
 - 工作分支是 `claude/content-overhaul`。`main` 是線上正式版（GitHub Pages），使用者說「上線」才動。開工前先 `git fetch`，看別人有沒有更新。
 - 只 stage 自己改的檔案，不用 `git add .`。
+- 闖關篇的線上儀表板（`eel_adventure/tools/github.js`）和自動處理怪獸圖（`.github/workflows/eel-inbox.yml`）都讀 `claude/content-overhaul`。工作分支改名或換掉時，這兩處要一起改。自動處理會直接 commit 到這個分支，開工前先 `git fetch`。
 
 ## 18. 待辦路線圖
 
@@ -321,3 +325,8 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 - **service worker 在 App 裡要不要用：待決定**。檔案已經在 App 裡，不需要離線快取；不用就不註冊（`index.html` 最後一段）。要用就先把 `tools/` 那幾個檔從 `FILES` 拿掉。
 - App 的存檔和網頁版分開，要用「存檔保險箱」搬。App 裡的語音、音效、存檔都要實機驗證。
 - 上架前先看 `game.js` 的 `CREDITS`：要標示的授權都在那裡；日本地圖資料營利使用還要通知對方。
+
+4. **守護家園科技樹和新塔的收尾**（原本的設計和工作票已封存，不在這個倉庫）：
+   - **🦸 游泳課**（英雄枝第 2 層，key `swim`，`ch: 2`）：點了以後兩隻鰻可以站在淡水水路上。節點已經在科技樹裡、標「（之後開放）」，效果還沒做（`GD.TECH_TODO` 只剩它）。現在有 2 張地圖有水道（`GD.MAPS[].water`），但只影響路的顏色，誰都能站；所以要先決定並做出「哪些英雄能站水道」的限制，這個節點才有意義。做完要加單元測試（沒點不能站、點了能站），並看科技樹第 2 層 3 個選項的版面。
+   - **知識句查證**：科技樹和新塔的 45 句等使用者回填結果（清單在專案負責人本機），標「要改」的再改回程式。
+   - **新塔圖示**：油塔、天敵棲地、藍調塔、搖滾塔、監測站、流行音樂塔，加上地上區域（油區、熱地、卵片）、小天敵、鳥巢箱、特殊事件燈。先列規格清單（檔名、尺寸、內容、備援），圖由使用者製作；放進 `img/` 後用 `upg` 接上，載入失敗就用現在的 Emoji。

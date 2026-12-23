@@ -14,8 +14,8 @@
 5. 怪獸上傳工具:`http://localhost:8080/eel_adventure/tools/upload.html`(手機用法看下面「上傳怪獸」)。
 
 **手機、iPad 不用開電腦**:打開 https://chivalryjoe.github.io/Noreen-Game/eel_adventure/tools/readiness.html (GitHub Pages,放在 `main` 分支)。
-打開就讀 `feat/eel-adventure` 最新的資料(不用 Token)。要上傳或驗收才需要 Token,見下面「手機上傳」。
-- 儀表板程式改了,要把 `main` 也更新成 `feat/eel-adventure` 一樣(`git push origin feat/eel-adventure:main`),手機上的網頁才會換新。資料不用:儀表板一直讀 `feat/eel-adventure`。
+打開就讀 `claude/content-overhaul` 最新的資料(不用 Token)。要上傳或驗收才需要 Token,見下面「手機上傳」。
+- 儀表板的網頁在 `main`:程式改了,要等下次「上線」把 `claude/content-overhaul` 合併進 `main`,手機上的網頁才會換新。資料不用等:儀表板一直讀 `claude/content-overhaul`。
 
 ## 手機上傳(私有上傳倉庫 + 電腦進貨)
 

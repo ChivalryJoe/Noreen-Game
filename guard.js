@@ -46,14 +46,14 @@ GD.TOWERS = {
   // 防治派:人類為了除蟲、防蟲發明的工具和政策(守護家園知識句清單.md 查證過)
   scare: { n: '稻草人', em: '👒', sc: 'ctl', el: 'scare', cost: [55, 65, 80], rng: 100, rate: 1.5, dmg: [1.5, 2.5, 6], pulse: 1, vs: { fly: 1.5 }, max: 9, d: '範圍裡的害蟲嚇一跳、走得慢;會飛的最怕',
     k: '稻草人是很古老的發明。古時候的農夫把穿著舊衣服、戴著草帽的人偶插在田裡,讓鳥以為有人在,就不敢來偷吃穀子。日本的稻田到現在還看得到稻草人。' },
-  // 新塔(guard-tech 11~14):不是起手塔、沒有隱藏獎勵;規則在 guard_tech.js
+  // 新塔:不是起手塔、沒有隱藏獎勵;規則在 guard_tech.js
   oil: { n: '油塔', em: '🛢️', sc: 'phys', el: 'oil', cost: [50, 60, 80], rng: 110, rate: 1.5, dmg: [0, 0, 0], pulse: 1, air: false, oil: [45, 5],
     d: '往路上潑油:走過油區的害蟲變滑、走得快一點,身上沾油;沾油的害蟲碰到火會燒起來,被冷到油會變硬',
     k: '地上有油會變得很滑:油在鞋底和地面中間形成一層薄薄的膜,摩擦力變小,所以容易滑倒。' },
   habitat: { n: '天敵棲地', em: '🌼', sc: 'eco', el: 'natural', cost: [60, 70, 90], rng: 120, rate: 1, dmg: [0, 0, 0], idle: 1, buff: { am: .15, to: 'natural' },
     d: '種花、留草給天敵住:範圍裡的天敵塔打得快一點,打怕天敵的害蟲更痛;每 20 秒養出一隻小天敵(瓢蟲),沿著路巡邏咬一下',
     k: '在田邊種花、留一些草,讓天敵有東西吃、有地方住,牠們就比較會留下來幫忙吃害蟲。台灣也會把基徵草蛉這些天敵養很多,再放到田裡。' },
-  // 音樂塔家族(guard-tech 13):和流行音樂塔(music)疊在一起有組合效果,規則在 guard_tech.js
+  // 音樂塔家族:和流行音樂塔(music)疊在一起有組合效果,規則在 guard_tech.js
   blues: { n: '藍調塔', em: '🎷', sc: 'magic', el: 'blues', cost: [60, 70, 90], rng: 110, rate: 1, dmg: [0, 0, 0], idle: 1,
     d: '慢慢的歌:範圍裡的害蟲走路變慢;範圍裡的塔給的狀態留得久 30%,英雄每秒回 2 力氣',
     k: '搖滾樂是從藍調、節奏藍調這些美國非裔音樂發展出來的,在 1950 年代開始流行。' },
@@ -367,12 +367,12 @@ GD.heroStat = (id, rec = {}) => {
 
 /* ---------- 科技樹 ---------- */
 /**
- * 6 枝 × 8 層(.scratch/guard-tech/spec.md §2):第 4 層 ★中、第 8 層 ★★大二選一,其他層兩個都能點;每個的成本照層(GD.TECH_COST);
+ * 6 枝 × 8 層:第 4 層 ★中、第 8 層 ★★大二選一,其他層兩個都能點;每個的成本照層(GD.TECH_COST);
  * 要先點亮上一層的任何一個;隨時可以免費重置。點數是遊戲廳守護家園的星星(困難一顆算兩顆)。
  * 代號 '枝.層.第幾個'(層從 0 數,例 'phys.3.0' 是理化 ★中的第一個);fx 加總後交給 GD.init 的 tk:
  *   dmg/rng/rate/dur/cost.<流派或 all> 塔的攻擊、範圍、攻擊速度、狀態時間、價錢;rx rxGold gold natural ctrl xp ult 加到流派特色(mod);
  *   hhp hdmg hspd hrest hmcd en0 英雄;gold0 gold0p 開場除害獎勵;hearts 心;shield 護盾;sell 賣塔;pol 政策次數;objhp capT 籠子、網子
- *   (hspd gold0p hearts 和出門冒險的夥伴共用,不改名);spec §5 的新鍵還沒做好的列在 GD.TECH_TODO,畫面標「(之後開放)」
+ *   (hspd gold0p hearts 和出門冒險的夥伴共用,不改名);還沒做好的鍵列在 GD.TECH_TODO,畫面標「(之後開放)」
  * @typedef {{n:string, d:string, fx:Object<string,number>, kind:'num'|'mech'|'mid'|'big', ch?:number, k?:string}} TechNode
  *   kind 數值/小機制/★中/★★大;ch 第幾章開了才出現(那一層多一個選項);k 中、大點亮時跳的卡(「遊戲設定:」開頭的是遊戲設定卡)
  * @type {Object<string, {n:string, em:string, t:TechNode[][]}>}
@@ -515,7 +515,7 @@ GD.TECH = {
 };
 GD.TECH_COST = [8, 12, 16, 30, 24, 28, 32, 66];      // 每層一個的成本:走到 ★中 66、走到 ★★大 216;6 章做完 468 點最多 2 個大,或 1 個大 3 個中
 GD.TECH_V = 2;      // 科技樹版本:存檔的 techV 不一樣就把星星全部退回(guard_ui.js gdSave)
-GD.TECH_TODO = new Set(['splash.water', 'rxExpand', 'capIce', 'skill.phys', 'rxChain', 'chain.elec', 'capPuddle', 'pierce.cold', 'resonance', 'tri', 'ecoTerr', 'tg.light', 'lureDmg', 'skill.eco', 'foodWeb', 'huntWeak', 'vsGrow.eco', 'ecoGrow', 'diversity', 'balance', 'cross', 'dizzy', 'lostPoison', 'skill.magic', 'circle', 'night.magic', 'echo.magic', 'heroEcho', 'fresh', 'clone', 'poke', 'thorn', 'autoCage', 'skill.ctl', 'polStun', 'escHurt', 'repair', 'wallDmg', 'ipm', 'smartGen', 'combo', 'hdash', 'swim', 'coopMag', 'mag2', 'relay', 'xpShare', 'heroAura', 'ultKeep', 'ultCombo', 'revive', 'move', 'record', 'upDisc', 'interest', 'waveShield', 'homeRegen', 'growGold', 'firstBuild', 'rally', 'slot']);      // 還沒做好的效果(guard-tech 03~09、18 做完一個拿掉一個)
+GD.TECH_TODO = new Set(['splash.water', 'rxExpand', 'capIce', 'skill.phys', 'rxChain', 'chain.elec', 'capPuddle', 'pierce.cold', 'resonance', 'tri', 'ecoTerr', 'tg.light', 'lureDmg', 'skill.eco', 'foodWeb', 'huntWeak', 'vsGrow.eco', 'ecoGrow', 'diversity', 'balance', 'cross', 'dizzy', 'lostPoison', 'skill.magic', 'circle', 'night.magic', 'echo.magic', 'heroEcho', 'fresh', 'clone', 'poke', 'thorn', 'autoCage', 'skill.ctl', 'polStun', 'escHurt', 'repair', 'wallDmg', 'ipm', 'smartGen', 'combo', 'hdash', 'swim', 'coopMag', 'mag2', 'relay', 'xpShare', 'heroAura', 'ultKeep', 'ultCombo', 'revive', 'move', 'record', 'upDisc', 'interest', 'waveShield', 'homeRegen', 'growGold', 'firstBuild', 'rally', 'slot']);      // 還沒做好的效果(做完一個拿掉一個)
 GD.techNode = id => { const [b, i, k] = String(id).split('.'); return ((GD.TECH[b] || {}).t || [])[+i] ? GD.TECH[b].t[+i][+k] || null : null; };
 GD.techCost = id => GD.TECH_COST[+String(id).split('.')[1]];
 GD.techBig = N => N.kind === 'mid' || N.kind === 'big';
@@ -666,7 +666,7 @@ GD.move = (W, t, x, y, rot = GD.isRot(t)) => {
 GD.wreck = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); t.dead = 1; W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = Math.floor(t.paid * GD.WRECK); W.gold += g; W.ev.push({ k: 'wreck', id: t.id, x: t.x, y: t.y }); return g; };
 GD.sell = (W, t) => { const i = W.towers.indexOf(t); if (i < 0) return 0; W.towers.splice(i, 1); W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); const g = GD.sellVal(W, t); W.gold += g; return g; };
 /**
- * 點選技能(guard-tech 03):GD.SKILL[流派] = { n 名稱, em 圖示, d 說明, cd 冷卻秒數, can?(W, t) 這座塔能不能用, fn(W, t) 放出來 };
+ * 點選技能:GD.SKILL[流派] = { n 名稱, em 圖示, d 說明, cd 冷卻秒數, can?(W, t) 這座塔能不能用, fn(W, t) 放出來 };
  * 點了科技樹的 skill.<流派> 才有;每座塔各自冷卻(t.skT:下次能用的時間)。04~07 各加一個。
  * @type {Object<string, {n:string, em:string, d:string, cd:number, can?:Function, fn:Function}>}
  */
@@ -800,7 +800,7 @@ function gdReact(W, r, x, y, p, src) {      // p 發生在哪隻害蟲身上、s
 const gdFly = p => !!p.P.td.fly && !(p.st.heavy > 0);
 GD.fly = gdFly;
 /**
- * 共用接點(guard-tech 03):科技樹、新塔的效果往這裡加函式,遊戲在固定的時間點依序呼叫;沒有人加就什麼都不做。
+ * 共用接點:科技樹、新塔的效果往這裡加函式,遊戲在固定的時間點依序呼叫;沒有人加就什麼都不做。
  *   hit(W, t, p)        塔打到主要目標 p 之後(範圍全打的塔每隻都算;連鎖、穿透、爆炸波及的不算)
  *   el(W, p, el, src, dmg) 害蟲 p 被元素狀態 el 碰到(每一下都呼叫,連鎖、波及的也算)
  *   cap(W, p)           害蟲 p 被捉到、算獎勵之前(身上的狀態還在)
@@ -826,7 +826,7 @@ GD.ON = { el: [], hit: [], cap: [], esc: [], bite: [], rx: [], tower: [], fired:
 GD.TECH_TR = {};
 const gdOn = (k, ...a) => { for (const f of GD.ON[k]) f(...a); };
 /**
- * 新塔共用(guard-tech 10)
+ * 新塔共用
  * 地上區域的新種類:W.zones 裡的 k 是這張表的鍵就照表作用(舊的霧、毒霧、霜、黏液、熱石、麻雀、重力照舊寫在 GD.step)。
  *   n 名稱;c 畫面顏色;air 飛的也算(預設不算,區域在地上);tick?(W, p, z, dt) 害蟲在區域裡每格;spd?(W, p, z) 在區域裡走路的倍數
  * @type {Object<string, {n:string, c:string, air?:boolean, tick?:Function, spd?:Function}>}
@@ -861,7 +861,7 @@ GD.ON.tower.push((W, t) => {
   });
 });
 /**
- * 發事件;帶 log:{n 名稱, em 圖示, what 發生了什麼, why 為什麼} 的同時記進特殊事件燈 W.log(spec §11;只在這一關,不存檔)。
+ * 發事件;帶 log:{n 名稱, em 圖示, what 發生了什麼, why 為什麼} 的同時記進特殊事件燈 W.log(只在這一關,不存檔)。
  * 同一波攻勢、同一個名稱只記一筆,後面的把次數 c 加一;W.logN 每記一次加一(畫面用來亮紅點)。
  * 寫在發事件的地方、不在 GD.step 最後掃:畫面每格會清掉 W.ev,玩家按鈕放的事件會漏記。
  */

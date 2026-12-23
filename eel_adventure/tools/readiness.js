@@ -5,7 +5,7 @@
    分頁 2「角色設計編輯器」:改名字、身分、關卡、屬性、數值、招式、每個動作的設定(direction、fps、hit_frames、key_timings),即時預覽 6 格動畫。
      用 serve.ps1 在這台電腦開(localhost)時,改了就自動寫進 JSON 檔;其他地方(iPad、試看版)改用下載 / 複製。
    分頁 3「進度與驗收」:讀 progress.json(電腦跑 npm run ingest 才會更新):每關進度、每隻角色每種圖的狀態和檢查結果、疊圖預覽、容量紅燈、驗收。
-   最上面「🔑 GitHub 連線設定」(tools/github.js):讀成品倉庫 feat/eel-adventure 最新的資料(BASE 變成 gh:,不用 Token);
+   最上面「🔑 GitHub 連線設定」(tools/github.js):讀成品倉庫 claude/content-overhaul 最新的資料(BASE 變成 gh:,不用 Token);
      Token(只有私有上傳倉庫的權限)用來「新增」檔案:上傳圖片、資料修改檔、驗收檔。真正處理圖片、寫進成品倉庫的是電腦上的 npm run ingest。 */
 (function () {
   let BASE = '../';

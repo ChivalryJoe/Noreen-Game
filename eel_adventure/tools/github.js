@@ -1,6 +1,6 @@
 'use strict';
 /* ===== 儀表板的 GitHub 連線(兩個倉庫)=====
-   成品倉庫 Noreen-Game(公開,feat/eel-adventure):只「讀」,不用 Token。
+   成品倉庫 Noreen-Game(公開,claude/content-overhaul):只「讀」,不用 Token。
      先用 API 拿分支最新的 commit 和檔案清單(沒 Token 一小時 60 次,一次同步用 2 次),
      之後檔案一律從 raw.githubusercontent.com/<commit sha>/ 讀(網址含 sha,內容不會變,也不會有 5 分鐘快取的問題)。
      core.js 的 EA.getJSON / EA.loadImg 遇到「gh:路徑」由這裡接手。
@@ -11,8 +11,8 @@
    唯一會刪檔的是 raw/(已驗收的原圖)。真正處理和寫進成品倉庫的,是電腦上的 npm run ingest。
    Token 只存在這個瀏覽器的 localStorage(30 天到期提醒),只會送到 api.github.com 的上傳倉庫。 */
 (function () {
-  const API = 'https://api.github.com', RAW = 'https://raw.githubusercontent.com', P = 'gh:', KEY = 'eeladv.gh.v2', TKEY = 'eeladv.gh.token', TAT = 'eeladv.gh.tokAt', TEXP = 'eeladv.gh.tokExp', $ = s => document.querySelector(s);
-  const DEF = { owner: 'ChivalryJoe', repo: 'Noreen-Game', branch: 'feat/eel-adventure', inbox: 'Noreen-Game-inbox' };
+  const API = 'https://api.github.com', RAW = 'https://raw.githubusercontent.com', P = 'gh:', KEY = 'eeladv.gh.v3', TKEY = 'eeladv.gh.token', TAT = 'eeladv.gh.tokAt', TEXP = 'eeladv.gh.tokExp', $ = s => document.querySelector(s);
+  const DEF = { owner: 'ChivalryJoe', repo: 'Noreen-Game', branch: 'claude/content-overhaul', inbox: 'Noreen-Game-inbox' };
   const TOKEN_DAYS = 30, LIMIT_MB = 500, MAX_PX = 8e6, MAX_IN = 40 * 1048576, MAX_IN_PX = 5e7, MAX_OUT = 10 * 1048576;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };

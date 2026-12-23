@@ -272,7 +272,7 @@ const TW = (() => {
         const a = bird(0), b = bird(1); if (a[0] !== 0 || !(a[1] > 0) || a[2] !== a[1] || Math.abs(b[1] - 2 * a[1]) > .01) f.push('鳥巢箱不對:' + a + '|' + b); }
       return f;
     },
-    groove: () => {      // 音樂塔家族(guard-tech 13;掛在特性 groove)
+    groove: () => {      // 音樂塔家族(掛在特性 groove)
       const f = [], G = GD.TRAIT.groove, r4 = x => +x.toFixed(4);
       const spot = (W, c) => { for (let r = 40; r <= 85; r += 5) for (let i = 0; i < 24; i++) { const x = c[0] + r * Math.cos(i * Math.PI / 12), y = c[1] + r * Math.sin(i * Math.PI / 12); if (GD.canBuild(W, x, y)) return [x, y]; } };
       const bt = (W, c, k, sp) => { const t = GD.build(W, ...spot(W, c), k); if (sp) { t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); } return t; };      // 在 c 旁邊 40~85 像素蓋(音樂塔都罩得到 c)
@@ -348,7 +348,7 @@ const TW = (() => {
         if (Math.abs(p1.max - p1.hp - GD.lvDmg(g.D, 6) * 2.5 * GD.FP_K[4]) > .01 || p2.hp !== p2.max) f.push('吉他獨奏不對:' + [p1.max - p1.hp, p2.max - p2.hp]); }
       return f;
     },
-    marked: () => {      // 監測站(guard-tech 14)
+    marked: () => {      // 監測站
       const f = [], r4 = x => +x.toFixed(4), G = GD.TRAIT.marked;
       const mon = (sp, o = {}) => { const W = mk(o.h ? ['eelA'] : []), t = at(W, 1, 'monitor'); if (sp) { t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); }
         const d = GD.near(W.routes[0], t.x, t.y).d, p = stay(put(W, d)); if (o.tk) W.tk.ipm = .3; go(W, 2); return { W, t, p, d }; };
@@ -370,7 +370,7 @@ const TW = (() => {
       { const s = mon(null, { tk: 1 }); if (!(s.p._hk && s.p._hk.monitor)) f.push('綜合防治沒算到標記'); }
       return f;
     },
-    respec: () => {      // 效果重複整理(guard-tech 15):濕濕的霧、沾毒、夢遊亂撞、驅避
+    respec: () => {      // 效果重複整理:濕濕的霧、沾毒、夢遊亂撞、驅避
       const f = [], tw = (k, sp) => { const W = mk(), t = at(W, 1, k); t.lv = 6; [t.p1, t.p2] = sp; t.stat = GD.tstat(t, W); return { W, t, d: GD.near(W.routes[0], t.x, t.y).d }; };
       const walk = p => { p.hp = p.max = 1e6; p.calm = -1e9; p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { atk: 0 }) }); return p; };
       { const { W, t, d } = tw('water', ['b', 'b1']), p = walk(put(W, d)); t.cd = 0; go(W, 1); const z = W.zones.find(z => z.k === 'mist'); p.st.wet = 0; go(W, 1);
@@ -543,7 +543,7 @@ unitMode(1);
     if (c <= MAX && (nb > 2 || (nb === 2 && nm > 0) || (nb === 1 && nm > 3))) flags.push(MAX + ' 點拿得到 ' + nb + ' 個大 ' + nm + ' 個中(' + c + ' 點)'); }
   if (MAX - 2 * bigC >= mid || MAX - bigC - 3 * mid >= mid) flags.push('2 個大或 1 個大 3 個中以後,剩下的點還夠再拿一個中');
   const lvPts = GD.LV.length * 3 + (GD.LVH || []).length * 6; if (lvPts > MAX) flags.push('關卡的總點數 ' + lvPts + ' 超過 ' + MAX + ':加關卡要先重訂科技樹的成本');
-  const USED = /^((dmg|rng|rate|dur|cost)\.(phys|eco|magic|ctl|all)|rx|rxGold|gold|natural|ctrl|xp|ult|hhp|hdmg|hspd|hrest|hmcd|en0|gold0|gold0p|hearts|shield|sell|pol|objhp|capT|(tg|chain|pierce|aoe|splash|vsGrow|night|echo)\.\w+|skill\.(phys|eco|magic|ctl)|rxExpand|capIce|capPuddle|rxChain|resonance|tri|ecoTerr|lureDmg|huntWeak|ecoGrow|foodWeb|diversity|balance|cross|dizzy|lostPoison|heroEcho|circle|fresh|clone|poke|thorn|autoCage|escHurt|repair|wallDmg|polStun|ipm|smartGen|combo|hdash|swim|coopMag|xpShare|heroAura|ultKeep|mag2|relay|ultCombo|revive|move|record|upDisc|interest|waveShield|homeRegen|growGold|firstBuild|rally|slot|(evo|fuse|evoCost|wonder)\.(phys|eco|magic|ctl)|merge|mergeCost|fieldN|fieldAdv|fieldCd|imb|imbR|thK|thR|brk)$/;      // GD.init、GD.tstat、GD.cost 認得的效果,加上 spec §5 的新鍵
+  const USED = /^((dmg|rng|rate|dur|cost)\.(phys|eco|magic|ctl|all)|rx|rxGold|gold|natural|ctrl|xp|ult|hhp|hdmg|hspd|hrest|hmcd|en0|gold0|gold0p|hearts|shield|sell|pol|objhp|capT|(tg|chain|pierce|aoe|splash|vsGrow|night|echo)\.\w+|skill\.(phys|eco|magic|ctl)|rxExpand|capIce|capPuddle|rxChain|resonance|tri|ecoTerr|lureDmg|huntWeak|ecoGrow|foodWeb|diversity|balance|cross|dizzy|lostPoison|heroEcho|circle|fresh|clone|poke|thorn|autoCage|escHurt|repair|wallDmg|polStun|ipm|smartGen|combo|hdash|swim|coopMag|xpShare|heroAura|ultKeep|mag2|relay|ultCombo|revive|move|record|upDisc|interest|waveShield|homeRegen|growGold|firstBuild|rally|slot|(evo|fuse|evoCost|wonder)\.(phys|eco|magic|ctl)|merge|mergeCost|fieldN|fieldAdv|fieldCd|imb|imbR|thK|thR|brk)$/;      // GD.init、GD.tstat、GD.cost 認得的效果,加上科技樹的新鍵
   const fxKeys = new Set();
   ids.forEach(id => { const N = GD.techNode(id); if (!N || !N.n || !N.d || !N.kind) flags.push(id + ' 少了名字、說明或種類'); else { if (GD.techBig(N) && !N.k) flags.push(id + ' 是 ★ 卻沒有卡(k)'); Object.keys(N.fx).forEach(k => { fxKeys.add(k); if (!USED.test(k)) flags.push(id + ' 的效果 ' + k + ' 沒有地方用'); }); } });
   GD.TECH_TODO.forEach(k => { if (!fxKeys.has(k)) flags.push('GD.TECH_TODO 的 ' + k + ' 沒有節點用(做好了要拿掉)'); });
@@ -598,7 +598,7 @@ unitMode(1);
   console.log(`${flags.length ? '✗' : '✓'} 特性鉤子:${ks.length} 種特性的單元測試;假特性 6 個鉤子都接上` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));
   if (flags.length) bad++;
 }
-// 共用機制(guard-tech 03):用測試專用的假鍵和假接點
+// 共用機制:用測試專用的假鍵和假接點
 {
   const flags = [], L = FIX.LV[0], mk = tk => { const W = GD.init(L, { pests: ctx.PESTS, tk: tk || {} }); W.gold = 1e6; W.brk = false; W.wave = L.waves.length - 1; return W; };      // 不自己出害蟲
   const put = (W, d, id = 'armyworm') => { GD.spawn(W, id, 0); const p = W.pests[W.pests.length - 1]; p.d = d; [p.x, p.y] = GD.at(W.routes[0], d); return p; };
@@ -645,7 +645,7 @@ unitMode(1);
     if (W.log.length !== 2 || W.log[0].c !== 2 || W.log[0].a !== 1 || W.logN !== 3) flags.push('特殊事件燈:同一波同一個名稱沒有合併(' + JSON.stringify(W.log) + ')');
     if (A.length > 1) { W.wave = A[1]; e('甲'); if (W.log.length !== 3 || W.log[2].a !== 2) flags.push('特殊事件燈:下一波沒有另記一筆'); }
     if (GD.init(L, { pests: ctx.PESTS }).log.length) flags.push('開局的特殊事件燈不是空的'); }
-  { // 新塔共用(guard-tech 10):累了停一下、塔對塔加成(同種疊加上限)、t.sk 讓狀態留得久、區域表
+  { // 新塔共用:累了停一下、塔對塔加成(同種疊加上限)、t.sk 讓狀態留得久、區域表
     const stay = p => { p.P = Object.assign({}, p.P, { td: Object.assign({}, p.P.td, { spd: 0 }) }); p.hp = p.max = 1e9; return p; };
     { const W = mk(), t = at(W, 2, 'water'), p = stay(put(W, GD.near(W.routes[0], t.x, t.y).d)); GD.tire(W, t, 2); go(W, 60); const h1 = p.hp; go(W, 90);
       if (h1 !== 1e9 || !(p.hp < h1) || !W.ev.some(e => e.k === 'tire' && e.id === t.id) || Math.abs(t.tiredT - 2) > .05) flags.push('塔累了停一下:停的時候還在打,或停完沒有繼續(' + [h1, p.hp, t.tiredT] + ')'); }
