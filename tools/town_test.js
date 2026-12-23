@@ -30,6 +30,8 @@ run(`
     assert(FRIENDS[T.vis.f] && !FRIENDS[T.vis.f].plant && FRIEND_GROUP[T.vis.f] !== 'aq', '訪客不對:' + T.vis.f);
     if (w.t === 'item') assert(tmVeg(w.k) || w.k === '鹽');
   }`);
+// 新存檔的農場訂單,進農場就做得到(小麥是加工坊送的,不能叫孩子去農場拿)
+run(`const T = fresh({}); assert.equal(tmPool('farm').map(x => x[1]).join(), '蔥'); assert(tmPool('made').some(x => x[1] === '麵粉')); S.farm = { plots: [] }; assert.equal(tmPool('farm').length, 0);`);
 // 2) 交訂單:東西夠才能交、只給一次、不會變負數;一天的張數有上限
 run(`
   const T = fresh({}); tmRoll(T); let n = 0;

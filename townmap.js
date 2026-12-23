@@ -24,7 +24,7 @@ const TM_OLD = ['farm', 'ranch', 'port', 'factory', 'shop', 'bank'];
 const TM_BP = [[1, 'station'], [2, 'florist'], [4, 'cafe']];      // 完成第幾個訪客心願,拿到哪張藍圖
 // 居民:lv = 小鎮幾級搬來;src = 會想要哪些東西;why = 想要的原因;st = [交幾張訂單後說, 故事]
 const TM_RES = {
-  rabbit: { n: '蹦蹦', sp: '台灣野兔', lv: 1, src: ['farm'], why: ['我想做一大盤沙拉,請大家一起吃。', '田裡的東西最新鮮了,我想多準備一些。', '我想把這些帶去給剛搬來的鄰居。'], st: [
+  rabbit: { n: '蹦蹦', sp: '台灣野兔', lv: 1, src: ['farm'], why: ['我想準備一桌好菜,請大家一起吃。', '新鮮的東西最棒了,我想多準備一些。', '我想把這些帶去給剛搬來的鄰居。'], st: [
     [2, ['我以前住在山坡的草叢裡,從來沒有鄰居。', '搬來小鎮以後,每天都有人跟我說早安,我好喜歡這裡!']],
     [5, ['你知道嗎?我們台灣野兔不太挖洞,白天就躲在草叢裡休息。', '所以小鎮的草地愈多,我就愈安心。']],
     [9, ['我的耳朵很大,遠遠的聲音都聽得到。', '昨天晚上,我聽見有人在練習唱歌。我不說是誰,不過牠唱得很好聽!']],
@@ -95,10 +95,12 @@ function townData() {
 // 一種東西屬於哪個場景(訂單的加成、「去哪裡拿」都看它)
 const tmSrc = (t, k) => t === 'dish' ? 'cafe' : FACTORY[k] ? 'factory' : KIND[k] === 'plant' ? 'farm' : KIND[k] === 'sea' ? 'port' : 'ranch';
 const tmHave = q => q.t === 'dish' ? S.dishes[q.k] || 0 : q.t === 'see' ? tmCnt(S.town, q.k) : S.inv[q.k] || 0;
+// 農場種得出來:手上有、有種子、正在種,或還沒領的見面禮(蔥)。加工坊送的小麥要先去加工坊拿,不算農場的
+const tmGrow = k => (S.inv[k] || 0) > 0 || ((S.seed || {})[k] || 0) > 0 || !!(S.farm && S.farm.plots.some(p => p && p.k === k)) || (k === '蔥' && !S.farm);
 // 一直都拿得到的東西(不看手上有幾個):港口的、種得出來的、牧場有在產的。S.farm 等是 null 時還沒領見面禮,見面禮也算
 function tmRenew(k) {
   if (['虱目魚', '蚵仔', '蝦', '海帶', '魷魚', '鹽'].includes(k)) return true;
-  if (KIND[k] === 'plant') return (S.inv[k] || 0) > 0 || ((S.seed || {})[k] || 0) > 0 || !!(S.farm && S.farm.plots.some(p => p && p.k === k)) || (k === '蔥' && !S.farm) || (k === '小麥' && !S.factory);
+  if (KIND[k] === 'plant') return tmGrow(k) || (k === '小麥' && !S.factory);
   const an = S.ranch2 ? S.ranch2.animals : null, hen = sp => an && an.some(a => a.sp === sp && a.sx === 'f' && isMature(a));
   if (k === '雞蛋') return !an || hen('chicken');
   if (k === '鴨蛋') return !!hen('duck');
@@ -114,7 +116,7 @@ const tmVeg = k => KIND[k] === 'plant' || !!(FACTORY[k] && Object.keys(FACTORY[k
 const tmDishes = veg => S.recipes.filter(r => RECIPES[r] && Object.keys(RECIPES[r].need).every(x => veg ? tmVeg(x) : !/肉/.test(x))).map(r => RECIPES[r].n);      // 不拿肉類料理當訂單:客人都是動物
 // 某個來源現在能點的東西 [種類, 名稱, 幾個]
 function tmPool(src, veg) {
-  const L = { farm: () => PLANTS.map(k => ['item', k, rnd(2, 3)]), port: () => ['虱目魚', '蚵仔', '蝦', '海帶', '魷魚', '鹽'].map(k => ['item', k, k === '鹽' || k === '魷魚' ? 2 : rnd(2, 3)]),
+  const L = { farm: () => PLANTS.filter(tmGrow).map(k => ['item', k, rnd(2, 3)]), port: () => ['虱目魚', '蚵仔', '蝦', '海帶', '魷魚', '鹽'].map(k => ['item', k, k === '鹽' || k === '魷魚' ? 2 : rnd(2, 3)]),
     ranch: () => ['雞蛋', '鴨蛋', '牛奶', '羊奶'].map(k => ['item', k, 1]), made: () => Object.keys(FACTORY).filter(k => !veg || tmVeg(k)).map(k => ['item', k, rnd(1, 2)]), dish: () => tmDishes(veg).map(k => ['dish', k, 1]) }[src]();
   return L.filter(([t, k, n]) => tmSupply(t, k, n));
 }

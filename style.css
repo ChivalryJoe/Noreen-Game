@@ -379,7 +379,7 @@ input,select{font-family:inherit;color:var(--ink)}
 .fgrid .scz.off{opacity:.55}
 .fgrid .scz svg{width:40px;height:64px}
 /* 小鎮地圖(townmap.js):房子、居民、裝飾都用絕對位置放在 1024×768 的舞台上;z-index 用腳底的 y,前面的蓋住後面的 */
-#tmap{position:absolute;inset:0;overflow:hidden}
+#tmap{position:absolute;inset:0;overflow:hidden;isolation:isolate}   /* 裡面用腳底的 y 當 z-index,要關在自己這一層,才不會蓋住視窗(z-index 20) */
 #tmap .tbg{position:absolute;left:0;top:0}
 #tlots,#tdeco,#tres,#tsup{position:absolute;left:0;top:0;width:0;height:0}
 .tlot{position:absolute;width:170px;height:158px;cursor:pointer;touch-action:manipulation}
@@ -422,18 +422,18 @@ input,select{font-family:inherit;color:var(--ink)}
 .tbarw{position:relative;width:170px;height:32px;border-radius:13px;background:#eadfc0;overflow:hidden}
 .tbarw i{position:absolute;left:0;top:0;bottom:0;background:#8fd05a;border-radius:13px}
 .tbarw b{position:relative;display:block;text-align:center;font-size:16px;line-height:32px}
-#tbar{z-index:900}
+#tbar{z-index:4}
 #tbar .btn{background-color:rgba(255,251,232,.93)}
 #tbar .btn.go{background-color:#ffd966}
 .tbg1{position:absolute;right:-6px;top:-10px;min-width:30px;height:30px;border-radius:15px;background:#e5473f;color:#fff;font-size:20px;line-height:30px;text-align:center}
 .editing>.btn.bk{display:none}
-#tdr{position:absolute;left:0;right:0;bottom:0;height:132px;display:flex;gap:8px;align-items:center;justify-content:center;background:rgba(255,247,214,.96);border-top:4px solid #e0c47a;z-index:901}
+#tdr{position:absolute;left:0;right:0;bottom:0;height:132px;display:flex;gap:8px;align-items:center;justify-content:center;background:rgba(255,247,214,.96);border-top:4px solid #e0c47a;z-index:5}
 #tdr .btn{position:static;font-size:26px;padding:0 14px}
 .tdi{width:134px;height:124px;box-sizing:border-box;text-align:center;font-size:15px;line-height:1.7;white-space:nowrap;letter-spacing:0;background:#fff;border-radius:14px;cursor:grab;touch-action:none;padding-top:2px}
 .tdi svg{height:52px;display:block;margin:0 auto;pointer-events:none}
 .tdi small{color:#a8641a;font-size:15px}
-#tedt{position:absolute;left:12px;top:72px;font-size:22px;background:rgba(255,251,232,.95);border-radius:16px;padding:2px 16px;z-index:901;color:#5a3a1a}
-.tms .btn.ok{z-index:902}
+#tedt{position:absolute;left:12px;top:72px;font-size:22px;background:rgba(255,251,232,.95);border-radius:16px;padding:2px 16px;z-index:5;color:#5a3a1a}
+.tms>.btn{z-index:6}
 .tcnt{font-size:22px;color:#8a6a2a}
 .tob{flex:1;min-width:0;font-size:21px;line-height:1.6}
 .tob small{font-size:18px;color:#8a6a2a}
