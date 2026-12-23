@@ -1,7 +1,7 @@
 /* NoreenRound:jf open 粉圓 2.1 的修改版(SIL OFL 1.1,見 fonts/OFL.txt)。只留遊戲用到的字;新增文字後跑 tools/.venv/bin/python tools/font_subset.py */
 @font-face{font-family:"NoreenRound";src:url("fonts/NoreenRound.woff2") format("woff2");font-display:block}
 /* 後來補的字(tools/font_extra.mjs) */
-@font-face{font-family:"NoreenRound";src:url("fonts/NoreenRoundExtra.ttf") format("truetype");font-display:block;unicode-range:U+87F3,U+7736}
+@font-face{font-family:"NoreenRound";src:url("fonts/NoreenRoundExtra.ttf") format("truetype");font-display:block;unicode-range:U+87F3,U+7736,U+83A7}
 :root{--ink:#6b5a3a;--cream:#fffbe8;--edge:#f1e1b0;--edge2:#e2cf9a;--leaf:#7fcf8c;--leaf2:#5fb872;--sun:#ffd966;--sun2:#f4b942;--sky:#bfeaff}
 *{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
