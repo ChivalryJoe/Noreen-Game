@@ -834,6 +834,7 @@ function cookMenu() {
       cookAnim(R, n, () => { toast(R.n + '做好了!' + moreDish(n)); cookMenu(); });
     });
   }
+  o.querySelector('.pf').prepend(btn('🍳 ' + GAME_NAMES.cooking, 0, 0, () => { o.remove(); mgList('cooking'); }, ''));
   const inp = o.querySelector('#rq'); inp.oninput = () => { cookQ = inp.value; draw(); };
   draw();
 }

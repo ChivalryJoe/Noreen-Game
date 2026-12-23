@@ -15,7 +15,7 @@ function advSpecs(g) {
     if (nx > A.length) { const low = A.map((_, j) => j).filter(j => !(mgBest(g, j + 1) && mgBest(g, j + 1).s >= 3)); k = low.length ? rand(low) : Math.floor(Math.random() * A.length); }
     ADV_PICK[g] = k + 1; return [A[k] || {}];
   }
-  const A = MGL[g] || [{}], n = Math.min(A.length, ADV_R[g] || 3);
+  const A = (MGL[g] || [{}]).slice(0, MG_NEW[g] ? MG_NEW[g] - 1 : undefined), n = Math.min(A.length, ADV_R[g] || 3);
   const nx = typeof mgNext === 'function' && S ? mgNext(g) : 1;
   const i = nx > A.length ? Math.floor(Math.random() * (A.length - n + 1)) : Math.max(0, Math.min(nx - 1, A.length - n));   // 全部過了:隨機複習
   ADV_PICK[g] = i + n;
@@ -91,38 +91,6 @@ MGL.cooking = [
 ];
 /* ---------- 動物回家的關卡在 animalhome.js(MGL.maze = AH.LV)---------- */
 /* ---------- 海龜吃什麼的關卡在 turtle.js(MGL.stars = TU.LV)---------- */
-/* ---------- 記憶翻牌 np 幾對、m:same 圖配圖(不寫 = 圖配名字)、peek 開場偷看幾秒、star 幸運星卡、mix 洗牌魔法 ---------- */
-MGL.memory = [
-  { t: '翻開兩張一樣的圖,就配成一對', np: 3, m: 'same' },
-  { t: '圖案要配上牠的名字', np: 4 },
-  { t: '牌變多了:6 對', np: 6 },
-  { t: '開場偷看 3 秒:先記住位置', np: 6, peek: 3 },
-  { t: '8 對,一樣可以偷看', np: 8, peek: 3 },
-  { t: '幸運星卡:翻到它,所有牌會亮一下', np: 6, star: 1 },
-  { t: '洗牌魔法:配對成功後,有兩張牌會換位置', np: 6, mix: 1 },
-  { t: '10 對', np: 10 },
-  { t: '洗牌魔法加上幸運星卡', np: 8, mix: 1, star: 1 },
-  { t: '12 對,開場偷看', np: 12, peek: 4 },
-  { t: '記憶大師:12 對加洗牌魔法', np: 12, mix: 1, star: 1 },
-  { t: '動物和牠的叫聲:喵喵、汪汪……配成一對', np: 4, am: 'snd' },
-  { t: '動物和牠愛吃的食物', np: 5, am: 'food' },
-  { t: '動物的腳印:誰走過這裡?', np: 5, am: 'foot' },
-  { t: '叫聲、食物、腳印混在一起', np: 6, am: 'mix', peek: 3 },
-  { t: '8 對:叫聲、食物、腳印大挑戰', np: 8, am: 'mix', mix: 1, star: 1 }
-];
-/* ---------- 滑塊拼圖 c 欄、r 列、m:num 數字、col 顏色(同一排同一色就好)、pic 風景圖;num 圖上有小數字 ---------- */
-MGL.slide = [
-  { t: '最簡單的 2×3:把 1 到 5 排好', c: 3, r: 2 },
-  { t: '3×3:八塊數字', c: 3, r: 3 },
-  { t: '顏色版:同一排換成同一種顏色就好', c: 3, r: 3, m: 'col' },
-  { t: '圖案版:拼回景點的風景圖', c: 3, r: 3, m: 'pic', num: 1 },
-  { t: '變成長方形 4×3', c: 4, r: 3 },
-  { t: '長方形的風景圖', c: 4, r: 3, m: 'pic', num: 1 },
-  { t: '4×4 顏色版', c: 4, r: 4, m: 'col' },
-  { t: '4×4:十五塊數字', c: 4, r: 4 },
-  { t: '沒有數字幫忙的風景圖', c: 4, r: 3, m: 'pic' },
-  { t: '拼圖大師:4×4 風景圖', c: 4, r: 4, m: 'pic' }
-];
 /* ---------- 關燈救小海龜的關卡在 turtle.js(MGL.lights = LG.LV)---------- */
 /* ---------- 畫線保護 n = bee.js 的關卡編號:每一關是某種新東西第一次出現的地方(掃描 500 關找出來的) ---------- */
 MGL.bridge = [

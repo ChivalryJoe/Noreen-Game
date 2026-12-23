@@ -1,22 +1,26 @@
 'use strict';
-/* ===== E 階段(小遊戲 20 個)共用設定 =====
-   - GAME_NAMES / GAME_EMOJI:20 個小遊戲的新名稱與圖示(計畫書第九節),全部畫面統一從這裡取名字。
-   - GAME_ORDER:遊戲廳頁籤順序(10 欄 × 2 排 = 20 個)。新遊戲的檔案放在這個檔案「前面」載入,GAMES[代號] 一存在就會自動出現在頁籤。
+/* ===== 小遊戲共用設定 =====
+   - GAME_NAMES / GAME_EMOJI:小遊戲的名稱與圖示(計畫書第九節),全部畫面統一從這裡取名字。
+   - GAME_ORDER:遊戲廳頁籤順序,也決定每一關用哪個景點(mgLoc),所以拿掉的遊戲也要留著位置,新遊戲加在最後面。
+     新遊戲的檔案放在這個檔案「前面」載入,GAMES[代號] 一存在就會自動出現在頁籤。
+   - GAME_OUT:不在頁籤裡、併到別處的遊戲(代號、關卡和星星照舊)→ 關卡表按「返回」要去哪裡。
+   - 翻牌 memory、拼圖 slide 已刪除(2026-12-23),舊存檔裡的星星留著不動。
    - 密碼鎖已刪除:頁籤、冒險選單、關卡表都拿掉;舊存檔裡的密碼鎖進度留著不動,不會報錯。
    - 紫菜:新食材(紅藻,工廠做海苔的原料);海帶(褐藻)保留,繼續用在湯和鍋。 */
 const GAME_NAMES = {
   quiz: '景點知識問答', photo: '動物攝影師', foodchain: '誰吃誰?食物鏈', colorzzle: '調色花園', sokoban: '寄居蟹換新家',
-  bubble: '珊瑚礁泡泡魚', cooking: '小廚師上菜', guard: '守護家園', slide: '明信片拼圖', memory: '動物配對翻牌',
+  bubble: '珊瑚礁泡泡魚', cooking: '小廚師上菜', guard: '守護家園',
   simon: '動物合唱團', diff: '生態觀察家', bridge: '虎頭蜂來了!', ferry: '動物過河', maze: '動物回家',
   stars: '海龜吃什麼?', lights: '關燈救小海龜', parking: '停車場大逃脫', veg: '蔬果攤小幫手', calc: '市場跑腿算算看',
   guardH: '守護家園·困難'      // 不在頁籤裡:從守護家園的關卡表進去
 };
 const GAME_EMOJI = {
-  quiz: '🔎', photo: '📸', foodchain: '🐟', colorzzle: '🎨', sokoban: '🦀', bubble: '🐠', cooking: '🍳', guard: '🏡', slide: '🧩', memory: '🃏',
+  quiz: '🔎', photo: '📸', foodchain: '🐟', colorzzle: '🎨', sokoban: '🦀', bubble: '🐠', cooking: '🍳', guard: '🏡',
   simon: '🎤', diff: '🔍', bridge: '🐝', ferry: '🛶', maze: '🐾', stars: '🐢', lights: '💡', parking: '🚗', veg: '🥕', calc: '🛒', guardH: '💀'
 };
 const GAME_ORDER = ['quiz', 'photo', 'foodchain', 'colorzzle', 'sokoban', 'bubble', 'cooking', 'guard', 'slide', 'memory',
   'simon', 'diff', 'bridge', 'ferry', 'maze', 'stars', 'lights', 'parking', 'veg', 'calc'];
+const GAME_OUT = { lights: () => mgList('stars'), cooking: () => { home(); cookMenu(); }, quiz: () => { home(); collection(); } };
 // 出門冒險選單的說明(只放目前可以在冒險玩的遊戲);改版的遊戲在自己那一批更新說明
 const GAME_DESC = {
   diff: '找不同、誰不屬於這裡、相似物種比一比,三種玩法輪流', quiz: '翻開線索卡,答對知識問題', bridge: '畫線擋住虎頭蜂,保護小鰻', ferry: '划船載動物過河,別讓天敵單獨在一起',
@@ -26,9 +30,11 @@ const GAME_DESC = {
 // 遊戲廳頁籤:有程式的遊戲才出現,照 GAME_ORDER 排;新遊戲檔案載入後再呼叫一次就會補進來
 function mgSync() {
   MG_TABS.length = 0;
-  GAME_ORDER.filter(k => GAMES[k]).forEach(k => MG_TABS.push([k, GAME_EMOJI[k], GAME_NAMES[k]]));
+  GAME_ORDER.filter(k => GAMES[k] && !GAME_OUT[k]).forEach(k => MG_TABS.push([k, GAME_EMOJI[k], GAME_NAMES[k]]));
 }
 mgSync();
+// 併過去的入口:關燈在海龜的關卡表;小廚師在料理選單(game.js cookMenu)、知識問答在收藏(festival.js collection)
+MG_EXTRA.stars = sc => { const b = put(sc, btn('💡 ' + GAME_NAMES.lights, 0, 700, () => mgList('lights'), 'go')); b.style.left = 'auto'; b.style.right = '14px'; };
 // 出門冒險選單:拿掉密碼鎖、改名
 for (let i = ADV_GAMES.length - 1; i >= 0; i--) {
   const a = ADV_GAMES[i];

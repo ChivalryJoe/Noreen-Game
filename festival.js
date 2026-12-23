@@ -188,5 +188,6 @@ function collection() {
     });
   }
   inp.oninput = draw; draw();
+  ov.querySelector('.pf').prepend(btn('🔎 ' + GAME_NAMES.quiz, 0, 0, () => { ov.remove(); mgList('quiz'); }, ''));
   const cr = btn('圖片來源', 0, 0, credits, ''); cr.style.fontSize = '20px'; cr.style.marginRight = 'auto'; ov.querySelector('.pf').prepend(cr);
 }

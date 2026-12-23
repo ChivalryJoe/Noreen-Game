@@ -53,14 +53,16 @@ function careXP(kind) { return xpOnce('care:' + kind + ':' + gDay(), XP_VAL[kind
 
 /* ---------- 透明 3 顆星(31) ---------- */
 // 步數謎題類:第 2、3 顆看步數;其他遊戲看失誤次數。用了提示最多 2 顆星。各遊戲的專屬條件在 E 階段加進 STAR_RULES。
-const STEP_GAMES = new Set(['foodchain', 'sokoban', 'slide', 'lights', 'ferry', 'maze', 'colorzzle']);
+const STEP_GAMES = new Set(['foodchain', 'sokoban', 'lights', 'ferry', 'maze', 'colorzzle']);
 const STAR_RULES = {};
 const MG_GATE = {};
 const MG_FREE = new Set();      // 只照 MG_GATE 開、不用照順序一關一關過的遊戲(守護家園·困難:先玩哪一章都可以)
-const MG_CH = {};      // 關卡表照章翻頁:MG_CH[遊戲] = [{ n 章名, em 圖示 }](每章 MG_CHN 關);沒寫就每頁 20 關
+const MG_CH = {};      // 關卡表照章翻頁:MG_CH[遊戲] = [{ n 章名, em 圖示 }](每章 MG_CHN 關,k = 這一章自己的關數);沒寫就每頁 20 關
 const MG_CHN = 6;
+const MG_NEW = {};     // 試玩新章:MG_NEW[遊戲] = 新章第一關的關號。新章不用先過完前面的關,章裡照順序開;出門冒險先不出新章的關
 const MG_EXTRA = {};      // 小遊戲關卡表多放的按鈕:MG_EXTRA[遊戲](畫面)(虎頭蜂的「🛠 自訂關卡」在 hornet_edit.js)      // 關卡鎖:MG_GATE[g](n) 回傳 true = 可以玩,字串 = 鎖住的原因(例如虎頭蜂進階篇)
 function starRules(g, sp) {
+  if (sp && sp.rules) return sp.rules;      // 這一關自己的星星條件(新章節玩法不同時用)
   if (STAR_RULES[g]) return typeof STAR_RULES[g] === 'function' ? STAR_RULES[g](sp) : STAR_RULES[g];      // 函式 = 條件依關卡不同(虎頭蜂的創意星)
   return STEP_GAMES.has(g) ? ['過關', '步數不超過目標的 1.5 倍', '用目標步數過關'] : ['過關', '失誤不超過 2 次', '零失誤'];
 }
@@ -98,7 +100,7 @@ function starMissTxt(g, J) {
   if (J.s >= 3) return '';
   if (J.hint && J.ok[2]) return '用了提示,最多 2 顆星';
   const i = J.ok[1] ? 2 : 1;
-  if (STAR_RULES[g]) return '差一點:' + (J.rules || starRules(g))[i];
+  if (STAR_RULES[g] || J.rules) return '差一點:' + (J.rules || starRules(g))[i];
   if (STEP_GAMES.has(g)) return i === 1 ? '步數超過目標的 1.5 倍了' : '再少幾步,就有 3 顆星!';
   return '失誤 ' + J.miss + ' 次,' + (i === 1 ? '不超過 2 次有 2 顆星' : '零失誤有 3 顆星');
 }
@@ -107,7 +109,7 @@ function starCheckHtml(g, J) {
   const R = J.rules || starRules(g);
   return R.map((t, i) => `<div class="row" style="font-size:22px">${J.ok[i] && (i < 2 || !J.hint || !J.ok[1]) ? '✅' : '⬜'} ${'⭐'.repeat(i + 1)} ${zh(t)}</div>`).join('') +
     (J.hint ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次用了提示,所以最多 2 顆星。')}</div>` : '') +
-    (!STEP_GAMES.has(g) && !STAR_RULES[g] && !(J.ok[2]) ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次失誤 ' + J.miss + ' 次。')}</div>` : '');
+    (!STEP_GAMES.has(g) && !STAR_RULES[g] && !J.rules && !(J.ok[2]) ? `<div class="row" style="font-size:19px;background:#fff7d6">${zh('這次失誤 ' + J.miss + ' 次。')}</div>` : '');
 }
 // 記錄最高星數;回傳 { s, newStars [第一次拿到的第幾顆星], best 破紀錄, old }
 function recordStars(store, key, J) {
