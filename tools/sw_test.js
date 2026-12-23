@@ -8,9 +8,9 @@ function boot(net, putFail) {
   const on = {}, store = new Map(), log = [];
   const cache = n => { if (!store.has(n)) store.set(n, new Map()); const m = store.get(n); return { match: async r => { const v = m.get(r.url); return v && v.clone(); }, put: async (r, v) => { if (putFail) throw new Error('滿了'); if (v.status === 206) throw new TypeError('206 不能存'); m.set(r.url, new Response(await v.arrayBuffer(), { status: v.status, headers: v.headers })); }, addAll: async () => { } }; };
   const ctx = vm.createContext({
-    self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() { }, clients: { claim() { } } }, Response, Request: function () { }, clearTimeout, setTimeout: (f, ms) => setTimeout(f, ms / 100),
+    self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() { }, clients: { claim() { } } }, Response, AbortController, Request: function () { }, clearTimeout, setTimeout: (f, ms) => setTimeout(f, ms / 100),
     caches: { open: async n => cache(n), keys: async () => [...store.keys()], delete: async k => store.delete(k), match: async r => { for (const m of store.values()) if (m.has(r.url)) return m.get(r.url).clone(); } },
-    fetch: async q => { log.push(q); return net(typeof q === 'string' ? q : q.url); }
+    fetch: async (q, o) => { log.push(q); return net(typeof q === 'string' ? q : q.url, o); }
   });
   vm.runInContext(src + ';this.FILES = FILES;', ctx);
   const get = async (p, range) => {
@@ -41,6 +41,11 @@ const T = {
   async '404 原樣回傳、不存,下次重新抓'() {
     const s = boot(() => new Response('no', { status: 404 }));
     for (let i = 1; i < 3; i++) { const g = await s.get('audio/a.mp3', 'bytes=0-1'); await g.saved(); assert.equal(g.r.status, 404); assert.ok(!s.has('audio/a.mp3')); assert.equal(s.log.length, i); }
+  },
+  async '配音下載卡住會逾時放棄,下次重新抓'() {
+    let stuck = true; const s = boot((u, o) => stuck ? new Promise((_, no) => o.signal.addEventListener('abort', () => no(o.signal.reason))) : new Response(MP3, HD));
+    await assert.rejects(s.get('audio/a.mp3', 'bytes=0-1'), { name: 'AbortError' }); await new Promise(r => setTimeout(r, 20)); stuck = false;
+    assert.equal((await s.get('audio/a.mp3', 'bytes=0-1')).body, '01'); assert.equal(s.log.length, 2);
   },
   async '快取寫不進去還是能播'() { const g = await boot(() => new Response(MP3, HD), true).get('audio/a.mp3', 'bytes=0-1'); await g.saved(); assert.equal(g.body, '01'); },
   async '逾時有快取就先用快取,晚到的新檔照樣存'() {

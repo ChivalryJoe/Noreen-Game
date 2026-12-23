@@ -20,14 +20,14 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'eel-audio' && k !== 'eel-art').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-const NET_MS = 8000;      // 連網優先的檔案等這麼久還沒回應,就先用快取
+const NET_MS = 8000, AUDIO_MS = 15000;      // 連網優先的檔案等這麼久還沒回應,就先用快取;配音這麼久還沒下載完就放棄(改用裝置朗讀,下次再抓)
 // 配音:一律抓完整的檔案存起來(Safari 的 <audio> 只要一段,206 不能存進快取),同一個檔正在下載就共用
 const AUDIO_GET = new Map();
 function audioFull(e) {
   const u = e.request.url;
   if (!AUDIO_GET.has(u)) {
-    const p = fetch(u); AUDIO_GET.set(u, p);
-    e.waitUntil(p.then(r => r.status === 200 && caches.open('eel-audio').then(ca => ca.put(e.request, r.clone()))).catch(() => { }).then(() => AUDIO_GET.delete(u)));      // 存不進去也不影響播放
+    const ab = new AbortController(), tm = setTimeout(() => ab.abort(), AUDIO_MS), p = fetch(u, { signal: ab.signal }); AUDIO_GET.set(u, p);
+    e.waitUntil(p.then(r => r.status === 200 && caches.open('eel-audio').then(ca => ca.put(e.request, r.clone()))).catch(() => { }).then(() => { clearTimeout(tm); AUDIO_GET.delete(u); }));      // 存不進去也不影響播放
   }
   return AUDIO_GET.get(u).then(r => r.clone());
 }
