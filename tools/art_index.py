@@ -1,13 +1,11 @@
 """把交件的全彩圖轉成遊戲用的小張 WebP,再重新產生 artindex.js(哪些朋友、景點、節慶、明信片已經有新圖)。
 
-用法:python3.12 tools/art_index.py(要有 Pillow;約半分鐘)
+用法:python3.12 tools/art_index.py(要有 Pillow;約半分鐘)。母檔不在 git 裡;沒有母檔時不轉檔,只照現有的 WebP 重做 artindex.js
 新增或刪除圖片之後跑一次。交件的 PNG 是母檔,遊戲不直接讀(一張 1~3 MB,iPad 一次列很多張會撐不住):
   img/friends_color/<id>.png   → img/friends/<id>.webp(512×512,背景透明)
   img/postcards_color/<id>.png → img/postcards/<id>.webp(960×640)
 """
 import os
-
-from PIL import Image
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -18,6 +16,7 @@ def ids(folder: str, ext: str) -> list[str]:
 
 
 def to_webp(src: str, dst: str, size: tuple[int, int]) -> None:
+    from PIL import Image      # 放這裡:沒有母檔的 clone 不用裝 Pillow 也能重做 artindex.js
     with Image.open(os.path.join(root, src)) as im:
         im.resize(size, Image.LANCZOS).save(os.path.join(root, dst), quality=82, method=4)
 

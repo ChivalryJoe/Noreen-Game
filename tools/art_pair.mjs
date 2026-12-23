@@ -219,6 +219,7 @@ function parseCsv(text) {
 }
 
 function cmdCheck(list = 'handoff_for_friend/items_pilot.csv', root = ROOT, ink = INK) {
+  if (!Object.values(DIRS).some(d => ['color', 'line'].some(v => fs.existsSync(path.join(root, 'img', `${d}_${v}`))))) { console.log('這台電腦沒有原始 PNG（母檔不在 git 裡），略過檢查：沒有檢查任何圖'); return 0; }
   const items = parseCsv(fs.readFileSync(path.resolve(root, list), 'utf8')), [ir, ig, ib] = hexRgb(ink);
   const listing = {}, ls = d => (listing[d] ??= fs.existsSync(path.join(root, 'img', d)) ? fs.readdirSync(path.join(root, 'img', d)) : []);
   let fails = 0;
@@ -323,6 +324,7 @@ function selftest() {
   ok(!P.hasAlpha && !readPng(f('pline.png')).hasAlpha && lineStats(inkMask(readPng(f('pline.png'))), 1536, 1024, SPEC.wide).big === 30, '明信片不透明、6×5 格數出 30 區');
   console.log('check');
   const root = f('repo');
+  ok(quiet(() => cmdCheck('l.csv', root)) === 0, '沒有任何母檔資料夾（乾淨的 clone）就略過，不報錯');
   for (const d of ['friends_color', 'friends_line']) fs.mkdirSync(path.join(root, 'img', d), { recursive: true });
   fs.copyFileSync(f('color.png'), path.join(root, 'img/friends_color/tst.png'));
   fs.copyFileSync(f('line.png'), path.join(root, 'img/friends_line/tst.png'));

@@ -301,6 +301,10 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 - 改了遊戲會載入的檔案，`sw.js` 的 `VERSION` 加一（`eel-vN`）。
 - 美術交件（`img/*_color/`）合進來後跑 `python3.12 tools/art_index.py`：把全彩 PNG 轉成遊戲用的 `img/friends/<id>.webp`、`img/postcards/<id>.webp`，並重做 `artindex.js`。遊戲不直接讀 PNG 母檔。線稿（`*_line`）還沒接進著色畫面。
+- **原始 PNG 母檔不進 git**（`img/friends_*`、`img/postcards_*` 的 `_color`、`_line`，已列進 `.gitignore`），只留專案負責人本機；倉庫只放 WebP。每次接圖同步更新 `ART_CHANGELOG.md`。
+  - `main` 上的美術交件仍會帶 PNG。合併進工作分支後：跑 `art_index.py` → `git rm -r --cached --ignore-unmatch img/friends_color img/friends_line img/postcards_color img/postcards_line` → commit。
+  - **放母檔的電腦不要 `git checkout main`**：`main` 還追蹤這些 PNG 時，切過去再切回來，或在 `main` 上合併工作分支，本機母檔會被 git 刪掉。上線改用 `git push origin claude/content-overhaul:main`，不用切分支。
+  - 母檔不見了，可以從歷史取回（第 1～10 批在 `1c6f6b9`）：`git restore --source=1c6f6b9 --worktree -- img/friends_color img/friends_line img/postcards_color img/postcards_line`。
 - 新的 JS 要同時加進 `index.html` 的 `<script>` 和 `sw.js` 的 `FILES`。`FILES` 只要有一個檔案不存在，離線快取就整批裝不起來，刪檔、改名時要一起改。
 - 工作分支是 `claude/content-overhaul`。`main` 是線上正式版（GitHub Pages），使用者說「上線」才動。開工前先 `git fetch`，看別人有沒有更新。
 - 只 stage 自己改的檔案，不用 `git add .`。
