@@ -351,33 +351,49 @@ input,select{font-family:inherit;color:var(--ink)}
 .ttabs.img .btn{background:url(img/ui/ui-pill-badge.png) center/100% 100% no-repeat;border-color:transparent;box-shadow:none;padding:.3em .8em}
 .ttabs.img .btn.go{background:linear-gradient(rgba(255,196,60,.55),rgba(255,150,30,.55)),url(img/ui/ui-pill-badge.png) center/100% 100% no-repeat;box-shadow:0 0 0 3px #ffc23d,0 0 14px #ffb300}
 .ttabs.img .btn:active{transform:scale(.95)}
-/* 開心農場(town2.js farm2):公告橫幅、四欄田地、木牌、稻草人;各圖載入成功(sc 加 f-ban、fp-paddy… class)才換上,沒圖時是原本的色塊 */
-.fban{left:20px;right:120px;top:70px;height:122px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:22px;line-height:1.55;padding:4px 50px;color:#5a3a1a;font-weight:700}
-.f-ban .fban{background:url(img/ui/ui-banner.png) center/100% 100% no-repeat;border-color:transparent;box-shadow:none;border-radius:0}
-.fban.zy1{font-size:18px;line-height:1.45}
+/* 開心農場(farm.js):整片程式畫的場景;四欄田地 = 木牌、兩塊田、稻草人。格線和 farm.js 的 FARM_X、FARM_Y 一致 */
+.fms .fbg{position:absolute;inset:0;pointer-events:none}
+.fms>.btn.bk{min-height:44px}
+.fms .fbg svg,.fms .fimg{display:block}
+.fms .fbg .fimg{width:1024px;height:768px}
+.feel{left:464px;top:672px;width:96px;height:92px;overflow:hidden;pointer-events:none}
+#fneed{position:absolute;left:12px;right:150px;top:120px;height:52px;display:flex;align-items:center;gap:8px;z-index:4}
+.fnl{flex:1;min-width:0;height:52px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 8px;overflow:hidden;background:rgba(255,246,222,.94);border:3px solid #c89a5a;border-radius:16px;color:#5a3a1a;font-size:17px;white-space:nowrap}
+.fnone{padding:0 8px}
+.fchip{flex:none;display:flex;align-items:center;gap:4px;height:44px;min-width:46px;padding:0 9px;border:2px solid #d9b27a;border-radius:12px;background:#fffdf4;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+.fchip.ok{background:#dff3c8;border-color:#7ab648}
+#fneed .btn{position:static;flex:none;min-height:50px;font-size:21px;padding:0 14px;white-space:nowrap;background-color:rgba(255,251,232,.93)}
+.fgrid{position:absolute;left:12px;top:178px;width:1000px;display:grid;grid-template-columns:repeat(4,244px);grid-template-rows:40px 184px 184px 76px;gap:6px 8px;touch-action:none}
+.fgrid .plot{position:relative;cursor:pointer;border-radius:22px;touch-action:none;transition:transform .1s}
+.fgrid .plot:active{transform:scale(.97)}
+.fgrid .plot *{pointer-events:none}
+.fgrid .pg,.fgrid .pcrop{position:absolute;left:0;top:0;width:244px}
+.fgrid .pg svg,.fgrid .pcrop>svg{display:block}
+.fgrid .pg .fimg{width:244px;height:184px}
+.fgrid .pcrop{height:120px;transform-origin:50% 100%;animation:fgrow .35s ease-out}
+.fgrid .pcrop>.fimg{width:244px;height:120px}
+@keyframes fgrow{from{transform:scale(.9,.7)}60%{transform:scale(1.03,1.06)}}
+.fic{position:absolute;line-height:1;filter:drop-shadow(0 2px 1px rgba(60,40,10,.4))}
+.fgrid .plot.ready{box-shadow:0 0 0 5px #ffd54f,0 0 16px #ffb300}
+.fgrid .plot.thirsty{box-shadow:0 0 0 5px #6cc7ee}
+.fgrid .pname{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;padding:0 8px;background:rgba(255,251,232,.9);border-radius:10px;font-size:18px;line-height:1.6;color:#5a3a1a;white-space:nowrap}
+.pdot{display:inline-flex;gap:3px}
+.pdot i{width:9px;height:9px;border-radius:50%;background:#d8cdb4}
+.pdot i.on{background:#3d9fd0}
+.fgrid .pbtn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;background:#fff6de;border:3px solid #c89a5a;border-radius:16px;padding:0 12px;font-size:20px;line-height:1.7;color:#6b4a2a}
+.fgrid .plot.ready .pbtn{background:#ffe27a}
+.fgrid .plot.thirsty .pbtn{background:#c9ecfa;border-color:#6cb6d8}
+.fgrid .fsign{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 34px;font-size:22px;line-height:1.5;font-weight:700;color:#5a3a1a;background:#f0cf94;border:3px solid #8a5a2a;border-radius:12px;white-space:nowrap;pointer-events:none}
+.fgrid .scz{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:17px;color:#5a3a1a;white-space:nowrap;touch-action:manipulation}
+.fgrid .scz svg,.fgrid .scz .fimg{width:66px;height:64px;flex:none}
+.fgrid .scz>span{padding:0 10px;line-height:1.7;background:rgba(255,251,232,.92);border:2px solid #c89a5a;border-radius:12px}
+.fgrid .scz:not(.on) svg,.fgrid .scz:not(.on) .fimg{opacity:.4}
+.fgrid .scz.on>span{background:#dff3c8;border-color:#7ab648}
+.fsp{position:absolute;width:88px;height:88px;cursor:pointer;z-index:5;transition:transform .5s;transform:translate(180px,-120px);touch-action:manipulation}
+.fsp .fimg{width:88px;height:88px}
+.fwant{color:#2f7a2f;margin-left:6px}
 .fpct{font-size:1.35em;font-weight:900;margin-left:.15em}
-.fgrid{position:absolute;left:14px;top:198px;width:880px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:178px 178px 64px 72px;gap:6px 10px}
-.fgrid .plot{position:relative;cursor:pointer;text-align:center}
-.fgrid .plot .pell{position:absolute;left:0;right:0;top:16px;height:124px;border-radius:50%;box-sizing:border-box}
-.fgrid .plot .pimg{position:absolute;left:0;top:0;width:100%;display:none;pointer-events:none}
-.fp-paddy .fgrid .z-paddy .pimg,.fp-veg .fgrid .z-veg .pimg,.fp-orch .fgrid .z-orch .pimg,.fp-tea .fgrid .z-tea .pimg{display:block}
-.fp-paddy .fgrid .z-paddy .pell,.fp-veg .fgrid .z-veg .pell,.fp-orch .fgrid .z-orch .pell,.fp-tea .fgrid .z-tea .pell{display:none}
-.fgrid .plot.ready .pimg,.fgrid .plot.ready .pell{filter:drop-shadow(0 0 10px #ffd54f) drop-shadow(0 0 4px #ffe27a)}
-.fgrid .plot.thirsty .pimg,.fgrid .plot.thirsty .pell{filter:drop-shadow(0 0 10px #7fd0f0)}
-.fgrid .plot .pcrop{position:absolute;left:0;right:0;top:4px;font-size:58px;line-height:1.2;pointer-events:none}
-.fgrid .plot .pname{position:absolute;left:0;right:0;top:64px;font-size:20px;color:#fff;text-shadow:0 2px 0 #3a3a18,0 0 6px #3a3a18;pointer-events:none}
-.fgrid .plot .pbtn{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;background:rgba(255,246,222,.6);border:3px solid #c89a5a;border-radius:16px;padding:0 8px;font-size:17px;line-height:1.75;color:#6b4a2a;box-shadow:0 4px 0 #b0844a;transition:transform .1s}
-.fgrid .plot:hover .pbtn{transform:translateX(-50%) scale(1.05)}
-.fgrid .plot:active .pbtn{transform:translateX(-50%) scale(.95)}
-.fgrid .plot.ready .pbtn{background:rgba(255,226,122,.75)}
-.fgrid .plot.thirsty .pbtn{background:#c9ecfa}
-.fgrid .fsign{display:flex;align-items:center;justify-content:center;margin:0 22px;font-size:26px;font-weight:700;color:#fff;text-shadow:0 2px 0 #6b3d14,0 3px 5px rgba(0,0,0,.45);background:#a8743c;border:4px solid #7a4e22;border-radius:12px;box-sizing:border-box}
-.f-sign .fgrid .fsign{background:url(img/ui/ui-wood-sign.png) center/100% 100% no-repeat;border-color:transparent;border-radius:0}
-.fgrid .scz{display:flex;align-items:center;justify-content:center;margin:4px 12px;cursor:pointer;font-size:18px;color:#6b5a3a;white-space:nowrap;background:rgba(255,255,255,.85);border-radius:999px}
-.f-pill .fgrid .scz{background:url(img/ui/ui-pill-badge.png) center/100% 100% no-repeat}
-.fgrid .scz.on{background:none}
-.fgrid .scz.off{opacity:.55}
-.fgrid .scz svg{width:40px;height:64px}
+@media (prefers-reduced-motion:reduce){.fgrid .pcrop{animation:none}}
 /* 小鎮地圖(townmap.js):房子、居民、裝飾都用絕對位置放在 1024×768 的舞台上;z-index 用腳底的 y,前面的蓋住後面的 */
 #tmap{position:absolute;inset:0;overflow:hidden;isolation:isolate}   /* 裡面用腳底的 y 當 z-index,要關在自己這一層,才不會蓋住視窗(z-index 20) */
 #tmap .tbg{position:absolute;left:0;top:0}
