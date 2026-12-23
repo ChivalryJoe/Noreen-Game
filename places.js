@@ -99,3 +99,5 @@ LOCS.forEach(l => { if (!l.scene) l.scene = l.id; if (!l.city) l.city = 2; });
 const locIcon = (l, px) => LOC_IMG.has(l.id)
   ? `<img class="locb" src="img/places/${l.id}.webp" alt="" draggable="false" style="width:${px}px;height:${px}px" onerror="this.outerHTML='${l.e}'">`
   : `<span style="font-size:${Math.round(px * .72)}px;line-height:${px}px">${l.e}</span>`;
+// 景點的全彩明信片(img/postcards/*.webp,名單 CARD_IMG 在 artindex.js):高 h、寬 1.5 倍;沒有圖或載不到,用表情符號
+const cardPic = (l, h) => CARD_IMG.has(l.id) ? `<img src="img/postcards/${l.id}.webp" alt="" draggable="false" style="display:block;margin:0 auto;height:${h}px;width:${h * 1.5}px" onerror="this.outerHTML='${l.e}'">` : l.e;

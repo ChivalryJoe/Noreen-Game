@@ -300,6 +300,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 ## 17. 發版與 git
 
 - 改了遊戲會載入的檔案，`sw.js` 的 `VERSION` 加一（`eel-vN`）。
+- 美術交件（`img/*_color/`）合進來後跑 `python3.12 tools/art_index.py`：把全彩 PNG 轉成遊戲用的 `img/friends/<id>.webp`、`img/postcards/<id>.webp`，並重做 `artindex.js`。遊戲不直接讀 PNG 母檔。線稿（`*_line`）還沒接進著色畫面。
 - 新的 JS 要同時加進 `index.html` 的 `<script>` 和 `sw.js` 的 `FILES`。`FILES` 只要有一個檔案不存在，離線快取就整批裝不起來，刪檔、改名時要一起改。
 - 工作分支是 `claude/content-overhaul`。`main` 是線上正式版（GitHub Pages），使用者說「上線」才動。開工前先 `git fetch`，看別人有沒有更新。
 - 只 stage 自己改的檔案，不用 `git add .`。

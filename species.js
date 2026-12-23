@@ -257,9 +257,11 @@ const SPECIES = {
 Object.keys(SPECIES).forEach(k => { FRIEND_ART[k] = SPECIES[k]; });
 
 // 角色圖的內容(不含外層 svg):預設顏色 + 線條
-// 放進 SVG 裡的朋友(找不同的風景、明信片郵票):有 B 風格新圖就用新圖,座標和 iconInner 一樣(約 -14 -12 238 224)
+// 朋友圖的檔案:有全彩繪本風(FRIEND_COLOR)就用,再來是 B 扁平貼紙風(FRIEND_IMG),都沒有回傳空字串。路徑會隨郵票存進明信片存檔,不要改名或刪圖
+const friendSrc = id => FRIEND_COLOR.has(id) ? `img/friends/${id}.webp` : FRIEND_IMG.has(id) ? `img/friends/${id}.svg` : '';
+// 放進 SVG 裡的朋友(找不同的風景、明信片郵票):有新圖就用新圖,座標和 iconInner 一樣(約 -14 -12 238 224)
 function friendInner(id) {
-  return (typeof FRIEND_IMG !== 'undefined' && FRIEND_IMG.has(id)) ? `<image href="img/friends/${id}.svg" x="-14" y="-12" width="238" height="224" preserveAspectRatio="xMidYMid meet"/>` : iconInner(id);
+  return friendSrc(id) ? `<image href="${friendSrc(id)}" x="-14" y="-12" width="238" height="224" preserveAspectRatio="xMidYMid meet"/>` : iconInner(id);
 }
 function iconInner(id) {
   const A = FRIEND_ART[id]; if (!A) return '';
@@ -267,14 +269,14 @@ function iconInner(id) {
   return `<g stroke="#4a3826" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${A.regs.map(([n, s, f], i) => `<g fill="${f || fills[i] || '#ffffff'}">${s}</g>`).join('')}</g>` +
     `<g fill="none" stroke="#4a3826" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${A.extra}</g>`;
 }
-// 動植物的圖:有 B 扁平貼紙風新圖(img/friends/*.svg)就用新圖;其餘、或新圖載不到時,用原本畫的可愛角色
+// 動植物的圖:有新圖(friendSrc)就用新圖;其餘、或新圖載不到時,用原本畫的可愛角色
 // (原本的線稿 FRIEND_ART 保留給明信片著色用)
-// FRIEND_IMG:有新圖的朋友,寫在 artindex.js(tools/art_index.py 自動產生)
+// FRIEND_COLOR、FRIEND_IMG:有新圖的朋友,寫在 artindex.js(tools/art_index.py 自動產生)
 function faceArt(id, px) {
   if (!FRIEND_ART[id]) return FRIENDS[id] ? FRIENDS[id].e : '';
   return `<svg viewBox="-14 -12 238 224" width="${px}" height="${px}" style="vertical-align:middle;border-radius:50%;background:#e3f4ff">${iconInner(id)}</svg>`;
 }
 function face(id, px) {
-  if (!FRIEND_IMG.has(id)) return faceArt(id, px);
-  return `<span class="fface" style="width:${px}px;height:${px}px"><img src="img/friends/${id}.svg" alt="" draggable="false" onerror="this.parentNode.outerHTML=faceArt('${id}',${px})"></span>`;
+  if (!friendSrc(id)) return faceArt(id, px);
+  return `<span class="fface" style="width:${px}px;height:${px}px"><img src="${friendSrc(id)}" alt="" draggable="false" onerror="this.parentNode.outerHTML=faceArt('${id}',${px})"></span>`;
 }
