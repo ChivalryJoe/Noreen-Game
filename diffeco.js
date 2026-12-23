@@ -161,7 +161,7 @@ OB.dots = (A, r, col = '#2b2b38') => A.map(([x, y]) => `<circle cx="${x}" cy="${
 // ---- 物種 ----
 OB.SP = {
   butterfly: { n: '蝴蝶', f: 'butterfly', v: ['club', 'apart', 'up', 'six'], know: '蝴蝶的觸角細長,尖端膨大,像小棒子。這比翅膀的顏色可靠得多。休息時,大多會把翅膀合起來。' },
-  moth: { n: '蛾', v: ['feather', 'apart', 'flat', 'six'], know: '蛾的觸角大多像羽毛或細線,尖端不會膨大。有些蛾也很鮮豔,有些白天也會活動,所以顏色和時間都不能當證據。' },
+  moth: { n: '蛾', v: ['feather', 'apart', 'flat', 'six'], know: '蛾的觸角大多像羽毛或細線,尖端不會膨大。休息時,翅膀大多平放,或是像屋頂一樣蓋在背上。有些蛾也很鮮豔,有些白天也會活動,所以顏色和時間都不能當證據。' },
   dragonfly: { n: '蜻蜓', f: 'jpDragonfly', v: ['hair', 'meet', 'flat', 'six'], know: '蜻蜓的兩顆複眼很大,大多在頭頂靠在一起。休息時,翅膀大多平平攤開。' },
   damselfly: { n: '豆娘', v: ['hair', 'apart', 'up', 'six'], know: '豆娘的兩顆複眼分得[˙ㄉㄜ]很開。休息時,翅膀大多收在背上,不過也有少數[ㄕㄨˋ]種類會張開,所以最好多看一個特徵。' },
 
@@ -192,7 +192,7 @@ OB.SP = {
   spotFrog: { n: '斑腿樹蛙', inv: 1, v: ['pad', 'dots', 'soft', 'none', 'brown'], know: '斑腿樹蛙是外來種,大腿內側是黑底白點。牠 2006 年在台中被發現,後來擴散到很多縣市,會和長得很像的布氏樹蛙競爭。' },
   netFrog: { n: '布氏樹蛙', v: ['pad', 'net', 'soft', 'none', 'brown'], know: '布氏樹蛙是台灣原生種,大腿內側是白底黑網。背上的花紋兩種都可能有,所以要看大腿。叫聲也不同:牠是一下一下的「答、答、答」。' },
   blackToad: { n: '黑眶[ㄎㄨㄤ]蟾蜍', v: ['bare', 'plain', 'ridge', 'long', 'brown'], know: '黑眶[ㄎㄨㄤ]蟾蜍是台灣原生種,眼睛周圍有黑色的稜線,像戴了黑框眼鏡。牠常常出現在平地的農田和校園。' },
-  mtToad: { n: '盤古蟾蜍', v: ['bare', 'plain', 'soft', 'long', 'brown'], know: '盤古蟾蜍是台灣特有種,全世界只有台灣有。牠也有長條形的毒腺,但是頭上沒有黑色的稜線。' },
+  mtToad: { n: '盤古蟾蜍', v: ['bare', 'plain', 'soft', 'long', 'brown'], know: '盤古蟾蜍是台灣特有種,全世界只有台灣有。牠也有長橢圓形的毒腺,外側是黑色的,但是頭上沒有黑色的稜線。' },
   caneToad: { n: '海蟾蜍', inv: 1, v: ['bare', 'plain', 'soft', 'tri', 'brown'], know: '海蟾蜍原本住在中南美洲,2021 年在南投草屯被發現。牠眼睛後面的毒腺是大大的三角形,一直伸到肩膀,毒液很多,貓狗咬到會有危險。' }
 };
 
@@ -213,7 +213,7 @@ OB.LV = [
     ['眼睛', { apart: ['分開在頭的兩邊', '<rect x="26" y="40" width="48" height="22" rx="11" fill="#c9ad86"/><circle cx="20" cy="51" r="15" fill="#4b8f6a"/><circle cx="80" cy="51" r="15" fill="#4b8f6a"/>'],
       meet: ['很大,大多靠在一起', '<ellipse cx="50" cy="70" rx="24" ry="14" fill="#c9ad86"/><circle cx="27" cy="48" r="23" fill="#4b8f6a"/><circle cx="73" cy="48" r="23" fill="#4b8f6a"/>'] }],
     ['休息的姿勢', { up: ['翅膀大多合起來', '<path d="M34 72Q30 22 84 14 92 48 44 73Z" fill="#cfe3f2"/><path d="M38 72Q42 34 88 28 88 58 46 74Z" fill="#e6f1f9"/><path d="M20 76 88 80" stroke-width="8"/><circle cx="17" cy="75" r="8" fill="#b99a73"/>'],
-      flat: ['翅膀大多攤開', '<path d="M48 40Q10 14 6 32 6 48 48 48ZM52 40Q90 14 94 32 94 48 52 48ZM48 50Q8 52 14 70 24 80 48 56ZM52 50Q92 52 86 70 76 80 52 56Z" fill="#cfe3f2"/><path d="M50 32V90" stroke-width="8"/><circle cx="50" cy="26" r="8" fill="#b99a73"/>'] }],
+      flat: ['翅膀大多不合起來', '<path d="M48 40Q10 14 6 32 6 48 48 48ZM52 40Q90 14 94 32 94 48 52 48ZM48 50Q8 52 14 70 24 80 48 56ZM52 50Q92 52 86 70 76 80 52 56Z" fill="#cfe3f2"/><path d="M50 32V90" stroke-width="8"/><circle cx="50" cy="26" r="8" fill="#b99a73"/>'] }],
     ['身體和腳', { six: ['三段身體,六隻腳', OB.D.six] }]],
     cases: [{ c: ['butterfly', 'moth'], max: 1 }, { c: ['dragonfly', 'damselfly'], max: 1 }, { c: ['butterfly', 'moth', 'dragonfly', 'damselfly'], max: 2 }] },
   { t: '有的部位被遮住了,要換別的線索', parts: [
@@ -246,7 +246,7 @@ OB.LV = [
   { t: '聽聲辨認:時間、音高、節奏都是線索', snd: 1, parts: [
     ['什麼時候叫', { day: ['大多在白天', '<path d="M50 8V20M50 80V92M8 50H20M80 50H92M20 20l9 9M71 71l9 9M80 20l-9 9M29 71l-9 9" stroke="#e08e00" stroke-width="5"/><circle cx="50" cy="50" r="20" fill="#ffd54f"/>'], night: ['大多在晚上', '<path d="M0 0H100V100H0Z" fill="#2f3f6b" stroke="none"/><path d="M62 18A34 34 0 1 0 84 66 28 28 0 0 1 62 18Z" fill="#ffe9a0" stroke="none"/><g fill="#fff" stroke="none"><circle cx="24" cy="22" r="3"/><circle cx="82" cy="30" r="3"/></g>'] }],
     ['聲音的高低', { high: ['比較高、比較尖', OB.rep(5, i => `<path opacity=".35" d="M10 ${18 + i * 16}H90"/>`) + '<path d="M24 26V8M18 14 24 6 30 14" stroke="#e08e00"/><circle cx="58" cy="18" r="11" fill="#e8613a"/>'], low: ['比較低沉', OB.rep(5, i => `<path opacity=".35" d="M10 ${18 + i * 16}H90"/>`) + '<path d="M24 74V92M18 86 24 94 30 86" stroke="#e08e00"/><circle cx="58" cy="82" r="11" fill="#3b82c4"/>'] }],
-    ['節奏', { knock: ['一下一下,像在敲東西', '<path d="M6 82H94" opacity=".4"/>' + OB.rep(6, i => `<path d="M${14 + i * 14.5} 82V36" stroke="#e8613a" stroke-width="7"/>`)], long: ['連續不停的長音', '<path d="M6 82H94" opacity=".4"/><path stroke="#e8613a" stroke-width="4" d="M6 50' + OB.rep(15, i => `l3 ${i % 2 ? 22 : -22}l3 ${i % 2 ? -22 : 22}`) + '"/>'],
+    ['節奏', { knock: ['一下一下,像在敲東西', '<path d="M6 82H94" opacity=".4"/>' + OB.rep(6, i => `<path d="M${14 + i * 14.5} 82V36" stroke="#e8613a" stroke-width="7"/>`)], long: ['密密的,連續叫很久', '<path d="M6 82H94" opacity=".4"/><path stroke="#e8613a" stroke-width="4" d="M6 50' + OB.rep(15, i => `l3 ${i % 2 ? 22 : -22}l3 ${i % 2 ? -22 : 22}`) + '"/>'],
       one: ['一聲,隔很久再一聲', '<path d="M6 82H94" opacity=".4"/><path d="M10 82Q18 24 28 82Z" fill="#e8613a"/><path d="M36 60H84" stroke-dasharray="2 9"/><path d="M88 82Q92 50 94 48" stroke="#e8613a"/>'], chirp: ['短短的,兩三聲一組', '<path d="M6 82H94" opacity=".4"/>' + [12, 20, 50, 58, 66, 88].map(x => `<path d="M${x} 70 ${x + 4} 44" stroke="#e8613a" stroke-width="5"/>`).join('')] }],
     ['為什麼要叫', { talk: ['把訊息告訴同類', '<path d="M12 20H88V66H46L30 84V66H12Z" fill="#fff"/><g fill="#4a3826" stroke="none"><circle cx="32" cy="43" r="5"/><circle cx="50" cy="43" r="5"/><circle cx="68" cy="43" r="5"/></g>'] }]],
     cases: [{ c: ['cicada', 'cricket'], max: 1 }, { c: ['barbet', 'cicada', 'owl'], hide: { 2: '風聲太大,聽不出節奏' }, max: 2 }, { c: ['barbet', 'cicada', 'cricket', 'owl', 'sparrow'], max: 2 }] },
@@ -255,7 +255,7 @@ OB.LV = [
     ['大腿內側', { dots: ['黑底白點', '<rect x="8" y="22" width="84" height="56" rx="26" fill="#2b2b38"/>' + OB.dots([[24, 40], [38, 34], [54, 38], [70, 34], [80, 48], [30, 56], [46, 52], [62, 54], [74, 64], [40, 68], [56, 68], [20, 54]], 4.5, '#fff')],
       net: ['白底黑網', '<rect x="8" y="22" width="84" height="56" rx="26" fill="#fff"/><path stroke="#2b2b38" stroke-width="2.5" d="M26 24 38 40 30 56 42 76M46 23 58 38 48 56 62 77M68 23 78 42 68 58 78 74M10 44 38 40 58 38 78 42 91 40M12 60 30 56 48 56 68 58 90 60"/>'], plain: ['沒有網紋', '<rect x="8" y="22" width="84" height="56" rx="26" fill="#c9ad86"/>'] }],
     ['眼睛周圍', { ridge: ['有黑色的稜線', OB.D.toad + '<path d="M6 62Q14 32 36 32T62 50" stroke="#111" stroke-width="8"/>' + OB.D.eye], soft: ['沒有黑色稜線', OB.D.toad + OB.D.eye] }],
-    ['眼睛後面', { none: ['沒有大毒腺', OB.D.toad + OB.D.eye], long: ['長條形的毒腺', OB.D.toad + OB.D.eye + '<ellipse cx="68" cy="50" rx="16" ry="6" transform="rotate(12 68 50)" fill="#7d5a36"/>'], tri: ['三角形,到肩膀', OB.D.toad + OB.D.eye + '<path d="M50 42 98 46 92 86Z" fill="#7d5a36"/>'] }],
+    ['眼睛後面', { none: ['沒有大毒腺', OB.D.toad + OB.D.eye], long: ['長橢圓形的毒腺', OB.D.toad + OB.D.eye + '<ellipse cx="68" cy="50" rx="16" ry="6" transform="rotate(12 68 50)" fill="#7d5a36"/>'], tri: ['三角形,到肩膀', OB.D.toad + OB.D.eye + '<path d="M50 42 98 46 92 86Z" fill="#7d5a36"/>'] }],
     ['身體的顏色', { brown: ['褐色,深淺會變', '<g stroke="none"><path d="M8 20H36V80H8Z" fill="#d9c09a"/><path d="M36 20H64V80H36Z" fill="#a98255"/><path d="M64 20H92V80H64Z" fill="#6b4a2e"/></g>'] }]],
     cases: [{ c: ['spotFrog', 'netFrog', 'blackToad'], max: 1 }, { c: ['blackToad', 'mtToad', 'caneToad'], max: 2 }, { c: ['spotFrog', 'netFrog', 'blackToad', 'mtToad', 'caneToad'], max: 2 }] }
 ].map(L => Object.assign(L, { ob: 1, rules: OB.RULES }));

@@ -11,6 +11,7 @@
 
 注意：2026-12 之後，字型裡有 377 個字是另外補的（374 個來自 Google Fonts 的 Huninn，
 「䴉、厴、蛺」來自 Chiron GoRound TC）；直接重跑會少掉這些字，要再補一次。
+只缺幾個字時不用重做：用 tools/font_extra.mjs 另外補一個小字型（NoreenRoundExtra.ttf）。
 """
 import glob
 import os

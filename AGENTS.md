@@ -294,7 +294,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 - 新增的玩家文字都要有注音。`gd_check.js -u` 會列出**守護家園**缺的字，補進 `zhuyin4.js`；虎頭蜂用 `hn_check.js`。它不查 `guard_data.js` 和其他檔案的文字，改到那些要自己對 `zhuyin*.js`。
 - 破音字在文字裡用 `字[注音]` 指定，或加進 `zhuyin3.js` 的上下文規則。文字不要為了避開讀音而改得不自然。
 - 裝置朗讀念錯：改 `voice.js` 的 `TTS_FIX`，不要改句子（配音檔的檔名是照句子算出來的，改句子就對不到檔）。
-- 字型只留遊戲用到的字，檔案是 `fonts/NoreenRound.woff2`。`gd_check.js` **不查字型**；有新的字要重做字型（`tools/font_subset.py`）。重做前先讀檔頭：有一批字是後來另外補的，直接重跑會少掉。
+- 字型只留遊戲用到的字，檔案是 `fonts/NoreenRound.woff2`。`gd_check.js` **不查字型**；有新的字要重做字型（`tools/font_subset.py`）。重做前先讀檔頭：有一批字是後來另外補的，直接重跑會少掉。只缺幾個字就用 `node tools/font_extra.mjs <全部要補的字>`（不用裝套件），產生 `fonts/NoreenRoundExtra.ttf`，再改 `style.css` 的 `unicode-range`。
 - 字型改過字，不能用原本的保留名稱，所以叫 `NoreenRound`；授權檔 `fonts/OFL.txt` 要跟著字型走。
 
 ## 17. 發版與 git

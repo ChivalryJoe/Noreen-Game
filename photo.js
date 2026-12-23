@@ -24,7 +24,7 @@ PH.AN = {
     A: {
       wave: { n: '揮動大螯', know: '雄招潮蟹舉起大螯揮動,是在求偶,也在向別的雄蟹宣示地盤。', d: (q, w) => ({ claw: [0, 0, 12 + w * 34], fx: [0, 0, 0, 1, 1, .5 + w * .5] }), fx: '<g fill="none" stroke="#e8590c" stroke-width="10" stroke-linecap="round"><path d="M330 -14Q420 10 432 100"/><path d="M352 -50Q462 -20 474 92"/></g>' },
       eat: { n: '用小螯挖泥吃', know: '招潮蟹用小螯把泥送進嘴裡,濾出藻類等有機物,再把剩下的泥吐成一顆顆小泥球。', d: (q, w) => ({ claw: [0, 0, 62], small: [0, 0, 60 + w * 60], b: [0, 6, 0] }), fx: '<g fill="#8a6a4a" stroke="#4a3322" stroke-width="5"><circle cx="70" cy="362" r="15"/><circle cx="110" cy="376" r="13"/><circle cx="148" cy="364" r="15"/><circle cx="186" cy="378" r="12"/></g>' },
-      walk: { n: '橫著走路', know: '螃蟹的腳關節大多往左右彎,橫著走最順。招潮蟹遇到危險,就會躲回自己的洞裡。', mv: q => [Math.sin(q * 6.283) * 34, 0], d: (q, w) => ({ claw: [0, 0, 62], b: [0, Math.abs(w) * -8, w * 2] }), fx: '<g stroke="#8a6a4a" stroke-width="9" stroke-linecap="round"><path d="M-40 300h48M-56 330h52M392 300h48M404 330h52"/></g>' }
+      walk: { n: '橫著走路', know: '大多數螃蟹都橫著走,可以很快往左或往右逃,天敵不容易抓到。招潮蟹遇到危險,就會躲回自己的洞裡。', mv: q => [Math.sin(q * 6.283) * 34, 0], d: (q, w) => ({ claw: [0, 0, 62], b: [0, Math.abs(w) * -8, w * 2] }), fx: '<g stroke="#8a6a4a" stroke-width="9" stroke-linecap="round"><path d="M-40 300h48M-56 330h52M392 300h48M404 330h52"/></g>' }
     }
   },
   mud: {
@@ -63,7 +63,7 @@ PH.AN = {
     n: '台灣藍鵲', safe: 4200, hid: '飛走了', snd: 'bluepie', P: {},
     A: {
       hide: { n: '藏食物', know: '台灣藍鵲會把吃不完的食物藏起來,用葉子蓋好,以後再回來吃。', d: (q, w) => ({ b: [-6, 26, -24 + w * 7] }), fx: `<ellipse cx="0" cy="352" rx="66" ry="30" fill="#a9a59a" stroke="#4a4a44" stroke-width="7"/>${phBerry(12, 322, 17)}${phLeaf(-44, 330, -10, '#c9922e')}${phLeaf(-10, 350, 20)}${phLeaf(24, 326, 160, '#c9922e')}` },
-      call: { n: '張開嘴巴大叫', know: '台灣藍鵲「嘎嘎」大叫,是在警告同伴有危險,也在宣示地盤。', warn: 1, d: (q, w) => ({ b: [0, 0, 8 + w * 4] }), fx: phRings(4, 130, -1) },
+      call: { n: '張開嘴巴大叫', know: '台灣藍鵲遇到危險會發出警戒叫聲。有人或動物靠近鳥巢時,牠們還會主動攻擊,把對方趕走。', warn: 1, d: (q, w) => ({ b: [0, 0, 8 + w * 4] }), fx: phRings(4, 130, -1) },
       rest: { n: '站著休息', d: (q, w) => ({ b: [0, 0, w * 1.5] }), fx: '' }
     }
   },
