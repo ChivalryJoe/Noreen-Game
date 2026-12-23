@@ -283,7 +283,7 @@ const gaFree = (W, D) => {
 GD.bot = (W, kinds, spec, now) => {
   const B = W._bot = W._bot || { next: 0, k: 0 }; if ((!now && W.t < B.next) || !kinds.length) return false; B.next = W.t + .5;
   let free = false;
-  if (W.towers.length < (W._maxT || 99)) for (let i = 0; i < kinds.length; i++) {
+  if (W.towers.length < (W._maxT || 99) && !GD.full(W)) for (let i = 0; i < kinds.length; i++) {
     const k = kinds[(B.k + i) % kinds.length], poor = W.gold < GD.cost(W, k, 1); if (poor && free) continue;
     const at = W.pad ? GD.autoSpot(W, k) : gaFree(W, GD.TOWERS[k]); if (!at) continue; free = true; if (poor) continue;
     if (GD.build(W, at.x, at.y, k, at.fp && at.fp[2] !== GD.fpOf(GD.TOWERS[k])[0])) { B.k += i + 1; return true; }

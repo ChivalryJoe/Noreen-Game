@@ -316,25 +316,27 @@ GAMES.guard = (play, done, loc, Ls) => {
     d.innerHTML = `<div style="display:flex;align-items:flex-start;gap:12px;font-size:21px;line-height:1.6;margin-bottom:8px"><span style="flex:1;min-width:0">${zh(title)}</span><span style="flex:none">🏅 ${W.gold}</span></div><div class="gdrow" style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
     play.appendChild(d); panel = d; return d.querySelector('.gdrow');
   }
+  const full = k => GD.full(W, k) && (toast(GD.SCHOOLS[LO.school].n + '場上最多 ' + W.mod.seats + ' 座塔:可以升級、合體,或賣掉一座', 3000), true);      // 座位滿了就提示
   const tag = (k, lv, c, pk) => (c < GD.cost(W, k, lv, 1, pk) ? ' 🏷️' : '');      // 有升級優惠、開工優惠時,價錢後面標 🏷️
   const pbtn = (row, label, fn, cls = '', dim = false) => { const b = btn(label, 0, 0, fn, cls); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px' + (dim ? ';opacity:.45' : ''); row.appendChild(b); return b; };
   const built = (k, t) => { SND.ok(); closePanel(); const T = GD.TOWERS[k]; if (!toolCard(k, T)) toast(T.n + ':' + T.d, 2400); return t; };
   /** 蓋塔選單:點一種塔,放得下就蓋在點的那一格;按住塔拖到地圖上,會跟著手指出現綠框(可以蓋)或紅框(不行),放開才蓋 */
   function buildPanel(x, y) {
-    const row = openPanel(x, '蓋哪一種塔?也可以按住塔,拖到虛線格子上。'); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px';      // 兩欄:十幾種塔不用捲;名字太長的在格子裡換行
+    const row = openPanel(x, '蓋哪一種塔?也可以按住塔,拖到虛線格子上。' + (W.mod.seats ? '場上 ' + GD.seatsUsed(W) + ' 座,最多 ' + W.mod.seats + ' 座。' : '')); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px';      // 兩欄:十幾種塔不用捲;名字太長的在格子裡換行
     W.allow.forEach(k => {
       const T = GD.TOWERS[k], c = GD.cost(W, k, 1), room = !!GD.fit(W, T, x, y, rot); let drag = 0, x0 = 0, y0 = 0;
       const b = pbtn(row, `${T.em} ${T.n} 🏅\u2060${c}${tag(k, 1, c)}`, () => {
         if (drag) { drag = 0; return; }
+        if (full(k)) return;
         if (W.gold < c) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
         if (GD.build(W, x, y, k, rot)) { built(k); return; }
         closePanel(); pv = { D: T, k, x, y, stay: 1 }; toast(T.n + '要佔 ' + GD.cells(T) + ' 格,這裡放不下。點別的虛線格子就蓋在那裡', 3000);
-      }, '', W.gold < c || !room);
+      }, '', W.gold < c || !room || GD.full(W, k));
       b.style.cssText += ';font-size:16px;padding:2px 2px;width:100%;box-sizing:border-box;white-space:normal;touch-action:pan-y'; b.insertAdjacentHTML('beforeend', gdFoot(T));
       b.onpointerenter = e => { if (e.pointerType === 'mouse' && !drag) pv = { D: T, k, x, y }; }; b.onpointerleave = () => { if (pv && !pv.down && !pv.stay) pv = null; };      // 滑鼠移到塔上:先看會佔哪幾格
       const down = b.onpointerdown; b.onpointerdown = e => { down(e); [x0, y0, drag] = [e.clientX, e.clientY, 0]; try { b.setPointerCapture(e.pointerId); } catch (_) { } };
       b.onpointermove = e => {
-        if (!(e.buttons & 1) || W.gold < c) return; const [px, py] = pos(e);
+        if (!(e.buttons & 1) || W.gold < c || GD.full(W, k)) return; const [px, py] = pos(e);
         if (!drag && Math.abs(e.clientX - x0) < 18 + Math.abs(e.clientY - y0) * .4) return;      // 橫著拉出去才算拖塔,直的是捲選單
         drag = 1; if (panel) panel.style.opacity = .12; pv = { D: T, k, x: px, y: py, down: 1 };
       };
@@ -344,13 +346,15 @@ GAMES.guard = (play, done, loc, Ls) => {
     pbtn(row, rot ? '🔄 2 格的塔:換方向(已經轉了)' : '🔄 2 格的塔:換方向', () => { rot = rot ? 0 : 1; buildPanel(x, y); }).style.cssText += ';font-size:16px;padding:2px 2px;grid-column:1/-1';
   }
   const seeEvo = (k, t) => { explainBegin(); gdEvo(k, { W, t }, () => { explainEnd(); if (t && W.towers.includes(t)) towerPanel(t); }); };      // 看進化樹的時候遊戲暫停
+  /** 塔的面板:流派規則現在給這座塔多少 */
+  const sch = t => { const m = W.mod, s = m.herd ? '旁邊有 ' + (t.herdN || 0) + ' 座塔:攻擊 ×' + (m.base * GD.herdK(m, t.herdN || 0)).toFixed(2) : m.focus ? '空[ㄎㄨㄥˋ] ' + Math.max(0, m.seats - GD.seatsUsed(W)) + ' 個位子:攻擊 ×' + (m.base * GD.focusK(m, GD.seatsUsed(W))).toFixed(2) : ''; return s ? '<div style="font-size:17px">' + GD.SCHOOLS[LO.school].em + ' ' + zh(s) + '</div>' : ''; };
   function towerPanel(t) {
     const T = t.D, N = GD.node(t), P = GD.picks(t), mx = GD.maxLv(t), c = t.lv < mx ? GD.cost(W, t.k, t.lv + 1) : 0;
     if (T.pol) { policyPanel(t); return; }
     const off = t.stat.power && !GD.powered(W, t) ? ' 🔌' + zh('沒電了:旁邊要有閃電塔或發電機') : '';
     const row = openPanel(t.x, `${T.em} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}${off}`); selTower = t;
     const lk = (W.links || []).filter(l => l.b === t).map(l => (l.I.em || '✨') + zh(l.I.n)).join(' ');
-    row.insertAdjacentHTML('beforebegin', '<div style="margin:-2px 0 8px">' + gdBadge(t.ax ? Object.assign({}, t.ax) : t.stat) + '<span style="font-size:17px">' + gdFootTxt(T) + '</span>' + (lk ? '<div style="font-size:17px">🔗 ' + lk + '</div>' : '') + '</div>');
+    row.insertAdjacentHTML('beforebegin', '<div style="margin:-2px 0 8px">' + gdBadge(t.ax ? Object.assign({}, t.ax) : t.stat) + '<span style="font-size:17px">' + gdFootTxt(T) + '</span>' + (lk ? '<div style="font-size:17px">🔗 ' + lk + '</div>' : '') + sch(t) + '</div>');
     const up = pk => {
       const why = pk ? GD.pickWhy(W, t, pk) : ''; if (why) { toast(why, 3000); return; }
       if (!GD.upgrade(W, t, pk)) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
@@ -475,6 +479,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     if (aim && aim.down) { const [x, y] = pos(e); doCast(aim.h, aim.kind, x, y); return; }
     if (!pv || !pv.down) return; pv.down = 0; const [x, y] = pos(e), { t, k } = pv;
     if (t) { if (GD.move(W, t, x, y, rot)) { SND.pop(); closePanel(); toast('搬好了!'); } else toast('紅框的地方放不下:要整座塔都在空的虛線格子裡', 2400); return; }
+    if (full(k)) { closePanel(); return; }
     if (GD.build(W, x, y, k, rot)) built(k); else if (W.gold < GD.cost(W, k, 1)) { closePanel(); toast('除害獎勵不夠,捉更多害蟲就有了'); } else { const out = !GD.canBuild(W, x, y) && !W.towers.some(q => GD.onTower(q, x, y)); if (out) closePanel(); toast(out ? '先不蓋了' : '紅框的地方放不下:要整座塔都在空的虛線格子裡', 2200); }      // 點到虛線外面 = 不蓋了
   };
   cv.onpointercancel = () => { if (aim) aim.down = 0; if (pv) pv.down = 0; };

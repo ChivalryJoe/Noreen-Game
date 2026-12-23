@@ -46,7 +46,7 @@ Object.entries({
 }).forEach(([s, ks]) => ks.split(' ').forEach(k => { GD.TOWERS[k].footprint = s.split('x').map(Number); }));
 GD.TOWER_KEYS = Object.keys(GD.TOWERS);
 GD.SCHOOLS.phys.starts.push('quake'); GD.SCHOOLS.eco.starts.push('thorn', 'bat'); GD.SCHOOLS.ctl.starts.push('dust', 'sonar', 'magnet');
-GD.SCHOOLS.ctl.d = '稻草人、噴粉、聲波、磁力都能起手,還能蓋發電機、檢疫站(不佔塔位);擅長破防、修塔。';
+GD.SCHOOLS.ctl.d = '害蟲身上每有一種狀態(變慢、害怕、破殼、被標記),受到的傷害就更多,最多算 5 種。場上最多 10 座塔,機關可以多放一個,還能蓋發電機、檢疫站(不算在 10 座裡)。塔的種類要搭配得好,只有一種狀態就打不痛。';
 
 /* ---------- 害蟲的元素、防禦(14 種;有 td 的才會出現在守護家園) ---------- */
 GD.PEST_TAG = {

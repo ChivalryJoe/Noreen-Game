@@ -270,6 +270,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/gd_dmg_test.js` | 攻防公式：物理、魔法、真實、克制、元素 |
 | `node tools/gd_content_test.js` | 內容：塔、積木、進化、合體、戰術領域、平衡 |
 | `node tools/gd_grid_test.js` | 虛線格子和佔地 |
+| `node tools/gd_school_test.js` | 流派規則(座位、群落、換元素、狀態疊加)、雷達圖的六軸只有一個來源、座數和強度的關係(`-q` 不跑實戰)。改了 `GD.SCHOOLS`、`guard_bal.js` 就跑 |
 | `node tools/gd_roundtrip_test.js` | 編輯器匯出 `guard_data.js` 再載入，值真的進去 |
 | `node tools/gd_auto_test.js` | 英雄自動戰鬥（`-v` 印每一關的比較） |
 | `node tools/gd_smoke.js [game\|editor\|board]` | 遊戲、編輯器、試看板的畫面冒煙測試。**要有 playwright 才測得到遊戲畫面**；沒有的話自動改跑下一列，只測編輯器和試看板 |

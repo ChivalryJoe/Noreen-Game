@@ -284,13 +284,18 @@ GD.REACT = {
  * 流派:整關都有效的特色。starts 起手塔(出發時至少要帶一種);heroes 最多帶幾位英雄;pol 不佔塔位、一定可以蓋的政策建築。
  * mod(合進 W.mod):rx 反應效果倍率、rxGold 每種反應第一次發生多給的除害獎勵、gold 捉到害蟲的獎勵倍率、natural 天敵打怕牠的害蟲的倍率、
  *   ctrl 控制時間倍率、cost 蓋塔價錢倍率、xp 英雄經驗倍率、ult 大絕招充能倍率
+ *   流派規則(GD.MOD0 是「沒有這條規則」的預設值;規則在 guard_fx.js 的「流派規則」):
+ *   build 蓋第 1 級、up 升級的價錢倍率;base 塔的攻擊倍率;seats 場上最多幾座塔(0 = 不限,政策建築不算);
+ *   focus 每空一個座位,塔的攻擊、狀態時間和英雄攻擊多幾成;herd [旁邊每座塔多幾成, 最多算幾座];
+ *   swap 換一種元素接著打多幾成;stack [身上每種狀態多幾成, 最多算幾種];field 多放幾個機關
  * @type {Object<string, {n:string, sub:string, em:string, starts:string[], heroes:number, pol?:string[], mod:object, d:string}>}
  */
+GD.MOD0 = { rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1, build: 1, up: 1, base: 1, seats: 0, focus: 0, herd: null, swap: 0, stack: null, field: 0 };
 GD.SCHOOLS = {
-  phys: { n: '理化派', sub: '反應實驗室', em: '🔬', starts: ['water', 'cold', 'heat', 'elec', 'wind'], heroes: 3, mod: { rx: 1.5, rxGold: 15 }, d: '反應的效果多一半;每一種反應第一次發生,多拿 🏅15。' },
-  eco: { n: '生態派', sub: '自然平衡', em: '🌿', starts: ['natural', 'sticky', 'light'], heroes: 3, mod: { gold: 1.25, natural: 3 }, d: '捉到害蟲多拿四分之一的除害獎勵;天敵塔打怕牠的害蟲是 3 倍(別派 2 倍)。' },
-  magic: { n: '奇幻派', sub: '英雄同行', em: '✨', starts: ['dark', 'poison', 'music', 'sleep', 'grav'], heroes: 5, mod: { ctrl: 1.3, cost: 1.15, xp: 1.5, ult: 1.3 }, d: '最多帶 5 位英雄,英雄經驗多一半、大絕招充得快;跳舞、睡著這些時間長一點;不過蓋塔貴一點。' },
-  ctl: { n: '防治派', sub: '除蟲演化史', em: '👒', starts: ['scare'], heroes: 3, pol: ['gen', 'quar'], mod: {}, d: '稻草人可以一路演化到第 9 級,還能蓋發電機、檢疫站(不佔塔位);不過第 1、2 級比較弱。' }
+  phys: { n: '理化派', sub: '反應實驗室', em: '🔬', starts: ['water', 'cold', 'heat', 'elec', 'wind'], heroes: 3, mod: { rx: 1.5, rxGold: 15, up: .95, base: .95, swap: .2 }, d: '兩種元素輪流打同一隻害蟲,後面那一下多兩成;反應的效果也多一半,每一種反應第一次發生,多拿 🏅15。升級便宜一點;只用一種元素會比較弱。' },
+  eco: { n: '生態派', sub: '自然平衡', em: '🌿', starts: ['natural', 'sticky', 'light'], heroes: 3, mod: { gold: 1.25, natural: 3, build: .75, up: 1.15, base: .88, herd: [.05, 8] }, d: '蓋塔便宜,適合蓋很多座:旁邊每多一座塔,攻擊多半成,最多算 8 座。捉到害蟲多拿四分之一的除害獎勵,天敵塔打怕牠的害蟲是 3 倍(別派 2 倍)。塔分開蓋會比較弱,升級也貴一點。' },
+  magic: { n: '奇幻派', sub: '英雄同行', em: '✨', starts: ['dark', 'poison', 'music', 'sleep', 'grav'], heroes: 5, mod: { ctrl: 1.3, cost: 1.15, xp: 1.5, ult: 1.3, base: 1.3, seats: 6, focus: .08 }, d: '場上最多 6 座塔,但是每一座都特別強;每空一個位子,塔和英雄再強一點。兩座塔合體就會空出一個位子。最多帶 5 位英雄,英雄經驗多一半、大絕招充得快;跳舞、睡著這些時間長一點。不過塔比較貴,蓋錯了很可惜。' },
+  ctl: { n: '防治派', sub: '除蟲演化史', em: '👒', starts: ['scare'], heroes: 3, pol: ['gen', 'quar'], mod: { ctrl: 1.2, seats: 10, stack: [.08, 5], field: 1 }, d: '稻草人可以一路演化到第 9 級,還能蓋發電機、檢疫站(不佔塔位);不過第 1、2 級比較弱。' }
 };
 
 /**
@@ -597,7 +602,7 @@ GD.onTower = (t, x, y, m = 0) => { if (!t.fp) return Math.hypot(t.x - x, t.y - y
  */
 GD.init = (L, o = {}) => {
   const M = GD.MAPS[L.map], pests = o.pests || (typeof PESTS !== 'undefined' ? PESTS : []), tk = o.tk || {}, v = k => tk[k] || 0;
-  const mod = Object.assign({ rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1 }, o.mod); mod.gold *= L.rw || 1;      // L.rw:越後面的章節除害獎勵越多(guard_lv.js 的 GD.CH)
+  const mod = Object.assign({}, GD.MOD0, o.mod); mod.gold *= L.rw || 1;      // L.rw:越後面的章節除害獎勵越多(guard_lv.js 的 GD.CH)
   mod.rx *= 1 + v('rx'); mod.rxGold += v('rxGold'); mod.gold *= 1 + v('gold'); mod.natural += v('natural'); mod.ctrl *= 1 + v('ctrl'); mod.xp *= 1 + v('xp'); mod.ult *= 1 + v('ult');
   const hearts = (L.hearts || 5) + v('hearts');
   const W = {
@@ -619,7 +624,7 @@ GD.init = (L, o = {}) => {
 };
 /** 蓋(lv 1)或升到第 lv 級的價錢;raw = 不算升級優惠、開工優惠(畫面用來標 🏷️、搬家用來算價錢) */
 GD.cost = (W, k, lv, raw, pick) => {
-  const T = GD.TOWERS[k] || GD.MERGE[k].D, tk = W.tk || {}, N = pick && (GD.SPEC[k] || {})[pick]; let c = GD.lvCost(T, lv) * ((N && N.cm) || 1) * (lv === 9 ? 1 - (tk['evoCost.' + T.sc] || 0) : 1) * W.mod.cost * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0));
+  const T = GD.TOWERS[k] || GD.MERGE[k].D, tk = W.tk || {}, N = pick && (GD.SPEC[k] || {})[pick]; let c = GD.lvCost(T, lv) * ((N && N.cm) || 1) * (lv === 9 ? 1 - (tk['evoCost.' + T.sc] || 0) : 1) * W.mod.cost * (lv === 1 ? W.mod.build : W.mod.up) * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0));
   if (!raw && lv > 1 && lv % 3 === 0) c *= 1 - (tk.upDisc || 0);      // 升級優惠:升到選特化的那一級
   if (!raw && lv === 1 && W.fb) c *= 1 - (tk.firstBuild || 0);      // 開工優惠:這波攻勢開始後的第一座塔(W.fb 由 guard_tech.js 設)
   if (!raw && lv === 1 && W.mkDisc) c *= .9;      // 監測站「數蟲」
@@ -630,10 +635,13 @@ GD.slots = (pass, tk) => 1 + Math.floor(pass / 3) + ((tk || {}).slot || 0);
 GD.waves = L => L.waves.length;
 
 /* ---------- 玩家操作 ---------- */
-/** 這裡能不能蓋塔 k(沒給 = 只看那一格);座數沒有上限 */
+/** 場上幾座塔(政策建築不算)、座位滿了沒(流派規則 seats;蓋政策建築不受限) */
+GD.seatsUsed = W => W.towers.reduce((n, t) => n + (t.D.pol ? 0 : 1), 0);
+GD.full = (W, k) => W.mod.seats > 0 && !(k && GD.TOWERS[k].pol) && GD.seatsUsed(W) >= W.mod.seats;
+/** 這裡能不能蓋塔 k(沒給 = 只看那一格);只看格子,座位滿了沒看 GD.full */
 GD.canBuild = (W, x, y, k, rot) => !!GD.fit(W, k ? GD.TOWERS[k] : null, x, y, rot);
 GD.build = (W, x, y, k, rot) => {
-  const at = W.allow.includes(k) && GD.fit(W, GD.TOWERS[k], x, y, rot); if (!at) return null;
+  const at = W.allow.includes(k) && !GD.full(W, k) && GD.fit(W, GD.TOWERS[k], x, y, rot); if (!at) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
   W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, hp: D.hp || 0, hpM: D.hp || 0, lv: 1, p1: null, p2: null, p3: null, specPath: [], x: at.x, y: at.y, fp: at.fp, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
   t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; W.mkDisc = 0; return t;
@@ -1016,6 +1024,7 @@ function gdHit1(W, p, dmg, el, src) {
   if ((P.traits || []).includes('shell') && el !== 'heat') m *= .7;
   if (was.frozen && el !== 'heat') m *= 1 + rx;      // 凍住的時候被打更痛
   for (const T of p.tr) if (T.hit) m = T.hit(W, p, el, m, src);
+  if (GD.schoolHit && dmg > 0 && src) m *= GD.schoolHit(W, p, el, src);      // 流派規則(guard_fx.js)
   let dd = dmg * m;
   if (dd > 0) {      // 元素抗性(預設 1)、物理／魔法／真實拆開算(沒有攻擊方 = 真實傷害)
     if (el && P.res && P.res[el] != null) dd *= P.res[el];
