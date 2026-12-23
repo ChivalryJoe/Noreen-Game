@@ -179,8 +179,8 @@ function farm2() {
   need.onclick = ev => {
     if (ev.target.closest('[data-bd]')) { SND.pop(); farmToBoard(); return; }
     const c = ev.target.closest('[data-n]'); if (!c) return; SND.pop(); const k = c.dataset.n, Z = ZONES.find(z => z.id === zoneOf(k)), i = data.plots.findIndex((p, j) => !p && ZONES[j % 4].id === Z.id);
-    if (data.plots.some(p => p && p.k === k)) { toast(k + '正在田裡長大'); return; }
-    if (!((S.inv[k] || 0) > 0 || ((S.seed || {})[k] || 0) > 0)) { toast('手上沒有' + k + ',出門冒險就會得到!', 2400); return; }
+    const mine = data.plots.filter(p => p && p.k === k); if (mine.length) { toast(k + (mine.some(isRipe) ? '可以收成了!' : '正在田裡長大')); return; }
+    if (!((S.inv[k] || 0) > 0 || ((S.seed || {})[k] || 0) > 0)) { toast(k === '小麥' && !S.factory ? '加工坊會送你小麥,先去加工坊看看吧!' : '手上沒有' + k + ',出門冒險就會得到!', 2400); return; }      // 第一次進加工坊送 2 袋小麥(ranch.js factory)
     if (i < 0) { toast(Z.n + '種[ㄓㄨㄥˋ]滿了,收成以後再種[ㄓㄨㄥˋ]'); return; }
     picker(i);
   };
