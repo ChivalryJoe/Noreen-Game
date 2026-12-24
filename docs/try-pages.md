@@ -1,0 +1,42 @@
+# 小鎮試玩頁（`try/`）
+
+牧場、農場、小鎮打工、小鎮診所的新玩法試玩。給 12 歲小朋友玩，玩過再決定怎麼搬進正式遊戲。正式遊戲的玩法和存檔都沒有動。
+
+- 開法：正式遊戲網址後面加 `?try`，會轉到 `try/`；`try/#ranch`、`#farm`、`#town`、`#clinic` 直接開那一頁。
+- 單一檔案版：`node tools/try_pack.js` 會產生一個 HTML，可以直接傳給別人打開。
+- 測試：`node tools/try_test.js`。
+
+## 原則（改這裡之前先看）
+
+1. 沒有失敗、沒有扣分、沒有倒數，不會變壞。不加等級、任務清單、收藏冊。
+2. **不做「拖滿進度條」**：每個動作的做法要改變結果，結果要看得到、留下來。
+3. 心情和喜好用動作、表情表現，不寫數字。
+4. 給玩家看的字都要經過 `zh()`（注音、全形標點）；`talk()`、`toast()`、`btn()`、`choose()`、`win({t})` 已經內含。
+5. 字最小 20px（注音開著也要放得下），按鈕至少 50×50。手指蓋得住的東西要夠大。
+6. 知識句只用 `docs/小鎮知識句清單.md`、`docs/診所知識來源.md` 裡有來源的。
+7. 圖只寫在 `art*.js`，畫風選定後只換這幾支。
+8. 不能碰正式遊戲的存檔：`try-safe.js` 最先載入，只准讀寫 `try_` 開頭的 key。
+
+## 檔案
+
+| 檔案 | 內容 |
+|---|---|
+| `try-safe.js` | 保護存檔。只准 `try_` 開頭的 key，關掉 IndexedDB、快取、service worker |
+| `kit.js` | 共用底座：舞台、注音、聲音、手勢、視窗、對話、背包、換頁、過一天 |
+| `art.js` | 共用的圖：按鈕圖示 `ICN`、東西 `ITEM`、動物 `animal()`、居民 `npc()`、花園鰻 `eelPic()`、飾品 `craftWear()`、`craftIcon()` |
+| `home.js` | 入口四個按鈕 |
+| `<頁>.js`、`<頁>.css`、`art_<頁>.js` | 各頁的玩法、樣式、圖 |
+| `craft.js` | 手作桌，四頁共用 |
+| `clinic_data.js` | 病例資料表（加病例只改這裡） |
+
+## 底座用法
+
+- **頁面**：`PAGE.ranch = { t:'牧場', init(){ T.ranch = T.ranch || {…} }, open(sc, arg){ sc.innerHTML = …; }, day(){ 過一天的規則，不碰畫面 }, rules:{ 給測試用的純函式 } }`。整支檔案包在 `(() => { … })();` 裡，只有要給別頁用的才掛到全域或 PAGE。上面 64px 是共用列（自動加），自己的畫面從 y=64 開始。
+- **存檔** `T`：`{ day, money, bag:{id:數量}, craft:[飾品], wear:{誰:{head,neck}}, eel:'a'|'b', ranch, farm, town, clinic }`；改了要 `save()`。`init()` 要能補上舊存檔沒有的欄位。
+- **東西**：`give(id, n)`、`take(id, n)`（不夠回傳 false）、`has(id)`、`cash(±n)`、`itemPic(id, 數量)`；新東西 `Object.assign(ITEM, { id:{ n, k:'food|seed|mat|fun', ic } })`。
+- **畫面**：`screen(cls, html)` 換整個畫面；`win({ t, html, w, h, x, onClose })` 視窗，回傳 `{ el, close() }`；`await talk(who, 句子或陣列, 選項)`；`await choose(標題, [{ pic, t, sub, off }])`；`await askName(標題, 預設, 名字清單)`；`toast(字)`；`fly(svg, x, y, 目的)`；`puff(x, y, svg)`；`btn(字, 'w|g|p|s', 圖)`；`tap(元素, fn)`。
+- **手勢**：`drag(元素, { down(x,y), move(x,y,dx,dy), up(x,y,移動距離) })`，座標是舞台 0~1024、0~768；`inBox(x, y, 元素, 多抓幾 px)`；`boxOf(元素)`。
+- **動畫**：`loop(dt => …, 元素)` 元素不見就自動停；`await wait(ms)`（測試會加速，不要自己用 setTimeout 等流程）。
+- **聲音**：`SND.*`、`CRY[動物](音高, 幾秒後)`、`tone(頻率, 秒, 波形, 幾秒後, 音量, 滑到)`、`noise(秒, 幾秒後, 音量, 頻率)`、`speak(字)`。
+- **飾品**：`{ id, type, n, c:[主色,花紋色,邊色], pat, deco:[{k,c}], beads:[{k,c}] }`，種類看 `CRAFT_AT`。`wearOn(誰, 飾品)` 戴上；手作桌 `CRAFT.open({ type 指定種類, who 做給誰, done(飾品) })`。
+- **換頁**：`go('clinic', { npc:'bun', id:'scrape', back:'town' })`。
