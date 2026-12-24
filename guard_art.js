@@ -56,7 +56,7 @@ function gdEelSpr(o, u, k) {
 }
 
 /* ---------- 網頁文字裡的圖 ---------- */
-const GD_TOK = [], GD_TOKN = {}, GD_TOKRE = /[\uE000-\uEFFF]/;      // 記號字用 Unicode 的私人使用區,不會和真的字撞到
+const GD_TOK = [], GD_TOKN = {}, GD_TOKRE = /[\uE000-\uE7FF]/;      // 記號字用 Unicode 的私人使用區,不會和真的字撞到(E800 之後是 emoart.js 的)
 const gdTok = (p, em) => { const key = p + '|' + em; if (GD_TOKN[key] === undefined) { GD_TOKN[key] = GD_TOK.length; GD_TOK.push({ p, em }); gdArt(p); } return String.fromCharCode(0xE000 + GD_TOKN[key]); };
 const gdTowerP = k => 'towers/' + k;
 const gdTT = k => gdTok(gdTowerP(k), GD.TOWERS[k].em);      // 塔
@@ -71,7 +71,7 @@ const gdFill = (el, o) => { const im = GD_IMG[o.p]; if (im) { const c = im.clone
 function gdDress(el) {
   if (!GD_TOKRE.test(el.textContent)) return;
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (GD_TOKRE.test(w.currentNode.data)) L.push(w.currentNode);
-  L.forEach(n => n.replaceWith(...n.data.split(/([\uE000-\uEFFF])/).filter(Boolean).map(t => { const o = t.length === 1 && GD_TOK[t.charCodeAt(0) - 0xE000]; if (!o) return t; const s = document.createElement('span'); s.className = 'gdi'; s.dataset.p = o.p; s._o = o; gdArt(o.p); gdFill(s, o); return s; })));
+  L.forEach(n => n.replaceWith(...n.data.split(/([\uE000-\uE7FF])/).filter(Boolean).map(t => { const o = t.length === 1 && GD_TOK[t.charCodeAt(0) - 0xE000]; if (!o) return t; const s = document.createElement('span'); s.className = 'gdi'; s.dataset.p = o.p; s._o = o; gdArt(o.p); gdFill(s, o); return s; })));
 }
 /** 看著一個畫面:有新的記號字就換成圖;回傳停止的函式 */
 function gdWatch(root) {

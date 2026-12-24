@@ -182,7 +182,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 
 - iPad 用的繁體中文網頁遊戲（靜態 PWA），主要玩家 12 歲。照顧花園鰻、到台灣和日本冒險、玩小遊戲學自然知識。
 - **純 Web**：HTML、CSS、JavaScript，沒有框架、沒有打包、沒有編譯。`index.html` 用 `<script>` 依序載入，改完重新整理就看得到。唯一的執行期套件是 `vendor/planck.min.js`（物理引擎）。
-- **JS 有 106 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 105 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
+- **JS 有 108 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 107 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
 - **全域腳本**：檔案共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。改函式前先搜尋整個專案有沒有別的檔也在改它。
 - 預計未來用 **Capacitor** 打包成 App（還沒開始，見第 18 節）。
 
@@ -193,6 +193,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 | 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`town2.js`（頁籤、田地分類、雜貨舖）、`farm.js`（農場，規格 `docs/farm-spec.md`）、`ranch*.js`、`port.js`、`wool.js`、`cook*.js`、`outfits.js` |
 | 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js` |
 | 小遊戲 | `emini.js`（名稱和順序）、`minigames.js`、`games2.js`、`foodweb.js`、`photo.js`、`ecodata.js`（共用自然資料：誰吃誰、腳印、叫聲）、`parking*.js`、`sokoban.js`、`ferry.js`、`rhythm.js` 等；求解器走 `solverw.js` |
+| Emoji 換成圖 | `emoart.js`（顯示時才換）、`emolist.js`（自動產生的對照表），圖在 `img/emo/` |
 | 虎頭蜂來了！ | `hornet*.js` |
 | 守護家園 | `guard*.js`（見第 14 節） |
 
@@ -290,6 +291,8 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
 | `node tools/gd_art_test.js` | 每座塔、合體塔、害蟲、機關、地上區域、圖示、地圖裝飾都有圖，也沒有多出來的。加了新塔、害蟲、地圖就跑 |
 | `node tools/guard_art.js [類別/代號]` | 重畫守護家園的場景、塔、害蟲、朋友英雄、圖示（`--sheet x.png` 另外排總表），要有 playwright 和 Pillow。共用的畫法在 `tools/art_kit.js`，改了補給箱卡片也會變 |
+| `node tools/emo_art.js [代號或檔名]` | 重畫全遊戲 Emoji 換的圖（`img/emo/`）並重做 `emolist.js`（`--list` 只重做對照表，`--sheet x.png` 排總表），要有 playwright 和 Pillow。圖的程式在 `tools/emo_art/` |
+| `node tools/emo_test.js` | 遊戲檔裡的 Emoji 都有圖、對照表指到的圖都在、沒有多的圖。用了新的 Emoji 或改了 `img/emo/` 就跑（`-v` 列出不換的） |
 
 - 改了關卡、塔、害蟲的數值：跑整章實戰驗證 `gd_campaign.js`，再用 `gd_bal.js` 看數值有沒有偏掉。
 - `tools/gd_smoke_edit.js` 是 `gd_smoke.js` 用的模組，不能單獨跑；`gd_fix.js`、`gd_test_nodes.js` 是測試資料。
@@ -304,6 +307,12 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 - 裝置朗讀念錯：改 `voice.js` 的 `TTS_FIX`，不要改句子（配音檔的檔名是照句子算出來的，改句子就對不到檔）。
 - 字型只留遊戲用到的字，檔案是 `fonts/NoreenRound.woff2`。`gd_check.js` **不查字型**；有新的字要重做字型（`tools/font_subset.py`）。重做前先讀檔頭：有一批字是後來另外補的，直接重跑會少掉。只缺幾個字就用 `node tools/font_extra.mjs <全部要補的字>`（不用裝套件），產生 `fonts/NoreenRoundExtra.ttf`，再改 `style.css` 的 `unicode-range`。
 - 字型改過字，不能用原本的保留名稱，所以叫 `NoreenRound`；授權檔 `fonts/OFL.txt` 要跟著字型走。
+
+### Emoji 換成的圖
+
+- 程式和資料裡照樣寫 Emoji，`emoart.js` 在顯示時換成 `img/emo/` 的圖（網頁文字、SVG 的 `<text>`、畫布的 `fillText` 都會換）；圖還沒下載好或載不到就顯示原本的 Emoji。文字內容沒變，所以配音檔名、注音、伴讀、存檔都不受影響。
+- 用了新的 Emoji：在 `tools/emo_art/` 加一張圖，跑 `emo_art.js` 和 `emo_test.js`。純文字符號（▶ ✔ ✖…）和國旗不換，寫在 `emo_test.js` 的 `KEEP`。
+- 同一個 Emoji 代表不同東西（🐟 是虱目魚也是沙丁魚）：在 `tools/emo_art/names.js` 寫「名字 → 圖」，資料加進 `emoart.js` 的 `emTagAll()`，或顯示時用 `emFor(Emoji, 名字)`。有畫家圖的朋友會自動用朋友圖。**加過記號的 Emoji 不能寫進存檔，也不能拿來比對**，所以 `FRIENDS` 不加。
 
 ## 17. 發版與 git
 
@@ -330,7 +339,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 | 要不要進 App | 檔案 |
 |---|---|
-| 要 | `index.html`、`style.css`、`index.html` 載入的 105 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
+| 要 | `index.html`、`style.css`、`index.html` 載入的 107 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
 | 不要 | `tools/`（含編輯器、試看板）、`guard_bal.js`、`docs/`、`handoff_for_friend/`、所有 `*.md`、`.env`、`.scratch/`、`.github/`、`node_modules/`、`package*.json`、`serve.ps1` |
 | 待決定 | `eel_adventure/`（闖關篇，目前停用）；`audio/`、`img/` 合計約 320 MB，全部放進去還是分批下載；`img/` 裡遊戲還沒用到的圖 |
 

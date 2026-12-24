@@ -131,7 +131,7 @@ function gdSprite(t, px, k, a) {
   s.font = font; c.width = 2 * Math.ceil(s.measureText(t).width / 2 + px * k * .25); c.height = 2 * Math.ceil(px * k);      // 四周留邊,不切到字形
   s.font = font; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillStyle = 'rgba(0,0,0,' + a + ')'; s.fillText(t, c.width / 2, c.height / 2);      // 改大小會清掉設定,字型要再設一次
   if (GD_SPR.size >= GD_SPR_MAX) GD_SPR.delete(GD_SPR.keys().next().value);
-  GD_SPR.set(key, c); return c;
+  if (typeof emReady === 'undefined' || emReady(t)) GD_SPR.set(key, c); return c;      // 圖還沒下載好就先不存,下一次再畫
 }
 GAMES.guard = (play, done, loc, Ls) => {
   const LL = Ls[0] && Ls[0].hard ? GD.LVH : GD.LV, gi = Math.max(0, Math.min(LL.length - 1, (Ls[0] && Ls[0].gi) || 0)), L = Ls[0] && Ls[0].adv && loc ? gdAdvLv(loc) : LL[gi], M = GD.MAPS[L.map], BW = GD.W, BH = GD.H;

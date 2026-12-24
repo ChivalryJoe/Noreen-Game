@@ -474,3 +474,7 @@ input,select{font-family:inherit;color:var(--ink)}
 .gdnode { float: right; position: relative; margin: 0 0 2px 4px; font-size: 26px; line-height: 1; }
 .gdnode .gdi { vertical-align: top; }
 .gdnode svg { position: absolute; right: -3px; top: -3px; }
+
+/* Emoji 換成的圖(emoart.js):原本的字留在裡面但看不見,所以複製、朗讀、比對都一樣 */
+em-i{font-style:normal;pointer-events:none}
+em-i.on{display:inline-block;width:1.25em;height:1.2em;vertical-align:-.25em;background:center/contain no-repeat;text-indent:-99em;overflow:hidden;white-space:nowrap;filter:none}

@@ -196,7 +196,7 @@ const ICON = {
   豆皮: '🧇', 魚漿: '🐟', 小魚乾: '🐠', 麵粉: '🌾', 雞蛋: '🥚', 醬油: '🍶', 烏梅: '🍑', 冰糖: '🧊',
   紅豆: '🌰', 蝦: '🦐', 海苔: '🍙', 魷魚: '🦑', 蔥: '🌱'
 };
-const ico = n => (typeof iconSVG === 'function' && iconSVG(n)) || ICON[n] || '🍽️';
+const ico = n => (typeof iconSVG === 'function' && iconSVG(n)) || (ICON[n] && emFor(ICON[n], n)) || '🍽️';
 // 衣服的種類在 outfits.js(OUTFIT),共 51 件
 // 升級學到的生活技能(2 級、3 級);魔法要用魔法碎片兌換
 const STAMP_NEED = 3;   // 在同一個景點玩過 3 種不同的小遊戲,就得到紀念章
@@ -447,7 +447,7 @@ function overlay(title, bodyHtml, onClose, closeLabel = '關閉') {
 }
 // 白底長條 .row 是 flex:直接放在裡面的注音字,每個字各自變成一格,不會換行,字多就被右邊切掉。
 // 把連續的字(文字、注音字、沒有自己樣式的 span/b/small)包成一段 .rt,裡面才能正常換行;有自己樣式的元素(按鈕、輸入框、靠右的數字)不動
-const RT_TAG = /^(SPAN|B|SMALL|I|EM|STRONG|BR)$/;
+const RT_TAG = /^(EM-I|SPAN|B|SMALL|I|EM|STRONG|BR)$/;
 function rowText(root) {
   root.querySelectorAll('.row').forEach(r => {
     if (r.matches('.bkh,.bkr,.bkt')) return;      // 銀行的表格列是分欄的,不能合併
@@ -456,7 +456,7 @@ function rowText(root) {
       if (run.some(n => n.nodeType === 1 || n.textContent.trim())) { const w = document.createElement('span'); w.className = 'rt'; r.insertBefore(w, run[0]); run.forEach(n => w.appendChild(n)); }
       run = [];
     };
-    [...r.childNodes].forEach(n => (n.nodeType === 3 || (n.nodeType === 1 && RT_TAG.test(n.tagName) && (n.classList.contains('zy') || (!n.className && !n.getAttribute('style'))))) ? run.push(n) : flush());
+    [...r.childNodes].forEach(n => (n.nodeType === 3 || (n.nodeType === 1 && RT_TAG.test(n.tagName) && (n.classList.contains('zy') || n.tagName === 'EM-I' || (!n.className && !n.getAttribute('style'))))) ? run.push(n) : flush());
     flush();
   });
 }

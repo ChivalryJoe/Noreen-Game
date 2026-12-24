@@ -273,7 +273,7 @@ function iconInner(id) {
 // (原本的線稿 FRIEND_ART 保留給明信片著色用)
 // FRIEND_COLOR、FRIEND_IMG:有新圖的朋友,寫在 artindex.js(tools/art_index.py 自動產生)
 function faceArt(id, px) {
-  if (!FRIEND_ART[id]) return FRIENDS[id] ? FRIENDS[id].e : '';
+  if (!FRIEND_ART[id]) return FRIENDS[id] ? emFor(FRIENDS[id].e, FRIENDS[id].n) : '';
   return `<svg viewBox="-14 -12 238 224" width="${px}" height="${px}" style="vertical-align:middle;border-radius:50%;background:#e3f4ff">${iconInner(id)}</svg>`;
 }
 function face(id, px) {
