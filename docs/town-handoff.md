@@ -143,3 +143,12 @@
 - 沒跑：WebKit、黃金快照、專案負責人電腦上的畫面測試（`t_farm_pw.js` 要照新畫面改）。黃金快照的農場畫面和 `S.farm` 一定會不同。
 - **合併時要做**：`sw.js` 的 `VERSION` 加一（`FILES` 已經加了 4 個新檔）。
 - 待驗收：畫面沒有人看過（只用程式檢查版面）；手勢的手感、下雨動畫順不順，待實機驗證；10 級要玩幾天才會滿，還沒有實際玩過，經驗表是 `SN_NEED`。
+
+### 農場的圖換成繪本風（2026-12-24，分支 `feat/town-scenes`，還沒合併、版號還沒加）
+- 使用者給了一張範例圖，要照那個風格自己畫。農場的背景、田、作物、溫室、稻草人、害蟲、車子和所有 Emoji 小圖示都換了。清單和重畫的方法在 `docs/farm-spec.md` 第 5 節。
+- 新檔 `sceneart.js`、`tools/scene_art.js`、`img/town/farm2/`、`img/town/icons/`。沒有改規則和存檔。食材圖（`ico()`）、花園鰻和上面的場景頁籤沒有換。
+- 順便修好：開注音時，農場下排小牌子的字會變得很大、被切掉。
+- **其他場景還沒換**（牧場、漁港、加工坊、雜貨舖、小鎮地圖），可以用同一套工具接著畫。
+- 測試：`node --check`、`town_test`、`sw_test`、`gd_check -u`、`gd_content_test`、`gd_school_test`、`gd_smoke game` 都通過；Chromium 開、關注音沒有 console error、沒有破圖。沒跑：WebKit、黃金快照（農場畫面一定不同）、專案負責人電腦上的畫面測試。
+- **合併時要做**：`sw.js` 的 `VERSION` 加一（`FILES` 已經加了 `sceneart.js`）。
+- 待驗收：畫風；iPad 上載入快不快、順不順，待實機驗證。

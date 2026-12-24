@@ -30,8 +30,11 @@ function needBar(N, none) {
   return `<div class="fnl">${ks.length ? ks.slice(0, 3).map(k => { const h = S.inv[k] || 0; return `<button class="fchip${h >= N[k] ? ' ok' : ''}" data-n="${k}"><span style="font-size:32px">${ico(k)}</span>${zh(k)} ${Math.min(h, N[k])}/${N[k]}${h >= N[k] ? ' ✔' : ''}</button>`; }).join('') + (ks.length > 3 ? `<b>+${ks.length - 3}</b>` : '') : `<span class="fnone">${zh(none)}</span>`}</div><button class="btn${rdy ? ' go' : ''}" data-bd="1">📋 ${zh(rdy ? '交訂單' : '佈告欄')}${rdy ? ' ' + rdy : ''}</button>`;
 }
 
-/* ---------- 圖:全部用程式畫。之後有正式的圖,放進 img/town/farm2/<代號>.webp,再把代號加進 FARM_ART;載入成功才換上 ---------- */
-const FARM_ART = [], FARM_OK = {};
+/* ---------- 圖:全部用程式畫。正式的圖在 img/town/farm2/<代號>.webp(tools/scene_art.js 畫的),代號列在 FARM_ART;載入成功才換上,載不到就用程式畫的 ---------- */
+const FARM_ART = ('plot_paddy plot_veg plot_orch plot_tea plot_new greenhouse sparrow plant_seed plant_sprout ' + ['grain', 'cane', 'palm', 'tree', 'bush', 'leaf'].flatMap(k => [`plant_${k}_2`, `plant_${k}_3`]).join(' ')
+  + ' crow_pole crow_head crow_c0 crow_c1 crow_c2 crow_c3 crow_h0 crow_h1 crow_h2 crow_h3 crow_t1 crow_t2 crow_t3 g_snail g_aphid g_egg g_hop g_lady g_frog g_spider g_fruit g_bag g_fall g_leaf g_under g_trans g_comb g_bee g_wash').split(' '), FARM_OK = {};
+// 手勢的 svg 裡用的圖:x、y 是左上角;還沒載入就用 old(原本的向量圖)
+const farmG = (code, x, y, w, h, old) => FARM_OK[code] ? `<image href="img/town/farm2/${code}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>` : old;
 const farmPic = (code, svg) => FARM_OK[code] ? `<img class="fimg" src="img/town/farm2/${code}.webp" alt="" draggable="false">` : svg;
 const FA_O = 'stroke="#4a3826" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 // 作物的樣子:沒列到的都是一叢葉子(leaf);self = 直接用食材圖慢慢長大
@@ -56,7 +59,7 @@ function farmPlants(k, w) {
   const svg = one === 'self' ? '' : `<svg viewBox="0 0 244 120" width="244" height="120">${(w < 2 ? [58, 122, 186] : xs).map(x => `<g transform="translate(${x} 108) scale(${w < 2 ? 1 : z})">${FARM_DRAW[one](w >= 3)}</g>`).join('')}</svg>`;
   const at = big ? [[62, 42], [105, 62], [148, 42]] : [[40, 62], [104, 62], [168, 62]], px = one === 'self' ? (w >= 3 ? 56 : 38) : big ? 32 : 38;      // 長大後看得到真的作物
   const ic = w >= 3 || one === 'self' ? (one === 'self' ? [[58, 0], [122, 0], [186, 0]].map(([x]) => [x - px / 2, 112 - px]) : at).map(([x, y]) => `<span class="fic" style="left:${x}px;top:${y}px;font-size:${px}px">${ico(k)}</span>`).join('') : '';
-  return farmPic(`plant_${sh}_${w}`, svg) + ic;
+  return (one === 'self' ? '' : farmPic(w < 2 ? 'plant_' + one : `plant_${sh}_${Math.min(w, 3)}`, svg)) + ic;
 }
 const FARM_GROUND = {
   paddy: '<rect x="3" y="3" width="238" height="178" rx="22" fill="#8a6a40" stroke="#5f4526" stroke-width="4"/><rect x="13" y="13" width="218" height="158" rx="16" fill="#8fd0e4"/><path d="M30 44 h34 M150 34 h44 M94 70 h30 M40 128 h26 M170 122 h34 M100 150 h40" stroke="#dff5fb" stroke-width="5" stroke-linecap="round"/>',
@@ -102,12 +105,14 @@ function farm2() {
     <div class="eelw wiggle feel">${eelSVG(S.active, e.outfit, 84)}</div><div id="fneed"></div><div id="fpg"></div><div id="plots" class="fgrid"></div><div id="ftl" class="ftl"></div><div id="ftr" class="ftl r"></div><div id="fmode" hidden></div><div id="sps"></div>`, 'backgrounds/home_day.jpg');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();      // 農場自己畫背景;傳照片只是不讓 screen() 多畫一次場景(和小鎮地圖一樣)
   const $ = s => sc.querySelector(s), box = $('#plots'), need = $('#fneed'), bg = $('.fbg');
-  FARM_ART.forEach(c => FARM_OK[c] || upg(`town/farm2/${c}.webp`, () => { FARM_OK[c] = 1; if (sc.isConnected) render(); }));
+  const load = c => FARM_OK[c] || upg(`town/farm2/${c}.webp`, () => { FARM_OK[c] = 1; if (!ready) return; clearTimeout(load.t); load.t = setTimeout(() => { if (sc.isConnected) render(); }, 60); });      // 一次載好幾張,等一下再一起畫
+  let ready = false; const bgCode = () => `farm_bg_${on('season') ? seasonNow().i : 0}_${ph}`; FARM_ART.concat(bgCode()).forEach(load);      // 背景只載現在這一季、這個時間的
+  saWatch(sc);
   const paint = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
   const at = i => i - FM_PG * 8;      // 田的編號 → 畫面上第幾格
   function view(i) {
     const p = data.plots[i], j = at(i), Z = ZONES[i % 4], ga = `grid-area:${2 + (j >> 2)}/${1 + j % 4}`;
-    if (!fmOpen(i)) return `<div class="plot flock" data-i="${i}" role="button" tabindex="0" style="${ga}"><div class="pg">${FM_FLAG}</div><div class="pbtn">🚩 ${zh('開墾')} ${fmLandCost(i)} ${zh('元')}</div></div>`;
+    if (!fmOpen(i)) return `<div class="plot flock" data-i="${i}" role="button" tabindex="0" style="${ga}"><div class="pg">${farmPic('plot_new', FM_FLAG)}</div><div class="pbtn">🚩 ${zh('開墾')} ${fmLandCost(i)} ${zh('元')}</div></div>`;
     let st = '', arid = fmArid(), pill = '🌱 ' + zh('種[ㄓㄨㄥˋ]東西'), mid = '', bee = '';
     if (p) {
       const ripe = fmRipe(p), thirsty = fmDry(i), slow = !ripe && fmSlow(i, p.k), bug = fmBug(i); st = (ripe ? ' ready' : thirsty ? ' thirsty' : '') + (thirsty && !p.mu && arid ? ' crack' : '');
@@ -116,7 +121,7 @@ function farm2() {
       if (p.bee || fmFlower(i)) bee = `<div class="fblo">${p.bee ? '🐝' : '🌼🌼🌼'}</div>`;
     }
     const s = on('soil') ? fmSoil(i) : null, soil = s ? `<div class="fsoil${s.c ? ' c' : ''}">${[0, 1, 2, 3].map(n => `<i${n < s.f ? ' class="on"' : ''}></i>`).join('')}</div>` : '';
-    return `<div class="plot z-${Z.id}${st}${(data.tool.canal || {})[i >> 2] ? ' can' : ''}" data-i="${i}" role="button" tabindex="0" style="${ga}"><div class="pg">${farmPic('plot_' + Z.id, `<svg viewBox="0 0 244 184" width="244" height="184">${FARM_GROUND[Z.id]}</svg>`)}</div>${mid}${fmGH(i) ? FM_GLASS : ''}${bee}${soil}<div class="pbtn">${pill}</div></div>`;
+    return `<div class="plot z-${Z.id}${st}${(data.tool.canal || {})[i >> 2] ? ' can' : ''}" data-i="${i}" role="button" tabindex="0" style="${ga}"><div class="pg">${farmPic('plot_' + Z.id, `<svg viewBox="0 0 244 184" width="244" height="184">${FARM_GROUND[Z.id]}</svg>`)}</div>${mid}${fmGH(i) ? farmPic('greenhouse', FM_GLASS).replace('"fimg"', '"fimg fgls"') : ''}${bee}${soil}<div class="pbtn">${pill}</div></div>`;
   }
   // 最下面一列:稻草人;還沒開放時,改成現在的任務(剛開始只要看這一件事)
   function goal() {
@@ -129,7 +134,7 @@ function farm2() {
   function tiles() {
     const T = data.tool, SE = seasonNow(), W = weatherNow(), rn = snReadyN('farm'), fest = on('season') && !fmFestDone() && fmFestN() >= FM_FEST;
     paint($('#ftl'), tile('lv', '🏅', data.lv + ' 級') + (on('season') ? tile('season', W.rain ? '🌧️' : SE.ic, SE.n, fest) : '') + (on('soil') ? tile('comp', '🟤', '堆肥', fmBinReady(), T.comp || 0) : '')
-      + (T.bee ? tile('bee', '🐝', '蜜蜂', fmAll().some(fmFlower)) : '') + (T.trans ? tile('trans', '🚜', '插秧') : '') + (T.comb ? tile('comb', '🌾', '收割', fmGold().length > 1) : ''));
+      + (T.bee ? tile('bee', '🐝', '蜜蜂', fmAll().some(fmFlower)) : '') + (T.trans ? tile('trans', '🚜', '插秧') : '') + (T.comb ? tile('comb', saIc('harvester', '🌾'), '收割', fmGold().length > 1) : ''));
     paint($('#ftr'), (birds() ? tile('task', '🎯', '任務', rn, rn) : '') + (on('season') ? tile('book', '📖', '圖鑑') + tile('seed', '🌱', '種子攤') : '') + (on('star') ? tile('mk', '⛺', '市集', !!fmCust() && fmGoods().length > 0) : '') + (on('bug') ? tile('shed', '🔨', '蓋東西') : ''));
     const P = fmPages(); paint($('#fpg'), P > 1 ? Array.from({ length: P }, (_, i) => `<button class="${i === FM_PG ? 'on' : ''}${data.plots.slice(i * 8, i * 8 + 8).some(fmRipe) ? ' rdy' : ''}" data-p="${i}" aria-label="${i + 1}">${i + 1}</button>`).join('') : '');
     paint($('#fmode'), mode ? `<span>${zh(mode === 'comp' ? `點一塊田,把堆肥撒進去。還有 ${T.comp || 0} 份` : mode === 'mulch' ? `點一塊種[ㄓㄨㄥˋ]了東西的田,鋪上稻草。還有 ${T.straw || 0} 份` : '點一塊菜園或果園,在上面蓋溫室')}</span><button class="btn go" data-x="1">${zh('好了')}</button>` : ''); $('#fmode').hidden = !mode;
@@ -141,7 +146,7 @@ function farm2() {
     else h.forEach((x, i) => { const c = box.children[i]; if (c._h !== x) { c.outerHTML = x; box.children[i]._h = x; } });
     box.querySelectorAll('.cd').forEach(s => { s.textContent = mmss(s.dataset.end - now()); });
     const wet = on('season') && weatherNow().rain; $('.frain').hidden = !wet;
-    paint(need, needBar(farmNeeds(), '小鎮現在不缺農作物,種[ㄓㄨㄥˋ]你喜歡的吧!')); sc.classList.toggle('arid', fmArid()); paint(bg, farmPic('farm_bg_' + ph, farmScene(ph, on('season') ? seasonNow().i : 0, wet))); tiles();
+    paint(need, needBar(farmNeeds(), '小鎮現在不缺農作物,種[ㄓㄨㄥˋ]你喜歡的吧!')); sc.classList.toggle('arid', fmArid()); sc.classList.toggle('wet', wet); load(bgCode()); paint(bg, farmPic(bgCode(), farmScene(ph, on('season') ? seasonNow().i : 0, wet))); tiles();
   }
   const isOn = () => sc.isConnected && stage.contains(sc);
   // 升級:先把這次的結果說完,再開升級視窗
@@ -255,7 +260,7 @@ function farm2() {
     S1.t = setTimeout(() => { const p = data.plots[i]; if (p) { p.last += 30000; save(); } toast('麻雀偷吃了一點,要多等一下'); SND.soft(); sparrowGo(); render(); }, 12000);
   }
   backBtn(sc, () => town());
-  const wet0 = fmRain(); if (wet0) save(); render();
+  const wet0 = fmRain(); if (wet0) save(); ready = true; render();
   const iv = setInterval(() => { if (fmRain()) save(); render(); sparrowTick(); }, 1000);
   cleanup = () => { clearInterval(iv); if (sp) { clearTimeout(sp.t); clearTimeout(sp.t2); } };
   if (wet0) toast(`下雨了!雨水幫你澆了 ${wet0} 塊田`, 2600);
