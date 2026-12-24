@@ -7,11 +7,11 @@
  * 小鎮現在需要哪些農作物:訂單和訪客心願直接要的,加上加工品、料理缺的原料
  * @returns {Object<string, number>} 作物名稱 → 一共要幾個(不扣手上的)
  */
-function farmNeeds() {
+function farmNeeds(want = k => KIND[k] === 'plant') {
   const N = {}, T = S.town; if (!T) return N;      // 還沒進過小鎮:不能呼叫 townData(),那會把小鎮建起來
   const go = (t, k, n) => {
     if (t === 'see') return;
-    if (t === 'item' && KIND[k] === 'plant') { N[k] = (N[k] || 0) + n; return; }
+    if (t === 'item' && want(k)) { N[k] = (N[k] || 0) + n; return; }
     const r = t === 'dish' && Object.keys(RECIPES).find(x => RECIPES[x].n === k), lack = n - ((t === 'dish' ? S.dishes[k] : S.inv[k]) || 0);
     const raw = t === 'dish' ? r && RECIPES[r].need : (FACTORY[k] || {}).need, one = t === 'dish' ? 1 : FACTORY_YIELD;
     if (raw && lack > 0) Object.entries(raw).forEach(([x, q]) => go('item', x, q * Math.ceil(lack / one)));
@@ -21,6 +21,13 @@ function farmNeeds() {
   return N;
 }
 const farmReady = () => S.town ? S.town.ord.filter(tmReady) : [];
+// 收成後剛好湊齊訂單:在同一句話裡說,不另外跳提示。was = 收成前的 farmReady()
+const orderMsg = was => { const o = farmReady().find(x => !was.includes(x)); return o ? `,${TM_RES[o.who].n}的訂單可以交了!` : ''; };
+/** 小鎮需求牌子的 HTML,各場景共用。N = farmNeeds(…);none = 什麼都不缺時說的話。牌子是 [data-n],佈告欄鈕是 [data-bd](按了呼叫 farmToBoard) */
+function needBar(N, none) {
+  const rdy = farmReady().length, ks = Object.keys(N).sort((a, b) => ((S.inv[a] || 0) >= N[a]) - ((S.inv[b] || 0) >= N[b]));
+  return `<div class="fnl">${ks.length ? ks.slice(0, 3).map(k => { const h = S.inv[k] || 0; return `<button class="fchip${h >= N[k] ? ' ok' : ''}" data-n="${k}"><span style="font-size:32px">${ico(k)}</span>${zh(k)} ${Math.min(h, N[k])}/${N[k]}${h >= N[k] ? ' ✔' : ''}</button>`; }).join('') + (ks.length > 3 ? `<b>+${ks.length - 3}</b>` : '') : `<span class="fnone">${zh(none)}</span>`}</div><button class="btn${rdy ? ' go' : ''}" data-bd="1">📋 ${zh(rdy ? '交訂單' : '佈告欄')}${rdy ? ' ' + rdy : ''}</button>`;
+}
 
 /* ---------- 圖:全部用程式畫。之後有正式的圖,放進 img/town/farm2/<代號>.webp,再把代號加進 FARM_ART;載入成功才換上 ---------- */
 const FARM_ART = [], FARM_OK = {};
@@ -103,17 +110,13 @@ function farm2() {
   }
   const zoneBar = () => ZONES.flatMap((Z, c) => [`<div class="fsign" style="grid-area:1/${c + 1}">${Z.ic} ${zh(Z.n)}</div>`,
     `<div class="scz${data.sc[Z.id] ? ' on' : data.scN ? '' : ' off'}" data-z="${Z.id}" role="button" tabindex="0" style="grid-area:4/${c + 1}">${farmPic('scarecrow', SCARECROW)}<span>${data.sc[Z.id] ? zh('守著') : zh('稻草人') + (data.scN ? ' x' + data.scN : '')}</span></div>`]);
-  function needBar() {
-    const N = farmNeeds(), rdy = farmReady().length, ks = Object.keys(N).sort((a, b) => ((S.inv[a] || 0) >= N[a]) - ((S.inv[b] || 0) >= N[b]));
-    return `<div class="fnl">${ks.length ? ks.slice(0, 3).map(k => { const h = S.inv[k] || 0; return `<button class="fchip${h >= N[k] ? ' ok' : ''}" data-n="${k}"><span style="font-size:32px">${ico(k)}</span>${zh(k)} ${Math.min(h, N[k])}/${N[k]}${h >= N[k] ? ' ✔' : ''}</button>`; }).join('') + (ks.length > 3 ? `<b>+${ks.length - 3}</b>` : '') : `<span class="fnone">${zh('小鎮現在不缺農作物,種[ㄓㄨㄥˋ]你喜歡的吧!')}</span>`}</div><button class="btn${rdy ? ' go' : ''}" data-bd="1">📋 ${zh(rdy ? '交訂單' : '佈告欄')}${rdy ? ' ' + rdy : ''}</button>`;
-  }
   // 只換掉內容有變的格子:田和木牌不會每秒整片重建(iPad 上會一直閃);倒數只改 .cd 的字
   function render() {
     const h = zoneBar().concat(data.plots.slice(0, 8).map(view));
     if (box.children.length !== h.length) { box.innerHTML = h.join(''); [...box.children].forEach((c, i) => { c._h = h[i]; }); }
     else h.forEach((x, i) => { const c = box.children[i]; if (c._h !== x) { c.outerHTML = x; box.children[i]._h = x; } });
     box.querySelectorAll('.cd').forEach(s => { s.textContent = mmss(s.dataset.end - now()); });
-    paint(need, needBar()); paint(bg, farmPic('farm_bg_' + ph, farmScene(ph)));
+    paint(need, needBar(farmNeeds(), '小鎮現在不缺農作物,種[ㄓㄨㄥˋ]你喜歡的吧!')); paint(bg, farmPic('farm_bg_' + ph, farmScene(ph)));
   }
   function picker(i) {
     const Z = ZONES[i % 4], sd = S.seed || {}, N = farmNeeds(), fit = k => zoneOf(k) === Z.id, lack = k => (N[k] || 0) > (S.inv[k] || 0);      // 市場買的種子(S.seed)也能種
@@ -134,8 +137,6 @@ function farm2() {
   }
   function water(i) { const p = data.plots[i]; p.w++; p.last = now(); save(); render(); fx(i, ['💧']); return p; }
   const isRipe = p => p && p.w >= C.stages, isDry = p => p && p.w < C.stages && now() - p.last >= ivl();
-  // 收成後剛好湊齊訂單:在同一句話裡說,不另外跳提示
-  const orderMsg = was => { const o = farmReady().find(x => !was.includes(x)); return o ? `,${TM_RES[o.who].n}的訂單可以交了!` : ''; };
   /* 滑過去一次澆水、收成:手指移動超過 14px 才算滑,平常點一下還是照舊 */
   let sw = null, swiped = false;
   const plotAt = (x, y) => { const el = document.elementFromPoint(x, y), p = el && el.closest('.fgrid .plot'); return p ? +p.dataset.i : -1; };
