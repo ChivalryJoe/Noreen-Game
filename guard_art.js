@@ -4,7 +4,7 @@
    - 畫布:gdArt('towers/heat') 拿圖(還沒好 = null),gdArtSpr() 拿縮好的小圖(每一種大小只縮一次)。
    - 網頁文字:gdTok('towers/heat', '🔥') 回傳一個看不見的記號字,可以放進按鈕、標題、zh() 的字串;gdWatch(畫面) 看到記號就換成圖。
    - 場景:gdScene(c, 地圖代號, 地圖, 重畫) 畫地面、路、塔位、家和裝飾。座標全部照 GD.MAPS,這裡只管怎麼畫。
-   英雄不用這裡的圖。 */
+   - 英雄:朋友用 gdArt('heroes/mochi');兩隻鰻用主畫面的鰻圖、衣服和沙洞疊起來,gdEelLoad() 載圖、gdEelSpr() 拿縮好的小圖。 */
 /** Emoji → img/guard/icons/ 的圖。沒有列的照舊用 Emoji(⚠️ 裡面有驚嘆號,圖上不能有字,所以不畫) */
 const GD_ICO = {
   '🧊': 'ice', '💧': 'drop', '❄️': 'snow', '🔥': 'flame', '⚡': 'bolt', '📌': 'pin', '🕸️': 'web', '🧪': 'flask', '✨': 'spark', '❓': 'lost', '🌑': 'dark', '🎵': 'note', '💤': 'sleep', '🛂': 'check', '💗': 'love', '💚': 'life', '💔': 'crack_heart', '😱': 'scared', '🪐': 'heavy', '🛢️': 'oil', '📡': 'dish', '🎯': 'target', '😵': 'dizzy', '💫': 'stars',
@@ -33,6 +33,26 @@ function gdArtSpr(p, px, k, flip) {
   if (flip) { s.translate(c.width, 0); s.scale(-1, 1); } s.drawImage(im, 0, 0, c.width, c.height);
   if (GD_ASPR.size >= GD_ASPR_MAX) GD_ASPR.delete(GD_ASPR.keys().next().value);
   GD_ASPR.set(key, c); return c;
+}
+
+/* ---------- 兩隻鰻:和主畫面一樣(game.js eelSVG 的鰻圖和衣服、rooms.js burrowFit 的沙洞) ---------- */
+/** 主畫面的比例,單位是鰻的 200×360 外框:沙洞圖縮放 s、洞心 (x, y);l、t、w、h 是整張小圖的範圍 */
+const GD_EELB = { s: .48, x: 84, y: 254.7, l: -94, t: -14, w: 366, h: 436 };
+function gdEelLoad(k) {
+  const o = { spr: {} }, fit = S.eels[k].outfit, pj = outfitList(fit).some(n => /睡衣$/.test(n)), cl = pj ? '' : outfitSVG(fit, EEL_FIT);      // 睡衣畫在鰻圖裡,不用再疊衣服
+  upg('eels/eel_' + k + '_' + (pj ? 'pajama' : 'base') + '.png', im => { o.im = im; }); upg('home/sand_burrow.png', im => { o.sand = im; });
+  if (!cl) o.cl = 0; else { const im = new Image(); im.onload = () => { o.cl = im; }; im.onerror = () => { o.cl = 0; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 200 374" width="400" height="748">' + cl + '</svg>'); }
+  return o;
+}
+/** 縮好的小圖:u = 一個單位幾像素,k = 畫布倍率。洞心在 (-l, y - t) × u;圖還沒好回傳 null */
+function gdEelSpr(o, u, k) {
+  if (!o.im || o.cl === undefined) return null; const key = u + '|' + k + (o.sand ? '|s' : ''); if (o.spr[key]) return o.spr[key];
+  const B = GD_EELB, z = u * k, mk = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.ceil(B.w * z); c.height = Math.ceil(B.h * z); g.imageSmoothingQuality = 'high'; g.setTransform(z, 0, 0, z, -B.l * z, -B.t * z); return [c, g]; };
+  const H = BURROW, rx = H.rx * B.s, ry = H.ry * B.s, sand = g => g.drawImage(o.sand, B.x - H.hx * B.s, B.y - H.hy * B.s, 1024 * B.s, 1024 * B.s), [e, eg] = mk(), [c, g] = mk();
+  eg.drawImage(o.im, ...EEL_BOX); if (o.cl) eg.drawImage(o.cl, 0, -14, 200, 374); if (!o.sand) return o.spr[key] = e;
+  const f = eg.createLinearGradient(0, B.y - ry, 0, B.y + ry); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); eg.globalCompositeOperation = 'destination-in'; eg.fillStyle = f; eg.fillRect(B.l, B.t, B.w, B.h);      // 往洞裡淡掉
+  const [q, qg] = mk(); sand(qg); qg.globalCompositeOperation = 'destination-out'; qg.fillRect(B.l, B.t, B.w, B.y - B.t); qg.beginPath(); qg.ellipse(B.x, B.y, rx, ry, 0, 0, 7); qg.fill();      // 前層:洞口以下,挖掉洞口
+  sand(g); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(e, 0, 0); g.drawImage(q, 0, 0); return o.spr[key] = c;
 }
 
 /* ---------- 網頁文字裡的圖 ---------- */

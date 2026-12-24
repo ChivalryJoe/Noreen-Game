@@ -55,7 +55,7 @@ const gdAdvLv = loc => {      // 出門冒險的短關:這個景點會出現、�
   const hs = locHabs(loc), jp = isJapanLoc(loc), ok = PESTS.filter(p => p.td && (!p.jp || jp) && p.hab.some(h => hs.includes(h)));
   return GD.advLevel(ok.length ? ok : PESTS.filter(p => p.id === 'armyworm' || p.id === 'giantsnail'), Math.max(0, LOCS.indexOf(loc)));
 };
-const GD_HERO_EM = { mochi: '🐦', dot: '🦀' };
+const GD_HERO_EM = { mochi: '🐦', biscuit: '🩷', dot: '🦀' };      // 圖還沒載好時用
 const GD_SPD = [.5, .75, 1, 1.25, 1.5, 1.75];
 let gdSlowNote = false;      // 調慢的提醒:同一次開遊戲只說一次
 const GD_SC = { phys: '#9fd3ff', eco: '#b9e8a2', magic: '#dcc6ff', ctl: '#ffd9a8' };
@@ -153,8 +153,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     `<div id="gdbrk" style="position:absolute;left:162px;top:54px;width:700px;box-sizing:border-box;padding:8px 18px;font-size:22px;text-align:center;background:rgba(255,251,232,.95);border:4px solid #ffd27a;border-radius:20px;box-shadow:0 4px 12px rgba(60,40,0,.2);pointer-events:none;display:none"></div>` +
     `<div class="say" id="gdspd" style="left:548px;top:616px;font-size:22px;padding:6px 14px;white-space:nowrap"></div>`;
   const cv = play.querySelector('#cv'), g = hidpi(cv, BW, BH), bar = play.querySelector('#gdbar'), spdLab = play.querySelector('#gdspd'), brkBox = play.querySelector('#gdbrk');
-  const eelIm = { eelA: eelImage(60, 'a'), eelB: eelImage(60, 'b') }, axoIm = new Image();
-  axoIm.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + AXO_G + '</svg>');      // 餅乾(六角恐龍)沒有表情符號,用 game.js 的小圖
+  const eelIm = { a: gdEelLoad('a'), b: gdEelLoad('b') };
   const heroName = h => gdHeroName(h.id);
   const once = (k, t, ms = 2600) => { if (told.has(k)) return; told.add(k); toast(t, ms); };
 
@@ -696,6 +695,8 @@ GAMES.guard = (play, done, loc, Ls) => {
     const c = gdArtSpr(p, sz, gk, flip); if (!c) { label(em, x, y, sz * .78); return; }
     const r = sz / (Math.ceil(sz / 2) * 2) / gk, w = c.width * r, h = c.height * r; g.drawImage(c, Math.round((x - w / 2) * gk) / gk, Math.round((y - h / 2) * gk) / gk, w, h);
   };
+  /** 花園鰻:和主畫面一樣從沙洞探出頭;洞心在 (x, y),u = 大小 */
+  const eel = (k, x, y, u) => { const c = gdEelSpr(eelIm[k], u, gk), B = GD_EELB; if (c) g.drawImage(c, x - (B.x - B.l) * u, y - (B.y - B.t) * u, c.width / gk, c.height / gk); else miniEel(g, x, y + 80 * u, 250 * u, k); };
   const tow = (D, x, y, sz) => art(gdTowerP(gdKeyOf(D)), D.em, x, y, sz);
   /** 圖示:有畫的換成圖,後面的字(秒數、+數字)照樣用字;沒畫的整個用字 */
   const icoRe = new RegExp('(' + Object.keys(GD_ICO).sort((a, b) => b.length - a.length).join('|') + ')', 'u');
@@ -732,7 +733,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     (W.links || []).forEach(l => { const bad = l.B.dmg < 1, e = GD.ELEM[l.B.el]; g.save(); g.globalAlpha = .75; g.strokeStyle = bad ? '#8a8a8a' : e ? e.c : '#ffd400'; g.lineWidth = 4; g.setLineDash(bad ? [3, 7] : [10, 6]); g.lineDashOffset = bad ? 0 : -(now / 40) % 16; line(g, [[l.a.x, l.a.y], [l.b.x, l.b.y]]); g.stroke(); g.restore(); });
     // 路上的籠子、網子
     W.objs.forEach(o => {
-      if (o.wall) { miniEel(g, o.x, o.y + 16, 40, 'a'); if (o.shock) pic('⚡', o.x + 14, o.y - 22, 14); if (o.hp < o.max) barAt(o.x, o.y - 30, o.hp / o.max, 30); return; }      // 整片花園冒出來的花園鰻
+      if (o.wall) { eel('a', o.x, o.y + 6, .14); if (o.shock) pic('⚡', o.x + 14, o.y - 22, 14); if (o.hp < o.max) barAt(o.x, o.y - 30, o.hp / o.max, 30); return; }      // 整片花園冒出來的花園鰻
       g.save(); if (o.rest > 0) g.globalAlpha = .4; ring(o.x, o.y, 19, 'rgba(255,248,222,.82)', '#8a5a34', 2);
       pic(o.k === 'cage' ? '🧺' : o.shock ? '⚡' : '🥅', o.x, o.y, 30); g.restore();
       if (o.rest > 0) pic('🔧', o.x + 16, o.y - 16, 16); else if (o.hp < o.max) barAt(o.x, o.y - 26, o.hp / o.max, 30);
@@ -759,16 +760,15 @@ GAMES.guard = (play, done, loc, Ls) => {
     }
     // 英雄
     W.heroes.forEach(h => {
-      const im = eelIm[h.id], k = GD_EEL[h.id], fy = h.D.fly ? -18 : 0, cy = h.y - 8 + fy;
+      const k = GD_EEL[h.id], fy = h.D.fly ? -18 : 0, cy = h.y - 8 + fy, top = k ? 16 : 0;      // top:鰻比較高,血條和休息秒數往上移
       g.save(); if (h.rest > 0) g.globalAlpha = .45;
       if (h === sel) ring(h.x, cy, 34, 'rgba(255,220,0,.25)', '#ffd400', 4);
       if (h.inv > 0) ring(h.x, h.y - 4, 30, 'rgba(225,195,140,.6)');      // 縮在沙洞裡
       if (h.rest <= 0 && h.en >= 100) ring(h.x, cy, 31, 'rgba(255,190,0,.28)');
-      if (k) { if (imgReady(im)) g.drawImage(im, h.x - im.width / 2, h.y + 22 - im.height, im.width, im.height); else miniEel(g, h.x, h.y + 22, 60, k); }
-      else if (h.id === 'biscuit' && imgReady(axoIm)) g.drawImage(axoIm, h.x - 28, h.y - 42, 56, 56); else label(GD_HERO_EM[h.id] || '⭐', h.x, cy, 38);
+      if (k) eel(k, h.x, h.y + 4, .21); else art('heroes/' + h.id, GD_HERO_EM[h.id] || '⭐', h.x, cy, 58);
       g.restore();
       if (h.rest <= 0 && h.en > 0) { g.beginPath(); g.arc(h.x, cy, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.en / 100); g.strokeStyle = '#ffb300'; g.lineWidth = 4; g.stroke(); }      // 大絕招能量
-      if (h.rest > 0) pic(h.off ? '🏖️' : '💤' + Math.ceil(h.rest), h.x, h.y - 46, 18); else if (h.hp < h.D.hp) barAt(h.x, cy - 38, h.hp / h.D.hp);
+      if (h.rest > 0) pic(h.off ? '🏖️' : '💤' + Math.ceil(h.rest), h.x, h.y - 46 - top, 18); else if (h.hp < h.D.hp) barAt(h.x, cy - 38 - top, h.hp / h.D.hp);
       if (GD.magReady(h)) pic('✨', h.x + 28, cy - 24, 16);      // 魔法可以放了
     });
     // 害蟲

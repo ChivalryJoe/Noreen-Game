@@ -250,7 +250,7 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 | `guard_content.js` | 新塔、3-5-5 進化樹、合體、戰術領域、互動的資料 |
 | `guard_data.js` | 編輯器寫回的覆蓋檔，最後載入 |
 | `guard_auto.js`、`guard_ui.js` | 英雄自動戰鬥、畫面 |
-| `guard_art.js` | 圖片：用到才載入、還沒好就用 Emoji；Emoji 對圖示的表 `GD_ICO`、每張地圖的裝飾 `GD_SCN`、背景 `gdScene`。圖在 `img/guard/`，由 `tools/guard_art.js` 畫 |
+| `guard_art.js` | 圖片：用到才載入、還沒好就用 Emoji；Emoji 對圖示的表 `GD_ICO`、每張地圖的裝飾 `GD_SCN`、背景 `gdScene`。圖在 `img/guard/`，由 `tools/guard_art.js` 畫。兩隻鰻不用這裡的圖：`gdEelSpr` 把主畫面的鰻圖、穿的衣服和沙洞疊起來 |
 | `guard_lv.js` | 18 張地圖（虛線格子）、6 章普通 36 關 + 困難 36 關 |
 | `guard_bal.js` | 平衡計算（遊戲不載入） |
 | `tools/guard_editor.html`、`tools/guard_dashboard.html` | 編輯器、唯讀試看板 |
@@ -289,7 +289,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
 | `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
 | `node tools/gd_art_test.js` | 每座塔、合體塔、害蟲、機關、地上區域、圖示、地圖裝飾都有圖，也沒有多出來的。加了新塔、害蟲、地圖就跑 |
-| `node tools/guard_art.js [類別/代號]` | 重畫守護家園的場景、塔、害蟲、圖示（`--sheet x.png` 另外排總表），要有 playwright 和 Pillow。共用的畫法在 `tools/art_kit.js`，改了補給箱卡片也會變 |
+| `node tools/guard_art.js [類別/代號]` | 重畫守護家園的場景、塔、害蟲、朋友英雄、圖示（`--sheet x.png` 另外排總表），要有 playwright 和 Pillow。共用的畫法在 `tools/art_kit.js`，改了補給箱卡片也會變 |
 
 - 改了關卡、塔、害蟲的數值：跑整章實戰驗證 `gd_campaign.js`，再用 `gd_bal.js` 看數值有沒有偏掉。
 - `tools/gd_smoke_edit.js` 是 `gd_smoke.js` 用的模組，不能單獨跑；`gd_fix.js`、`gd_test_nodes.js` 是測試資料。

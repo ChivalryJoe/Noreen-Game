@@ -1,10 +1,10 @@
 // 守護家園的場景、塔、害蟲、圖示:和補給箱卡片同一種畫法(art_kit.js),要改圖就改 tools/guard_art/ 裡的檔再重跑。
 //   node tools/guard_art.js [類別 或 類別/代號 …]     產生 img/guard/<類別>/<代號>.webp;沒寫 = 全部
 //   node tools/guard_art.js towers --sheet out.png    另外排成一張總表(右下角是 48 像素的縮圖,看縮小後認不認得出來)
-// 類別:towers 塔和合體塔、pests 害蟲、icons 圖示和機關、zones 地上區域、props 場景的小東西、grounds 地面和路的紙紋(1000×560,滿版)。
+// 類別:towers 塔和合體塔、pests 害蟲、heroes 朋友英雄、icons 圖示和機關、zones 地上區域、props 場景的小東西、grounds 地面和路的紙紋(1000×560,滿版)。
 // 要有 playwright(畫圖)和 python3 的 Pillow(轉 WebP)。遊戲裡怎麼用看 guard_art.js(根目錄)。
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), { svgOf } = require('./art_kit.js'), OUT = path.join(__dirname, '../img/guard');
-const CAT = { towers: [240, 12, 80], pests: [224, 11, 80], icons: [96, 18, 80], zones: [256, 7, 68], props: [200, 11, 78], grounds: [0, 0, 66] };      // [最長邊像素, 線寬, WebP 品質]
+const CAT = { towers: [240, 12, 80], pests: [224, 11, 80], heroes: [224, 11, 82], icons: [96, 18, 80], zones: [256, 7, 68], props: [200, 11, 78], grounds: [0, 0, 66] };      // [最長邊像素, 線寬, WebP 品質]
 const jobs = {}; for (const c of Object.keys(CAT)) { const f = path.join(__dirname, 'guard_art', c + '.js'); if (fs.existsSync(f)) Object.entries(require(f)).forEach(([id, draw]) => { jobs[c + '/' + id] = { c, id, draw }; }); }
 (async () => {
   const a = process.argv.slice(2), si = a.indexOf('--sheet'), sheet = si >= 0 ? a.splice(si, 2)[1] : null, ids = Object.keys(jobs).filter(k => !a.length || a.includes(k) || a.includes(jobs[k].c)), bad = a.filter(x => !CAT[x] && !jobs[x]); if (bad.length || !ids.length) throw new Error('沒有這張圖:' + bad);
