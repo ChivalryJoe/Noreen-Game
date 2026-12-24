@@ -1,7 +1,7 @@
 /* NoreenRound:jf open 粉圓 2.1 的修改版(SIL OFL 1.1,見 fonts/OFL.txt)。只留遊戲用到的字;新增文字後跑 tools/.venv/bin/python tools/font_subset.py */
 @font-face{font-family:"NoreenRound";src:url("fonts/NoreenRound.woff2") format("woff2");font-display:block}
 /* 後來補的字(tools/font_extra.mjs) */
-@font-face{font-family:"NoreenRound";src:url("fonts/NoreenRoundExtra.ttf") format("truetype");font-display:block;unicode-range:U+87F3,U+7736,U+83A7,U+68CD,U+80FA,U+6628,U+7165,U+64A5,U+8019,U+7DDE}
+@font-face{font-family:"NoreenRound";src:url("fonts/NoreenRoundExtra.ttf") format("truetype");font-display:block;unicode-range:U+87F3,U+7736,U+83A7,U+68CD,U+80FA,U+6628,U+7165,U+64A5,U+8019,U+7DDE,U+7A08}
 :root{--ink:#6b5a3a;--cream:#fffbe8;--edge:#f1e1b0;--edge2:#e2cf9a;--leaf:#7fcf8c;--leaf2:#5fb872;--sun:#ffd966;--sun2:#f4b942;--sky:#bfeaff}
 *{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -394,6 +394,82 @@ input,select{font-family:inherit;color:var(--ink)}
 .fwant{color:#2f7a2f;margin-left:6px}
 .fpct{font-size:1.35em;font-weight:900;margin-left:.15em}
 @media (prefers-reduced-motion:reduce){.fgrid .pcrop{animation:none}}
+/* 農場的四季、地力、小牌子(farm.js)和視窗(farmplay.js);sn- 開頭的是場景共用底座(scenekit.js) */
+#fpg{position:absolute;right:12px;top:122px;display:flex;gap:3px;z-index:4}
+#fpg button{position:relative;width:43px;height:48px;border:3px solid #c89a5a;border-radius:12px;background:rgba(255,246,222,.94);font:inherit;font-size:22px;color:#5a3a1a;padding:0;cursor:pointer}
+#fpg button.on{background:#ffd54f}
+#fpg button.rdy::after,.ftile.hot::after{content:"";position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#e5534b;border:2px solid #fff}
+.ftl{position:absolute;left:10px;top:684px;display:flex;gap:4px;z-index:4}
+.ftl.r{left:auto;right:10px}
+.ftile{position:relative;width:72px;height:76px;box-sizing:border-box;padding:0;border:3px solid #c89a5a;border-radius:16px;background:rgba(255,246,222,.96);color:#5a3a1a;font:inherit;cursor:pointer;touch-action:manipulation}
+.r .ftile{width:84px}
+.ftile span{display:block;font-size:32px;line-height:40px;pointer-events:none}
+.ftile small{display:block;font-size:16px;line-height:24px;white-space:nowrap;letter-spacing:0;pointer-events:none}
+.ftile>b{position:absolute;left:-3px;top:-6px;min-width:24px;height:24px;line-height:24px;font-size:16px;border-radius:12px;background:#5a3a1a;color:#fff}
+.ftile.on{background:#ffd54f}
+.ftile:active{transform:scale(.95)}
+#fmode{position:absolute;left:12px;top:600px;width:1000px;height:80px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border:4px solid #c89a5a;border-radius:22px;background:#fff6de;font-size:24px;color:#5a3a1a;z-index:5}
+#fmode[hidden]{display:none}
+#fmode .btn{position:static}
+.fmf .feel{top:682px;height:84px}
+.fgoal{display:flex;align-items:center;justify-content:center;gap:16px;align-self:start;justify-self:center;height:60px;box-sizing:border-box;padding:0 30px;border:4px solid #c89a5a;border-radius:34px;background:rgba(255,246,222,.96);font-size:26px;color:#5a3a1a;white-space:nowrap;cursor:pointer}
+.fgoal.ok{background:#ffe27a;border-color:#e8960a;animation:nhb 1.2s ease-in-out infinite}
+.fgoal em{font-style:normal}
+.fgrid .fstar{color:#e8960a;letter-spacing:-1px}
+.fsoil{position:absolute;right:10px;top:12px;display:flex;gap:2px;padding:4px 5px;border-radius:9px;background:rgba(255,251,232,.9)}
+.fsoil i{width:9px;height:14px;border-radius:3px;background:#d8cdb4}
+.fsoil i.on{background:#7a4a22}
+.fsoil.c{box-shadow:0 0 0 3px #7ab648}
+.fblo{position:absolute;right:10px;top:42px;font-size:22px;line-height:1;letter-spacing:-4px}
+.fgls{position:absolute;left:0;top:0}
+.fgrid .plot.can::before{content:"";position:absolute;left:-4px;right:-4px;bottom:-5px;height:11px;background:#6cc7ee;border:2px solid #4a90b4;border-radius:6px;box-sizing:border-box}
+.fgrid .plot.flock .pbtn{background:#fff}
+.frain{position:absolute;inset:-190px 0 0 0;pointer-events:none;opacity:.55;background:repeating-linear-gradient(108deg,transparent 0 46px,#e9f7ff 46px 48px,transparent 48px 92px);-webkit-mask:repeating-linear-gradient(#000 0 26px,transparent 26px 74px);mask:repeating-linear-gradient(#000 0 26px,transparent 26px 74px);animation:hb-rain .9s linear infinite;z-index:3}
+.frain[hidden]{display:none}
+.fmf:has(~.overlay) .frain{animation-play-state:paused}
+.fsea,.fslow{padding:0 8px;border-radius:10px;background:#dff3c8;color:#2f6a2f;white-space:nowrap}
+.fslow{background:#ece4d2;color:#6a5a3a}
+.fm-gd{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}
+.fm-gd>.row{grid-column:1/-1}
+.fm-gd>div:not(.row),.fm-gd>button{position:relative;min-width:0;padding:6px 2px;border:3px solid #ecd9b0;border-radius:16px;background:#fff;color:#5a3a1a;font:inherit;text-align:center}
+.fm-gd>button{cursor:pointer;touch-action:manipulation}
+.fm-gd>button.on{background:#ffe27a;border-color:#e8960a}
+.fm-gd>button:disabled{opacity:.4}
+.fm-gd span:not([class]){display:block;font-size:42px;line-height:48px}
+.fm-gd small{display:block;font-size:17px;line-height:1.5;white-space:nowrap}
+.fm-gd em{display:block;font-style:normal;font-size:16px;line-height:1.2;color:#e8960a}
+.fm-gd i{display:block;font-style:normal;font-size:16px;line-height:1.5}
+.fm-gd>button>b{position:absolute;left:4px;top:0;font-size:20px}
+.fm-gd u{position:absolute;right:5px;top:3px;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:#5a3a1a;color:#fff;font-size:17px;text-decoration:none}
+.fm-gd .no span{filter:brightness(0);opacity:.22}
+.fm-tb{display:flex;justify-content:center;gap:14px;margin:8px 0;padding:8px;border-radius:18px;background:#d9a866}
+.fm-tb div{width:84px;height:84px;border-radius:50%;background:#fff;border:4px solid #ecd9b0;box-sizing:border-box;font-size:52px;line-height:76px;text-align:center}
+.fm-ses{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}
+.fm-ses div{text-align:center;border-radius:18px;padding:4px 0;opacity:.55}
+.fm-ses div.on{opacity:1}
+.fm-ses span{font-size:32px}
+.fm-ses small,.fm-ses b{display:block;font-size:18px;min-height:26px}
+.fm-cu{display:flex;align-items:center;gap:16px}
+.fm-bb{flex:1;padding:10px 20px;border-radius:22px;background:#fff;border:3px solid #ecd9b0;line-height:1.6}
+.fm-no{font-size:22px;color:#8a6a2a}
+.fb-k{opacity:0;transition:opacity .3s}
+.fb-f.on .fb-k{opacity:1}
+.fc-c,.fc-s.cut .fc-a{display:none}
+.fc-s.cut .fc-c{display:block}
+.ft-b{transition:transform .15s}
+.sn-tx{flex:1;min-width:0;line-height:1.5}
+.sn-tx small{display:block;font-size:19px;color:#8a6a2a;line-height:1.6}
+.sn-ic{font-size:40px;flex:none}
+.sn-no{flex:none;width:40px;height:40px;line-height:40px;border-radius:50%;background:#ffd54f;text-align:center;font-size:22px}
+.sn-lr.off{opacity:.55}
+.sn-lv{justify-content:space-between}
+.sn-sum{font-size:21px;color:#8a6a2a;margin:4px 0}
+.sn-bar{display:block;width:130px;height:14px;border-radius:8px;background:#ece4d2;overflow:hidden;flex:none}
+.sn-bar i{display:block;height:100%;background:#7ab648}
+.sn-pg{flex:none;font-size:20px;text-align:center}
+.sn-tk.ok{background:#fff3c0}
+.sn-big{text-align:center;font-size:84px;line-height:1.2}
+@media (prefers-reduced-motion:reduce){.frain,.fgoal.ok{animation:none}}
 /* 小鎮地圖(townmap.js):房子、居民、裝飾都用絕對位置放在 1024×768 的舞台上;z-index 用腳底的 y,前面的蓋住後面的 */
 #tmap{position:absolute;inset:0;overflow:hidden;isolation:isolate}   /* 裡面用腳底的 y 當 z-index,要關在自己這一層,才不會蓋住視窗(z-index 20) */
 #tmap .tbg{position:absolute;left:0;top:0}

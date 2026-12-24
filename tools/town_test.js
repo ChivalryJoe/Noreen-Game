@@ -9,7 +9,7 @@ const ls = {}, C = { console, Math, Date, JSON, setTimeout: () => 0, clearTimeou
   document: el, navigator: {}, location: { href: 'file:///x', search: '', hash: '', protocol: 'file:' }, localStorage: { getItem: k => ls[k] || null, setItem(k, v) { ls[k] = v; }, removeItem(k) { delete ls[k]; } }, Image: function () { }, fetch: () => Promise.reject(new Error('x')), speechSynthesis: { cancel() { }, getVoices: () => [], addEventListener() { } }, MutationObserver: function () { return { observe() { } }; }, matchMedia: () => ({ matches: false, addEventListener() { } }), getComputedStyle: () => ({}), URL, indexedDB: undefined, CanvasRenderingContext2D: class { fillText() { } } };
 C.window = C; C.self = C; C.globalThis = C; vm.createContext(C);
 const files = [...src('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), upto = files.indexOf('townbay.js'); assert(upto > 0 && files[upto - 1] === 'townmap.js', 'index.html 沒有 townmap.js、townbay.js');
-const last = files.indexOf('grocer.js'); assert(last > files.indexOf('harbor.js'), 'grocer.js 要在 harbor.js 後面');
+const last = files.indexOf('farmplay.js'); assert(files.indexOf('grocer.js') > files.indexOf('harbor.js') && last > files.indexOf('harbor.js'), 'grocer.js、farmplay.js 要在 harbor.js 後面'); assert(files.indexOf('scenekit.js') < files.indexOf('farmdata.js') && files.indexOf('farmdata.js') < files.indexOf('farm.js'), 'scenekit.js、farmdata.js 要在 farm.js 前面');
 files.slice(0, last + 1).forEach(f => { try { vm.runInContext(src(f), C, { filename: f }); } catch (e) { throw new Error(f + ':' + e.message); } });
 vm.runInContext(`
 let NOW = Date.UTC(2026, 11, 24, 4); gNow = () => NOW; save = () => {};
@@ -107,5 +107,57 @@ run(`
   const o = fresh({}); assert.equal(S.shop, null); assert.equal(wrLeft(o), 3); assert.equal(JSON.stringify(S.shop.own), '{}');
   // 小鰻做的料理也能包
   S.dishes = { 烤魷魚: 1 }; o.ord = [{ id: 9, who: 'owl', need: [{ t: 'dish', k: '烤魷魚', n: 1 }], why: 0, coin: 30, pts: 9, wood: 2 }]; assert(wrWrap(9, 4, 2)); assert.equal(S.dishes.烤魷魚, 0); assert.equal(tmDeliver(9).th.hit, 3);`);
+
+// 16) 場景底座和農場:季節、等級、任務、地力、品質、機器、市集、收成祭
+run(`
+  const D8 = (y, m, d) => Date.UTC(y, m - 1, d, 4), sk = (y, m, d) => seasonNow(D8(y, m, d)); assert.equal([sk(2026, 3, 1), sk(2026, 6, 1), sk(2026, 9, 1), sk(2026, 12, 1), sk(2027, 1, 15), sk(2027, 2, 28)].map(q => q.i + ':' + q.key).join(), '0:2026-1,1:2026-2,2:2026-3,3:2026-4,3:2026-4,3:2026-4');
+  assert.equal(sk(2027, 2, 28).left, 1); assert.equal(sk(2026, 12, 1).left, 90); let r = 0, sum = 0; const n0 = NOW; for (let h = 0; h < 24 * 365; h++) { NOW = D8(2026, 1, 1) + h * 36e5; r += !!weatherNow().rain; sum++; } NOW = n0; assert(r / sum > .1 && r / sum < .5, '下雨的時間 ' + r / sum);
+  const q0 = SN.farm.tasks, ids = q0.map(t => t.id); assert(ids.length >= 30); assert.equal(new Set(ids).size, ids.length); assert.equal(SN.farm.lv.length, SN_MAX); ['s', 'm', 'l'].forEach(k => assert(q0.filter(t => t.t === k).length >= 8, k));
+  Object.keys(FM_SE).concat(FM_BEAN, FM_BEE, FM_RICE, FM_GRAIN, Object.keys(FM_FACT)).forEach(k => assert.equal(KIND[k], 'plant', '不是作物:' + k)); [0, 1, 2, 3].forEach(s => { ['paddy', 'veg', 'orch', 'tea'].forEach(z => assert(fmPool(s).some(k => zoneOf(k) === z), s + z)); assert(fmPool(s).filter(k => FM_SE[k]).length >= 5, '這一季沒有當季作物'); });`);
+vm.runInContext(`
+const mkF = (lv, x) => { fresh({ wallet: { twd: 5000, jpy: 0 } }); T0 = S.town; S.farm = { plots: Array(8).fill(null), lv, xp: 0 }; Object.assign(S.farm, x); S.inv = {}; S.seed = {}; return fmData(); };
+let T0; const fmPut = (i, k, w = 3) => { const D = fmData(); while (D.plots.length <= i) D.plots.push(null); D.plots[i] = { k, w, last: 0, t: 0 }; };`, C);
+// 舊存檔:8 塊田和作物、稻草人都在,補上新欄位;沒進過農場的不會自己領走見面禮
+run(`
+  S = migrateSave({ name: '舊', active: 'a', eels: { a: mkEel('甲'), b: mkEel('乙') }, ver: 7, t: 0, inv: { 蔥: 3 }, farm: { plots: [{ k: '蔥', w: 2, last: 5 }, null, { k: '桃子', w: 3, last: 5 }], sc: { veg: 1 }, scN: 0, spSeen: 1 } }); const D = fmData();
+  assert.equal(D.plots.length, 8); assert.equal(D.plots[0].w, 2); assert.equal(D.plots[2].k, '桃子'); assert(D.sc.veg); assert.equal(D.scN, 0); assert.equal(D.lv, 1); assert.equal(S.inv.蔥, 3); assert.equal(fmAll().length, 8); assert.equal(fmReap(2).n >= 3, true); assert.equal(S.ver, SAVE_VER);
+  fresh({}); assert.equal(fmData(), null); assert.equal(S.farm, null); snAdd('farm', 'x'); assert.equal(snXp('farm', 5).length, 0);`);
+// 等級和任務:每個計數都真的會動、只能領一次、換季只重來季節任務;1 級只看得到 3 個小任務
+run(`
+  const D = mkF(1); assert.equal(snList('farm', 9).length, 3); assert.equal(snClaim('farm', 's1'), null); S.inv.蔥 = 5; const z = ZONES.findIndex(q => q.id === zoneOf('蔥')); assert(!fmPlant((z + 1) % 4, '蔥'), '要種對田'); assert(fmPlant(z, '蔥')); assert(!fmPlant(z, '蔥')); assert.equal(S.inv.蔥, 4);
+  const c = snClaim('farm', 's1'); assert(c); assert.equal(D.xp, 3); assert.equal(snClaim('farm', 's1'), null, '獎勵領了兩次'); assert.equal(snXp('farm', 9999).length, 9); assert.equal(D.lv, 10); assert.equal(D.xp, 0); assert.equal(snXp('farm', 50).length, 0);
+  D.task.s.reap = 30; D.task.c.reap = 30; assert(snClaim('farm', 'l1')); assert.equal(snClaim('farm', 'l1'), null); const k0 = D.task.k; const old = NOW; NOW += 100 * 864e5; assert.notEqual(fmData().task.k, k0); assert.equal(D.task.c.reap, 30); assert.equal(D.task.s.reap, undefined); assert(D.task.done.s1); D.task.s.reap = 30; assert(snClaim('farm', 'l1'), '新的一季可以再做一次'); NOW = old;
+  assert.equal(SN_NEED.length, SN_MAX - 1); for (let lv = 2; lv <= 10; lv++) { mkF(lv); const n = Object.values(S.seed).reduce((a, b) => a + b, 0); assert(/送你/.test(fmGift(lv))); assert(Object.values(S.seed).reduce((a, b) => a + b, 0) >= n + 2); }`);
+// 每一級都有事做:開放中的任務給的經驗,加上收成的經驗,不會卡住(收成一定有經驗)
+run(`mkF(1); fmPut(0, '稻米'); const r = fmReap(0); assert(r.nw); assert(S.farm.xp >= 7); assert.equal(fmReap(0), null, '收了兩次');`);
+// 收成最少 3 個:所有等級、地力、季節、作物;豆類讓地力變多,一直種一樣會變少,但不會低於 0
+run(`
+  for (const lv of [1, 4, 10]) for (const f of [0, 1, 3, 4]) for (const k of fmPlants()) { const D = mkF(lv, { soil: { 0: { f, k } } }), i = ZONES.findIndex(z => z.id === zoneOf(k)); D.soil[i] = { f, k }; fmPut(i, k); const r = fmReap(i); assert(r.n >= 3 && r.n <= 6, k + r.n); assert.equal(S.inv[k], r.n); const s = fmSoil(i); assert(s.f >= 0 && s.f <= 4); if (lv >= 4) assert.equal(s.f, FM_BEAN.includes(k) ? Math.min(4, f + 1) : Math.max(0, f - 1)); else assert.equal(s.f, f); }
+  const D = mkF(4, { soil: { 1: { f: 1, k: '蔥', d: dayNum(gDay()) } } }); assert.equal(fmSoil(1).f, 1); nextDay(); assert.equal(fmSoil(1).f, 2, '休息一天加 1'); assert(!fmCompost(1)); D.tool.comp = 1; assert(fmCompost(1)); assert.equal(fmSoil(1).f, 4); assert.equal(D.tool.comp, 0); D.tool.comp = 1; assert(!fmCompost(1), '同一塊田不能加兩次');`);
+// 堆肥箱:要 3 個多的作物,留一個當種子;時間到才能拿
+run(`
+  const D = mkF(4), n0 = fmNow; S.inv = { 蔥: 3, 稻米: 2 }; assert(!fmBin(['蔥', '蔥', '蔥'])); assert(!fmBin(['蔥', '蔥'])); assert(fmBin(['蔥', '蔥', '稻米'])); assert.equal(S.inv.蔥 + S.inv.稻米, 2); assert(!fmBin(['蔥', '蔥', '稻米'])); assert.equal(fmBinOut(), 0); D.tool.bin -= FM_COMP_MS; assert.equal(fmBinOut(), 3); assert.equal(fmBinOut(), 0); assert.equal(D.tool.comp, 3);`);
+// 星星:個數加起來永遠等於 S.inv;別的地方用掉也不會變負數
+run(`
+  const D = mkF(5); D.soil[1] = { f: 4, c: 1 }; fmPut(1, '蔥'); const st = fmStars(1), r = fmReap(1); assert.equal(st, 3); assert.equal(r.star, 3); assert.equal(fmStock('蔥').join(), '0,0,' + r.n); S.inv.蔥 += 2; assert.equal(fmStock('蔥')[0], 2); fmTake('蔥', 2); assert.equal(fmStock('蔥').join(), '0,0,' + r.n); S.inv.蔥 = 1; assert.equal(fmStock('蔥').join(), '0,0,1'); fmTake('蔥', 1); assert.equal(S.inv.蔥, undefined); assert.equal(D.star.蔥, undefined); mkF(4); fmPut(1, '蔥'); assert.equal(fmReap(1).star, 1, '5 級才有星星');`);
+// 農夫市集:一天 5 位;每一種都留一個;小鎮的訂單還是拿得到
+run(`
+  const D = mkF(5); fmPlants().forEach(k => { S.inv[k] = 4; }); for (let d = 0; d < 40; d++) { let n = 0, c; while ((c = fmCust())) { assert(FRIENDS[c.who], c.who); const g = fmGoods(), hit = g.filter(x => c.ok(x[0], x[1])); const x = hit[0] || g[0]; if (!x) { fmSkip(); n++; continue; } const w = wallet().twd, r = fmSell(x[0], x[1]); assert(r && r.coin > 0); assert.equal(wallet().twd, w + r.net); n++; } assert.equal(n, FM_CUST); assert.equal(fmSell('蔥', 1), null); nextDay(); }
+  while (fmGoods().length) { if (!fmCust()) nextDay(); fmSell(fmGoods()[0][0], fmGoods()[0][1]); } fmPlants().forEach(k => assert(S.inv[k] >= 1, '賣光了 ' + k)); assert(!fmBin(['蔥', '稻米', '桃子'])); T0.lv = 10; tmRoll(T0); T0.ord.forEach(o => o.need.forEach(q => assert(tmSupply(q.t, q.k, q.n), q.k)));`);
+// 開墾、水圳、溫室、機器:等級不到或錢不夠都不會扣;只收一次錢
+run(`
+  let D = mkF(2); assert(!fmLand(8)); assert(!fmBuild('tower')); assert(!fmGreen(1)); assert.equal(wallet().twd, 5000); D = mkF(3); assert(fmLand(8)); assert(!fmLand(8)); assert(!fmLand(16)); assert.equal(wallet().twd, 5000 - FM_COST.land2); S.wallet.twd = 3; assert(!fmLand(9)); assert.equal(S.wallet.twd, 3);
+  D = mkF(10); for (let i = 8; i < 24; i++) assert(fmLand(i)); assert.equal(fmAll().length, 24); assert(!fmLand(24)); assert.equal(D.plots.length, 24); assert(!fmCanal(0), '要先有水塔'); ['tower', 'bee', 'trans', 'comb'].forEach(t => { assert(fmBuild(t)); assert(!fmBuild(t)); }); for (let r = 0; r < 6; r++) { assert(fmCanal(r)); assert(!fmCanal(r)); } assert(!fmCanal(6));
+  assert(!fmGreen(0), '水田不能蓋'); [1, 2, 5, 6].forEach(i => assert(fmGreen(i))); assert(!fmGreen(9), '最多 4 間');
+  [0, 1, 2, 3].forEach(i => fmPut(i, ['稻米', '蔥', '桃子', '茶葉'][i], 0)); assert.equal(fmWaterRow(0).length, 4); assert.equal(fmWaterRow(0).length, 0); assert(D.plots.slice(0, 4).every(p => p.w === 1)); fmPut(4, '稻米', 0); D.tool.canal = {}; fmPut(5, '蔥', 0); assert.equal(fmWaterRow(4).join(), '4');
+  S.inv = { 稻米: 4 }; D.plots.fill(null); assert.equal(fmPaddy().length, 6); assert.equal(fmTrans('蔥'), 0); assert.equal(fmTrans('稻米'), 4, '種子不夠就種到用完'); assert.equal(S.inv.稻米, 0); assert(D.plots[0].w === 1 && D.plots[12].w === 1 && !D.plots[16]); assert.equal(fmComb(), null); fmAll().forEach(i => { if (D.plots[i]) D.plots[i].w = 3; }); fmPut(1, '蔥'); const c0 = D.tool.comp || 0, R = fmComb(); assert.equal(R.length, 4); assert.equal(D.tool.comp, c0 + 1); assert(D.plots[1], '不是稻子的不會收'); assert.equal(fmComb(), null);
+  fmPut(1, '南瓜', 2); fmPut(5, '番茄', 1); fmPut(6, '蘋果', 2); const b = fmPollen(); assert.equal(b.n, 2); assert.equal(fmPollen(), null); D.plots[1].w = 3; D.soil[1] = { f: 1 }; const r = fmReap(1); assert.equal(r.n, 4, '蜜蜂多 1 個'); fmPut(9, '西瓜', 2); assert.equal(fmPollen().honey, 1); assert.equal(S.inv.蜂蜜, 1);`);
+// 不是當季的慢一半,溫室不受影響;下雨自動澆水,剛種下的不會一下子長大;種子攤一天各 2 包
+run(`
+  const D = mkF(2), se = seasonNow().i, slow = fmPlants().find(k => zoneOf(k) === 'veg' && !fmIn(k)), good = fmPlants().find(k => zoneOf(k) === 'veg' && FM_SE[k] && fmIn(k)); assert(slow && good); assert.equal(fmIvl(1, slow), fmIvl(1, good) * 1.5); D.tool.gh = { 1: 1 }; assert.equal(fmIvl(1, slow), fmIvl(1, good)); D.tool.gh = {};
+  const w0 = weatherNow; weatherNow = () => ({ rain: true }); D.plots[1] = { k: good, w: 0, last: fmNow() - 1e9, t: fmNow() }; assert.equal(fmRain(), 1); assert.equal(D.plots[1].w, 1); assert.equal(fmRain(), 0); D.plots[2] = { k: '桃子', w: 0, last: fmDay0() - 9e8, t: 0 }; D.tool.gh = { 1: 1 }; D.plots[1].last = 0; assert.equal(fmRain(), fmNow() >= fmDay0() ? 1 : 0); assert.equal(D.plots[1].w, 1, '溫室淋不到雨'); weatherNow = () => ({ rain: false }); D.plots[3] = { k: '茶葉', w: 0, last: 0, t: 0 }; assert.equal(fmRain(), 0); weatherNow = w0;
+  for (let i = 0; i < 60; i++) { const L = fmShop(); assert.equal(L.length, 3); assert.equal(new Set(L.map(x => x.k)).size, 3); L.forEach(x => { assert(fmIn(x.k)); assert(!FM_NOSEED.has(x.k)); }); if (!i) { const k = L[0].k; assert(fmBuySeed(k)); assert(fmBuySeed(k)); assert(!fmBuySeed(k)); assert(!fmBuySeed('沒有')); assert.equal(S.seed[k], 2); assert(fmCan(k)); } nextDay(); }`);
+// 收成祭:收成 12 塊才能辦,一季一次
+run(`const D = mkF(2); S.inv = { 蔥: 3, 稻米: 1 }; assert.equal(fmFest(['蔥']), null); D.task.s.reap = 12; assert.equal(fmFest([]), null); assert.equal(fmFest(['稻米']), null, '最後一個要留著'); const r = fmFest(['蔥']); assert(r.net > 0); assert.equal(S.inv.蔥, 2); assert.equal(fmFest(['蔥']), null); assert.equal(Object.keys(D.fest).join(), seasonNow().key); NOW += 95 * 864e5; assert(!fmFestDone()); assert.equal(fmFestN(), 0);`);
 
 console.log('小鎮規則測試 ✓');
