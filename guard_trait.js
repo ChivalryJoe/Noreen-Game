@@ -20,8 +20,8 @@
  * 每一種剋一個流派,寫在波次字串裡(guard_lv.js):厚皮剋生態、絕緣剋理化、分身剋奇幻、愛乾淨剋防治。 */
 Object.assign(GD.TRAIT, {
   thick: {
-    n: '厚皮', em: '🛡️', less: 6, keep: .3, d: '每一下受到的傷害少 6 點,但至少會受到三成。', tip: '力氣小的塔會打不太動,先把幾座主力塔升級。',
-    cut(W, p, dd, k) { return Math.max(dd * this.keep, dd - this.less * k); },
+    n: '厚皮', em: '🛡️', d: '塔擠在一起,打牠也不會比較痛:生態派的群落加成沒有用。', tip: '不要只靠蓋很多塔,先把幾座主力塔升級。',
+    spawn(W, p) { p.noHerd = 1; },      // 加成在 guard_fx.js 的 GD.schoolHit 拿掉
     test: () => gtTest('thick')
   },
   insul: {
@@ -30,16 +30,12 @@ Object.assign(GD.TRAIT, {
     test: () => gtTest('insul')
   },
   clean: {
-    n: '愛乾淨', em: '🛁', every: 5, d: '每 5 秒就把身上的狀態全部清掉。', tip: '不要只靠讓害蟲變慢、變弱的效果,要有直接打很痛的塔。',
-    spawn(W, p) { p.clT = W.t + this.every; },
-    tick(W, p) {
-      if (W.t < p.clT) return; p.clT = W.t + this.every; const s = p.st; if (!(p.mkT > W.t || p.oilT > 0 || p.toxT > 0 || GD_TICK.some(k => s[k] > 0))) return;
-      GD_TICK.forEach(k => { s[k] = 0; }); s.burn = s.frzPre = p.burnT = p.oilT = p.toxT = p.mkT = 0; s.mfx = s.sfx = null; W.ev.push({ k: 'clean', x: p.x, y: p.y });
-    },
+    n: '愛乾淨', em: '🛁', d: '身上的狀態再多,打牠也不會比較痛:防治派的狀態加成沒有用。', tip: '不要只靠疊狀態,要有直接打很痛的塔。',
+    spawn(W, p) { p.noStack = 1; },
     test: () => gtTest('clean')
   },
   split: {
-    n: '分身', em: '👥', kids: 2, hp: .25, d: '被捉到的時候,會跑出 2 隻小的。小的沒有除害獎勵。', tip: '用一次打很多隻的塔,家門前面也要有塔或英雄。',
+    n: '分身', em: '👥', kids: 1, hp: .1, d: '被捉到的時候,會跑出 1 隻小的。小的沒有除害獎勵。', tip: '用一次打很多隻的塔,家門前面也要有塔或英雄。',
     test: () => gtTest('split')
   }
 });

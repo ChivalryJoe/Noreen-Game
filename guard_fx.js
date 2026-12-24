@@ -257,7 +257,7 @@ const gfMergeAt = (W, t, o, D) => {
 /** 這座塔能合體的選項:[{ key, M, o 另一座塔或 null, why 不能的原因('' = 可以) }];配方有它的都列出來 */
 GD.merges = (W, t) => t.parts ? [] : Object.entries(GD.MERGE).filter(([, M]) => M.from.some(f => f[0] === t.k)).map(([key, M]) => {
   const i = M.from[0][0] === t.k ? 0 : 1, A = M.from[i], B = M.from[1 - i], nm = ([k, ids]) => GD.TOWERS[k].n + (ids && ids.length ? '(' + ids.map(x => GD.SPEC[k][x].n).join('或') + ')' : '第 6 級');
-  if (M.tech && !W.tk[M.tech]) { const T = GD.techOf(M.tech); return { key, M, o: null, why: '要先點亮科技:' + (T ? T.n : M.tech) }; }
+  if (M.tech && !W.tk[M.tech] && !GD.coreMerge(W, M)) { const T = GD.techOf(M.tech); return { key, M, o: null, why: '要先點亮科技:' + (T ? T.n : M.tech) + ',或用元素核心選' + GD.mergeEls(M).map(e => GD.ELEM[e].n).join('、') }; }
   if (!gfHas(t, A)) return { key, M, o: null, why: '這座塔要先變成' + nm(A) };
   const o = W.towers.filter(q => q !== t && gfHas(q, B)).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
   if (!o) return { key, M, o: null, why: '場上還缺' + nm(B) }; if (Math.hypot(o.x - t.x, o.y - t.y) > GD.MERGE_R) return { key, M, o, why: '兩座塔要靠近一點' };
@@ -272,6 +272,23 @@ GD.merge = (W, t, key) => {
   n.stat = GD.tstat(n, W); W.towers[W.towers.indexOf(t)] = n; o.dead = t.dead = 1;
   GD.ev(W, { k: 'merge', x: n.x, y: n.y, x2: o.x, y2: o.y, n: D.n, em: D.em, log: { n: D.n, em: D.em, what: GD.tname(t) + '和' + GD.tname(o) + '合體了' + (left > 0 ? ',空出 ' + left + ' 格' : ''), why: D.d } }); return n;
 };
+
+/* ---------- 元素核心 ----------
+ * 第 1、3、5 波攻勢打完,從這一關帶的塔的元素裡選一種升一級(最多 3 級);只有這一關有效,不進存檔。
+ * 每一級:那種元素的塔攻擊 +10%。兩種元素都有 1 級:這一關可以做它們的合體塔,不用先點科技(點過「合體工坊」的照舊,隨時都能合體)。
+ * W.core = { 元素: 幾級 };W.coreN = 還有幾次沒選(可以先不選,之後停下來再選)。元素不到兩種就沒有得選。 */
+GD.CORE = { at: [1, 3, 5], max: 3, dmg: .1 };
+/** 塔的主要元素(元素核心、合體用) */
+GD.elOf = D => (D.tags && D.tags[0]) || GD.EL2E[D.el] || null;
+GD.mergeEls = M => [...new Set(M.from.map(f => GD.elOf(GD.TOWERS[f[0]])))];
+GD.coreMerge = (W, M) => GD.mergeEls(M).every(e => (W.core || {})[e] > 0);
+/** 可以選的元素:這一關帶的塔有的 */
+GD.coreOpts = W => { const o = [...new Set(W.allow.filter(k => GD.TOWERS[k] && !GD.TOWERS[k].pol).map(k => GD.elOf(GD.TOWERS[k])).filter(e => GD.ELEM[e]))]; return o.length > 1 ? o : []; };
+/** 選 e 升一級;不能選回傳 false */
+GD.pickCore = (W, e) => { const c = W.core = W.core || {}; if (!(W.coreN > 0) || !GD.coreOpts(W).includes(e) || (c[e] || 0) >= GD.CORE.max) return false; W.coreN--; c[e] = (c[e] || 0) + 1; return true; };
+GD.coreK = (W, D) => W.core ? 1 + GD.CORE.dmg * Math.max(0, ...(D.tags || [GD.elOf(D)]).map(e => W.core[e] || 0)) : 1;
+GD.ON.brk.push(W => { if (GD.CORE.at.includes(GD.atkNo(W)) && GD.coreOpts(W).length) W.coreN = (W.coreN || 0) + 1; });
+GD.ON.tower.push((W, t) => { t.dm *= GD.coreK(W, t.D); });
 
 /* ---------- 流派規則 ----------
  * 四個流派玩法不同的地方(數值在 GD.SCHOOLS[].mod,說明在 GD.MOD0 上面);對場上所有的塔都有效,不分塔是哪一派的。
@@ -298,7 +315,8 @@ GD.ON.hero.push((W, h) => { if (W.mod.focus) h.dm *= GD.focusK(W.mod, GD.seatsUs
 GD.schoolHit = (W, p, el, src) => {
   const m = W.mod; let k = 1;
   if (m.swap && el && src.k && !p.dry) { const e = GD.EL2E[el] || el; if (p.swE && p.swE !== e && W.t - p.swT <= GD.SWAP_T) k += m.swap; p.swE = e; p.swT = W.t; }
-  if (m.stack) { let n = p.mkT > W.t ? 1 : 0; for (const s of GD_TICK) if (p.st[s] > 0) n++; k *= GD.stackK(m, n); }
+  if (m.herd && p.noHerd && src.herdN) k /= GD.herdK(m, src.herdN);      // 厚皮:把塔身上的群落加成除回去
+  if (m.stack && !p.noStack) { let n = p.mkT > W.t ? 1 : 0; for (const s of GD_TICK) if (p.st[s] > 0) n++; k *= GD.stackK(m, n); }
   return k;
 };
 

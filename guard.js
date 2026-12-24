@@ -505,7 +505,7 @@ GD.TECH = {
      { n: '家的護盾', d: '每波攻勢第一隻碰到家的害蟲不扣心', fx: { waveShield: 1 }, kind: 'mid', k: '遊戲設定：每波攻勢第一隻碰到家的害蟲，會被家的護盾擋下來。' }],
     [{ n: '一起買', d: '所有塔蓋和升級便宜 5%', fx: { 'cost.all': .05 }, kind: 'num' },
      { n: '整理家園', d: '每波攻勢打完，家回 0.2 顆心（不超過上限）', fx: { homeRegen: .2 }, kind: 'mech' },
-     { n: '合體工坊', d: '相鄰的兩座塔可以合體,空出一塊地', fx: { merge: 1 }, kind: 'unlock' },
+     { n: '合體工坊', d: '相鄰的兩座塔可以合體,空出一塊地;合體便宜 20%', fx: { merge: 1, mergeCost: .2 }, kind: 'unlock' },
      { n: '快速充能', d: '戰術領域、籠子、網子恢復快 25%', fx: { fieldCd: .25 }, kind: 'mech' }],
     [{ n: '大存錢筒', d: '開場的除害獎勵再 +30', fx: { gold0: 30 }, kind: 'num' },
      { n: '大隻獎金', d: '捉到長大的害蟲，除害獎勵多一半', fx: { growGold: .5 }, kind: 'mech' },
@@ -1287,9 +1287,9 @@ GD.heroAt = (W, at) => Object.entries(at).forEach(([id, k]) => {
   const h = W.heroes.find(q => q.id === id), t = h && !h._at && W.towers.find(q => q.k === k); if (!t) return;
   const n = W.routes.map(R => GD.near(R, t.x, t.y)).sort((a, b) => a.dist - b.dist)[0]; GD.moveHero(W, h, n.x, n.y); h._at = 1;
 });
-/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時);auto:英雄自動戰鬥(都要載入 guard_auto.js) */
+/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時);auto:英雄自動戰鬥(都要載入 guard_auto.js);core:元素核心怎麼選,'one' 全給一種、'two' 分給兩種,沒寫就不選 */
 GD.sim = (L, o = {}) => {
-  const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT; W.auto = !!o.auto;
+  const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT; W._core = o.core; W.auto = !!o.auto;
   for (let i = 0; i < 60 * 60 * 15 && !W.won && !W.lost; i++) { if (kinds.length) GD.bot(W, kinds, o.spec); GD.botBrk(W, kinds, o.spec); if (o.heroAt) GD.heroAt(W, o.heroAt); GD.step(W); }
   return { won: W.won, hearts: W.hearts, J: GD.judge(W, heroes), W };
 };

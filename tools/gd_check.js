@@ -44,21 +44,18 @@ const TT = (() => {
   const shoot = (k, tk, wet) => { const W = mk(tk), t = at(W, 2, k), d = nd(W, t), p = put(W, d + 10), q = put(W, d - 30); if (wet) p.st.wet = 3; t.cd = 0; go(W, 2); return { W, t, p, q }; };
   return {
     // 困難模式的反制特性:a 沒有特性、b 有特性(gdSpawn 的第 5 個參數)
-    thick: () => { const f = [], hit = (x, dmg, src, els) => { const W = mk(); GD.spawn(W, 'armyworm', 0, 0, x); const p = W.pests[0]; p.hp = p.max = 1e6; GD.hit(W, p, dmg, null, src || null, els); return 1e6 - p.hp; }, near = (a, b) => Math.abs(a - b) < .01;
-      if (!near(hit('thick', 20), 14) || !near(hit(null, 20), 20)) f.push('大的傷害沒有剛好少 6 點:' + hit('thick', 20)); if (!near(hit('thick', 5), 1.5)) f.push('小的傷害沒有留三成:' + hit('thick', 5));
-      const E = hit(null, 40, null, ['light', 'psy']) - hit('thick', 40, null, ['light', 'psy']); if (!near(E, 6)) f.push('兩個元素的一下應該一共少 6 點:' + E);
-      const zap = x => { const W = mk(), p = put(W, 300); GD.spawn(W, 'armyworm', 0, 0, x); const q = W.pests[1]; q.d = 310; [q.x, q.y] = GD.at(W.routes[0], 310); p.hp = p.max = q.hp = q.max = 1e6; p.st.wet = q.st.wet = 3; GD.hit(W, p, 20, 'elec', null); return 1e6 - q.hp; };
-      if (!near(zap(null) - zap('thick'), 6)) f.push('導電沒有少 6 點:' + [zap(null), zap('thick')]);
-      const dot = x => { const W = mk(); GD.spawn(W, 'armyworm', 0, 0, x); const p = stay(W.pests[0]); p.hp = p.max = 1e6; p.st.heat = 1; go(W, 60); return 1e6 - p.hp; }; if (!near(dot(null), dot('thick'))) f.push('每秒慢慢扣的不應該變少'); return f; },
+    thick: () => { const f = [], M = GD.SCHOOLS.eco.mod, S = { k: 'thorn', stat: {}, D: {}, herdN: 8 }, hit = (x, mod, src) => { const W = GD.init(L, { pests: ctx.PESTS, mod }); GD.spawn(W, 'armyworm', 0, 0, x); return GD.schoolHit(W, W.pests[0], 'plant', src); }, near = (a, b) => Math.abs(a - b) < 1e-6;
+      if (!near(hit('thick', M, S) * GD.herdK(M, 8), 1)) f.push('群落加成沒有拿掉:' + hit('thick', M, S)); if (hit(null, M, S) !== 1) f.push('沒有厚皮也變少'); if (hit('thick', M, Object.assign({}, S, { herdN: 0 })) !== 1) f.push('旁邊沒有塔也變少');
+      if (Object.keys(GD.SCHOOLS).some(s => s !== 'eco' && hit('thick', GD.SCHOOLS[s].mod, S) !== hit(null, GD.SCHOOLS[s].mod, S))) f.push('別派也受影響'); return f; },
     insul: () => { const f = [], one = x => { const W = GD.init(L, { pests: ctx.PESTS, mod: GD.SCHOOLS.phys.mod }); W.brk = false; W.wave = L.waves.length - 1; GD.spawn(W, 'armyworm', 0, 0, x); const p = W.pests[0]; p.hp = p.max = 1e6; return { W, p }; };
       { const { W, p } = one('insul'); GD.hit(W, p, 0, 'water', null); if (p.st.wet) f.push('還是濕了'); GD.hit(W, p, 0, 'cold', null); if (W.react.freeze || p.st.frozen > 0 || !(p.st.cold > 0)) f.push('不濕還是結冰,或冰凍沒有效果'); go(W, 5); }
       { const S = k => ({ k, stat: {}, D: {} }), sw = x => { const { W, p } = one(x); GD.schoolHit(W, p, 'heat', S('heat')); return GD.schoolHit(W, p, 'cold', S('cold')); }; if (!(sw(null) > 1) || sw('insul') !== 1) f.push('換元素加成 ' + [sw(null), sw('insul')]); }
       { const fr = x => { const { W, p } = one(x); p.st.frozen = 1; GD.hit(W, p, 10, 'water', null); return 1e6 - p.hp; }; if (Math.abs(fr('insul') - 20) > .01 || Math.abs(fr(null) - 22.5) > .01) f.push('反應加成 ' + [fr(null), fr('insul')]); } return f; },
-    clean: () => { const f = [], W = mk(); GD.spawn(W, 'armyworm', 0, 0, 'clean'); const p = stay(W.pests[0]), all = () => { ['cold', 'weak', 'sticky', 'fear', 'acid'].forEach(k => { p.st[k] = 99; }); p.mkT = W.t + 99; p.oilT = 99; p.st.sleepN = 2; }; p.hp = p.max = 1e6; all();
-      go(W, 60 * 4); if (!(p.st.cold > 0)) f.push('還沒 5 秒就清掉了'); go(W, 75); if (['cold', 'weak', 'sticky', 'fear', 'acid'].some(k => p.st[k] > 0) || p.mkT > W.t || p.oilT > 0) f.push('5 秒到了沒有全部清掉'); if (p.st.sleepN !== 2) f.push('把「睡過幾次」也清掉了');
-      all(); go(W, 60 * 5 + 5); if (p.st.cold > 0) f.push('只清了一次'); if (W.ev.filter(e => e.k === 'clean').length !== 2) f.push('清了幾次的事件不對'); return f; },
+    clean: () => { const f = [], hit = (x, sc) => { const W = GD.init(L, { pests: ctx.PESTS, mod: GD.SCHOOLS[sc].mod }); GD.spawn(W, 'armyworm', 0, 0, x); const p = W.pests[0]; p.st.wet = p.st.fear = p.st.cold = 9; return GD.schoolHit(W, p, null, { k: 'dust', stat: {}, D: {} }); };
+      if (hit('clean', 'ctl') !== 1) f.push('狀態加成沒有拿掉:' + hit('clean', 'ctl')); if (Math.abs(hit(null, 'ctl') - 1 - 3 * GD.SCHOOLS.ctl.mod.stack[0]) > 1e-6) f.push('沒有愛乾淨也沒加成'); if (['phys', 'eco', 'magic'].some(s => hit('clean', s) !== hit(null, s))) f.push('別派也受影響');
+      const W = mk(); GD.spawn(W, 'armyworm', 0, 0, 'clean'); const p = stay(W.pests[0]); p.hp = p.max = 1e6; p.st.cold = 99; go(W, 60 * 6); if (!(p.st.cold > 0)) f.push('狀態不應該被清掉'); return f; },
     split: () => { const f = [], cap = x => { const W = mk({ record: 5 }); live(W); GD.spawn(W, 'armyworm', 0, 0, x); const p = W.pests[1]; p.d = 300; const max = p.max; p.hp = 0; go(W, 1); return { W, max, ms: W.pests.filter(q => q.mini) }; }, a = cap(null), b = cap('split');
-      if (a.ms.length || b.ms.length !== 2) f.push('跑出 ' + b.ms.length + ' 隻'); if (b.ms.some(q => Math.abs(q.max - b.max * .25) > .01 || q.afx || q.d < 250 || q.d > 305)) f.push('小隻的力氣、位置不對');
+      if (a.ms.length || b.ms.length !== 1) f.push('跑出 ' + b.ms.length + ' 隻'); if (b.ms.some(q => Math.abs(q.max - b.max * .1) > .01 || q.afx || q.d < 250 || q.d > 305)) f.push('小隻的力氣、位置不對');
       if (a.W.gold !== b.W.gold) f.push('捉到有分身的,獎勵不一樣'); const g = b.W.gold, n = b.W.cap.insect; b.ms.forEach(q => { q.hp = 0; }); go(b.W, 1); if (b.W.gold !== g || b.W.cap.insect !== n) f.push('小隻也給了獎勵或算進隻數'); if (b.W.pests.length !== 1) f.push('小隻又分身了');
       { const W = mk(); GD.spawn(W, 'armyworm', 0, 0, 'split'); W.pests[0].hp = 0; GD.step(W); if (W.won) f.push('小隻還在場上就過關了'); } return f; },
     'splash.water': () => ab('水花四濺', tk => { const { p, q } = shoot('water', tk); return [p.st.wet > 0, q.st.wet > 0]; }, { 'splash.water': 2 }, (a, b) => a[0] && b[0] && !a[1] && b[1]),
@@ -615,7 +612,7 @@ unitMode(1);
   delete GD.TRAIT._probe;
   // 關卡裡的反制特性:只在困難模式第 3 章起、不在大王關;一波最多一種;真的傳到害蟲身上;遊戲裡每種都用到
   const used = new Set(); GD.LV.concat(GD.LVH).forEach((L, i) => L.waves.forEach((w, j) => { const a = [...new Set(w.g.map(q => q[6]).filter(Boolean))], nm = '第 ' + (i + 1) + ' 個關卡第 ' + (j + 1) + ' 波'; a.forEach(k => used.add(k)); if (!a.length) return; if (a.length > 1 || w.g.some(q => !q[6])) flags.push(nm + '不是整波同一種特性'); if (!L.hard || L.ch < 3 || L.big) flags.push(nm + '不該有特性'); }));
-  [19, 33].forEach(i => { const a = GD.LVH[i].waves.map(w => GD.waveAfx(w) || ''); if (a.some((k, j) => k !== (j < 2 ? '' : 'insul'))) flags.push('困難第 ' + (i + 1) + ' 關的絕緣要從第 3 波到最後一波:' + a); });
+  Object.entries({ thick: [14, 26], clean: [16, 28], insul: [20, 34], split: [22, 32] }).forEach(([x, ns]) => ns.forEach(n => { const a = GD.LVH[n - 1].waves.map(w => GD.waveAfx(w) || ''); if (a.some((k, j) => k !== (j < 2 ? '' : x))) flags.push('困難第 ' + n + ' 關的' + GD.TRAIT[x].n + '要從第 3 波到最後一波:' + a); }));
   ks.filter(k => GD.TRAIT[k].n && !used.has(k)).forEach(k => flags.push(k + ' 沒有關卡用到'));
   { const L = GD.LVH[13], W = GD.init(L, { pests: ctx.PESTS }); W.wave = L.waves.length - 2; GD.callWave(W); go(W, 60 * 4); if (!W.pests.length || W.pests.some(p => p.afx !== 'thick' || !p.tr.includes(GD.TRAIT.thick))) flags.push('波次的特性沒有傳到害蟲身上'); }
   console.log(`${flags.length ? '✗' : '✓'} 特性鉤子:${ks.length} 種特性的單元測試;假特性 7 個鉤子都接上` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));

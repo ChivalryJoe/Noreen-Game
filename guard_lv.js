@@ -447,7 +447,7 @@ GD.LVH = [
     combo: [{ t: ['cold', 'water', 'medic'] }, { t: ['natural', 'thorn', 'elec'] }],
     star3: [{ k: 'full' }, { k: 'react', n: 35 }, { k: 'towers', max: 7 }]
   }],
-  [530, 1.73, 'v6/0*thick h16/1*thick | h!/0+2*thick h!/1+8*thick a18/0*thick', {
+  [530, 1.73, 'v6/0 h16/1 | h!/0+2 h!/1+8 a18/0', { afx: ['thick', 3],
     t: '困難第 14 關:兩隻虎頭蜂小王從兩邊飛來!',
     key: '小王飛得很快,兩條路的前後都要有塔。',
     combo: [{ t: ['sonar', 'cold', 'rock'] }, { t: ['natural', 'thorn', 'elec'] }],
@@ -459,7 +459,7 @@ GD.LVH = [
     combo: [{ t: ['cold', 'water', 'medic'] }, { t: ['thorn', 'magnet', 'light'] }],
     star3: [{ k: 'towers', max: 7 }, { k: 'nohero' }, { k: 'accel', n: 80 }]
   }],
-  [560, 1.87, 'v6/0*clean s10/1*clean h12/0+10*clean | s!/0*clean h!/1+6*clean v!/0+2*clean', {
+  [560, 1.87, 'v6/0 s10/1 h12/0+10 | s!/0 h!/1+6 v!/0+2', { afx: ['clean', 3],
     t: '困難第 16 關:路口三小王!',
     key: '路口是三隻小王都會經過的地方,把最強的塔放在那裡。',
     combo: [{ t: ['natural', 'thorn', 'elec'] }, { t: ['cold', 'water', 'medic'] }],
@@ -496,7 +496,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'cold', 'sonar'] }, { t: ['elec', 'rock', 'medic'] }],
     star3: [{ k: 'nohero' }, { k: 'accel', n: 90 }, { k: 'full' }]
   }],
-  [670, 2.33, 'm30/0*split h14/1*split | h!/0+4*split l!/1*split a!/1+8*split', {
+  [670, 2.33, 'm30/0 h14/1 | h!/0+4 l!/1 a!/1+8', { afx: ['split', 3],
     t: '困難第 22 關:十字路口三小王!',
     key: '十字路口的四個角都要有塔,小王從哪邊來都打得到。',
     combo: [{ t: ['cold', 'magnet', 'heat'] }, { t: ['sonar', 'elec', 'rock'] }],
@@ -521,7 +521,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'quake', 'elec'] }, { t: ['dust', 'magnet', 'sonar'] }],
     star3: [{ k: 'towers', max: 8 }, { k: 'nohero' }, { k: 'accel', n: 100 }]
   }],
-  [750, 2.76, 'h16*thick f40+8*thick | u!+0*thick h!+10*thick s!+4*thick', {
+  [750, 2.76, 'h16 f40+8 | u!+0 h!+10 s!+4', { afx: ['thick', 3],
     t: '困難第 26 關:街上三小王!',
     key: '兩隻硬殼、一隻會飛,熱和打得到天上的塔都要有。',
     combo: [{ t: ['elec', 'magnet', 'rock'] }, { t: ['water', 'grav', 'thorn'] }],
@@ -533,7 +533,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'elec', 'grav'] }, { t: ['natural', 'thorn', 'water'] }],
     star3: [{ k: 'accel', n: 100 }, { k: 'full' }, { k: 'react', n: 45 }]
   }],
-  [790, 3.36, 'h14/0*clean i9/1*clean f40/0+8*clean | i!/0+4*clean u!/1*clean h!/1+10*clean', {
+  [790, 3.36, 'h14/0 i9/1 f40/0+8 | i!/0+4 u!/1 h!/1+10', { afx: ['clean', 3],
     t: '困難第 28 關:天上的小王比地上的多。',
     key: '這一關會飛的很多,打得到天上的塔要佔一半以上。',
     combo: [{ t: ['water', 'wind', 'bat'] }, { t: ['natural', 'thorn', 'elec'] }],
@@ -558,7 +558,7 @@ GD.LVH = [
     combo: [{ t: ['dust', 'sonar', 'rock'] }, { t: ['dust', 'thorn', 'vacuum'] }],
     star3: [{ k: 'nohero' }, { k: 'accel', n: 110 }, { k: 'full' }]
   }],
-  [870, 2.76, 'f50/1 b12/0 | b!/0*split f!/1+2*split r!/1+10*split', {
+  [870, 2.76, 'f50/1 b12/0 | b!/0 f!/1+2 r!/1+10', { afx: ['split', 3],
     t: '困難第 32 關:三隻小王在湖邊會合!',
     key: '三隻小王會在家門前碰頭,那裡最好有第 9 級的塔。',
     combo: [{ t: ['elec', 'natural', 'rock'] }, { t: ['dust', 'sonar', 'rock'] }],

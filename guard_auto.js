@@ -296,5 +296,9 @@ GD.bot = (W, kinds, spec, now) => {
   if (P) { const okP = P.filter(x => GD.canPick(W, up, x) && !(GD.SPEC[up.k][x].fus)); const want = (Array.isArray(spec) ? spec : [spec]).find(x => okP.includes(x)); pk = want || okP[up.id % okP.length] || P.find(x => GD.canPick(W, up, x)); }      // spec:想走的節點(["1A", "2B", …]);沒給就照塔的編號輪流
   return GD.upgrade(W, up, pk);
 };
+/** 自動玩家選元素核心:場上總等級最高的那種(one)、輪流給最高的兩種(two) */
+GD.botCore = W => {
+  while (W.coreN > 0) { const v = e => W.towers.reduce((n, t) => n + (GD.elOf(t.D) === e ? t.lv : 0), 0), o = GD.coreOpts(W).sort((a, b) => v(b) - v(a)), c = W.core || {}; if (!GD.pickCore(W, W._core === 'two' && (c[o[0]] || 0) > (c[o[1]] || 0) ? o[1] : o[0])) return; }
+};
 /** 「要調整嗎?」停下來的時候:自動玩家把錢用完(蓋、升級),再開下一波攻勢 */
-GD.botBrk = (W, kinds, spec) => { if (!W.brk) return; if (kinds.length) while (GD.bot(W, kinds, spec, 1)); GD.callWave(W); };
+GD.botBrk = (W, kinds, spec) => { if (!W.brk) return; if (W._core) GD.botCore(W); if (kinds.length) while (GD.bot(W, kinds, spec, 1)); GD.callWave(W); };

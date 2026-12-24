@@ -353,6 +353,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
   const seeEvo = (k, t) => { explainBegin(); gdEvo(k, { W, t }, () => { explainEnd(); if (t && W.towers.includes(t)) towerPanel(t); }); };      // 看進化樹的時候遊戲暫停
   /** 塔的面板:流派規則現在給這座塔多少 */
+  const cor = t => { const k = GD.coreK(W, t.D); return k > 1 ? '<div style="font-size:17px">💠 ' + zh('元素核心:攻擊 ×' + k.toFixed(1)) + '</div>' : ''; };
   const sch = t => { const m = W.mod, s = m.herd ? '旁邊有 ' + (t.herdN || 0) + ' 座塔:攻擊 ×' + (m.base * GD.herdK(m, t.herdN || 0)).toFixed(2) : m.focus ? '場上 ' + GD.seatsUsed(W) + ' 座,最多 ' + m.seats + ' 座:攻擊 ×' + (m.base * GD.focusK(m, GD.seatsUsed(W))).toFixed(2) : m.over ? '場上 ' + GD.physN(W) + ' 座理化派的塔' + (GD.physN(W) > m.over[0] ? ',超過 ' + m.over[0] + ' 座' : '(超過 ' + m.over[0] + ' 座會變弱)') + ':攻擊 ×' + (m.base * GD.overK(m, GD.physN(W))).toFixed(2) : ''; return s ? '<div style="font-size:17px">' + GD.SCHOOLS[LO.school].em + ' ' + zh(s) + '</div>' : ''; };
   function towerPanel(t) {
     const T = t.D, N = GD.node(t), P = GD.picks(t), mx = GD.maxLv(t), c = t.lv < mx ? GD.cost(W, t.k, t.lv + 1) : 0;
@@ -360,7 +361,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     const off = t.stat.power && !GD.powered(W, t) ? ' 🔌' + zh('沒電了:旁邊要有閃電塔或發電機') : '';
     const row = openPanel(t.x, `${T.em} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}${off}`); selTower = t;
     const lk = (W.links || []).filter(l => l.b === t).map(l => (l.I.em || '✨') + zh(l.I.n)).join(' ');
-    row.insertAdjacentHTML('beforebegin', '<div style="margin:-2px 0 8px">' + gdBadge(t.ax ? Object.assign({}, t.ax) : t.stat) + '<span style="font-size:17px">' + gdFootTxt(T) + '</span>' + (lk ? '<div style="font-size:17px">🔗 ' + lk + '</div>' : '') + sch(t) + '</div>');
+    row.insertAdjacentHTML('beforebegin', '<div style="margin:-2px 0 8px">' + gdBadge(t.ax ? Object.assign({}, t.ax) : t.stat) + '<span style="font-size:17px">' + gdFootTxt(T) + '</span>' + (lk ? '<div style="font-size:17px">🔗 ' + lk + '</div>' : '') + sch(t) + cor(t) + '</div>');
     const up = pk => {
       const why = pk ? GD.pickWhy(W, t, pk) : ''; if (why) { toast(why, 3000); return; }
       if (!GD.upgrade(W, t, pk)) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
@@ -531,7 +532,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       (!W.brk && W.wave >= 0 && !W.queue.length && W.wave < n - 1 && !L.waves[W.wave + 1].brk ? `<span>${zh('下一群害蟲 ' + Math.ceil(W.waveT) + ' 秒')}</span>` : '') + (W.slowed ? `<span>🐢 ${zh('最多 1')}⭐</span>` : '');
     bar.style.fontSize = '22px'; bar.style.gap = '22px'; if (bar.scrollWidth > bar.clientWidth) { bar.style.fontSize = '18px'; bar.style.gap = '10px'; if (bar.scrollWidth > bar.clientWidth) bar.children[1].textContent = '❤️ ' + hf + '/' + W.maxHearts; }      // 右邊要讓給「🤖 自動」
     const lab = W.wave < 0 ? '▶ 開始' : brk ? '▶ 下一波' : '';
-    if (brk && brkAt !== W.wave) { brkAt = W.wave; const bs = [...new Set(L.waves[W.wave + 1].g.filter(q => q[5]).map(q => W.PD[q[0]].n + GD.BOSS[q[5]].n))], ax = GD.waveAfx(L.waves[W.wave + 1]); brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?準備好了按「▶ 下一波」。') + (bs.length ? '<br>👑 ' + zh('下一波有' + bs.join('、') + '!') : '') + (ax ? '<div style="font-size:19px">⚠️ ' + zh('下一波的害蟲有' + afxTxt(ax)) + '</div>' : ''); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
+    if (brk && brkAt !== W.wave) { brkAt = W.wave; const bs = [...new Set(L.waves[W.wave + 1].g.filter(q => q[5]).map(q => W.PD[q[0]].n + GD.BOSS[q[5]].n))], ax = GD.waveAfx(L.waves[W.wave + 1]); brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?準備好了按「▶ 下一波」。') + (bs.length ? '<br>👑 ' + zh('下一波有' + bs.join('、') + '!') : '') + (ax ? '<div style="font-size:19px">⚠️ ' + zh('下一波的害蟲有' + afxTxt(ax)) + '</div>' : ''); coreBtn(); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
     brkBox.style.display = brk ? 'block' : 'none';
     if (lab !== wLab) { wLab = lab; bWave.style.visibility = lab ? 'visible' : 'hidden'; if (lab) bWave.innerHTML = iconLabel(lab); }
     spdLab.textContent = spd + '×'; bubbleSync();
@@ -539,6 +540,22 @@ GAMES.guard = (play, done, loc, Ls) => {
 
   /* ---------- ⭐ 說明 ---------- */
   const prog = c => ({ react: '(現在 ' + W.reactN + ' 次)', react1: '(現在 ' + (W.react[c.r] || 0) + ' 次)', accel: '(現在 ' + Math.floor(W.accel) + ')', towers: '(現在最多 ' + W.maxTowers + ' 座)' })[c.k] || '';
+  /** 元素核心:選一種元素升一級(規則在 guard_fx.js);可以先不選,之後停下來再選 */
+  function corePick() {
+    if (FRZ.on || !W || !(W.coreN > 0) || stage.querySelector('.overlay')) return;
+    const o = overlay('💠 元素核心', gdRow(zh('選一種元素升一級:那種元素的塔,攻擊多一成。兩種元素都有 1 級,這一關就能做它們的合體塔。每種最多 3 級。'), 'background:#fff7d6;font-size:20px'), null, '先不選'), pb = o.querySelector('.pb'), nm = e => GD.ELEM[e].em + GD.ELEM[e].n, opts = GD.coreOpts(W);
+    opts.forEach(e => {
+      const a = (W.core || {})[e] || 0, max = a >= GD.CORE.max, tw = W.allow.filter(k => !GD.TOWERS[k].pol && GD.elOf(GD.TOWERS[k]) === e), d = document.createElement('div'); d.className = 'row gdcore'; d.style.cssText = 'gap:12px;font-size:19px';
+      const mg = Object.values(GD.MERGE).filter(M => M.from.every(f => W.allow.includes(f[0])) && GD.mergeEls(M).includes(e) && !(M.tech && W.tk[M.tech])).map(M => { const q = GD.mergeEls(M).find(x => x !== e); return M.D.em + M.D.n + (!q || (W.core || {})[q] > 0 ? (a ? '(已經可以做)' : '(選了就可以做)') : '(還要' + nm(q) + ')'); });
+      d.innerHTML = `<div style="flex:1;min-width:0"><b style="font-size:22px">${zh(nm(e) + ' ' + a + ' 級')}</b><br>${zh('塔:' + tw.map(k => GD.TOWERS[k].em + GD.TOWERS[k].n).join('、'))}${mg.length ? '<br>🤝 ' + zh('合體塔:' + mg.join('、')) : ''}</div>`; pb.appendChild(d);
+      const b = pbtn(d, max ? '已經最高級' : '選 ' + GD.ELEM[e].n, () => { if (!GD.pickCore(W, e)) return; SND.ok(); toast(GD.ELEM[e].n + '元素核心 ' + W.core[e] + ' 級!這種塔的攻擊 +' + Math.round(W.core[e] * GD.CORE.dmg * 100) + '%', 2600); o.remove(); coreBtn(); if (W.coreN > 0) corePick(); }, max ? '' : 'ok', max); b.style.flex = 'none';
+    });
+  }
+  /** 停下來時的「選元素核心」按鈕:放在「要調整嗎?」的框裡,還有得選才出現 */
+  function coreBtn() {
+    brkBox.querySelectorAll('.gdcb').forEach(b => b.remove()); if (!W || !(W.coreN > 0)) return;
+    const d = document.createElement('div'); d.className = 'gdcb'; d.style.cssText = 'pointer-events:auto;margin-top:6px'; brkBox.appendChild(d); pbtn(d, '💠 選元素核心' + (W.coreN > 1 ? '(' + W.coreN + ' 次)' : ''), corePick, 'ok');
+  }
   function starHelp() {
     if (FRZ.on || !W) return;
     const row = (t, bgc) => gdRow(t, bgc ? 'background:' + bgc : '');
@@ -610,7 +627,6 @@ GAMES.guard = (play, done, loc, Ls) => {
     field: (e, now) => { fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.r, el: 'field' }); },      // 機關發動
     fieldUp: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: e.em + '✅' }); },      // 機關充好了
     fixT: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: e.n ? '💚+' + e.n : '🧼' }); },      // 修塔、淨化
-    clean: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🛁' }); once('clean', '🛁 愛乾淨的害蟲把身上的狀態清掉了!', 2600); },      // 特性:愛乾淨
     split: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '👥' }); SND.pop(); once('split', '👥 分身!跑出 2 隻小的,小的沒有除害獎勵', 2800); },      // 特性:分身
     shove: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💨' }); },      // 被推離道路
     lvcombo: e => { once('lc:' + e.n, '🌟 奇效組合:' + e.n + ',傷害多兩成!', 3000); },
@@ -795,7 +811,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     last = now; if (now - uiT > 250) { uiT = now; ui(); }
     draw(now); if (!stopped) raf = vRAF(loop);
   };
-  window.__gd = { evo: gdEvo, evoBook: gdEvoBook, towerPanel, fieldPanel, fieldInfo, buildPanel, closePanel, get pv() { return pv; }, get W() { return W; }, get L() { return L; }, get phase() { return phase; }, techTree, hideTable, get chiliPaid() { return chiliPaid; }, auto: null, spec: null, setSpd, mk, starHelp, prep, LO,
+  window.__gd = { evo: gdEvo, evoBook: gdEvoBook, towerPanel, fieldPanel, fieldInfo, buildPanel, closePanel, get pv() { return pv; }, get W() { return W; }, get L() { return L; }, get phase() { return phase; }, techTree, corePick, hideTable, get chiliPaid() { return chiliPaid; }, auto: null, spec: null, setSpd, mk, starHelp, prep, LO,
     loadout: o => { Object.assign(LO, o); if (prepO) { prepO.remove(); prepO = null; } mk(); },      // 冒煙測試:跳過出發畫面,直接用指定的流派、塔、英雄
     run: n => { for (let i = 0; i < n && phase === 'play' && !FRZ.on; i++) tick(vnow()); } };      // run:冒煙測試直接推進 n 步(無頭瀏覽器很少有畫面影格)
   mk(); prep(); last = vnow(); raf = vRAF(loop);
