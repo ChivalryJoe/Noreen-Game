@@ -72,7 +72,7 @@ HB_TASK.fold = (p, need) => {
   return {
     svg: `${wrDef(p, 'fold')}<rect width="700" height="380" rx="24" fill="#e0b67c"/><path d="M0 60 H700 M0 160 H700 M0 260 H700 M0 340 H700" stroke="#c79a66" stroke-width="3"/><path d="M260 100 H440 V280 H260Z" fill="#fffaf0"/>${need.slice(0, 2).map((q, i, L) => wrIn(q.k, 350 + (i - (L.length - 1) / 2) * 78, 190, L.length > 1 ? 76 : 108)).join('')}
       ${E.map(() => `<path class="wr-fl" ${HB_O}/>`).join('')}<path d="M260 100 H440 V280 H260Z" fill="none" stroke="#4a3826" stroke-width="2.500" stroke-dasharray="8 8" opacity=".5"/>
-      <g class="wr-ar" fill="none" stroke="#e8960a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${[0, 90, 180, 270].map(a => `<path transform="rotate(${a} 350 190)" d="M350 28 V66 m-13 -13 l13 14 l13 -14"/>`).join('')}</g>`, step: .25,
+      <g class="wr-ar" fill="none" stroke="#e8960a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${[0, 90, 180, 270].map(a => `<path class="wr-a" transform="rotate(${a} 350 190)" d="M350 28 V66 m-13 -13 l13 14 l13 -14"/>`).join('')}</g>`, step: .25,
     bind(s) {
       sv = s; const fl = [...s.querySelectorAll('.wr-fl')], ar = [...s.querySelectorAll('.wr-ar path')];
       run = wrEase(() => f, at => { at.forEach((q, i) => { const [a, b, t] = E[i], x = t[0] + (C[0] - t[0]) * q, y = t[1] + (C[1] - t[1]) * q; fl[i].setAttribute('d', `M${a} L${b} L${x.toFixed(1)} ${y.toFixed(1)}Z`); fl[i].setAttribute('fill', q > .5 ? 'url(#wrp-fold)' : '#fffaf0'); ar[i].style.opacity = q ? 0 : 1; }); return sv.isConnected; }); run();
@@ -130,6 +130,7 @@ function shopMain() {
   const sc = screen('fms wrs', `<div class="fbg">${wrScene(todPhase())}</div><div class="say">${zh(WR_HELP)}</div><div class="eelw wiggle wr-eel">${eelSVG(S.active, e.outfit, 96)}</div>
     <div class="wr-sign"><b>🎁 ${zh('包裹櫃台')}</b><div class="wr-n"></div><div id="shw">${zh('口袋裡有')} ${money(wallet().twd, 'twd')}</div></div><button class="wr-spot" data-s="buy" style="left:14px;top:124px;width:330px;height:270px"><span>🛒 ${zh('買東西')}</span></button><button class="wr-spot" data-s="sell" style="left:694px;top:176px;width:316px;height:262px"><span>💰 ${zh('賣食材')}</span></button>
     <button class="wr-spot" data-s="book" style="left:562px;top:290px;width:120px;height:146px">${WR_BOOK}<span>${zh('喜好')}</span></button><div class="wr-cards"></div>`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'shop');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();      // 自己畫背景(和農場一樣)
   const box = sc.querySelector('.wr-cards'), paint = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
   function render() {

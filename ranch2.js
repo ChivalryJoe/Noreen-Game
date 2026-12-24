@@ -102,6 +102,7 @@ function penScene(p) {
   const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#bfe6a0,#8cc66a 40%,#6aa84a)"></div>
     <div class="say" id="pmsg" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh(P.n + ':' + P.eat)}</div><div id="field"></div>
     <div id="trough" style="position:absolute;left:400px;top:560px;width:230px;height:84px;border-radius:14px;background:#a8743c;border:5px solid #7a5028;color:#fff;font-size:24px;text-align:center;line-height:74px;box-sizing:border-box">${zh('🍽️ 飼料槽')}</div><div id="tray" style="position:absolute;left:20px;top:660px;width:980px;height:90px"></div><div id="nest"></div>`);
+  saWatch(sc, 'ranch');
   const field = sc.querySelector('#field'), msg = t => { sc.querySelector('#pmsg').innerHTML = zh(t); say(t, key); };
   const pd = () => (r.pd[p] = r.pd[p] || {}), as = () => r.animals.filter(a => penOf(a) === p);
   let els = {};

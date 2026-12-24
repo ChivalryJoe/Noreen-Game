@@ -111,6 +111,7 @@ function wkMain() {
     <div id="plots">${[0, 1, 2].map(i => `<div class="plot" data-i="${i}" role="button" tabindex="0" style="left:${12 + i * 336}px"><div class="fw-plate"></div><div class="fw-tool"></div><div class="fw-in"></div><div class="fw-out"></div><div class="fw-steps"></div><div class="fw-bar"><i></i></div></div>`).join('')}</div>
     <div id="fwcr">${[0, 1, 2].map(i => `<div class="fw-crank" data-i="${i}" role="button" tabindex="0" style="left:${91 + i * 336}px">${WK_WHEEL}<span></span></div>`).join('')}</div>
     <button class="fw-spot" data-s="wool" style="left:268px">${WK_YARN}<span>${zh('毛線工坊')}</span></button><button class="fw-spot" data-s="book" style="left:604px">${WK_BOOK}<span>${zh('加工圖鑑')}</span></button>`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'factory');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();      // 自己畫背景(和農場一樣)
   const box = sc.querySelector('#plots'), cranks = sc.querySelector('#fwcr'), need = sc.querySelector('#fneed'), belt = sc.querySelector('.fw-belt');
   const paint = (el, h) => { if (el._h === h) return false; el._h = h; el.innerHTML = h; return true; };

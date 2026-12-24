@@ -887,3 +887,6 @@ input,select{font-family:inherit;color:var(--ink)}
 .fw-on{position:absolute;left:74px;top:88px;animation:fwstick .3s ease-out}
 @keyframes fwstick{from{transform:scale(1.6)}}
 @media (prefers-reduced-motion:reduce){.fw-belt.on i,.plot.ready .fw-out,.fw-it,.fw-on{animation:none}}
+
+/* 小鎮場景裡沒換成圖的向量零件,線也用深棕(sceneart.js 的 saWatch 會加 .sa) */
+.sa svg [stroke="#4a3826"]{stroke:#6b4226}

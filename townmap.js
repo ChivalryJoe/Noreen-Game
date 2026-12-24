@@ -301,6 +301,7 @@ function townMap(z, opt = {}) {
   tmFill(T);
   const sc = screen('tms', `<div id="tmap" class="${ph === 'night' || ph === 'dusk' ? 'lit' : ''}${fest ? ' fest' : ''}">${X ? X.ground(ph) : tmGround(ph)}<div class="tflags">${'<i></i>'.repeat(16)}</div>
     <div id="tlots"></div><div id="tdeco"></div><div id="tres"></div><div id="tsup"></div></div><div id="thud" role="button" tabindex="0"></div>${tmGoHTML(X, T)}`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'town');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();      // 地圖自己畫背景;傳照片只是不讓 screen() 多畫一次場景
   if (old0 && old0.dataset.z !== (z || 'center')) tmSlide(sc, old0, X ? 1 : -1);
   sc.querySelector('#tmap').dataset.z = z || 'center'; sc.querySelector('#tgo').onclick = () => { SND.pop(); tmGo(X ? 'center' : 'bay'); };

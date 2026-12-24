@@ -148,7 +148,15 @@
 - 使用者給了一張範例圖，要照那個風格自己畫。農場的背景、田、作物、溫室、稻草人、害蟲、車子和所有 Emoji 小圖示都換了。清單和重畫的方法在 `docs/farm-spec.md` 第 5 節。
 - 新檔 `sceneart.js`、`tools/scene_art.js`、`img/town/farm2/`、`img/town/icons/`。沒有改規則和存檔。食材圖（`ico()`）、花園鰻和上面的場景頁籤沒有換。
 - 順便修好：開注音時，農場下排小牌子的字會變得很大、被切掉。
-- **其他場景還沒換**（牧場、漁港、加工坊、雜貨舖、小鎮地圖），可以用同一套工具接著畫。
+- 其他場景後來也換了，見下一節。
 - 測試：`node --check`、`town_test`、`sw_test`、`gd_check -u`、`gd_content_test`、`gd_school_test`、`gd_smoke game` 都通過；Chromium 開、關注音沒有 console error、沒有破圖。沒跑：WebKit、黃金快照（農場畫面一定不同）、專案負責人電腦上的畫面測試。
 - **合併時要做**：`sw.js` 的 `VERSION` 加一（`FILES` 已經加了 `sceneart.js`）。
 - 待驗收：畫風；iPad 上載入快不快、順不順，待實機驗證。
+
+### 整個小鎮都換成繪本風（2026-12-24，分支 `feat/town-scenes`，還沒合併、版號還沒加）
+- 小鎮地圖、海灣、牧場、漁港、加工坊、毛線工坊、雜貨舖、銀行的向量圖、食材圖和 Emoji 都換成同一種畫風。做法和重畫的方法在 `docs/scene-art.md`。
+- 新檔 `sceneart_map.js`、`tools/scene_paint.js`、`img/town/art/`（約 10 MB，一個場景一包，用到才下載），小圖示多了 122 張。沒有改規則和存檔。
+- 銀行和毛線工坊原本是空的漸層背景，各補了一張。銀行點金庫也能進去。
+- **改了場景的向量圖或食材圖，要重跑 `tools/scene_paint.js`**，不然那張圖會變回平塗。
+- **合併時要做**：`sw.js` 的 `VERSION` 加一（`FILES` 已經加了 `sceneart_map.js`）。黃金快照的小鎮畫面一定會不同。
+- 待驗收：畫風；iPad 上第一次進場景要等多久、動畫順不順，待實機驗證。

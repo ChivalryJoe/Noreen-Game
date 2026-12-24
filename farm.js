@@ -107,7 +107,7 @@ function farm2() {
   const $ = s => sc.querySelector(s), box = $('#plots'), need = $('#fneed'), bg = $('.fbg');
   const load = c => FARM_OK[c] || upg(`town/farm2/${c}.webp`, () => { FARM_OK[c] = 1; if (!ready) return; clearTimeout(load.t); load.t = setTimeout(() => { if (sc.isConnected) render(); }, 60); });      // 一次載好幾張,等一下再一起畫
   let ready = false; const bgCode = () => `farm_bg_${on('season') ? seasonNow().i : 0}_${ph}`; FARM_ART.concat(bgCode()).forEach(load);      // 背景只載現在這一季、這個時間的
-  saWatch(sc);
+  saWatch(sc, 'farm');
   const paint = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
   const at = i => i - FM_PG * 8;      // 田的編號 → 畫面上第幾格
   function view(i) {

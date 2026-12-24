@@ -212,6 +212,7 @@ const PA_BOX = [80, 944, 462, 640];      // 動物走動的範圍(腳的位置)
 function paRanch() {
   const msgs = (R2(), ranchTick()), r = R2(), ph = todPhase(), N = ph === 'night', key = paKey();
   const sc = screen('pa-ranch', `<div class="pa-bg">${paField(ph)}</div><div class="say">${zh(PA_HELP)}</div><div id="fneed"></div><div id="pa-pens"></div><div id="pa-hit"></div><div id="pa-field"></div><div class="pa-bar"></div>`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'ranch');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();
   const pens = sc.querySelector('#pa-pens'), field = sc.querySelector('#pa-field'), need = sc.querySelector('#fneed'), bar = sc.querySelector('.pa-bar'), msg = t => say(t, key);
   const paint = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
@@ -293,6 +294,7 @@ function paWalk() {
   const left = all.filter(a => a.gz !== d), H = paHerd(paPick(left.length ? left : all, PA_MAX)); let st = 'go';
   const sc = screen('pa-walk', `<div class="pa-bg"><svg viewBox="0 0 1024 768" width="1024" height="768">${paSky(ph)}</svg></div><div class="pa-world">${paWorld(ph)}<div id="pa-herd"></div></div><div id="pa-lead">${PA_GRASS}</div>
     <div class="pa-way"><i></i></div><div class="say pa-tip">${zh('按住草地,拿出一把青草。慢慢往右邊走,動物就會跟著你上山坡!')}</div><div class="pa-end"></div>`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'ranch');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();
   const W = sc.querySelector('.pa-world'), box = sc.querySelector('#pa-herd'), G = sc.querySelector('#pa-lead'), dot = sc.querySelector('.pa-way i'), end = sc.querySelector('.pa-end'), tip = sc.querySelector('.pa-tip');
   H.sort((a, b) => PA_GAIT[b.sp].v - PA_GAIT[a.sp].v || (a.sp < b.sp ? -1 : 1));      // 走得快的在前面,同一種的走在一起
@@ -351,7 +353,7 @@ function paCollect(open) {
   SND.ok(); if (!g.length) return; const m = '收成了 ' + g.join('、') + orderMsg(was); toast(m, 2800); say(m, paKey());
 }
 const PA_STRAW = [0, 1].map(k => `<svg viewBox="0 0 190 130" width="190" height="130"><g fill="none" stroke-linecap="round">${Array.from({ length: 17 }, (_, i) => { const x = 28 + (i * 47 + k * 31) % 104, y = 30 + (i * 29 + k * 13) % 74, a = ((i * 53 + k * 40) % 120 - 60) * Math.PI / 180, dx = Math.cos(a) * 46, dy = Math.sin(a) * 34; return `<path d="M${x - dx / 3} ${y - dy / 3} Q${x + dx / 2} ${y - 8} ${x + dx} ${y + dy}" stroke="#a87c2e" stroke-width="12"/><path d="M${x - dx / 3} ${y - dy / 3} Q${x + dx / 2} ${y - 8} ${x + dx} ${y + dy}" stroke="${['#f3cf6a', '#e8bd52', '#fadf92'][i % 3]}" stroke-width="7.5"/>`; }).join('')}</g></svg>`);
-const paEgg = sp => `<svg viewBox="0 0 64 78" width="64" height="78"><path d="M32 4 Q58 26 58 48 Q56 74 32 74 Q8 74 6 48 Q6 26 32 4Z" fill="${{ chicken: '#f0c9a0', duck: '#d8ebe0', turkey: '#f6ead2' }[sp]}" ${paO(3)}/><path d="M22 24 Q15 34 16 44" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>${sp === 'turkey' ? '<path d="M38 22 h1 M46 40 h1 M34 48 h1 M44 60 h1 M24 60 h1 M30 34 h1" stroke="#b98a5a" stroke-width="5" stroke-linecap="round"/>' : ''}</svg>`;
+const paEgg = sp => `<svg viewBox="0 0 64 78" width="64" height="78"><path d="M32 4 C48 4 59 30 58 48 Q56 74 32 74 Q8 74 6 48 C5 30 16 4 32 4Z" fill="${{ chicken: '#f0c9a0', duck: '#d8ebe0', turkey: '#f6ead2' }[sp]}" ${paO(3)}/><path d="M22 24 Q15 34 16 44" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>${sp === 'turkey' ? '<path d="M38 22 h1 M46 40 h1 M34 48 h1 M44 60 h1 M24 60 h1 M30 34 h1" stroke="#b98a5a" stroke-width="5" stroke-linecap="round"/>' : ''}</svg>`;
 const paInside = (wall, floor) => `<svg viewBox="0 0 1024 768" width="1024" height="768"><rect width="1024" height="768" fill="${wall[0]}"/><path d="${Array.from({ length: 12 }, (_, i) => `M${i * 92} 0 V560`).join(' ')}" stroke="${wall[1]}" stroke-width="5"/><path d="M0 74 H1024" stroke="${wall[1]}" stroke-width="16"/><path d="M0 ${floor[2]} Q300 ${floor[2] - 14} 600 ${floor[2]} T1024 ${floor[2] - 4} V768 H0Z" fill="${floor[0]}"/><path d="${Array.from({ length: 34 }, (_, i) => `M${(i * 173) % 1010} ${floor[2] + 24 + (i * 67) % (740 - floor[2])} l${24 + i % 3 * 8} ${i % 2 ? 8 : -8}`).join(' ')}" stroke="${floor[1]}" stroke-width="5" stroke-linecap="round"/></svg>`;
 const PA_JOB = {
   egg: { t: n => `把稻草撥開,找出 ${n} 顆蛋`, say: '用手指把稻草撥開,找找看蛋在哪裡' },
@@ -424,7 +426,7 @@ penScene = function (p) {
   paPenOld(p); const sc = stage.firstChild, field = sc.querySelector('#field'), bg = sc.querySelector(':scope>div'); let skip = 0;
   sc.classList.add('pa-in'); bg.innerHTML = paInside(...PA_ROOM[p]);
   // 原本的 draw() 照 animals 的順序放元素,所以用順序對回是哪一隻
-  const skin = () => { const as = R2().animals.filter(a => penOf(a) === p); [...field.children].forEach((el, i) => { const t = el.firstChild, a = as[i]; if (!a || !t || t.nodeType !== 3) return; const f = document.createElement('div'); f.className = 'pa-ani pa-pin'; f.style.width = paSize(a) + 'px'; f.innerHTML = `<div class="pa-f">${paSVG(a)}</div>`; el.replaceChild(f, t); el._x = parseFloat(el.style.left); }); };
+  const skin = () => { const as = R2().animals.filter(a => penOf(a) === p); [...field.children].forEach((el, i) => { const t = el.firstChild, a = as[i]; if (!a || !t || (t.nodeType !== 3 && t.className !== 'saic')) return;      /* Emoji 可能已經被 sceneart.js 換成小圖 */ const f = document.createElement('div'); f.className = 'pa-ani pa-pin'; f.style.width = paSize(a) + 'px'; f.innerHTML = `<div class="pa-f">${paSVG(a)}</div>`; el.replaceChild(f, t); el._x = parseFloat(el.style.left); }); };
   const turn = () => [...field.children].forEach(el => { const x = parseFloat(el.style.left), f = el.firstChild; if (el._x != null && x !== el._x && f.classList) f.classList.toggle('pa-l', x < el._x); el._x = x; });      // 臉朝要走過去的方向
   skin(); new MutationObserver(() => { skin(); turn(); }).observe(field, { childList: true, subtree: true, attributeFilter: ['style'] });
   const hb = [...sc.querySelectorAll('.btn')].find(b => b.innerHTML === iconLabel('🧺 收成'));

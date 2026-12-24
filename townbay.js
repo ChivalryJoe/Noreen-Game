@@ -179,6 +179,7 @@ const BAY_FRONT = {      // 蓋在小鰻身體下面的東西(小鰻沒有腳,�
 function bayGym() {
   const T = townData(), lv = tmLv(T, 'gym'), e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
   const sc = screen('tms', `<div class="bscn">${BAY_GYM_BG}<div id="geel"><div>${eelSVG(S.active, e.outfit, 200)}</div><svg id="gbell" viewBox="-60 -30 120 60" width="180" height="90">${bayBell(0, 0, 2)}</svg></div><div id="gfr">${BAY_FRONT.tub}</div></div><div class="title" style="top:14px;font-size:30px">${zh('海洋健身房')}</div><div id="gmsg" class="say"></div><div id="gbar"><i></i></div><div id="gctl"></div>`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'town');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();
   const $ = id => sc.querySelector('#' + id), eel = $('geel'), ctl = $('gctl'), msg = t => { $('gmsg').innerHTML = zh(t); };
   let k = null, p = 0, cool = 0, v = 0, side = '', hold = 0, tick = 0;
@@ -225,6 +226,7 @@ const BAY_PARK_BG = `<svg class="tbg" viewBox="0 0 1024 768" width="1024" height
 function bayPark() {
   const T = townData(), lv = tmLv(T, 'play'), e = S.eels[S.active];
   const sc = screen('tms', `<div class="bscn">${BAY_PARK_BG}${Object.keys(BAY_TOY).map(k => { const B = BAY_TOY[k], ok = B.lv <= lv; return `<div class="btoy${ok ? '' : ' lock'}" data-k="${k}" role="button" tabindex="0" style="left:${B.x}px"><svg viewBox="0 0 300 340" width="300" height="340">${B.svg}</svg>${k === 'swing' ? '<div class="mv sw"><svg viewBox="0 0 90 210" width="90" height="210"><path d="M12 0 V196 M78 0 V196" stroke="#4a3826" stroke-width="4"/><rect x="2" y="192" width="86" height="14" rx="6" fill="#e5605a" stroke="#4a3826" stroke-width="3"/></svg><span class="rd"></span></div>' : k === 'saw' ? '<div class="mv sa"><i></i><span class="rd l"></span><span class="rd r"></span></div>' : '<div class="mv sl"><span class="rd"></span></div>'}<div class="tnm">${ok ? '' : '🔒 '}${zh(ok ? B.n : `${B.n}:遊戲場 ${B.lv} 級`)}</div></div>`; }).join('')}</div><div class="title" style="top:14px;font-size:30px">${zh('珊瑚遊戲場')}</div><div class="say" id="gmsg">${zh(T.playD === gDay() ? '今天的獎勵領過了,還是可以繼續玩喔!' : '點遊樂設施,大家輪流玩!')}</div>`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'town');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();
   // 排隊的人:小鰻先玩,再來是居民、住客和今天上岸散步的朋友
   const Q = ['eel', ...shuffle([...tmResidents(T), ...T.home, ...bayVisit(T)].filter(f => bayWhere(f) === 'land'))];

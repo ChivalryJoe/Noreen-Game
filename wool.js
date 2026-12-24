@@ -42,17 +42,26 @@ const COLD = new Set('wuling qingjing hehuan yushan alishan sapporo otaru furano
 function woolSync() { WOOLS.filter(w => w.t === 'decor' && (wd().made[w.id] || 0) > 0).forEach(w => { if (!DECOR.some(d => d.id === 'wl_' + w.id)) DECOR.push({ id: 'wl_' + w.id, ic: w.ic, n: w.n, w: 'in', k: w.k }); }); }
 const _pd2 = placeDecor; placeDecor = function (sc, room, edit) { woolSync(); return _pd2(sc, room, edit); };
 
+// 毛線工坊的房間:條紋壁紙、毛線架、木地板
+const WOOL_BG = (() => {
+  const K = 'stroke="#4a3826" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"', C = ['#f194a4', '#f7cf57', '#8fb8dc', '#a5cf7c', '#c9b0dc', '#ee9a5a', '#fbf0dc'];
+  const ball = (x, y, c) => `<circle cx="${x}" cy="${y}" r="26" fill="${c}" ${K}/><path d="M${x - 20} ${y - 10} Q${x} ${y - 20} ${x + 20} ${y - 8} M${x - 24} ${y + 4} Q${x} ${y - 6} ${x + 24} ${y + 6} M${x - 8} ${y - 23} Q${x - 18} ${y} ${x - 6} ${y + 23}" fill="none" stroke="#4a3826" stroke-width="2" opacity=".45"/>`;
+  return `<svg viewBox="0 0 1024 768" width="1024" height="768"><rect width="1024" height="768" fill="#fbe6e4"/><path d="${Array.from({ length: 13 }, (_, i) => `M${i * 84} 0 h42 V700 h-42Z`).join('')}" fill="#f8dbda"/>
+    <rect y="690" width="1024" height="78" fill="#dcae74" ${K}/><path d="M0 730 H1024 M160 692 L130 768 M400 692 L386 768 M640 692 L650 768 M880 692 L910 768" stroke="#b98a52" stroke-width="2.5" fill="none"/>
+    <rect x="-10" y="72" width="880" height="14" rx="4" fill="#c98f55" ${K}/>${Array.from({ length: 7 }, (_, i) => ball(300 + i * 60, 45, C[i % 7])).join('')}</svg>`;
+})();
 function woolShop() {
   const W = wd(), e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
   if (!W.tip) { W.tip = 1; S.wool = (S.wool || 0) + 3; save(); }
-  const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#ffe3ec,#fff2f6 60%,#f0c8d6)"></div>
+  const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0">${WOOL_BG}</div>
     <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('羊毛要梳毛、紡線、編織,才會變成毛線做的東西。')}</div>
     <div id="wsum" style="position:absolute;left:640px;top:152px;font-size:26px;color:#8a3a5a"></div><div id="wcards"></div>`);
+  saWatch(sc, 'factory');
   const draw = () => {
     sc.querySelector('#wsum').innerHTML = '🧶 ' + zh('羊毛') + ' x' + (S.wool || 0);
     sc.querySelector('#wcards').innerHTML = WOOLS.map((w, i) => {
       const has = W.pats.includes(w.id), made = W.made[w.id] || 0, own = w.t === 'wear' && S.outfits.includes(w.fit), enough = (S.wool || 0) >= w.c;
-      return `<div class="wc" data-id="${w.id}" style="position:absolute;left:${18 + (i % 4) * 242}px;top:${196 + Math.floor(i / 4) * 176}px;width:230px;height:170px;background:${has ? '#fff' : '#e8e0e4'};border:4px solid ${has && enough ? '#ff8aa8' : '#d8c0c8'};border-radius:18px;text-align:center;cursor:pointer;box-sizing:border-box;padding-top:6px;line-height:1.3">
+      return `<div class="wc" data-id="${w.id}" style="position:absolute;left:${18 + (i % 4) * 242}px;top:${196 + Math.floor(i / 4) * 176}px;width:230px;height:170px;background:${has ? '#fffaf0' : '#efe4dc'};border:4px solid ${has && enough ? '#e88a94' : '#cdb49c'};border-radius:18px;text-align:center;cursor:pointer;box-sizing:border-box;padding-top:6px;line-height:1.3">
         <div style="font-size:${has ? 44 : 32}px;line-height:1.1;${has ? '' : 'filter:grayscale(1);opacity:.5'}">${has ? w.ic : '❓'}</div><div style="font-size:20px">${zh(has ? w.n : '圖樣還沒拿到')}</div>
         <div style="font-size:18px;color:#8a3a5a">${has ? '🧶 ' + w.c + ' ' + (w.t === 'wear' ? zh(own ? '已經有了' : '可穿') : zh('做了 ' + made + ' 個')) : zh('冬天節慶、寒冷景點')}</div></div>`;
     }).join('');

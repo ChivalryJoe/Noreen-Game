@@ -127,7 +127,7 @@
 
 - 重畫：`NODE_PATH=$(npm root -g) node tools/scene_art.js [代號的一部分] [-s 總表.png]`，要有 playwright。要改圖就改這支檔案，不要直接改 webp。
 - 農場的圖在 `img/town/farm2/`，代號列在 `farm.js` 的 `FARM_ART`；背景另外載，只載現在這一季、這個時間的一張。
-- 小圖示在 `img/town/icons/`，對照表是 `sceneart.js` 的 `SA_IC`。程式照樣寫 Emoji，畫面會自動換成圖；其他場景要用，在畫面裝好後呼叫 `saWatch(sc)`。
+- 小圖示和其他場景的圖：看 `docs/scene-art.md`。
 - 害蟲照真的樣子畫，不加大眼睛和笑臉。
 
 | 代號 | 畫面大小 | 內容 | 缺圖時 |
