@@ -39,7 +39,7 @@ function saBin(p, len) {
   const u = `img/town/art/${p}.bin?v=${SA_VER[p]}`;
   return fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => {
     if (b.byteLength !== len) throw len;
-    if (window.caches) caches.has('eel-art').then(h => h && caches.open('eel-art').then(ca => ca.keys().then(K => K.forEach(q => { if (q.url.includes(`/art/${p}.bin`) && !q.url.endsWith(u)) ca.delete(q); })))).catch(() => { });      // 舊版的圖包清掉,不佔空間
+    try { if (window.caches) caches.has('eel-art').then(h => h && caches.open('eel-art').then(ca => ca.keys().then(K => K.forEach(q => { if (q.url.includes(`/art/${p}.bin`) && !q.url.endsWith(u)) ca.delete(q); })))).catch(() => { }); } catch (e) { }      // 舊版的圖包清掉,不佔空間
     return b;
   });
 }
