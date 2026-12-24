@@ -152,7 +152,9 @@ const SKIN = {
 };
 const PIG_SPOT = '<path d="M44 44 Q60 42 60 56 Q50 66 40 58 Q36 48 44 44Z M82 64 Q96 58 98 72 Q92 86 80 80 Q74 70 82 64Z" fill="#8a5a4a" opacity=".55" stroke="none"/>';
 // 頭上戴的、脖子戴的要放多大;單位圖寬 60
-const AN_HEAD = { chicken: [-1, -12, .5], duck: [-2, -13, .55], turkey: [-1, -10, .44], pig: [2, -18, .62], dairy: [0, -14, .62], beef: [0, -14, .62], sheep: [-3, -13, .6], goat: [0, -11, .52] }, AN_NECK = { chicken: .5, duck: .5, turkey: .46, pig: .82, dairy: .78, beef: .78, sheep: .66, goat: .56 };
+const AN_HEAD = { chicken: [-1, -12, .5], duck: [-2, -13, .55], turkey: [-1, -10, .44], pig: [2, -18, .62], dairy: [0, -14, .62], beef: [0, -14, .62], sheep: [-3, -13, .6], goat: [0, -11, .52] }, AN_NECK = { chicken: .5, duck: .5, turkey: .46 },
+  // 四隻腳的:頭和身體會蓋住脖子,所以脖子的飾品另外疊在最上層,和頭一起動。[脖子的 x, y, 往上, 往下, 飾品往右, 往下, 轉, 大小];前四個要和 paQuad 的 paNeck 一樣
+  AN_NK4 = { pig: [98, 68, -6, 34, 10, 21, -24, .62], dairy: [100, 60, -26, 54, 15, 8, -22, .62], beef: [100, 60, -26, 54, 15, 8, -22, .62], sheep: [100, 62, -34, 50, 13, 3, -20, .58], goat: [102, 60, -44, 52, 15, -8, -18, .5] };
 /* 一隻動物。a = { sp, skin 花色編號, baby, m 公 };o = { wear:{head,neck} 飾品, wool:[14 撮長度], wc 羊毛顏色, shorn, ov 蓋在身體上的 SVG(泥巴、葉子;身體大約 x 28~108、y 46~96) }
    動作用 class 控制,加在外層:pa-s1 / pa-s2 走路、pa-eat 低頭、pa-sleep 睡覺(見 try.css) */
 function animal(a, o = {}) {
@@ -161,8 +163,9 @@ function animal(a, o = {}) {
   let top = d.top, bot = d.bot; const map = SKIN[sp][a.skin || 0] || {}, paint = s => s.replace(/#[0-9a-f]{6}/g, c => map[c] || c);
   if (o.wc && sp === 'sheep') top = top.split('#fffaf0').join(o.wc);
   if (!baby || !BIRD[sp]) { top = paint(top); bot = paint(bot); }
-  const H = AN_HEAD[sp], k = baby ? 1.5 : 1, hd = w.head ? `<g transform="translate(${H[0]} ${H[1] * (baby && BIRD[sp] ? 1.7 : 1)}) scale(${H[2] * k})">${craftWear(w.head)}</g>` : '', nk = w.neck ? `<g transform="scale(${AN_NECK[sp] * (baby ? .8 : 1)})">${craftWear(w.neck)}</g>` : '';
-  top = top.replace('<!--N-->', nk).replace('<!--H-->', hd) + (sp === 'pig' && a.skin === 3 ? PIG_SPOT : '') + (o.ov || '');
+  const H = AN_HEAD[sp], k = baby ? 1.5 : 1, hd = w.head ? `<g transform="translate(${H[0]} ${H[1] * (baby && BIRD[sp] ? 1.7 : 1)}) scale(${H[2] * k})">${craftWear(w.head)}</g>` : '', Q = AN_NK4[sp], nk = w.neck && !Q ? `<g transform="scale(${AN_NECK[sp] * (baby ? .8 : 1)})">${craftWear(w.neck)}</g>` : '',
+    nk4 = w.neck && Q ? `<g transform="translate(${Q[0]} ${Q[1]})"><g class="pa-neck" style="--up:${Q[2]}deg;--dn:${Q[3]}deg"><g transform="rotate(${-Q[2]}) translate(${Q[4]} ${Q[5]}) rotate(${Q[6]}) scale(${Q[7]})">${craftWear(w.neck)}</g></g></g>` : '';
+  top = top.replace('<!--N-->', nk).replace('<!--H-->', hd) + (sp === 'pig' && a.skin === 3 ? PIG_SPOT : '') + nk4 + (o.ov || '');
   return `<svg viewBox="0 0 160 130" width="100%" style="--lie:${d.lie}px;display:block;overflow:visible"><ellipse cx="72" cy="124" rx="52" ry="6" fill="#33401a" opacity=".16"/><g fill="none" ${paO(d.w)}>${bot}<g class="pa-bod">${top}</g><path class="pa-zz" d="M128 24 h12 l-12 14 h12 M146 6 h9 l-9 10 h9" stroke="#fff" stroke-width="4"/></g></svg>`;
 }
 
@@ -202,7 +205,7 @@ function npc(id, o = {}) {
   const arm = (x0, [x, y]) => `<path d="M${x0} 130 Q${(x0 + x) / 2 + (x0 < 80 ? -8 : 8)} ${(130 + y) / 2 + 4} ${x} ${y}" stroke-width="21"/><path d="M${x0} 130 Q${(x0 + x) / 2 + (x0 < 80 ? -8 : 8)} ${(130 + y) / 2 + 4} ${x} ${y}" stroke="${cl}" stroke-width="16"/><circle cx="${x}" cy="${y}" r="9" fill="${c.fur}"/>`;
   const arms = arm(50, A[0]) + arm(110, A[1]);
   const body = `${TAIL[id] || ''}<ellipse cx="62" cy="204" rx="16" ry="9" fill="${c.fur}"/><ellipse cx="98" cy="204" rx="16" ry="9" fill="${c.fur}"/><path d="M50 122 Q80 108 110 122 Q124 160 116 196 Q80 206 44 196 Q36 160 50 122Z" fill="${cl}"/>${id === 'bear' ? '<path d="M62 124 L80 146 L98 124" stroke="#fffaf0" stroke-width="7"/>' : ''}${id === 'pigchef' ? '<path d="M58 134 H102 V190 Q80 196 58 190Z" fill="#fff" stroke-width="2"/><path d="M60 168 H100" stroke-width="2"/>' : ''}${id === 'granny' ? '<path d="M46 128 Q80 160 114 128 L118 150 Q80 178 42 150Z" fill="#e8d0e0"/>' : ''}`;
-  const hatY = id === 'frog' ? 22 : 34, face = `${EARS[EAR_OF[id]](c)}<path d="M80 26 Q132 26 131 74 Q128 118 80 118 Q32 118 29 74 Q28 26 80 26Z" fill="${c.fur}"/>${MARK[id] || ''}${spot}${cheek}${eye(-1)}${eye(1)}${nose}${mouth}${id === 'granny' ? '<g stroke-width="2.5"><circle cx="60" cy="70" r="13"/><circle cx="100" cy="70" r="13"/><path d="M73 70 h14"/></g>' : ''}`;
+  const hatY = id === 'frog' ? 17 : 34, face = `${EARS[EAR_OF[id]](c)}<path d="M80 26 Q132 26 131 74 Q128 118 80 118 Q32 118 29 74 Q28 26 80 26Z" fill="${c.fur}"/>${MARK[id] || ''}${spot}${cheek}${eye(-1)}${eye(1)}${nose}${mouth}${id === 'granny' ? '<g stroke-width="2.5"><circle cx="60" cy="70" r="13"/><circle cx="100" cy="70" r="13"/><path d="M73 70 h14"/></g>' : ''}`;
   const g = c.kid ? 'transform="translate(20 53) scale(.76)"' : '';
   return `<svg viewBox="0 0 160 220" width="100%" height="100%" style="display:block;overflow:visible"><g fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" ${g}>${o.nobody ? '' : `<ellipse cx="80" cy="212" rx="48" ry="7" fill="#33401a" opacity=".16" stroke="none"/>${body}${o.arm && /belly|hold|cheek|up/.test(o.arm) ? '' : arms}`}${face}${o.nobody ? '' : `${w.neck ? `<g transform="translate(80 121) scale(1.1)">${craftWear(w.neck)}</g>` : ''}${o.arm && /belly|hold|cheek|up/.test(o.arm) ? arms : ''}`}${w.head ? `<g transform="translate(80 ${hatY}) scale(1.35)">${craftWear(w.head)}</g>` : ''}${o.ov || ''}</g></svg>`;
 }
