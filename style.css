@@ -890,3 +890,18 @@ input,select{font-family:inherit;color:var(--ink)}
 
 /* 小鎮場景裡沒換成圖的向量零件,線也用深棕(sceneart.js 的 saWatch 會加 .sa) */
 .sa svg [stroke="#4a3826"]{stroke:#6b4226}
+/* 小鎮裡的朋友去背:圖本來就是透明的,拿掉後面的圓底;走在路上的放大一點、腳下有影子,訪客的影子是粉紅色 */
+.sat .fface{background:none;border-radius:0}
+.sat .fface>img{inset:0;width:100%;height:100%}
+.sat svg[viewBox="-14 -12 238 224"]{background:none!important;border-radius:0!important}
+.sat .trs{filter:none}
+.sat .trs>.fface,.sat .trs>svg{position:relative;transform:scale(1.32);transform-origin:50% 92%}
+.sat .trs::before{content:"";position:absolute;left:6%;right:6%;bottom:-5px;height:17px;border-radius:50%;background:rgba(70,48,20,.24)}
+.sat .trs.vis::after{content:none}
+.sat .trs.vis::before{left:-6%;right:-6%;bottom:-8px;height:23px;background:rgba(255,120,155,.42);border:3px dashed #ff8aa8;box-sizing:border-box}
+.sat .trs>.fface>img{object-position:50% 100%}
+.sat .trs>.tbb{bottom:82px}
+.sat .trs.swim::before{background:rgba(255,255,255,.4)}
+.sat .trs.swim.vis::before{background:rgba(255,160,190,.45)}
+.sat .portrait:has(.fface,svg[viewBox="-14 -12 238 224"]){background:none;border-color:transparent;box-shadow:none;filter:drop-shadow(0 5px 4px rgba(40,26,10,.45))}
+.sat .portrait .fface{transform:scale(1.35);transform-origin:50% 75%}

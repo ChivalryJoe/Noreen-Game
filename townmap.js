@@ -278,6 +278,15 @@ function tmAfter(up, who) {      // 交完訂單、完成心願之後:升級、�
   if (who) { const R = TM_RES[who], i = T.st[who] || 0, s = R.st[i]; if (s && (T.fr[who] || 0) >= s[0]) { T.st[who] = i + 1; save(); TMQ.push(next => tmStory(who, i, next)); } }
   tmFestCheck(T);
 }
+// 朋友站的位置:試 12 個地方,選離大家最遠的,才不會擠成一團。L = 其他人的 [x, y];上下看起來比較近,所以加倍算
+function tmRoom(mk, L) { let b = null, m = -1; for (let i = 0; i < 12; i++) { const p = mk(), d = Math.min(1e6, ...L.map(q => (q[0] - p[0]) ** 2 + ((q[1] - p[1]) * 1.6) ** 2)); if (d > m) { m = d; b = p; } } return b; }
+// 腳貼地:圖檔下面有留白(矮矮的動物留得多),量一次最低的地方,往下移到影子上。游泳的不用
+const TM_FOOT = {};
+function tmFoot(el) {
+  const im = el.querySelector('.fface>img'); if (!im || el.classList.contains('swim')) return;
+  const go = () => { let f = TM_FOOT[im.src]; if (f == null) { f = 0; try { const c = document.createElement('canvas'), g = c.getContext('2d'), n = 48; c.width = c.height = n; g.drawImage(im, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let y = n - 1; while (y > n / 2 && !d.subarray(y * n * 4, (y + 1) * n * 4).some((v, i) => i % 4 === 3 && v > 60)) y--; f = Math.round((n - 1 - y) / n * 100); } catch (e) { } TM_FOOT[im.src] = f; } if (f) im.style.transform = `translateY(${f}%)`; };
+  if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true });
+}
 function tmStory(who, i, next) { const R = TM_RES[who]; dialog(R.st[i][1].map(t => [face(who, 130), R.n, t]), next); }
 function tmLvShow(lv, next) {
   const mv = Object.values(TM_RES).filter(r => r.lv === lv), dc = Object.values(TM_DECO).filter(d => !d.lim && d.lv === lv), up = TM_UP.findIndex(u => u && u.lv === lv);
@@ -347,14 +356,14 @@ function townMap(z, opt = {}) {
     d.p = gDay(); invAdd('蘋果', 2); save(); SND.ok(); toast('摘到 2 個蘋果!明天還會再長'); deco();
   };
   /* 居民和訪客:在鎮中心慢慢走;有訂單的頭上有泡泡 */
-  const pos = {}, step = id => { pos[id] = [230 + Math.random() * 520, 400 + Math.random() * 190]; };
+  const pos = {}, step = id => { pos[id] = tmRoom(() => [230 + Math.random() * 520, 400 + Math.random() * 190], Object.keys(pos).filter(k => k !== id).map(k => pos[k])); };
   function people() {
     if (X) return X.people($('tres'), T);
     const box = $('tres'), ids = [...tmResidents(T), 'vis'];
     [...box.children].forEach(c => { if (!ids.includes(c.dataset.r) || (c.dataset.r === 'vis' && c.dataset.f !== T.vis.f)) c.remove(); });
     ids.forEach(r => {
       let el = box.querySelector(`[data-r="${r}"]`); const vis = r === 'vis', o = !vis && T.ord.find(x => x.who === r), q = vis ? !T.vis.ok && T.vis.w : o && o.need[0], rdy = vis ? q && tmHave(q) >= q.n : o && tmReady(o);
-      if (!el) { step(r); el = document.createElement('div'); el.className = 'trs' + (vis ? ' vis' : ''); el.dataset.r = r; el.dataset.f = vis ? T.vis.f : r; el.setAttribute('role', 'button'); el.tabIndex = 0; el.innerHTML = `<div class="tbb"></div>${face(vis ? T.vis.f : r, 66)}`; el.style.cssText = `left:${pos[r][0]}px;top:${pos[r][1]}px;z-index:${Math.round(pos[r][1] + 66)}`; box.appendChild(el); }
+      if (!el) { step(r); el = document.createElement('div'); el.className = 'trs' + (vis ? ' vis' : ''); el.dataset.r = r; el.dataset.f = vis ? T.vis.f : r; el.setAttribute('role', 'button'); el.tabIndex = 0; el.innerHTML = `<div class="tbb"></div>${face(vis ? T.vis.f : r, 66)}`; el.style.cssText = `left:${pos[r][0]}px;top:${pos[r][1]}px;z-index:${Math.round(pos[r][1] + 66)}`; box.appendChild(el); tmFoot(el); }
       const h = q ? (o && o.wr ? '<span class="tpic" style="font-size:34px">🎁</span>' : tmPic(q, 34)) + (rdy ? '<b>✔</b>' : '') : '', bb = el.firstChild; if (bb._h !== h) { bb._h = h; bb.innerHTML = h; bb.style.display = h ? '' : 'none'; bb.classList.toggle('ok', !!rdy); }
     });
   }

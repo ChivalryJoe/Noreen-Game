@@ -129,10 +129,10 @@ const BAY = {
     [...box.children].forEach(c => { if (!L.some(x => x[0] === c.dataset.r)) c.remove(); });
     L.forEach(([f, z, vis]) => {
       if (box.querySelector(`[data-r="${f}"]`)) return; const el = document.createElement('div'); el.className = 'trs' + (vis ? ' vis' : '') + (z === 'sea' || z === 'pond' ? ' swim' : ''); el.dataset.r = f; el.dataset.w = z; el.setAttribute('role', 'button'); el.tabIndex = 0;
-      el.setAttribute('aria-label', (TM_RES[f] || FRIENDS[f]).n); el.innerHTML = face(f, 66); BAY.step(el); box.appendChild(el);
+      el.setAttribute('aria-label', (TM_RES[f] || FRIENDS[f]).n); el.innerHTML = face(f, 66); BAY.step(el); box.appendChild(el); tmFoot(el);
     });
   },
-  step(el) { const [x, y, w, h] = BAY_ZONE[el.dataset.w], t = y + Math.random() * h; el.style.left = x + Math.random() * w + 'px'; el.style.top = t + 'px'; el.style.zIndex = Math.round(t + 66); },
+  step(el) { const [x, y, w, h] = BAY_ZONE[el.dataset.w], box = document.getElementById('tres'), [l, t] = tmRoom(() => [x + Math.random() * w, y + Math.random() * h], [...(box ? box.children : [])].filter(c => c !== el).map(c => [parseFloat(c.style.left), parseFloat(c.style.top)])); el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.zIndex = Math.round(t + 66); },
   tap(T, f) {
     const R = TM_RES[f]; if (R) return dialog([[face(f, 130), R.n, '遊戲場好好玩!你也一起來吧!']]);
     const F = FRIENDS[f], hi = T.home.includes(f) ? '我住在朋友公寓,每天都可以看海,好開心!' : bayWhere(f) === 'sea' ? '我從海裡游過來看你!' : bayWhere(f) === 'pond' ? '我住在淡水裡,所以在池塘這邊等你!' : '海灣的風好舒服,我來這裡散步。';

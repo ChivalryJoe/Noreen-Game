@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 場景小圖:把畫面上的 Emoji 換成同一種繪本風的圖(小鎮的場景都用) =====
+/* ===== 場景小圖:把畫面上的 Emoji 換成同一種繪本風的圖(小鎮的場景和大部分畫面都用) =====
    圖由 tools/scene_art.js 畫成 img/town/icons/<代號>.webp,再由 tools/scene_paint.js 打包成 img/town/art/icons.bin,遊戲只讀打包的檔。程式照樣寫 Emoji,不用改;要多一張圖就畫好、加進 SA_IC。
    場景開始時呼叫 saWatch(sc),場景和它的視窗裡新出現的 Emoji 都會自動換;圖載不到就留著原本的 Emoji,離開場景就停止。 */
 const SA_IC = {
@@ -18,6 +18,16 @@ const SA_IC = {
   '📰': 'news', '🏘': 'village', '🔒': 'lock', '📚': 'books', '🌲': 'pine', '🗺': 'map', '🏗': 'crane', '🏀': 'basket2', '🛏': 'bed', '🏋': 'dumbbell', '🏃': 'shoe', '🧘': 'mat', '🏪': 'shop', '🏦': 'bank',
   '🪞': 'mirror', '🎐': 'chime', '🛁': 'bath', '🪴': 'plant', '🥩': 'meat', '🍼': 'bottle', '🍽': 'dish', '✋': 'hand', '👐': 'hand', '💩': 'poop', '🔪': 'knife', '🥄': 'spoon', '🍳': 'pan', '🥢': 'sticks',
   '🫗': 'pour', '🕒': 'clock', '⏱': 'clock', '🏁': 'finish', '❓': 'ask',
+  // 小鎮以外的畫面:主畫面、冒險、玩耍、小遊戲
+  '🐦': 'bird', '🦅': 'eagle', '🐸': 'frog', '🦋': 'butterfly', '🪲': 'beetle', '🦈': 'shark', '🐋': 'whale', '🐳': 'whale', '🐙': 'octopus', '🦑': 'squid', '🪸': 'coral', '🦉': 'owl', '🐍': 'snake', '🐆': 'leopard', '🐈': 'cat', '🐱': 'cat',
+  '🐕': 'dog', '🐶': 'dog', '🐻': 'bear2', '🐼': 'panda', '🐧': 'penguin', '🐒': 'monkey', '🐵': 'monkey', '🐿': 'squirrel', '🦦': 'otter', '🦔': 'hedgehog', '🦝': 'raccoon', '🦌': 'deer', '🦎': 'lizard', '🐾': 'paw', '🐇': 'rabbit', '🐘': 'elephant',
+  '🦒': 'giraffe', '🐨': 'koala', '🐬': 'dolphin', '🦭': 'seal', '🦜': 'parrot', '🐪': 'camel', '🦓': 'zebra', '🐻\u200d❄': 'pbear', '🐯': 'tiger', '🦁': 'lion', '🦊': 'fox', '🐺': 'wolf', '🐗': 'boar', '🐊': 'croc', '🕊': 'dove', '🪺': 'nest',
+  '🌳': 'tree', '🌴': 'palm', '🌺': 'hibiscus', '🪷': 'lotus', '🌵': 'cactus', '🌹': 'rose', '🏵': 'daylily', '🪻': 'lavender', '🌰': 'chestnut', '🍊': 'orange', '🍅': 'tomato', '🍆': 'eggplant', '🥜': 'peanut', '🥭': 'mango', '🍌': 'banana', '🍓': 'strawberry',
+  '🍑': 'peach', '🍇': 'grape', '🍈': 'melon', '🥒': 'cucumber', '🍉': 'watermelon', '🍒': 'cherry', '🍍': 'pineapple', '🍐': 'pear', '🍲': 'stew', '🥣': 'soup', '🍱': 'bento', '🥟': 'dumpling', '🍮': 'pudding', '🍬': 'candy', '🥞': 'pancake', '🍙': 'onigiri',
+  '🍞': 'bread', '🥫': 'tin', '🥤': 'cup', '🚗': 'car', '🚙': 'carb', '🚕': 'taxi', '🚌': 'bus', '🛶': 'canoe', '🌙': 'moon', '🌕': 'fullmoon', '👀': 'eyes', '👆': 'point', '🔥': 'fire', '🧊': 'ice', '🎮': 'gamepad', '📸': 'camera', '📷': 'camera', '🎨': 'palette',
+  '💣': 'bomb', '🧾': 'receipt', '👛': 'purse', '🛍': 'bag', '⚠': 'warn', '💾': 'disk', '📁': 'folder', '🤗': 'hug', '🧠': 'brain', '📜': 'scroll', '🗿': 'stele', '🏔': 'snowmt', '🗻': 'snowmt', '⛰': 'mount', '🏖': 'beach', '🌉': 'bridge', '🏰': 'castle', '⛩': 'torii',
+  '🏯': 'jcastle', '🧧': 'redpack', '🏮': 'lantern', '🔦': 'torch', '🪥': 'toothbrush', '💎': 'gem', '🎵': 'note', '🎶': 'note', '🎤': 'mic', '🧽': 'sponge', '🚽': 'toilet', '💤': 'zzz', '🚦': 'traffic', '🛟': 'buoy', '🖼': 'frame', '🧭': 'compass', '👕': 'shirt',
+  '⚡': 'bolt', '😊': 'smile', '🙂': 'smile', '🌟': 'star', '🔎': 'search', '✅': 'check', '🦠': 'germ', '🎎': 'dolls', '🥸': 'mask2', '👍': 'thumb', '👵': 'elder', '👴': 'eldman', '👨': 'man', '👩': 'woman', '👦': 'boy', '👧': 'girl', '➡': 'arrowr', '⬅': 'arrowl', '🏜': 'desert', '⚖': 'scale', '🐭': 'mouse', '🐁': 'mouse', '🐹': 'mouse',
 };
 const SA_V = String.fromCharCode(0xFE0F), SA_J = String.fromCharCode(0x200D);      // Emoji 後面看不見的字:變體記號、連接記號
 Object.keys(SA_IC).forEach(k => { if (k.endsWith(SA_V)) { SA_IC[k.slice(0, -1)] = SA_IC[k]; delete SA_IC[k]; } });
@@ -44,9 +54,13 @@ const saIc = (c, em) => SA_OK[c] ? `<img class="saic" src="${SA_OK[c].src}" alt=
 function saSwap(root) {
   if (root.nodeType === 3) { if (root.parentNode) saText(root); return; }
   if (root.nodeType !== 1) return;
-  if (root.closest('svg')) { saSvg(root.localName === 'text' ? [root] : root.querySelectorAll('text')); return; }
-  saSvg(root.querySelectorAll('svg text'));
+  saUi(root); if (root.closest('svg')) { if (!SA_TX) return; saSvg(root.localName === 'text' ? [root] : root.querySelectorAll('text')); return; }
+  if (SA_TX) saSvg(root.querySelectorAll('svg text'));
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) L.push(w.currentNode); L.forEach(saText);
+}
+/** 按鈕和遊戲廳的扁平小圖(img/ui/*.svg、img/games/*.svg)換成上過色的,代號是 ui-名稱、games-名稱 */
+function saUi(root) {
+  (root.localName === 'img' ? [root] : root.querySelectorAll('img[src$=".svg"]')).forEach(im => { const m = /^img\/(ui|games)\/([\w-]+)\.svg$/.exec(im.getAttribute('src')), o = m && SA_OK[m[1] + '-' + m[2]]; if (o) im.src = o.src; });
 }
 /** 向量圖裡的 Emoji(<text>)換成 <image>,位置和大小照字的 */
 function saSvg(L) {
@@ -57,7 +71,7 @@ function saSvg(L) {
   });
 }
 function saText(t) {
-  const s = t.nodeValue; SA_RE.lastIndex = 0; if (!SA_RE.test(s) || t.parentNode.closest('svg,script,style')) return;
+  const s = t.nodeValue; SA_RE.lastIndex = 0; if (!SA_RE.test(s) || t.parentNode.closest('svg,script,style,[data-sa="0"]')) return;
   const f = document.createDocumentFragment(); let i = 0, hit = 0;
   s.replace(SA_RE, (m, em, at) => { const c = SA_IC[em]; if (!SA_OK[c] || s[at - 1] === SA_J || s[at + m.length] === SA_J) return m; if (at > i) f.append(s.slice(i, at)); const im = SA_OK[c].cloneNode(); im.className = 'saic'; im.alt = ''; im.draggable = false; f.append(im); i = at + m.length; hit++; return m; });
   if (!hit) return; if (i < s.length) f.append(s.slice(i)); t.replaceWith(f);
@@ -87,11 +101,13 @@ function saPack(p, done) {
   if (!SA_PACK[p]) SA_PACK[p] = saBin(p, Object.values(M).reduce((a, x) => a + x[4], 0)).then(b => { let at = 0; Object.keys(M).forEach(k => { const [x, y, w, h, n] = M[k]; SA_PIC[k] = [URL.createObjectURL(new Blob([b.slice(at, at += n)], { type: 'image/webp' })), [x, y, w, h]]; }); return true; }).catch(() => { delete SA_PACK[p]; });
   SA_PACK[p].then(ok => ok && done());
 }
+// 維持原樣、不上色也不換圖的:明信片(600×400 的風景)和著色頁 #sv(內容會存進存檔)、冒險認識的朋友(faceArt 的圖)、真實地圖,還有標 data-sa="0" 的
+const SA_KEEP = '#sv,#mapv,svg[viewBox="0 0 600 400"],svg[viewBox="-14 -12 238 224"],.fface,[data-sa="0"]';
 function saPaint(root) {
   if (root.nodeType !== 1 || (typeof SA_MAP === 'undefined' && !window.SA_REC)) return;
   if (root.namespaceURI === 'http://www.w3.org/2000/svg') root = root.ownerSVGElement ? (root.localName === 'image' ? null : root.ownerSVGElement) : root;
   if (!root) return; (root.localName === 'svg' ? [root] : root.querySelectorAll('svg')).forEach(svg => {
-    if (svg.ownerSVGElement || svg.closest('[data-sa="0"]')) return;
+    if (svg.ownerSVGElement || svg.closest(SA_KEEP)) return;
     saRuns(svg, (L, s, inh, defs) => {
       const k = saHash(s + inh + defs); if (window.SA_REC) return SA_REC(k, L, s, inh, defs, svg);
       const U = SA_PIC[k]; if (!U) return;
@@ -100,12 +116,27 @@ function saPaint(root) {
     });
   });
 }
-let SA_MO = null;
+let SA_MO = null, SA_TX = true;      // SA_TX = 向量圖裡的 Emoji 文字也換(小鎮的場景才換;著色圖、小遊戲的不動)
 /** 場景開始時呼叫。pack = 要載哪一包圖(SA_MAP 的名字) */
 function saWatch(sc, pack) {
-  if (SA_MO) SA_MO.disconnect();
+  SA_TX = pack !== 'misc';   if (SA_MO) SA_MO.disconnect();
   const mo = SA_MO = new MutationObserver(R => { if (!sc.isConnected) { mo.disconnect(); return; } const D = new Set(); R.forEach(r => r.addedNodes.forEach(n => { saSwap(n); if (n.nodeType === 1 && n.localName !== 'image') D.add(n.ownerSVGElement || n); })); D.forEach(n => { if (n.isConnected) saPaint(n); }); });
-  mo.on = () => SA_MO === mo && sc.isConnected; stage.classList.add('sa');
+  mo.sc = sc; mo.on = () => SA_MO === mo && sc.isConnected; stage.classList.add('sa'); stage.classList.toggle('sat', SA_TX);      // sat = 小鎮的場景:朋友去背(style.css)
+ 
   saSwap(stage); saPaint(stage); mo.observe(stage, { childList: true, subtree: true }); saLoad(() => { if (mo.on()) saSwap(stage); });
   ['base', pack].forEach(p => saPack(p, () => { if (mo.on()) saPaint(stage); }));      // base = 好幾個場景都用到的,例如食材
 }
+
+/* ---------- 小鎮以外的畫面 ----------
+   每次換畫面(screen)自動套用 misc 這一包,各檔案不用改。場景自己呼叫過 saWatch 的就照它自己的。
+   不套的:真實地圖、守護家園、虎頭蜂(元素多、一直在動,而且有自己的畫風),還有 screen 以外自己接管整個舞台的畫面 */
+const SA_NO = new Set(['guard', 'guardH', 'bridge']);
+function saAuto(sc) {
+  Promise.resolve().then(() => {
+    if (!sc.isConnected || SA_MO && SA_MO.sc === sc) return;
+    if (sc.querySelector('#mapv') || sc.querySelector('#play') && SA_NO.has(ADV.g)) { if (SA_MO) SA_MO.disconnect(); SA_MO = null; return; }
+    saWatch(sc, 'misc');
+  });
+}
+{ const _sc = screen; screen = function (...a) { const sc = _sc(...a); saAuto(sc); return sc; }; }
+if (stage.firstElementChild) saAuto(stage.firstElementChild);      // 遊戲一打開的起始頁,比這個檔早畫好
