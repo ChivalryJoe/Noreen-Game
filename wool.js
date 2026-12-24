@@ -82,19 +82,9 @@ function woolShop() {
   draw(); say('歡迎來到毛線工坊!送你三團羊毛,圍巾和毛線帽的圖樣也給你了', key);
 }
 TOWN_TABS.forEach(t => { if (t[0] === 'factory') t[1] = '🏭 加工坊'; });
-const _ff = TOWN_FN.factory;
-TOWN_FN.factory = () => { _ff(); put(stage.firstChild, btn('🧶 毛線工坊', 800, 600, () => town('wool'), 'ok')); };
 TOWN_FN.wool = () => woolShop();
 delete FACTORY['鹽']; KIND['鹽'] = 'sea';   // 鹽改在漁港的鹽田曬,加工坊不再做
 COLL_EXTRA['毛線製品'] = (q, has) => WOOLS.filter(w => has(w.n) && wd().pats.includes(w.id)).map(w => `<div style="margin:6px 0">${w.ic} <b>${zh(w.n)}</b> ${zh('做了 ' + (wd().made[w.id] || 0) + ' 個')}<div>${zh(w.k)}</div></div>`).join('');
 
 /* ---------- 加工食品:開始做的時候,播一小段機器動畫,一步一步旁白 ---------- */
 const MACHINE = { 麵粉: ['🪨', '石磨'], 麵條: ['🍜', '切麵機'], 醬油: ['🏺', '醬缸'], 冰糖: ['🎋', '榨汁機'], 黑糖: ['🎋', '榨汁機'], 海苔: ['♨️', '烘乾機'], 豆皮: ['🥛', '豆漿鍋'], 魚漿: ['🐟', '攪拌機'], 小魚乾: ['☀️', '曬魚架'], 白飯: ['🍚', '大鍋'], 米粉: ['🌾', '磨粉機'], 地瓜粉: ['🍠', '磨碎機'], 味噌: ['🏺', '發酵缸'], 豆腐: ['🥛', '壓豆腐'], 納豆: ['🫘', '發酵箱'], 柴魚片: ['🐟', '煙燻架'], 麻糬: ['🍡', '搗臼'], 抹茶: ['🍵', '石臼'], 蕎麥麵: ['🍜', '切麵機'] };
-function machineAnim(k) {
-  const m = MACHINE[k] || ['⚙️', '機器'], how = (FACTORY_HOW[k] || '').split(/[,、]/).filter(Boolean);
-  const o = document.createElement('div'); o.className = 'overlay'; o.style.zIndex = 60;
-  o.innerHTML = `<style>@keyframes mcs{0%,100%{transform:translateX(-5px) rotate(-3deg)}50%{transform:translateX(5px) rotate(3deg)}}</style><div style="position:absolute;left:260px;top:170px;width:500px;height:400px;background:#eef3f8;border:6px solid #8a9ab0;border-radius:26px;text-align:center"><div style="font-size:34px;margin-top:10px">${zh(m[1])}</div><div style="font-size:130px;line-height:1.3;animation:mcs .35s infinite">${m[0]}</div><div id="mcl" style="font-size:26px;padding:0 20px"></div></div>`;
-  stage.appendChild(o); let i = 0; const L = o.querySelector('#mcl'), tick = () => { if (i < how.length) { L.innerHTML += `<div>${zh((i + 1) + '. ' + how[i])}</div>`; tone(300 + i * 90, .12, 'square', .04); i++; } };
-  tick(); const iv = setInterval(() => { tick(); if (i >= how.length) { clearInterval(iv); setTimeout(() => o.remove(), 1200); } }, 1000);
-  o.onclick = () => { clearInterval(iv); o.remove(); }; say(k + ':' + how.join(','), 'guide');
-}

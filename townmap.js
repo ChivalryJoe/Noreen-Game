@@ -313,7 +313,7 @@ function townMap(z, opt = {}) {
   function mark(b) {      // 房子上的小提醒:只看資料,不能呼叫各場景的初始化(null 代表還沒領見面禮)
     if (TM_BLD[b].z) return b !== busy && bayMark(T, b) ? '<span class="tmk">✨</span>' : '';
     const n = Date.now(), F = S.farm, P = S.port, C = S.factory, R = S.ranch2;
-    const ok = b === 'farm' ? F && F.plots.some(p => p && p.w >= 3) : b === 'port' ? P && P.slots.some(p => p && p.w >= 3) : b === 'factory' ? C && C.slots.some(p => p && FACTORY[p.k] && n - p.t >= FACTORY[p.k].sec * 1000 * waitMul('工廠達人')) : b === 'ranch' ? R && R.eggs.length : b === 'florist' ? tmLv(T, b) && T.gift !== gDay() : b === 'cafe' ? tmLv(T, b) && T.tea !== gDay() : 0;
+    const ok = b === 'farm' ? F && F.plots.some(p => p && p.w >= 3) : b === 'port' ? P && P.slots.some(p => p && p.w >= 3) : b === 'factory' ? C && C.slots.some(p => p && FACTORY[p.k] && n - p.t >= FACTORY[p.k].sec * 1000 * waitMul('工廠達人')) : b === 'ranch' ? R && Object.keys(PENS).some(paCount) : b === 'florist' ? tmLv(T, b) && T.gift !== gDay() : b === 'cafe' ? tmLv(T, b) && T.tea !== gDay() : 0;
     return ok ? '<span class="tmk">✨</span>' : '';
   }
   function lots() {
@@ -474,7 +474,7 @@ function tmBuildAsk(b, done) {
 // 點左上角的小鎮等級:下一級有什麼、慶典怎麼辦
 function tmGoals() {
   const T = townData(), nx = T.lv + 1, L = T.lv >= TM_MAXLV ? ['小鎮已經是最高級了!'] : [...Object.values(TM_RES).filter(r => r.lv === nx).map(r => r.sp + r.n + '會搬來'), ...Object.values(TM_DECO).filter(d => !d.lim && d.lv === nx).map(d => '可以買' + d.n), ...TM_UP.map((u, i) => u && u.lv === nx ? '房子可以升到 ' + (i + 1) + ' 級' : '').filter(Boolean), ...tmAreaNews(nx).map(x => x[1]), '得到 3 份建材'];
-  const o = overlay('🏘️ ' + tmTitle(T.lv) + ' ' + T.lv + ' 級', `${T.lv < TM_MAXLV ? `<div class="row">${zh(`再 ${tmNeed(T.lv) - T.pts} 點發展點數,就會升到 ${nx} 級:` + L.join('、') + '。')}</div>` : `<div class="row">${zh(L[0])}</div>`}<div style="margin-top:8px">${zh('城市規劃')}</div>${tmAreaRows(T)}<div style="margin-top:8px">${zh('小鎮慶典')}</div>` + TM_FEST.map(f => `<div class="row">${T.fest[f.id] ? '🎆' : '⬜'} ${zh(f.n + ':' + f.how)}</div>`).join(''));
+  const o = overlay('🏘️ ' + tmTitle(T.lv) + ' ' + T.lv + ' 級', `${T.lv < TM_MAXLV ? `<div class="row" style="display:block">${zh(`再 ${tmNeed(T.lv) - T.pts} 點發展點數,就會升到 ${nx} 級:` + L.join('、') + '。')}</div>` : `<div class="row">${zh(L[0])}</div>`}<div style="margin-top:8px">${zh('城市規劃')}</div>${tmAreaRows(T)}<div style="margin-top:8px">${zh('小鎮慶典')}</div>` + TM_FEST.map(f => `<div class="row">${T.fest[f.id] ? '🎆' : '⬜'} ${zh(f.n + ':' + f.how)}</div>`).join(''));
   o.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { SND.pop(); o.remove(); tmGo(b.dataset.go); });
 }
 function tmDiary() {

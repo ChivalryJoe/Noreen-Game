@@ -55,13 +55,13 @@ const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VE
  * @property {Object} home                  {dirt, decor, trash, ate[], burrowTip}
  * @property {Object|null} farm             {plots[], sc 稻草人位置, scN 手上幾個}
  * @property {Object|null} ranch            舊版牧場(搬進 ranch2 後是 null)
- * @property {Object|null} factory          {slots[]}
+ * @property {Object|null} factory          {slots[] {k, t, cut 搖手把縮短的毫秒}, mk 做過幾次, lab 標籤, bd 哪天領過第一箱的心情}
  * --- 各模組第一次用到才建立 ---
  * @property {Object|null} sleep            {bed 就寢幾點, night, on, couch, stars, t0, wake, last, morn, saved}
  * @property {{day:string, sleep:1}|null} buff   睡得好的當天加成
  * @property {Object<string,1>|null} pests  看過的「要小心的生物」
- * @property {Object|null} port             漁港 {slots[], seed, know, boat, salt, nid, fresh}
- * @property {Object|null} ranch2           牧場 {animals[], eggs[], inc[], up, pd, know, nid, tip}
+ * @property {Object|null} port             漁港 {slots[], seed, know, boat {back, night, trip 玩過出海, sq 多幾隻魷魚}, salt, nid, fresh}
+ * @property {Object|null} ranch2           牧場 {animals[] (gz = 哪天去吃過草), eggs[], inc[], up, pd, know, nid, tip}
  * @property {number|null} wool             羊毛
  * @property {{pats:string[], made:Object, tip:number}|null} wooly   毛線工坊
  * @property {{own?:Object}|null} shop      雜貨舖買過的東西
