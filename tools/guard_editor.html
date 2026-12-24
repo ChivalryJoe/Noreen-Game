@@ -461,7 +461,7 @@ function captureBaseline() {
   const traitMeta = {};
   Object.entries(GD.TRAIT || {}).forEach(([k, v]) => {
     traitMeta[k] = {
-      hooks: ['spawn', 'tick', 'spd', 'hit', 'bite', 'seen', 'test'].filter(h => typeof v[h] === 'function'),
+      hooks: ['spawn', 'tick', 'spd', 'hit', 'cut', 'bite', 'seen', 'test'].filter(h => typeof v[h] === 'function'),
       note: v.note || ''
     };
     ['needsAiDesign', 'aiNote'].forEach(f => { if (v[f]) traitMeta[k][f] = v[f]; });
@@ -2005,7 +2005,7 @@ function addTrait() {
 function editTrait(id) {
   STATE.traitId = id; STATE.heroId = null; render(); STATE.redraw = () => { if (DATA.TRAIT_META[id]) editTrait(id); };
   const tr = DATA.TRAIT_META[id];
-  const allHooks = ['spawn', 'tick', 'spd', 'hit', 'bite', 'seen'];
+  const allHooks = ['spawn', 'tick', 'spd', 'hit', 'cut', 'bite', 'seen'];
   openDrawer(`編輯特性：${id}`, `
     <div class="field"><label>特性 Key</label><input value="${esc(id)}" disabled></div>
     <div class="section-box">
