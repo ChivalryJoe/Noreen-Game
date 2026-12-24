@@ -16,8 +16,8 @@ const FT = ['fish', 'oyster', 'shrimp', 'kelp'];
 const WATER = [['翠綠色', 1, '#7cc27c'], ['淡褐色', 1, '#c8a870'], ['混濁的灰色', 0, '#9a9a8a'], ['發黑的深色', 0, '#4a4a3a']];
 // 今天的天氣:用日期算,同一天大家都一樣。寒流在冬天、颱風在夏秋、悶熱在夏天的下午;rain = 今天會下雨(颱風天一定下雨,寒流和悶熱的日子不下雨),農場用它自動澆水
 const RAIN_P = [2, 2, 3, 3, 4, 5, 4, 4, 3, 2, 2, 2];      // 1~12 月,每 10 天大約有幾天下雨
-function weatherNow() {
-  const n = new Date(gNow()), m = n.getMonth() + 1, h = dayNum(gDay()), hr = n.getHours(), sum = [6, 7, 8, 9].includes(m) && h % 2 === 0;
+function weatherNow(t = gNow()) {
+  const n = new Date(t), m = n.getMonth() + 1, h = dayNum(gDay(t)), hr = n.getHours(), sum = [6, 7, 8, 9].includes(m) && h % 2 === 0;
   const cold = [11, 12, 1, 2].includes(m) && h % 3 === 0, typhoon = [7, 8, 9, 10].includes(m) && h % 5 === 0;
   return { cold, typhoon, hot: sum && hr >= 12 && hr < 18, rain: typhoon || (!cold && !sum && (h * 7 + 3) % 10 < RAIN_P[m - 1]) };
 }

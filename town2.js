@@ -64,8 +64,7 @@ const SHOP = [
   { id: 'sh_soap', ic: '🧼', n: '肥皂', cat: '衛浴', p: 15, w: 'in', k: '用肥皂洗手,可以把細菌洗掉。' },
   { id: 'sh_tub', ic: '🛁', n: '小浴缸', cat: '衛浴', p: 70, w: 'in', k: '泡澡會讓身體暖暖的。' },
   { id: 'sh_pail', ic: '🪣', n: '水桶', cat: '清潔', p: 20, w: 'in', k: '水桶可以裝水,打掃時很好用。' },
-  { id: 'broom', ic: '🧹', n: '好掃把', cat: '清潔', p: 40, tool: 1, k: '有了好掃把,打掃時髒污的地方少打一下就乾淨了。' },
-  { id: 'scarecrow', ic: '🧑‍🌾', n: '稻草人', cat: '農場', p: 30, many: 1, k: '稻草人站在田裡,能嚇跑偷吃的麻雀。(到農場放進田裡)' }
+  { id: 'broom', ic: '🧹', n: '好掃把', cat: '清潔', p: 40, tool: 1, k: '有了好掃把,打掃時髒污的地方少打一下就乾淨了。' }
 ];
 const shopOwn = () => ((S.shop = S.shop || {}).own = S.shop.own || {});
 const hasShop = id => (shopOwn()[id] || 0) > 0;
@@ -94,7 +93,7 @@ function shopBuy(cat = '全部') {
     say(NEED_WANT, 'guide');
     const y = btn('買!', 0, 0, () => {
       if (!spend(i.p)) { SND.soft(); toast('錢不夠喔,再存一存'); say('錢不夠,再存一存吧', 'guide'); return; }
-      shopOwn()[i.id] = (shopOwn()[i.id] || 0) + 1; if (i.id === 'scarecrow') { S.farm = S.farm || { plots: Array(8).fill(null) }; S.farm.scN = (S.farm.scN || 0) + 1; if (!S.farm.sc) S.farm.sc = {}; }
+      shopOwn()[i.id] = (shopOwn()[i.id] || 0) + 1;
       shopSync(); save(); SND.ok(); toast('買了' + i.n + '!'); c.remove(); draw(); shopWallet();
       if (i.w) say(i.n + '買回家了,到「我的家」的佈置就能擺', 'guide');
     }, 'ok');

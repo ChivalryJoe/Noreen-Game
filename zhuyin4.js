@@ -71,3 +71,4 @@ ZP.push(['喜好', [null, 'ㄏㄠˋ']], ['包得', [null, '˙ㄉㄜ']]);
 Object.assign(Zmap, { 稈: 'ㄍㄢˇ' });
 ZP.push(['撒堆肥', ['ㄙㄚˇ', null, null]], ['撒好', ['ㄙㄚˇ', null]], ['進得去', [null, '˙ㄉㄜ', null]], ['分解得', [null, null, '˙ㄉㄜ']], ['排得', [null, '˙ㄉㄜ']], ['辦得真', [null, '˙ㄉㄜ', null]], ['田數', [null, 'ㄕㄨˋ']],
   ['叢種進', [null, 'ㄓㄨㄥˋ', null]], ['再種一次', [null, 'ㄓㄨㄥˋ', null, null]], ['一直種', [null, null, 'ㄓㄨㄥˋ']], ['次種好', [null, 'ㄓㄨㄥˋ', null]], ['種南瓜', ['ㄓㄨㄥˋ', null, null]]);
+ZP.push(['下得比', [null, '˙ㄉㄜ', null]], ['先種東', [null, 'ㄓㄨㄥˋ', null]], ['輪流種', [null, null, 'ㄓㄨㄥˋ']]);

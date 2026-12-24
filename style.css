@@ -387,7 +387,6 @@ input,select{font-family:inherit;color:var(--ink)}
 .fgrid .scz{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:17px;color:#5a3a1a;white-space:nowrap;touch-action:manipulation}
 .fgrid .scz svg,.fgrid .scz .fimg{width:66px;height:64px;flex:none}
 .fgrid .scz>span{padding:0 10px;line-height:1.7;background:rgba(255,251,232,.92);border:2px solid #c89a5a;border-radius:12px}
-.fgrid .scz:not(.on) svg,.fgrid .scz:not(.on) .fimg{opacity:.4}
 .fgrid .scz.on>span{background:#dff3c8;border-color:#7ab648}
 .fsp{position:absolute;width:88px;height:88px;cursor:pointer;z-index:5;transition:transform .5s;transform:translate(180px,-120px);touch-action:manipulation}
 .fsp .fimg{width:88px;height:88px}
@@ -469,7 +468,32 @@ input,select{font-family:inherit;color:var(--ink)}
 .sn-pg{flex:none;font-size:20px;text-align:center}
 .sn-tk.ok{background:#fff3c0}
 .sn-big{text-align:center;font-size:84px;line-height:1.2}
-@media (prefers-reduced-motion:reduce){.frain,.fgoal.ok{animation:none}}
+.fgrid .scz>em{font-style:normal;font-size:44px;line-height:60px}
+.fgrid .scz.warn>span{background:#ffe27a;border-color:#e8960a}
+.fgrid .scz>em.fpo{position:relative;width:42px;height:56px;box-sizing:border-box;border:4px solid #5a7a94;border-radius:8px 8px 14px 14px;background:#fff;overflow:hidden}
+.fpo i{position:absolute;left:0;right:0;bottom:0;background:#6cc7ee}
+.fsc{display:inline-block;width:30px;height:28px;margin:-6px 0}.fsc svg{width:30px;height:28px}.fsc.old{filter:grayscale(1);opacity:.6}
+.fbug{position:absolute;left:12px;top:44px;font-size:40px;line-height:1;pointer-events:none;animation:wig 1s ease-in-out infinite}
+.fmul{position:absolute;left:0;top:0;pointer-events:none}
+.fmf.arid .fbg{filter:sepia(.45) saturate(1.15)}
+.fgrid .crack .pg::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 244 184'%3E%3Cpath d='M30 40l24 18-8 26 30 14M120 24l-10 30 26 20-6 30M200 40l-22 24 14 28-20 22M60 150l28-14 26 16M150 158l22-20 34 10' fill='none' stroke='%234a2e12' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.fcrow{position:absolute;z-index:4;pointer-events:none;transform-origin:50% 100%;animation:fcr .35s ease-out}
+.fcrow svg{width:112px;height:106px}
+.fcrow.go svg{transform-origin:50% 100%;animation:fcw .4s ease-in-out .3s infinite alternate}
+@keyframes fcr{from{transform:scaleY(0)}}@keyframes fcw{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.fm-cr{display:flex;gap:16px;align-items:center}
+.fm-cv{flex:none;width:200px;text-align:center;border-radius:20px;background:#dff3c8}.fm-cv svg{width:190px;height:180px}
+.fm-co{flex:1;min-width:0}
+.fm-cg{display:flex;align-items:center;gap:6px;margin:8px 0}.fm-cg b{flex:none;width:84px;font-size:19px}
+.fm-cg button{flex:1;min-width:0;min-height:48px;padding:2px;border:3px solid #ecd9b0;border-radius:14px;background:#fff;color:#5a3a1a;font:inherit;font-size:18px;white-space:nowrap;letter-spacing:0;cursor:pointer}
+.fm-cg button.on{background:#ffe27a;border-color:#e8960a}
+.fm-pw{flex:1;height:24px;border-radius:12px;background:#fff;border:3px solid #5a7a94;overflow:hidden}.fm-pw i{display:block;height:100%;background:#6cc7ee}
+.fh-b,.fh-a,.fh-c{transition:transform .3s,opacity .3s}
+.fh-a{opacity:0}.fh-i.done .fh-a{opacity:1}.fh-i.done .fh-b{opacity:0;transform:translateY(40px)}
+.fh-i.open .fh-c{opacity:0;transform:translateY(-50px) rotate(40deg)}
+.fh-i.hi .fh-b{animation:wig .4s ease-in-out 3}
+.fl-m{opacity:0;transition:opacity .2s}.fl-h.done .fl-m{opacity:1}.fl-h.done .fl-w{opacity:0}
+@media (prefers-reduced-motion:reduce){.frain,.fgoal.ok,.fbug,.fcrow.go svg{animation:none}}
 /* 小鎮地圖(townmap.js):房子、居民、裝飾都用絕對位置放在 1024×768 的舞台上;z-index 用腳底的 y,前面的蓋住後面的 */
 #tmap{position:absolute;inset:0;overflow:hidden;isolation:isolate}   /* 裡面用腳底的 y 當 z-index,要關在自己這一層,才不會蓋住視窗(z-index 20) */
 #tmap .tbg{position:absolute;left:0;top:0}

@@ -144,7 +144,7 @@ function fmCombGo(A) {
 /* ---------- 蓋東西 ---------- */
 function fmShed(A) {
   const o = overlay('🔨 蓋東西', '<div id="fsh"></div>'), bx = o.querySelector('#fsh');
-  const I = [['tower', '🗼', '水塔', '有了水塔,就能挖水圳。'], ['bee', '🐝', '蜂箱', '瓜果開花的時候,蜜蜂會幫忙。'], ['trans', '🚜', '插秧機', '一次種[ㄓㄨㄥˋ]好所有的水田。'], ['comb', '🌾', '收割機', '一次收好所有的稻子和麥子。']];
+  const I = [['lady', '🐞', '瓢蟲的家', '種花留給瓢蟲住。菜園的害蟲會變少。'], ['tower', '🗼', '水塔', '有了水塔,就能挖水圳。'], ['drip', '🚿', '滴灌管', '缺水的時候,每塊田都少用一點水池的水。'], ['bee', '🐝', '蜂箱', '瓜果開花的時候,蜜蜂會幫忙。'], ['trans', '🚜', '插秧機', '一次種[ㄓㄨㄥˋ]好所有的水田。'], ['comb', '🌾', '收割機', '一次收好所有的稻子和麥子。']];
   const draw = () => {
     const D = fmData(), T = D.tool, cn = Object.keys(T.canal || {}).length, gh = Object.keys(T.gh || {}).length, rows = Array.from({ length: fmPages() * 2 }, (_, r) => r).filter(r => !(T.canal || {})[r] && [0, 1, 2, 3].some(c => fmOpen(r * 4 + c)));
     const row = (id, ic, n, d, right) => `<div class="row"><span class="sn-ic">${ic}</span><div class="sn-tx">${zh(n)}<small>${zh(d)}</small></div>${right || `<button class="btn go" data-b="${id}">${FM_COST[id]} ${zh('元')}</button>`}</div>`, have = `<span class="sn-pg">✔ ${zh('有了')}</span>`;
@@ -157,7 +157,7 @@ function fmShed(A) {
     if (wallet().twd < FM_COST[t]) { SND.soft(); toast('錢不夠,交訂單或到市集就能賺到'); return; }
     if (t === 'gh') { o.remove(); A.mode('gh'); say(FM_KNOW.gh + '點一塊菜園或果園,在上面蓋溫室', 'guide'); return; }
     if (t === 'canal') { const r = +bx.dataset.r; o.remove(); A.page(r >> 1); fmTask(A, 'fmdig', '💧 挖水圳', '從水塔往右挖,水就會流過來', [], () => { if (fmCanal(r)) fmSay(A, '水圳挖好了!點一塊田,就能澆一整排', FM_KNOW.canal); }); return; }
-    if (!fmBuild(t)) return; SND.ok(); const n = I.find(x => x[0] === t)[2]; draw(); A.render(); toast(n + '蓋好了!'); say(n + (t === 'tower' ? '蓋好了,現在可以挖水圳' : '準備好了,按下面的小牌子就能用'), 'guide');
+    if (!fmBuild(t)) return; SND.ok(); const n = I.find(x => x[0] === t)[2]; draw(); A.render(); toast(n + '蓋好了!'); say(n + (t === 'tower' ? '蓋好了,現在可以挖水圳' : t === 'lady' ? '蓋好了。' + FM_CARE.aphid[2] : t === 'drip' ? '裝好了。' + FM_DRIP_KNOW : '準備好了,按下面的小牌子就能用'), 'guide');
   };
   draw();
 }

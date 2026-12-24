@@ -53,7 +53,7 @@ const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VE
  * @property {number} lastExport            家長上次手動匯出的時間
  * --- 房間與小鎮 ---
  * @property {Object} home                  {dirt, decor, trash, ate[], burrowTip}
- * @property {Object|null} farm             {plots[] 最多 24 塊, sc 稻草人位置, scN 手上幾個, lv 等級, xp 經驗, task 任務(scenekit.js), soil 地力, tool 蓋好的東西, book 圖鑑, land 開墾, star 星星個數, shop 種子攤, mk 市集, fest 收成祭};欄位由 farmdata.js fmData() 補齊
+ * @property {Object|null} farm             {plots[] 最多 24 塊, crow 稻草人 {z,h,c,t,d}, pond 水池 {w,d,f}, know 小本子, lv 等級, xp 經驗, task 任務(scenekit.js), soil 地力, tool 蓋好的東西, book 圖鑑, land 開墾, star 星星個數, shop 種子攤, mk 市集, fest 收成祭};欄位由 farmdata.js fmData() 補齊
  * @property {Object|null} ranch            舊版牧場(搬進 ranch2 後是 null)
  * @property {Object|null} factory          {slots[] {k, t, cut 搖手把縮短的毫秒}, mk 做過幾次, lab 標籤, bd 哪天領過第一箱的心情}
  * --- 各模組第一次用到才建立 ---
