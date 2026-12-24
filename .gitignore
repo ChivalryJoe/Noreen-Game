@@ -1,4 +1,5 @@
 serve.ps1
+try-pack.html
 .env
 node_modules/
 tools/.venv/
