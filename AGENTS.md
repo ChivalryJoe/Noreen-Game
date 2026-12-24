@@ -246,7 +246,7 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 
 | 檔案 | 內容 |
 |---|---|
-| `guard.js`、`guard_trait.js`、`guard_tech.js`、`guard_fx.js` | 規則（積木表 `GD.FXB` 在 `guard_fx.js`） |
+| `guard.js`、`guard_trait.js`、`guard_tech.js`、`guard_fx.js` | 規則（積木表 `GD.FXB` 在 `guard_fx.js`；困難模式的害蟲特性在 `guard_trait.js`，波次字串加 `*代號`） |
 | `guard_content.js` | 新塔、3-5-5 進化樹、合體、戰術領域、互動的資料 |
 | `guard_data.js` | 編輯器寫回的覆蓋檔，最後載入 |
 | `guard_auto.js`、`guard_ui.js` | 英雄自動戰鬥、畫面 |
@@ -270,7 +270,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/gd_dmg_test.js` | 攻防公式：物理、魔法、真實、克制、元素 |
 | `node tools/gd_content_test.js` | 內容：塔、積木、進化、合體、戰術領域、平衡 |
 | `node tools/gd_grid_test.js` | 虛線格子和佔地 |
-| `node tools/gd_school_test.js` | 流派規則(座位、群落、換元素、狀態疊加)、雷達圖的六軸只有一個來源、座數和強度的關係(`-q` 不跑實戰)。改了 `GD.SCHOOLS`、`guard_bal.js` 就跑 |
+| `node tools/gd_school_test.js` | 流派規則(座位、群落、換元素、狀態疊加)、雷達圖的六軸只有一個來源、座數和強度的關係(`-q` 不跑實戰)。`-r` 量理化派比其他三派強幾倍(約 3 分鐘,上限 2 倍,2026-12-24 是 2.17 倍,還沒達標)。改了 `GD.SCHOOLS`、`guard_bal.js` 就跑 |
 | `node tools/gd_roundtrip_test.js` | 編輯器匯出 `guard_data.js` 再載入，值真的進去 |
 | `node tools/gd_auto_test.js` | 英雄自動戰鬥（`-v` 印每一關的比較） |
 | `node tools/gd_smoke.js [game\|editor\|board]` | 遊戲、編輯器、試看板的畫面冒煙測試。**要有 playwright 才測得到遊戲畫面**；沒有的話自動改跑下一列，只測編輯器和試看板 |

@@ -4,14 +4,14 @@
    一章的普通關都過了,這一章的困難關和下一章的普通關同時打開,想先玩哪個都可以(見 guard_ui.js 的 MG_GATE.guardH)。
    關卡:gdLv(第幾章, 地圖, 開場除害獎勵, 害蟲前進力倍率 hpK, 波次, { t 開場的話, key 失敗時的提示, hint 按 💡 的提示, combo 奇效組合 [{ t 帶哪些塔 }],
    star3 第 3 顆星的條件(做到任何一個就有,見 GD.star3txt), big 每章最後一關 })。
-   波次字串:波和波之間用 | 隔開(每波打完都停下來問「要調整嗎?」);一群 = 害蟲字母 + 隻數或王,後面可以加 +晚幾秒出來、/第幾條路。
+   波次字串:波和波之間用 | 隔開(每波打完都停下來問「要調整嗎?」);一群 = 害蟲字母 + 隻數或王,後面可以加 +晚幾秒出來、/第幾條路、*害蟲特性(GD.TRAIT 裡有名字的,只用在困難模式,一波最多一種)。
      例:'s5/0 a8/1+3 | s!/0 | s!!' = 第 1 條路 5 隻大蝸牛、第 2 條路晚 3 秒來 8 隻夜盜蟲;第 2 波一隻大蝸牛小王;第 3 波一隻大蝸牛大王(GD.BOSS)。
    改完要跑 node tools/gd_campaign.js 1(只跑第 1 章)確認過得了。 */
 /** 波次字串裡的害蟲字母 → [害蟲代號, 同一群隔幾秒出來一隻] */
 const GD_WP = { a: ['armyworm', 1], s: ['giantsnail', 1.9], p: ['applesnail', 1.5], u: ['slider', 2.4], t: ['tilapia', .9], i: ['ibis', 1.8], v: ['mikania', 3], h: ['hornet', 1.1], m: ['melonfly', .6], l: ['litchibug', 1.6], f: ['fireant', .4], b: ['bass', 1.8], r: ['raccoon', 2.4], k: ['redback', 1.4] };
-/** 波次字串 → waves:[{ g: [[害蟲, 隻數, 間隔秒, 延遲秒, 第幾條路線, 1 小王 2 大王]], night 有夜行的害蟲就是晚上, brk 停下來問「要調整嗎?」 }] */
+/** 波次字串 → waves:[{ g: [[害蟲, 隻數, 間隔秒, 延遲秒, 第幾條路線, 1 小王 2 大王, 害蟲特性]], night 有夜行的害蟲就是晚上, brk 停下來問「要調整嗎?」 }] */
 const gdWaves = str => str.split('|').map(w => {
-  const g = w.trim().split(/\s+/).map(x => { const m = /^([a-z])(\d+|!!?)((?:[+/]\d+)*)$/.exec(x); if (!m || !GD_WP[m[1]]) throw new Error('波次寫錯:' + x); const [id, gap] = GD_WP[m[1]], b = m[2][0] === '!' ? m[2].length : 0, at = c => +((new RegExp('\\' + c + '(\\d+)').exec(m[3]) || [])[1] || 0); return [id, b ? 1 : +m[2], gap, at('+'), at('/'), b]; });
+  const g = w.trim().split(/\s+/).map(x => { const m = /^([a-z])(\d+|!!?)((?:[+/]\d+)*)(?:\*([a-z]+))?$/.exec(x); if (!m || !GD_WP[m[1]] || (m[4] && !(GD.TRAIT[m[4]] || {}).n)) throw new Error('波次寫錯:' + x); const [id, gap] = GD_WP[m[1]], b = m[2][0] === '!' ? m[2].length : 0, at = c => +((new RegExp('\\' + c + '(\\d+)').exec(m[3]) || [])[1] || 0); return [id, b ? 1 : +m[2], gap, at('+'), at('/'), b, m[4]]; });
   return { g, night: g.some(x => x[0] === 'armyworm' || x[0] === 'raccoon') ? 1 : undefined, brk: 1 };
 });
 const gdLv = (ch, map, gold, hpK, waves, o) => Object.assign({ ch, map, gold, hpK, rw: GD.CH[ch - 1].rw, waves: gdWaves(waves) }, o);
@@ -335,7 +335,7 @@ GD.LV = [
     combo: [{ t: ['sonar', 'cold', 'rock'] }, { t: ['heat', 'bat', 'wind'] }],
     star3: [{ k: 'nohero' }, { k: 'accel', n: 110 }, { k: 'full' }]
   }),
-  gdLv(6, 'castle', 760, 2.88, 'r5/0 | h14/1 k10/0 | f34/0 f34/1 | r6/0 h12/1 | r6/0 r5/1 k12/1+8', {
+  gdLv(6, 'castle', 760, 2.74, 'r5/0 | h14/1 k10/0 | f34/0 f34/1 | r6/0 h12/1 | r6/0 r5/1 k12/1+8', {
     t: '浣熊一家全部出動,城的兩邊都要守!',
     key: '浣熊力氣很多,第 1 級的塔打不動。把好位置的塔升到第 6 級以上。',
     hint: '天敵塔、暗影塔、毒霧塔對浣熊比較有效。兩座第 6 級的塔可以合體,空出來的格子再蓋新的塔。',
@@ -360,7 +360,7 @@ GD.LV = [
 
 /** 困難關 = 普通關的隻數 ×1.25、第 3 波多一隻小王,再接上 x 的波次。o:[開場獎勵, hpK, 多出來的波次, { t、key、combo、star3 }] */
 GD.hard = (L, [gold, hpK, x, o]) => {
-  const waves = L.waves.map((w, i) => Object.assign({}, w, { g: w.g.map(([id, n, gap, d, r, b]) => [id, b ? 1 : Math.ceil(n * 1.25), gap * .85, d, r, b]).concat(i === 2 ? [[w.g[0][0], 1, 1, 8, w.g[0][4], 1]] : []) }));
+  const waves = L.waves.map((w, i) => Object.assign({}, w, { g: w.g.map(([id, n, gap, d, r, b, x]) => [id, b ? 1 : Math.ceil(n * 1.25), gap * .85, d, r, b, x]).concat(i === 2 ? [[w.g[0][0], 1, 1, 8, w.g[0][4], 1]] : []) }));
   return Object.assign({}, L, { hard: 1, gold, hpK, waves: waves.concat(gdWaves(x)) }, o);
 };
 GD.LVH = [
@@ -445,7 +445,7 @@ GD.LVH = [
     combo: [{ t: ['cold', 'water', 'medic'] }, { t: ['natural', 'thorn', 'elec'] }],
     star3: [{ k: 'full' }, { k: 'react', n: 35 }, { k: 'towers', max: 7 }]
   }],
-  [530, 1.73, 'v6/0 h16/1 | h!/0+2 h!/1+8 a18/0', {
+  [530, 1.73, 'v6/0*thick h16/1*thick | h!/0+2*thick h!/1+8*thick a18/0*thick', {
     t: '困難第 14 關:兩隻虎頭蜂小王從兩邊飛來!',
     key: '小王飛得很快,兩條路的前後都要有塔。',
     combo: [{ t: ['sonar', 'cold', 'rock'] }, { t: ['natural', 'thorn', 'elec'] }],
@@ -457,7 +457,7 @@ GD.LVH = [
     combo: [{ t: ['cold', 'water', 'medic'] }, { t: ['thorn', 'magnet', 'light'] }],
     star3: [{ k: 'towers', max: 7 }, { k: 'nohero' }, { k: 'accel', n: 80 }]
   }],
-  [560, 1.87, 'v6/0 s10/1 h12/0+10 | s!/0 h!/1+6 v!/0+2', {
+  [560, 1.87, 'v6/0*clean s10/1*clean h12/0+10*clean | s!/0*clean h!/1+6*clean v!/0+2*clean', {
     t: '困難第 16 關:路口三小王!',
     key: '路口是三隻小王都會經過的地方,把最強的塔放在那裡。',
     combo: [{ t: ['natural', 'thorn', 'elec'] }, { t: ['cold', 'water', 'medic'] }],
@@ -482,7 +482,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'cold', 'sonar'] }, { t: ['elec', 'dark', 'rock'] }],
     star3: [{ k: 'react', n: 40 }, { k: 'towers', max: 7 }, { k: 'nohero' }]
   }],
-  [630, 2.8, 'a24/0 m24/1 | a!/0 l!/1+6 m20/0+10', {
+  [630, 2.8, 'a24/0*insul m24/1*insul | a!/0*insul l!/1+6*insul m20/0+10*insul', {
     t: '困難第 20 關:晚上的果園好熱鬧!',
     key: '夜盜蟲小王怕天敵塔,荔枝椿象小王也怕天敵塔。',
     combo: [{ t: ['thorn', 'natural', 'heat'] }, { t: ['elec', 'natural', 'water', 'medic'] }],
@@ -494,7 +494,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'cold', 'sonar'] }, { t: ['elec', 'rock', 'medic'] }],
     star3: [{ k: 'nohero' }, { k: 'accel', n: 90 }, { k: 'full' }]
   }],
-  [670, 2.33, 'm30/0 h14/1 | h!/0+4 l!/1 a!/1+8', {
+  [670, 2.33, 'm30/0*split h14/1*split | h!/0+4*split l!/1*split a!/1+8*split', {
     t: '困難第 22 關:十字路口三小王!',
     key: '十字路口的四個角都要有塔,小王從哪邊來都打得到。',
     combo: [{ t: ['cold', 'magnet', 'heat'] }, { t: ['sonar', 'elec', 'rock'] }],
@@ -519,7 +519,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'quake', 'elec'] }, { t: ['dust', 'magnet', 'sonar'] }],
     star3: [{ k: 'towers', max: 8 }, { k: 'nohero' }, { k: 'accel', n: 100 }]
   }],
-  [750, 2.76, 'h16 f40+8 | u!+0 h!+10 s!+4', {
+  [750, 2.76, 'h16*thick f40+8*thick | u!+0*thick h!+10*thick s!+4*thick', {
     t: '困難第 26 關:街上三小王!',
     key: '兩隻硬殼、一隻會飛,熱和打得到天上的塔都要有。',
     combo: [{ t: ['elec', 'magnet', 'rock'] }, { t: ['water', 'grav', 'thorn'] }],
@@ -531,7 +531,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'elec', 'grav'] }, { t: ['natural', 'thorn', 'water'] }],
     star3: [{ k: 'accel', n: 100 }, { k: 'full' }, { k: 'react', n: 45 }]
   }],
-  [790, 3.36, 'h14/0 i9/1 f40/0+8 | i!/0+4 u!/1 h!/1+10', {
+  [790, 3.36, 'h14/0*clean i9/1*clean f40/0+8*clean | i!/0+4*clean u!/1*clean h!/1+10*clean', {
     t: '困難第 28 關:天上的小王比地上的多。',
     key: '這一關會飛的很多,打得到天上的塔要佔一半以上。',
     combo: [{ t: ['water', 'wind', 'bat'] }, { t: ['natural', 'thorn', 'elec'] }],
@@ -556,7 +556,7 @@ GD.LVH = [
     combo: [{ t: ['dust', 'sonar', 'rock'] }, { t: ['dust', 'thorn', 'vacuum'] }],
     star3: [{ k: 'nohero' }, { k: 'accel', n: 110 }, { k: 'full' }]
   }],
-  [870, 2.76, 'f50/1 b12/0 | b!/0 f!/1+2 r!/1+10', {
+  [870, 2.76, 'f50/1 b12/0 | b!/0*split f!/1+2*split r!/1+10*split', {
     t: '困難第 32 關:三隻小王在湖邊會合!',
     key: '三隻小王會在家門前碰頭,那裡最好有第 9 級的塔。',
     combo: [{ t: ['elec', 'natural', 'rock'] }, { t: ['dust', 'sonar', 'rock'] }],
@@ -568,7 +568,7 @@ GD.LVH = [
     combo: [{ t: ['light', 'sonar', 'rock'] }, { t: ['elec', 'thorn', 'natural'] }],
     star3: [{ k: 'full' }, { k: 'towers', max: 8 }, { k: 'nohero' }]
   }],
-  [900, 1.87, 'f50/0 r8/1 | r!/1 h!/0+8 k!/0+2', {
+  [900, 1.78, 'f50/0*insul r8/1*insul | r!/1*insul h!/0+8*insul k!/0+2*insul', {
     t: '困難第 34 關:城下町三小王!',
     key: '三隻小王快慢不一樣,會合處前面放變慢的塔,後面放力氣大的塔。',
     combo: [{ t: ['natural', 'thorn', 'elec'] }, { t: ['heat', 'wind', 'cold'] }],

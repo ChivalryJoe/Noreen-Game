@@ -62,15 +62,15 @@ GD.AXES = [
   { k: 'ctl', n: '控場', max: 1, f: v => v.toFixed(2), d: '第 6 級各路線的減速、停住、破防、地上區域(同樣的比法),乘上流派規則;每多一個機關名額、一種政策加 .05' },
   { k: 'spt', n: '支援', max: .5, f: v => v.toFixed(2), d: '第 6 級各路線幫別的塔、英雄的部分;英雄名額比 3 位多的,每多一位加 .05' }
 ];
-/** 算輪廓時的假設(自動玩家打普通第 12、18、30 關量到的平均):near 旁邊有幾座塔、swap 幾成的攻擊換了元素、st 防治派打的害蟲身上幾種狀態;rx 反應效果多一倍算多幾成輸出(估計);lv 用第幾關的獎勵(從 0 數) */
-GD.AX_AS = { near: 8, swap: .65, st: 4, rx: .5, lv: 17 };
+/** 算輪廓時的假設(自動玩家打普通第 12、18、30 關量到的平均):near 旁邊有幾座塔、swap 幾成的攻擊換了元素、st 防治派打的害蟲身上幾種狀態、ph 理化派場上有幾座理化派的塔;rx 反應效果多一倍算多幾成輸出(估計);lv 用第幾關的獎勵(從 0 數) */
+GD.AX_AS = { near: 8, swap: .65, st: 4, ph: 12, rx: .5, lv: 17 };
 /** 花 g 🏅 的標準塔等於幾座第 1 級(兩級之間照比例) */
 GD.refPower = g => { const P = L => GD.gk(L) * gbG(L); let L = 1; while (L < GD.MAXLV && gbRefCum(L + 1) <= g) L++; if (L >= GD.MAXLV) return P(L); const a = gbRefCum(L), b = gbRefCum(L + 1); return P(L) + (P(L + 1) - P(L)) * Math.max(0, g - a) / (b - a); };
 /** 流派 sc 的六軸原始值 { n, one, els, out, ctl, spt };mod 可以換成別的規則來比較 */
 GD.schoolAxes = (sc, mod = GD.SCHOOLS[sc].mod) => {
   const m = Object.assign({}, GD.MOD0, mod), A = GD.AX_AS, B = GD.BAL, T = GD.TOWER_KEYS.filter(k => GD.TOWERS[k].sc === sc && !GD.TOWERS[k].pol), L = GD.LV[A.lv], avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
   const td = id => PESTS.find(p => p.id === id).td, inc = L.gold + L.waves.reduce((a, w) => a + w.g.reduce((b, g) => b + g[1] * (g[5] ? GD.BOSS[g[5]].reward : td(g[0]).reward), 0), 0) * L.rw * m.gold;
-  const n = Math.min(m.seats || 99, Math.floor(inc / 3 / (avg(T.map(k => GD.TOWERS[k].cost[0])) * m.cost * m.build))), fk = GD.focusK(m, n), K = m.base * fk * GD.herdK(m, Math.min(n - 1, A.near)) * (1 + m.swap * A.swap) * GD.stackK(m, A.st) * (1 + (m.rx - 1) * A.rx);
+  const n = Math.min(m.seats || 99, Math.floor(inc / 3 / (avg(T.map(k => GD.TOWERS[k].cost[0])) * m.cost * m.build))), fk = GD.focusK(m, n), K = m.base * fk * GD.herdK(m, Math.min(n - 1, A.near)) * (1 + m.swap * A.swap) * GD.stackK(m, A.st) * GD.overK(m, Math.min(n, A.ph)) * (1 + (m.rx - 1) * A.rx);
   const P = T.flatMap(k => Object.keys(GD.SPEC[k] || {}).filter(id => GD.specTierLv(k, id) === 6).flatMap(id => GD.pathsTo(k, id)).map(p => { const c = GD.cpOf(k, p, 6), q = gbRef(6) * gbG(6) * GD.cumCost(GD.TOWERS[k], k, p, 6) / gbRefCum(6) * B.space(GD.cells(GD.TOWERS[k])); return [c.dps / q, (c.sup - c.spt) / q, c.spt / q]; }));
   return { n, one: GD.refPower(inc / n / m.cost / ((m.build + m.up) / 2)) * K, els: new Set(T.flatMap(k => GD.TOWERS[k].tags)).size, out: avg(P.map(p => p[0])) * K, ctl: avg(P.map(p => p[1])) * m.ctrl * fk + (m.field + (GD.SCHOOLS[sc].pol || []).length) * .05, spt: avg(P.map(p => p[2])) + Math.max(0, GD.SCHOOLS[sc].heroes - 3) * .05 };
 };

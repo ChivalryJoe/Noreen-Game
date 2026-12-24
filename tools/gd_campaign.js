@@ -8,7 +8,7 @@
 // 每一關要(任何一項不符就 ✗):
 //   1. 不蓋塔、不帶英雄一定輸。
 //   2. 兩組奇效組合都過得了;害蟲前進力再 ×1.2 也過得了(有餘裕);塔的種類不超過那一關的塔位。
-//   3. 不看攻略也過得了:普通關四個流派的常見塔至少 3 個流派過(第 1~3 關只有 1 個塔位:起手塔至少一半);困難關至少 1 個流派。
+//   3. 不看攻略也過得了:普通關四個流派的常見塔至少 3 個流派過(第 1~3 關只有 1 個塔位:起手塔至少一半);困難關至少 1 個流派,有害蟲特性的關至少 2 個流派,而且被剋的那一派也要有一組奇效組合過得了(隊伍照攻略,只換成那一派的流派規則)。
 //   4. 金幣順:每一波(從上次停下來到這次停下來)的除害獎勵,都至少夠再蓋或再升 1 座。
 //   5. 第 3 顆星的每個條件都做得到;同樣的玩法跑兩次結果一樣。
 // 科技樹的點數保守算:只有這一關之前的普通關、每關 2 顆星(困難關:到這一章為止的普通關),照便宜的先點。
@@ -18,6 +18,7 @@ vm.runInContext(rd('pests.js').match(/const PESTS = \[[\s\S]*?\r?\n\];/)[0], ctx
 ['guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_auto.js', 'guard_lv.js', 'guard_data.js'].filter(f => fs.existsSync(path.join(ROOT, f))).forEach(f => vm.runInContext(rd(f), ctx, { filename: f }));
 vm.runInContext('this.GD=GD;this.PESTS=PESTS', ctx);
 const { GD, PESTS } = ctx, TEAMS = { phys: ['heat', 'elec', 'water', 'quake', 'wind', 'cold'], eco: ['natural', 'bat', 'thorn', 'light', 'habitat', 'herb'], magic: ['poison', 'dark', 'music', 'rock', 'grav', 'sleep'], ctl: ['sonar', 'magnet', 'dust', 'medic', 'vacuum', 'monitor'] };
+const VS = { thick: 'eco', insul: 'phys', split: 'magic', clean: 'ctl' };      // 每種害蟲特性剋哪一派
 const MAXT = [9, 11, 12, 13, 14, 15];      // 自動玩家最多蓋幾座(照章;有錢就升級,不是一直蓋第 1 級的)
 const starts = Object.values(GD.SCHOOLS).flatMap(s => s.starts), nm = p => p.map(k => GD.TOWERS[k].n).join('+');
 /** 用 pts 點科技樹:現在點得到的裡面先點最便宜的 */
@@ -37,8 +38,9 @@ const level = (hard, i) => {
   if (run(L, [], {}, { heroes: [] }).won) flags.push('不蓋塔也過了');
   if (combos.length < 2) flags.push('奇效組合不到兩組');
   const R = combos.map(p => { if (p.length > slots) flags.push(nm(p) + ' 超過塔位 ' + slots); const r = go(p); if (!r.won) flags.push('奇效組合過不了:' + nm(p)); else if (!go(p, { k: 1.2 }).won) flags.push('奇效組合沒有餘裕:' + nm(p)); return r; });
-  const teams = slots === 1 ? starts.map(k => [k]) : Object.values(TEAMS).map(t => t.slice(0, Math.min(slots, 6))), ok = teams.filter(t => go(t).won).length, need = hard ? 1 : slots === 1 ? teams.length / 2 : 3;
+  const teams = slots === 1 ? starts.map(k => [k]) : Object.values(TEAMS).map(t => t.slice(0, Math.min(slots, 6))), ok = teams.filter(t => go(t).won).length, afx = L.waves.map(GD.waveAfx).find(Boolean), need = afx ? 2 : hard ? 1 : slots === 1 ? teams.length / 2 : 3;
   if (ok < need) flags.push(`常見的塔只有 ${ok}/${teams.length} 組過得了(要 ${need})`);
+  if (afx && !combos.some(p => go(p, { mod: GD.SCHOOLS[VS[afx]].mod }).won)) flags.push('被' + GD.TRAIT[afx].n + '剋的' + GD.SCHOOLS[VS[afx]].n + '沒有一組奇效組合過得了');
   const r0 = R[0], stuck = r0.rec.filter(n => n < 1).length; if (stuck) flags.push('有 ' + stuck + ' 波的除害獎勵不夠再蓋或再升一座');
   L.star3.forEach(c => {
     const hit = () => all.some(([r, o]) => GD.star3ok(r.W, c, o.heroes ? 0 : 2)), O = { nohero: [{ heroes: [] }], accel: [{ spd: 1.5 }, { spd: 1.75 }], towers: [{ maxT: c.max }], full: [{ auto: true }], react: [], react1: [] }[c.k];
@@ -47,7 +49,7 @@ const level = (hard, i) => {
   });
   const again = run(L, combos[0], tk); if (again.won !== r0.won || again.hearts !== r0.hearts || again.W.t !== r0.W.t) flags.push('同樣的玩法結果不一樣');
   if (flags.length) bad++;
-  console.log(`${flags.length ? '✗' : '✓'} ${hard ? '困難' : '普通'}第 ${i + 1} 關 ${GD.MAPS[L.map].n} ${L.waves.length} 波、塔位 ${slots}:奇效 ${R.filter(r => r.won).length}/${R.length}、常見 ${ok}/${teams.length};心 ${r0.hearts}、塔 ${r0.W.towers.length} 座最高 ${Math.max(0, ...r0.W.towers.map(t => t.lv))} 級、開場 ${L.gold}、剩 ${Math.round(r0.W.gold)}、${Math.round(r0.W.t)} 秒` + flags.map(f => '\n    ' + f).join(''));
+  console.log(`${flags.length ? '✗' : '✓'} ${hard ? '困難' : '普通'}第 ${i + 1} 關 ${GD.MAPS[L.map].n}${afx ? '(' + GD.TRAIT[afx].n + ')' : ''} ${L.waves.length} 波、塔位 ${slots}:奇效 ${R.filter(r => r.won).length}/${R.length}、常見 ${ok}/${teams.length};心 ${r0.hearts}、塔 ${r0.W.towers.length} 座最高 ${Math.max(0, ...r0.W.towers.map(t => t.lv))} 級、開場 ${L.gold}、剩 ${Math.round(r0.W.gold)}、${Math.round(r0.W.t)} 秒` + flags.map(f => '\n    ' + f).join(''));
 };
 if (args.includes('seq')) {
   let pts = 0, pass = 0; const out = [];

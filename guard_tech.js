@@ -33,7 +33,7 @@ Object.assign(GD.TRAIT, {
   reson: {
     tick(W, p) {
       const s = p.st; if (p.trap || ['wet', 'cold', 'heat', 'stun'].filter(k => s[k] > 0).length < 2 || W.t - (s.resoT != null ? s.resoT : -99) < W.tk.resonance) return;
-      s.resoT = W.t; p.hp -= 10 * W.mod.rx; s.stun = Math.max(s.stun, .5); p.hitT = W.t;
+      s.resoT = W.t; p.hp -= 10 * gdRx(W, p); s.stun = Math.max(s.stun, .5); p.hitT = W.t;
       W.ev.push({ k: 'reson', x: p.x, y: p.y });
       gtLog(W, '元素共鳴', '🎶', '身上有兩種狀態的害蟲自己反應,被打了一下、停住一下', '科技樹「元素共鳴」:身上有兩種理化塔給的狀態(濕、冷、熱、麻),每 ' + W.tk.resonance + ' 秒自己反應一次', p.x, p.y);
     },

@@ -287,12 +287,12 @@ GD.REACT = {
  *   流派規則(GD.MOD0 是「沒有這條規則」的預設值;規則在 guard_fx.js 的「流派規則」):
  *   build 蓋第 1 級、up 升級的價錢倍率;base 塔的攻擊倍率;seats 場上最多幾座塔(0 = 不限,政策建築不算);
  *   focus 每空一個座位,塔的攻擊、狀態時間和英雄攻擊多幾成;herd [旁邊每座塔多幾成, 最多算幾座];
- *   swap 換一種元素接著打多幾成;stack [身上每種狀態多幾成, 最多算幾種];field 多放幾個機關
+ *   swap 換一種元素接著打多幾成;over [理化派的塔幾座以內不扣, 每多一座塔的攻擊少幾成, 最多少幾成];stack [身上每種狀態多幾成, 最多算幾種];field 多放幾個機關
  * @type {Object<string, {n:string, sub:string, em:string, starts:string[], heroes:number, pol?:string[], mod:object, d:string}>}
  */
-GD.MOD0 = { rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1, build: 1, up: 1, base: 1, seats: 0, focus: 0, herd: null, swap: 0, stack: null, field: 0 };
+GD.MOD0 = { rx: 1, rxGold: 0, gold: 1, natural: 2, ctrl: 1, cost: 1, xp: 1, ult: 1, build: 1, up: 1, base: 1, seats: 0, focus: 0, herd: null, swap: 0, over: null, stack: null, field: 0 };
 GD.SCHOOLS = {
-  phys: { n: '理化派', sub: '反應實驗室', em: '🔬', starts: ['water', 'cold', 'heat', 'elec', 'wind'], heroes: 3, mod: { rx: 1.5, rxGold: 15, up: .95, base: .95, swap: .2 }, d: '兩種元素輪流打同一隻害蟲,後面那一下多兩成;反應的效果也多一半,每一種反應第一次發生,多拿 🏅15。升級便宜一點;只用一種元素會比較弱。' },
+  phys: { n: '理化派', sub: '反應實驗室', em: '🔬', starts: ['water', 'cold', 'heat', 'elec', 'wind'], heroes: 3, mod: { rx: 1.25, rxGold: 15, up: .95, base: .95, swap: .2, over: [8, .05, .4] }, d: '兩種元素輪流打同一隻害蟲,後面那一下多兩成;反應的效果也多四分之一,每一種反應第一次發生,多拿 🏅15。升級便宜一點;只用一種元素會比較弱。理化派的塔超過 8 座,每多一座,塔的攻擊就少半成,最多少四成。' },
   eco: { n: '生態派', sub: '自然平衡', em: '🌿', starts: ['natural', 'sticky', 'light'], heroes: 3, mod: { gold: 1.25, natural: 3, build: .75, up: 1.15, base: .88, herd: [.05, 8] }, d: '蓋塔便宜,適合蓋很多座:旁邊每多一座塔,攻擊多半成,最多算 8 座。捉到害蟲多拿四分之一的除害獎勵,天敵塔打怕牠的害蟲是 3 倍(別派 2 倍)。塔分開蓋會比較弱,升級也貴一點。' },
   magic: { n: '奇幻派', sub: '英雄同行', em: '✨', starts: ['dark', 'poison', 'music', 'sleep', 'grav'], heroes: 5, mod: { ctrl: 1.3, cost: 1.15, xp: 1.5, ult: 1.3, base: 1.3, seats: 6, focus: .08 }, d: '場上最多 6 座塔,但是每一座都特別強;場上每少蓋一座,塔和英雄就再強一點。兩座塔合體會變成一座,就可以再蓋別的。最多帶 5 位英雄,英雄經驗多一半、大絕招充得快;跳舞、睡著這些時間長一點。不過塔比較貴,蓋錯了很可惜。' },
   ctl: { n: '防治派', sub: '除蟲演化史', em: '👒', starts: ['scare'], heroes: 3, pol: ['gen', 'quar'], mod: { ctrl: 1.2, seats: 10, stack: [.08, 5], field: 1 }, d: '稻草人可以一路演化到第 9 級,還能蓋發電機、檢疫站(不佔塔位);不過第 1、2 級比較弱。' }
@@ -793,6 +793,8 @@ GD.setSpeed = (W, s) => { W.spd = s; if (s < 1) W.slowed = true; };
 GD.callWave = W => { if (!W.brk || W.wave >= W.L.waves.length - 1) return false; W.brk = false; gdWave(W); return true; };
 /** 每一波攻勢從第幾波開始(第一波一定是) */
 GD.atk = L => L.waves.map((w, i) => i === 0 || w.brk ? i : -1).filter(i => i >= 0);
+/** 這一波的害蟲特性(一波最多一種;沒有 = undefined) */
+GD.waveAfx = w => (w.g.find(q => q[6]) || [])[6];
 /** 現在是第幾波攻勢(1 起算;還沒開始 = 0) */
 GD.atkNo = W => W.wave < 0 ? 0 : GD.atk(W.L).filter(i => i <= W.wave).length;
 
@@ -921,16 +923,20 @@ function gdPush(W, p, n) { GD.back(W, p, n); }
 
 /** 對害蟲 p 造成 dmg 點傷害並給狀態 el(反應在這裡發生)。src:塔(有 src.stat 數值)、英雄或 null */
 /** 打一下:攻擊方有好幾個元素(els)時,傷害平均分給每個元素,各自觸發狀態;els 參數可以直接指定(英雄魔法、大絕招用) */
+/** 害蟲特性的 cut 鉤子:這一下最後扣多少;k 是這一次呼叫佔一下攻擊的幾分之幾(好幾個元素的攻擊會拆成好幾次) */
+const gdCut = (W, p, dd, k = 1) => { for (const T of p.tr) if (T.cut) dd = T.cut(W, p, dd, k); return dd; };
+/** 反應效果的倍率(絕緣的害蟲 p.dry 沒有加成) */
+const gdRx = (W, p) => p.dry ? 1 : W.mod.rx;
 function gdHit(W, p, dmg, el, src, els) {
   const E = els || (src && ((src.stat && src.stat.el === el && src.stat.els) || (src.D && src.D.el === el && src.D.els)));
-  if (E && E.length > 1) E.forEach(e => gdHit1(W, p, dmg / E.length, e, src)); else gdHit1(W, p, dmg, el, src);
+  if (E && E.length > 1) E.forEach(e => gdHit1(W, p, dmg / E.length, e, src, 1 / E.length)); else gdHit1(W, p, dmg, el, src);
 }
 /** 走慢:比例 v(0~.8)、秒數 sec;比現在強才蓋掉 */
 const gdSlow = (p, v, sec) => { const s = p.st; if (!(s.slow > 0) || v >= s.slowV) { s.slowV = v; s.slow = Math.max(s.slow, sec); } };
-function gdHit1(W, p, dmg, el, src) {
+function gdHit1(W, p, dmg, el, src, k = 1) {
   if (p.gone) return;
   p.hitT = W.t;      // 被影響了:不會長大
-  const s = p.st, rx = W.mod.rx, P = p.P.td, ctrl = W.mod.ctrl, plant = !!P.plant, Q = src && src.stat, fx = Q ? Q.fx : null, du = Q ? Q.dur * (src.sk || 1) : 1;
+  const s = p.st, rx = gdRx(W, p), P = p.P.td, ctrl = W.mod.ctrl, plant = !!P.plant, Q = src && src.stat, fx = Q ? Q.fx : null, du = Q ? Q.dur * (src.sk || 1) : 1;
   const was = { frozen: s.frozen > 0, wet: s.wet > 0, sticky: s.sticky > 0 };
   let m = 1; if (el) for (const f of GD.ON.el) f(W, p, el, src, dmg);
   const smash = s.frozen > 0 && dmg > 0 && (el === 'sonic' || el === 'rock' || el === 'earth' || (src && ((Q && Q.pType) || (src.D && src.D.pType)) === 'impact' && !['water', 'cold', 'heat'].includes(el)));
@@ -954,7 +960,7 @@ function gdHit1(W, p, dmg, el, src) {
       if (s.lure > 0) { m = 2 * rx; gdReact(W, 'zapper', p.x, p.y, p, src); }
       if (s.wet > 0) {
         const qs = gdNear(W, p, 120, q => q.st.wet > 0).slice(0, 5);
-        qs.forEach(q => { q.hp -= dmg * rx; q.st.stun = Math.max(q.st.stun, .3); W.ev.push({ k: 'zap', x: p.x, y: p.y, x2: q.x, y2: q.y }); });
+        qs.forEach(q => { q.hp -= gdCut(W, q, dmg * rx, k); q.st.stun = Math.max(q.st.stun, .3); W.ev.push({ k: 'zap', x: p.x, y: p.y, x2: q.x, y2: q.y }); });
         if (qs.length) gdReact(W, 'conduct', p.x, p.y, p, src);
       }
       if (s.slow > 0 && s.mudT > 0) { s.mudT = 0; gdReact(W, 'ground', p.x, p.y, p, src); break; }      // 一身泥巴:電流跑進地裡
@@ -1036,7 +1042,7 @@ function gdHit1(W, p, dmg, el, src) {
     if (s.sfx && s.sfx.scare) gdNear(W, p, 70).forEach(q => gdPush(W, q, 30));
     s.sleep = 0; s.sfx = null;
   }
-  if (dd > 0) p.hp -= dd;
+  if (dd > 0) p.hp -= gdCut(W, p, dd, k);
 }
 GD.hit = gdHit;
 // 打到後分裂(splash.<塔>):旁邊幾隻給一樣的狀態,不扣力氣
@@ -1051,11 +1057,12 @@ GD.ON.bite.push((W, p, o) => { const t = W.towers.find(q => q.id === o.tid); if 
 /** 小王(1)、大王(2):波次裡害蟲的第 6 欄。前進力 = add + 原本 × k;走得慢、咬得痛、進家門扣比較多心、獎勵多;不會長大、關不進籠子(p.P.td.boss) */
 GD.BOSS = { 1: { n: '小王', add: 250, k: 4, spd: .8, atk: 1.6, home: 2, reward: 60, size: 1.7 }, 2: { n: '大王', add: 600, k: 6, spd: .65, atk: 2.2, home: 3, reward: 140, size: 2.3 } };
 const gdBoss = (W, id, b) => { const c = W._boss = W._boss || {}, k = id + b, B = GD.BOSS[b], P = W.PD[id]; return c[k] || (c[k] = Object.assign({}, P, { n: P.n + B.n, td: Object.assign({}, P.td, { boss: b, hp: B.add + P.td.hp * B.k, spd: P.td.spd * B.spd, atk: P.td.atk * B.atk, home: Math.max(P.td.home || 1, B.home), reward: B.reward }) })); };
-function gdSpawn(W, id, ri, boss) {
+/** afx:這一波給害蟲的特性(guard_trait.js 裡有名字 n 的那幾種),p.afx 給畫面用 */
+function gdSpawn(W, id, ri, boss, afx) {
   const P = boss && W.PD[id] ? gdBoss(W, id, boss) : W.PD[id]; if (!P) return;
   const R = W.routes[ri || 0], [x, y] = GD.at(R, 0);
-  const hp = P.td.hp * W.hpK, p = { uid: ++W.uid, id, P, ri: ri || 0, d: 0, x, y, hp, max: hp, st: gdSt0(), off: null, offT: 0, eng: null, acd: 0, trap: null, trapT: 0, hitT: -9, calm: 0, grow: 1,
-    tr: (P.td.traits || []).map(k => GD.TRAIT[k]).concat(Object.keys(GD.TECH_TR).filter(k => W.tk[k]).map(k => GD.TRAIT[GD.TECH_TR[k]])).filter(Boolean) };
+  const hp = P.td.hp * W.hpK, p = { uid: ++W.uid, id, P, ri: ri || 0, d: 0, x, y, hp, max: hp, st: gdSt0(), off: null, offT: 0, eng: null, acd: 0, trap: null, trapT: 0, hitT: -9, calm: 0, grow: 1, afx: afx || null,
+    tr: (P.td.traits || []).concat(afx || []).map(k => GD.TRAIT[k]).concat(Object.keys(GD.TECH_TR).filter(k => W.tk[k]).map(k => GD.TRAIT[GD.TECH_TR[k]])).filter(Boolean) };
   if (W.t < W.quarT) p.st.check = 3;      // 檢疫站發布中:剛進來的先停下來被檢查
   W.pests.push(p);
   for (const T of p.tr) if (T.spawn) T.spawn(W, p);
@@ -1064,7 +1071,7 @@ function gdSpawn(W, id, ri, boss) {
 GD.spawn = gdSpawn;      // 驗證用
 function gdWave(W) {
   W.wave++; const wv = W.L.waves[W.wave]; W.night = !!wv.night;
-  wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0, boss = 0]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri, boss }); });
+  wv.g.forEach(([id, n, gap = 1.2, delay = 0, ri = 0, boss = 0, afx]) => { for (let i = 0; i < n; i++) W.queue.push({ at: W.t + delay + i * gap, id, ri, boss, afx }); });
   W.queue.sort((a, b) => a.at - b.at); W.waveT = W.L.gap || 10; W.ev.push({ k: 'wave', i: W.wave });
   if (W.wave === 0 || wv.brk) gdOn('atk', W, GD.atkNo(W));
 }
@@ -1122,7 +1129,7 @@ GD.step = W => {
     if (W.L.waves[W.wave + 1].brk) { if (!W.pests.length) { W.brk = true; gdOn('brk', W); } }
     else { W.waveT -= dt; if (W.waveT <= 0) gdWave(W); }
   }
-  while (W.queue.length && W.queue[0].at <= W.t) { const q = W.queue.shift(); gdSpawn(W, q.id, q.ri, q.boss); }
+  while (W.queue.length && W.queue[0].at <= W.t) { const q = W.queue.shift(); gdSpawn(W, q.id, q.ri, q.boss, q.afx); }
   // 區域(霧、毒霧、霜、黏液、熱石)
   W.zones.forEach(z => { z.t -= dt; }); W.zones = W.zones.filter(z => z.t > 0);
   // 光環:發電的風車讓範圍裡的塔打得快(音樂塔家族的加成在 guard_tech.js 的 tower、hero 接點)
@@ -1253,9 +1260,10 @@ GD.step = W => {
   gdOn('step', W, dt);
   // 捕捉
   W.pests.forEach(p => {
-    if (p.gone || p.hp > 0) return; p.gone = 1; gdOn('cap', W, p);
+    if (p.gone || p.hp > 0) return; p.gone = 1; if (!p.mini) gdOn('cap', W, p);      // p.mini:分身跑出來的小隻,沒有任何獎勵
     if (p.trap) { p.trap.held = p.trap.held.filter(q => q !== p); p.trap = null; }      // 關在籠子裡時先被塔捉到
-    const P = p.P.td; W.cap[P.cls === 'insect' ? 'insect' : 'other']++; W.capBy[p.id] = (W.capBy[p.id] || 0) + 1; W.gold += Math.round(P.reward * W.mod.gold);
+    const P = p.P.td; if (p.mini) { W.ev.push({ k: 'cap', id: p.id, cls: P.cls, x: p.x, y: p.y, mini: 1 }); return; }
+    W.cap[P.cls === 'insect' ? 'insect' : 'other']++; W.capBy[p.id] = (W.capBy[p.id] || 0) + 1; W.gold += Math.round(P.reward * W.mod.gold);
     W.ev.push({ k: 'cap', id: p.id, cls: P.cls, x: p.x, y: p.y }); W.heroes.forEach(h => gdEn(W, h, 6));
   });
   W.pests = W.pests.filter(p => !p.gone);

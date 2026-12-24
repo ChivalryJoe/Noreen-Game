@@ -201,6 +201,12 @@ GAMES.guard = (play, done, loc, Ls) => {
     const mx = GD.SCHOOLS[LO.school].heroes;
     if (LO.team.includes(id)) LO.team = LO.team.filter(x => x !== id); else if (LO.team.length < mx) LO.team.push(id); else toast('這一派最多帶 ' + mx + ' 位英雄', 2000);
   }
+  /** 害蟲特性的預告:效果和怎麼破(guard_trait.js 有名稱的那幾種) */
+  const afxTxt = k => { const T = GD.TRAIT[k]; return '「' + T.n + '」' + T.em + ':' + T.d; };
+  const afxRow = () => {
+    const A = GD.atk(L), by = {}; L.waves.forEach((w, i) => { const k = GD.waveAfx(w); if (k) (by[k] = by[k] || new Set()).add(A.filter(a => a <= i).length); });
+    return Object.keys(by).map(k => gdRow('⚠️ ' + zh('這一關第 ' + [...by[k]].join('、') + ' 波攻勢的害蟲有' + afxTxt(k) + GD.TRAIT[k].tip + '(遊戲設定,真的害蟲不會這樣)'), 'background:#ffe9d6;font-size:20px')).join('');
+  };
   function prep() {
     phase = 'prep'; closePanel(); sel = null; aim = null;
     const G = gdSave(), slots = gdSlots(), av = gdAvail();
@@ -213,7 +219,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     if (G.techMsg) { delete G.techMsg; save(); toast('科技樹改版了,星星都退回來,可以重新點', 4000); }
     const pb = prepO.querySelector('.pb'), line = () => { const d = document.createElement('div'); d.className = 'gdrow'; d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px'; pb.appendChild(d); return d; };
     const render = () => {
-      const SC = GD.SCHOOLS[LO.school]; pb.innerHTML = '';
+      const SC = GD.SCHOOLS[LO.school]; pb.innerHTML = afxRow();
       pb.insertAdjacentHTML('beforeend', gdRow('🏫 ' + zh('流派:選一派,這一關都有效')));
       const r1 = line(); Object.entries(GD.SCHOOLS).forEach(([k, X]) => pbtn(r1, X.em + ' ' + X.n, () => { setSchool(k); render(); }, k === LO.school ? 'ok' : ''));
       pbtn(r1, '🌳 科技樹 ⭐' + gdTechLeft(), () => techTree(render, LO.school)); pbtn(r1, '🧬 進化樹', () => gdEvoBook());
@@ -347,7 +353,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   }
   const seeEvo = (k, t) => { explainBegin(); gdEvo(k, { W, t }, () => { explainEnd(); if (t && W.towers.includes(t)) towerPanel(t); }); };      // 看進化樹的時候遊戲暫停
   /** 塔的面板:流派規則現在給這座塔多少 */
-  const sch = t => { const m = W.mod, s = m.herd ? '旁邊有 ' + (t.herdN || 0) + ' 座塔:攻擊 ×' + (m.base * GD.herdK(m, t.herdN || 0)).toFixed(2) : m.focus ? '場上 ' + GD.seatsUsed(W) + ' 座,最多 ' + m.seats + ' 座:攻擊 ×' + (m.base * GD.focusK(m, GD.seatsUsed(W))).toFixed(2) : ''; return s ? '<div style="font-size:17px">' + GD.SCHOOLS[LO.school].em + ' ' + zh(s) + '</div>' : ''; };
+  const sch = t => { const m = W.mod, s = m.herd ? '旁邊有 ' + (t.herdN || 0) + ' 座塔:攻擊 ×' + (m.base * GD.herdK(m, t.herdN || 0)).toFixed(2) : m.focus ? '場上 ' + GD.seatsUsed(W) + ' 座,最多 ' + m.seats + ' 座:攻擊 ×' + (m.base * GD.focusK(m, GD.seatsUsed(W))).toFixed(2) : m.over ? '場上 ' + GD.physN(W) + ' 座理化派的塔' + (GD.physN(W) > m.over[0] ? ',超過 ' + m.over[0] + ' 座' : '(超過 ' + m.over[0] + ' 座會變弱)') + ':攻擊 ×' + (m.base * GD.overK(m, GD.physN(W))).toFixed(2) : ''; return s ? '<div style="font-size:17px">' + GD.SCHOOLS[LO.school].em + ' ' + zh(s) + '</div>' : ''; };
   function towerPanel(t) {
     const T = t.D, N = GD.node(t), P = GD.picks(t), mx = GD.maxLv(t), c = t.lv < mx ? GD.cost(W, t.k, t.lv + 1) : 0;
     if (T.pol) { policyPanel(t); return; }
@@ -525,7 +531,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       (!W.brk && W.wave >= 0 && !W.queue.length && W.wave < n - 1 && !L.waves[W.wave + 1].brk ? `<span>${zh('下一群害蟲 ' + Math.ceil(W.waveT) + ' 秒')}</span>` : '') + (W.slowed ? `<span>🐢 ${zh('最多 1')}⭐</span>` : '');
     bar.style.fontSize = '22px'; bar.style.gap = '22px'; if (bar.scrollWidth > bar.clientWidth) { bar.style.fontSize = '18px'; bar.style.gap = '10px'; if (bar.scrollWidth > bar.clientWidth) bar.children[1].textContent = '❤️ ' + hf + '/' + W.maxHearts; }      // 右邊要讓給「🤖 自動」
     const lab = W.wave < 0 ? '▶ 開始' : brk ? '▶ 下一波' : '';
-    if (brk && brkAt !== W.wave) { brkAt = W.wave; const bs = [...new Set(L.waves[W.wave + 1].g.filter(q => q[5]).map(q => W.PD[q[0]].n + GD.BOSS[q[5]].n))]; brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?準備好了按「▶ 下一波」。') + (bs.length ? '<br>👑 ' + zh('下一波有' + bs.join('、') + '!') : ''); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
+    if (brk && brkAt !== W.wave) { brkAt = W.wave; const bs = [...new Set(L.waves[W.wave + 1].g.filter(q => q[5]).map(q => W.PD[q[0]].n + GD.BOSS[q[5]].n))], ax = GD.waveAfx(L.waves[W.wave + 1]); brkBox.innerHTML = '🛠️ ' + zh('這一波攻勢打完了,要調整嗎?準備好了按「▶ 下一波」。') + (bs.length ? '<br>👑 ' + zh('下一波有' + bs.join('、') + '!') : '') + (ax ? '<div style="font-size:19px">⚠️ ' + zh('下一波的害蟲有' + afxTxt(ax)) + '</div>' : ''); SND.ok(); say('這一波攻勢打完了!要調整嗎?'); }
     brkBox.style.display = brk ? 'block' : 'none';
     if (lab !== wLab) { wLab = lab; bWave.style.visibility = lab ? 'visible' : 'hidden'; if (lab) bWave.innerHTML = iconLabel(lab); }
     spdLab.textContent = spd + '×'; bubbleSync();
@@ -604,6 +610,8 @@ GAMES.guard = (play, done, loc, Ls) => {
     field: (e, now) => { fx.push({ k: 'pulse', t0: now, x: e.x, y: e.y, r: e.r, el: 'field' }); },      // 機關發動
     fieldUp: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: e.em + '✅' }); },      // 機關充好了
     fixT: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y - 10, em: e.n ? '💚+' + e.n : '🧼' }); },      // 修塔、淨化
+    clean: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '🛁' }); once('clean', '🛁 愛乾淨的害蟲把身上的狀態清掉了!', 2600); },      // 特性:愛乾淨
+    split: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '👥' }); SND.pop(); once('split', '👥 分身!跑出 2 隻小的,小的沒有除害獎勵', 2800); },      // 特性:分身
     shove: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💨' }); },      // 被推離道路
     lvcombo: e => { once('lc:' + e.n, '🌟 奇效組合:' + e.n + ',傷害多兩成!', 3000); },
     wreck: (e, now) => { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: '💔' }); SND.soft(); once('wreck', '塔被打壞了!那塊地可以重新蓋', 2800); },
@@ -616,7 +624,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       else if (e.k === 'react') { fx.push({ k: 'react', t0: now, x: e.x, y: e.y, em: GD.REACT[e.r].em }); SND.pop(); const R = GD.REACT[e.r]; if (!reactCard(e.r)) once('r:' + e.r, R.em + ' ' + R.n + '!' + R.d, 3000); }
       else if (e.k === 'spawn') { pestCard(e.id); if (e.boss) { toast('👑 ' + e.n + '來了!', 3200); say(e.n + '來了!'); } }
       else if (e.k === 'grow') growCard();
-      else if (e.k === 'cap') { const P = W.PD[e.id]; fx.push({ k: 'cap', t0: now, x: e.x, y: e.y, em: P.em, box: e.cls === 'insect' ? '🫙' : '🥅', g: Math.round(P.td.reward * W.mod.gold) }); SND.eel(); }
+      else if (e.k === 'cap') { const P = W.PD[e.id]; fx.push({ k: 'cap', t0: now, x: e.x, y: e.y, em: P.em, box: e.cls === 'insect' ? '🫙' : '🥅', g: e.mini ? 0 : Math.round(P.td.reward * W.mod.gold) }); SND.eel(); }
       else if (e.k === 'leak') { perfMiss(); fx.push({ k: 'leak', t0: now }); SND.soft(); if (e.blocked) toast(e.blocked === 2 ? '家的護盾擋住了!' : '再生護盾擋住了一次!'); else once('leak', '害蟲碰到家門,少一顆心!'); }
       else if (e.k === 'tired') { const h = W.heroes.find(h => h.id === e.id); once('t:' + e.id, heroName(h) + '累了,回家休息一下再回來'); }
       else if (e.k === 'broken') { SND.soft(); once('broken', (e.ok === 'cage' ? '籠子' : '網子') + '被打壞了' + (e.n ? ',關著的害蟲跑出來了' : '') + '!點它可以修', 2800); }
@@ -728,10 +736,11 @@ GAMES.guard = (play, done, loc, Ls) => {
     });
     // 害蟲
     W.pests.forEach(p => {
-      const s = p.st, B = GD.BOSS[p.P.td.boss], sz = (p.P.td.cls === 'insect' ? 30 : 36) * (B ? B.size : 1 + (p.grow - 1) * .5), bob = s.dance > 0 ? Math.sin(now / 90) * 6 : 0, y = p.y - 6 + bob;
+      const s = p.st, B = GD.BOSS[p.P.td.boss], sz = (p.P.td.cls === 'insect' ? 30 : 36) * (B ? B.size : 1 + (p.grow - 1) * .5) * (p.mini ? .7 : 1), bob = s.dance > 0 ? Math.sin(now / 90) * 6 : 0, y = p.y - 6 + bob;
       if (s.weak > 0) ring(p.x, y, sz * .55, 'rgba(120,200,60,.35)');
       label(p.P.em, p.x, y, sz);
       if (B) label('👑', p.x, y - sz * .5 - 2, p.P.td.boss > 1 ? 30 : 22);      // 小王、大王
+      if (p.afx) label(GD.TRAIT[p.afx].em, p.x - sz * .55, y - sz * .3, 16);      // 這一波的害蟲特性
       if (p.trap) label('🧺', p.x, y + 6, 26);      // 關在籠子裡
       if (p.off) label('💨', p.x - sz * .6, y + sz * .3, 15);      // 被推離道路,正在走回來
       if (p.grow > 1.15) label('💪', p.x + sz * .55, y + sz * .3, 16);      // 長大了
@@ -754,7 +763,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       else if (f.k === 'cap') {      // 捕蟲盒(昆蟲)或網子(其他動物)罩住,縮小飄到家門口的大人那裡
         const [hx, hy] = M.home, u = Math.max(0, (t - 380) / 720), x = f.x + (hx - 4 - f.x) * u, y = f.y + (hy + 50 - f.y) * u, sc = 1 - u * .7;
         label(f.box, x, y - (t < 380 ? 30 * (1 - t / 380) : 0), 34 * sc);
-        if (t < 900) { g.globalAlpha = a; label('+🏅' + f.g, f.x, f.y - 34 - t / 25, 18); g.globalAlpha = 1; }
+        if (f.g && t < 900) { g.globalAlpha = a; label('+🏅' + f.g, f.x, f.y - 34 - t / 25, 18); g.globalAlpha = 1; }
       }
       else if (f.k === 'aim') {      // 自動戰鬥選的地方:光圈從外面收到招式的範圍(綠色 = 補血、黃色 = 攻擊)
         const c = f.heal ? '#1fae55' : '#ff9f1a', r = f.r * (1 + .6 * Math.max(0, 1 - t / 250)); g.globalAlpha = Math.min(1, a * 2);

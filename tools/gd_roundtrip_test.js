@@ -43,6 +43,7 @@ ok(g.GD.DEF_K === 0.1 && g.GD.P_COUNTER.pierce.shell === 0.25 && g.GD.FRZ.pre ==
   const W = G.init(G.LV[0], { heroes: [], tk: G.techFx(['phys.0.0']) }), w = G.tstat({ k: 'cold', D: G.TOWERS.cold, lv: 1 }, W); ok(w.fxv.wet === 1 && !G.tstat({ k: 'bat', D: G.TOWERS.bat, lv: 1 }, W).fxv.wet, 'tech adds a block to one school');
   ok(vm.runInContext('GV.unbound().length', g) === 0, 'everything still bound ' + vm.runInContext('JSON.stringify(GV.unbound())', g));
 }
+{ const afx = G => JSON.stringify(G.LVH.map(L => L.waves.map(G.waveAfx))); ok(/thick/.test(afx(base.GD)) && afx(g.GD) === afx(base.GD) && typeof g.GD.TRAIT.thick.cut === 'function' && JSON.stringify(ed.DATA.LV) === JSON.stringify(base.GD.LV), 'wave traits survive the export'); }
 ok(Object.keys(g.GD.TOWERS).length === Object.keys(base.GD.TOWERS).length && g.GD.REACT.freeze && g.GD.HEROES.eelA, 'nothing lost');
 // 沒改任何東西的匯出:載入後遊戲照常跑得動
 const clean = load(vm.runInContext('(function(){ const DATA = captureBaseline(); return buildJsModuleString.call(null); })()', ed) || '');
