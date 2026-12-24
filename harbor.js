@@ -35,6 +35,9 @@ const HB_CATCH = {
 const HB_SEQ = ['squid', 'small', 'squid', 'trash', 'squid', 'crab', 'squid', 'turtle', 'small'], HB_HAULS = 3;
 // 玩完一趟:記在這一趟的漁船上。最多多 1 隻魷魚,只算一次
 function hbTripEnd(b, kept) { if (b.trip) return; b.trip = 1; b.sq = kept > 0 ? 1 : 0; save(); }
+// 颱風天漁船留在港裡避風:不能出航,也不能「一起出海」。颱風來之前就出航的船照樣可以收網,漁獲一樣多
+const hbStorm = () => weatherNow().typhoon;
+const HB_STORM = '颱風天風浪很大,漁船留在港裡避風。等天氣好了再出海吧!';
 // 舊存檔、缺欄位都補齊;完整的存檔不會多出東西
 function hbData() {
   const D = portData(); if (!Array.isArray(D.slots)) D.slots = [];
@@ -207,7 +210,7 @@ function hbTask(o, done) {
 /* ---------- 一起出海:左右拖著開船,按住海裡放網,放開收網;撈上來的東西分一分 ---------- */
 const HB_SEA_HELP = '手指按在海裡,漁網就會放下去,左右移動可以開船。看到影子進了網子就放開,把網子拉上來!';
 function hbTrip() {
-  const D = hbData(), b = D.boat; if (!b || b.trip) return;
+  const D = hbData(), b = D.boat; if (!b || b.trip || hbStorm()) return;
   const night = !!b.night, key = S.active === 'a' ? 'eelA' : 'eelB', sky = night ? ['#1f2f5f', '#4a6a9a'] : ['#8fd3f5', '#e4f6fb'], water = night ? ['#2f5f92', '#142a52'] : ['#7fcbe4', '#2f7fae'];
   const sc = screen('hbs hb-sea', `<svg class="hb-bg" viewBox="0 0 1024 768" width="1024" height="768"><defs><linearGradient id="hb-s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient><linearGradient id="hb-s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${water[0]}"/><stop offset="1" stop-color="${water[1]}"/></linearGradient></defs><rect width="1024" height="300" fill="url(#hb-s1)"/>${night ? '<circle cx="140" cy="200" r="24" fill="#fff3c4"/>' : '<circle cx="140" cy="200" r="28" fill="#ffe27a"/>'}<rect y="292" width="1024" height="476" fill="url(#hb-s2)"/><path d="M0 768 V738 Q140 712 300 736 T640 730 T1024 726 V768Z" fill="${night ? '#5a6a7a' : '#e3cf9c'}" ${HB_O}/>${hbWaves([[30, 296], [240, 300], [470, 296], [700, 300], [900, 296]], .8)}</svg>
     <div class="hb-touch"></div><div class="hb-shs"></div><div class="hb-line2"></div><div class="hb-net"><svg viewBox="0 0 170 100" width="170" height="100"><path d="M8 14 Q14 92 85 94 Q156 92 162 14" fill="#fff" fill-opacity=".22" stroke="#4a3826" stroke-width="4"/><path d="M34 16 Q40 70 70 92 M64 16 Q66 60 80 94 M106 16 Q104 60 90 94 M136 16 Q130 70 100 92 M12 40 H158 M22 64 H148" fill="none" stroke="#fffaf0" stroke-width="2.5"/><path d="M4 14 H166" stroke="#4a3826" stroke-width="9" stroke-linecap="round"/><path d="M4 14 H166" stroke="#ff9d5c" stroke-width="5" stroke-linecap="round"/></svg></div>
@@ -297,10 +300,10 @@ function port2() {
   function render() {      // 只換有變的格子,倒數只改字(iPad 才不會閃)
     const h = D.slots.slice(0, 8).map(view);
     if (box.children.length !== 8) { box.innerHTML = h.join(''); [...box.children].forEach((c, i) => { c._h = h[i]; }); } else h.forEach((x, i) => { if (box.children[i]._h !== x) { box.children[i].outerHTML = x; box.children[i]._h = x; } });
-    const b = D.boat, s = D.salt, home = !b || now() >= b.back;
-    paint(bBoat, `<span class="hb-art${home ? '' : ' away'}">${hbBoat(ph === 'night')}</span><span class="hb-tag${b && home ? ' go' : ''}">${b ? home ? '🚢 ' + zh('收網!') : `🚢 <span class="cd" data-end="${b.back}"></span>` : '🚢 ' + zh('出海捕魷魚')}</span>`);
+    const b = D.boat, s = D.salt, home = !b || now() >= b.back, storm = hbStorm();
+    paint(bBoat, `<span class="hb-art${home ? '' : ' away'}">${hbBoat(ph === 'night')}</span><span class="hb-tag${b && home ? ' go' : ''}">${b ? home ? '🚢 ' + zh('收網!') : `🚢 <span class="cd" data-end="${b.back}"></span>` : '🚢 ' + zh(storm ? '在港裡避風' : '出海捕魷魚')}</span>`);
     const dry = s && now() >= s.t; paint(bSalt, `<span class="hb-art">${hbPan(!s ? 0 : dry ? 2 : 1)}</span><span class="hb-tag${dry ? ' go' : ''}">🧂 ${s ? dry ? zh('收鹽!') : `<span class="cd" data-end="${s.t}"></span>` : zh('鹽田曬鹽')}</span>`);
-    bGo.style.display = b && !b.trip ? '' : 'none'; paint(sc.querySelector('.hb-out'), home ? '' : hbBoat(b.night));
+    bGo.style.display = b && !b.trip && !storm ? '' : 'none'; paint(sc.querySelector('.hb-out'), home ? '' : hbBoat(b.night));
     sc.querySelectorAll('.cd').forEach(c => { c.textContent = mmss(c.dataset.end - now()); });
     paint(need, needBar(farmNeeds(k => k in HB_AT), '小鎮現在不缺海產,養你喜歡的吧!'));
   }
@@ -348,8 +351,9 @@ function port2() {
   }
   function boat() {
     const b = D.boat;
+    if (!b && hbStorm()) { SND.soft(); msg(HB_STORM); return; }
     if (!b) { const night = todPhase() === 'night'; D.boat = { back: now() + IVL, night }; save(); const t = night ? '漁船夜裡開著大燈出海了!魷魚會被燈光吸引,收穫比較多' : '漁船出海了!白天也能捕魚,不過魷魚晚上比較多'; toast(t + '。點「一起出海」,可以跟著去撒網', 3400); say(t, key); render(); return; }
-    if (now() < b.back) { SND.soft(); toast('漁船還沒回來'); return; }
+    if (now() < b.back) { SND.soft(); toast(hbStorm() ? '漁船正在回港裡避風,再等一下' : '漁船還沒回來'); return; }
     const was = farmReady(), n = 2 + (b.night ? 2 : 0) + (Math.random() < .3 ? 1 : 0) + (b.sq ? 1 : 0); invAdd('魷魚', n); D.boat = null; save(); SND.ok(); toast(`漁船回來了!捕到 ${n} 隻魷魚`, 2400); msg('魷魚晚上會被燈光吸引,漁船在夜裡開著大燈捕魷魚' + orderMsg(was)); render(); lift('魷魚', n, 550, 210);
   }
   function salt() {
@@ -366,7 +370,7 @@ function port2() {
   need.onclick = ev => {
     if (ev.target.closest('[data-bd]')) { SND.pop(); farmToBoard(); return; }
     const c = ev.target.closest('[data-n]'); if (!c) return; SND.pop(); const k = c.dataset.n, at = HB_AT[k];
-    if (at === 'boat') { flash(bBoat); const b = D.boat; toast(!b ? '魷魚要靠漁船去捕,點漁船出海吧!' : now() >= b.back ? '漁船回來了,點漁船收網!' : '漁船正在捕魷魚,還要等 ' + mmss(b.back - now()), 2400); return; }
+    if (at === 'boat') { flash(bBoat); const b = D.boat; if (!b && hbStorm()) { msg('今天是颱風天,漁船不能出海捕魷魚。訂單會幫你留著,等天氣好了再去,也可以先準備別的東西'); return; } toast(!b ? '魷魚要靠漁船去捕,點漁船出海吧!' : now() >= b.back ? '漁船回來了,點漁船收網!' : (hbStorm() ? '漁船正在回港裡避風' : '漁船正在捕魷魚') + ',還要等 ' + mmss(b.back - now()), 2400); return; }
     if (at === 'salt') { flash(bSalt); const s = D.salt; toast(!s ? '鹽要用海水曬出來,點鹽田開始曬吧!' : now() >= s.t ? '鹽曬好了,點鹽田收鹽!' : '鹽還在曬,還要等 ' + mmss(s.t - now()), 2400); return; }
     const I = [FT.indexOf(at), FT.indexOf(at) + 4], T = FARM_T[at], f = q => I.find(i => q(D.slots[i])), say1 = (i, t) => { flash(box.children[i]); toast(t, 2400); };
     let i = f(p => p && p.w >= 3); if (i != null) return say1(i, k + '可以收成了!');
