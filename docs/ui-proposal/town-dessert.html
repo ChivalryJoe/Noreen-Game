@@ -33,10 +33,7 @@ svg text{font-family:"NoreenRound","PingFang TC","Microsoft JhengHei",sans-serif
 <script>
 'use strict';
 /* ---------- 甜點共用的零件 ---------- */
-const SP = ['#ff8fae', '#ffd45e', '#8fd3f4', '#a5dd8e', '#c9a6f2'];
-const cherry = (x, y, r = 9) => ln(`M${x} ${y - r} q2-10 10-12`, '#7cae5a', 2.6) + ci(x, y, r, R('#f0566a')) + ci(x - r * .35, y - r * .35, r * .22, '#ffffff', N);
 const berry = (x, y, s = 1) => at(x, y, s, pa('M-11 -6 Q0 -13 11 -6 Q12 6 0 14 Q-12 6 -11 -6Z', R('#f4647a')) + pa('M-9 -8 Q-4 -15 0 -10 Q4 -15 9 -8 Q0 -2 -9 -8Z', '#8fcf6a') + [[-5, 0], [4, 0], [0, 6]].map(([a, b]) => ci(a, b, 1.2, '#ffe9a8', N)).join(''));
-const sprk = (L, C = SP) => L.map(([x, y, a], i) => `<path d="M-3 0 H3" transform="translate(${x} ${y}) rotate(${a})" stroke="${C[i % C.length]}" stroke-width="4" stroke-linecap="round"/>`).join('');
 const waffle = c => pat('wf' + c, 14, 14, `<rect width="14" height="14" fill="${c}"/><path d="M0 0 L14 14 M14 0 L0 14" stroke="${dk(c, .22)}" stroke-width="1.8"/>`);
 // 一球霜淇淋(底邊中心在 x,y,原寬 80、高 66)
 const soft = (x, y, s, c) => at(x, y, s, el(0, -8, 40, 14, V(c)) + el(0, -23, 31, 13, V(c)) + el(0, -37, 21, 11, V(c)) + pa('M-13 -42 Q-13 -56 5 -66 Q2 -55 12 -47 Q15 -38 0 -36 Q-13 -36 -13 -42Z', V(c)));
@@ -44,9 +41,6 @@ const soft = (x, y, s, c) => at(x, y, s, el(0, -8, 40, 14, V(c)) + el(0, -23, 31
 const scoop = (x, y, r, c) => ci(x, y, r, R(c)) + pa(`M${x - r - 3} ${y + r * .45} q${r * .28} ${r * .5} ${r * .56} 0 q${r * .28} ${r * .7} ${r * .56} 0 q${r * .28} ${r * .5} ${r * .56} 0 q${r * .2} ${r * .4} ${r * .42} 0 Q${x + r} ${y + r * .1} ${x} ${y + r * .1} Q${x - r} ${y + r * .1} ${x - r - 3} ${y + r * .45}Z`, c, N) + el(x - r * .35, y - r * .45, r * .24, r * .15, '#ffffff', N + ' opacity=".7"');
 const steam = (x, y) => ln(`M${x} ${y} q-7-8 0-15 q6-7 0-13`, '#ffffff', 5);
 const box = (x, y, w, h, f, r = 9, x2 = '') => re(x, y, w, h, r, V(f), x2);
-const hills = (y, C, f) => C.map((c, i) => at(i * 1024 / (C.length - 1), y, 1, f(c, i))).join('');
-const lawn = (a, b, edge, r = 20) => pa(LAND, V(a, b)) + Array.from({ length: 28 }, (_, i) => ci(i * 39 - 8, 245 - Math.sin(i / 3) * 6, r, edge)).join('');
-const plaza = (dy, rim, side, top) => ring(512, 484 + dy, 318, 136, 44, (x, y) => ci(x, y, 20, side)) + ring(512, 484, 318, 136, 44, (x, y) => ci(x, y, 20, rim)) + el(512, 484, 318, 136, top);
 /** 每一種口味用同一枝筆:外框色、門的顏色、窗光 */
 const pen = (L, dc, lit = '#fff6c8') => ({
   O: s => `<g stroke="${L}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${s}</g>`,
@@ -202,13 +196,8 @@ const DD = (() => {
 
 /* ---------- E 糖果果凍 ---------- */
 const DE = (() => {
-  // 亮亮的糖果:同色系的邊、白色反光,沒有咖啡色外框
-  const gel = (d, c, x = '') => pa(d, R(c), `stroke="${dk(c, .16)}" stroke-width="2.6" stroke-linejoin="round" ${x}`), gc = (x, y, r, c) => ci(x, y, r, R(c), `stroke="${dk(c, .16)}" stroke-width="2.2"`) + el(x - r * .35, y - r * .4, r * .28, r * .17, '#ffffff', 'opacity=".85"');
-  const gb = (x, y, w, h, r, c) => re(x, y, w, h, r, V(c), `stroke="${dk(c, .16)}" stroke-width="2.6"`), sh = (d, w = 6) => ln(d, '#ffffff', w, 'opacity=".75"'), E = (b, x, y, s = 1) => em(b, x, y, s, '#8a5a86', 2);
+  const E = (b, x, y, s = 1) => em(b, x, y, s, '#8a5a86', 2);
   const W = (x, y, r = 9) => ci(x, y, r + 3, '#ffffff') + ci(x, y, r, R('#ffe98a')), D = (x = 85, y = 125, w = 26, h = 36, c = '#b48ae0') => pa(`M${x - w / 2 - 4} ${y} V${y - h + w / 2} a${w / 2 + 4} ${w / 2 + 4} 0 0 1 ${w + 8} 0 V${y}Z`, '#ffffff') + door(x, y, w, h, R(c), '#ffe98a');
-  const cane = (d, w, c = '#ff6f8f') => ln(d, dk(c, .1), w + 4) + ln(d, '#ffffff', w) + `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="9 10"/>`;
-  const lol = (x, y, r, c) => gc(x, y, r, c) + ln(`M${x} ${y} q${r * .3} ${-r * .24} ${r * .34} ${r * .2} q${-r * .14} ${r * .5} ${-r * .72} ${r * .2} q${-r * .34} ${-r * .7} ${r * .34} ${-r * .96} q${r * .88} 0 ${r * .84} ${r * .84}`, '#ffffff', r * .2);
-  const sug = L => L.map(([x, y]) => ci(x, y, 1.8, '#ffffff', 'opacity=".9"')).join('');
   const H = {
     farm: () => gel('M20 124 Q18 26 85 22 Q152 26 150 124 Q85 134 20 124Z', '#8fe08a') + sug([[40, 70], [52, 48], [70, 36], [98, 34], [118, 50], [132, 74], [36, 98], [134, 100], [60, 62], [110, 64], [86, 30]]) + sh('M36 72 Q42 46 60 38') + ln('M78 22 Q66 4 54 6 M85 22 Q84 0 92 -8 M94 22 Q106 6 116 10', '#5cc070', 7) + W(50, 92) + W(120, 92) + D(85, 126) + E('farm', 85, 64, 1.25),
     ranch: () => el(85, 122, 78, 10, '#ffffff', 'stroke="#e4c4ec" stroke-width="2.6"') + gel('M34 34 Q36 20 52 20 H118 Q134 20 136 34 L152 106 Q154 122 142 121 Q134 128 122 121 Q112 128 102 121 Q92 128 82 121 Q70 128 60 121 Q50 128 40 121 Q16 126 18 106Z', '#ffc2e0', 'fill-opacity=".9"') + ln('M54 26 Q42 70 40 114 M74 24 Q70 70 62 116 M96 24 Q100 70 108 116 M116 26 Q128 70 130 114', '#ff9dcc', 3, 'opacity=".8"') + sh('M44 40 Q36 66 32 92') + `<g stroke="#c04860" stroke-width="2">${cherry(85, 8, 11)}</g>` + puffs([[66, 20, 9], [104, 20, 9], [85, 20, 11]], '#ffffff') + D(85, 122) + E('ranch', 85, 58, 1.1),
@@ -220,7 +209,6 @@ const DE = (() => {
     port: () => cane('M85 82 V-4', 7, '#6fb8f0') + gel('M92 -2 Q144 18 140 72 H92Z', '#fff2a0', 'fill-opacity=".92"') + gel('M78 12 Q44 34 38 72 H78Z', '#a5e8c4', 'fill-opacity=".92"') + gel('M2 78 H168 Q160 127 85 127 Q10 127 2 78Z', '#ffb84a') + pa('M14 86 H156 Q146 119 85 119 Q24 119 14 86Z', '#ffe08a') + ln('M85 88 V116 M85 88 L46 112 M85 88 L124 112 M85 88 L26 98 M85 88 L144 98', '#fff6d0', 4) + D(85, 126, 24, 32) + E('port', 116, 46, 1.05) + sh('M10 84 Q12 96 22 106', 4),
     cafe: () => [[4, 62, '#c9a6f2'], [31, 82, '#8fe0c8'], [58, 102, '#ffd45e'], [86, 124, '#ff9db5']].map(([y, w, c], i) => { const h = i === 3 ? 41 : 28, x = 85 - w / 2; return gb(x + 4, y + h * .36, w - 8, h * .34, 5, '#fffaf4') + gel(`M${x} ${y + h * .46} Q${x} ${y} ${x + 20} ${y} H${x + w - 20} Q${x + w} ${y} ${x + w} ${y + h * .46}Z`, c) + gel(`M${x} ${y + h * .62} H${x + w} Q${x + w} ${y + h} ${x + w - 14} ${y + h} H${x + 14} Q${x} ${y + h} ${x} ${y + h * .62}Z`, c) + sh(`M${x + 14} ${y + h * .2} h12`, 4); }).join('') + D(85, 127, 25, 38) + at(85, -4, 1, gel(heart, '#ff6f8f')) + E('cafe', 146, 72, 1.15)
   };
-  const drop = (x, y, s, c) => at(x, y, s, gel('M-18 0 Q-16 -30 0 -32 Q16 -30 18 0 Q0 6 -18 0Z', c) + sug([[-8, -10], [0, -22], [8, -12], [-2, -8], [6, -24]]) + sh('M-9 -14 Q-7 -22 -3 -25', 3));
   return {
     k: 'E', n: '糖果果凍', d: '亮晶晶的果凍、棒棒糖和扭蛋機,沒有深色外框。', house: b => shade + H[b](),
     ground: () => re(0, 0, 1024, 768, 0, V('#c8ecff', '#f4e0ff')) + ['#ffb9cc', '#ffe0a0', '#b8ecc0', '#b0dcfa', '#d4c0f8'].map((c, i) => el(512, 300, 470 - i * 20, 250 - i * 20, 'none', `stroke="${c}" stroke-width="21" opacity=".75"`)).join('') + hills(262, ['#ffb0d0', '#fff0a8', '#b4ecd0', '#ffc0e0', '#c4d8ff', '#ffe0b0', '#d4c0f8'], c => puffs([[-54, -10, 42], [54, -10, 42], [0, -34, 56]], R(mix(c, '#ffffff', .3)))) + lawn('#e4d8fb', '#c8b8f0', '#fbf4ff')

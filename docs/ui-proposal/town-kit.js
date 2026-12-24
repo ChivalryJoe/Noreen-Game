@@ -57,6 +57,21 @@ const IC = {
 /* 倒在地上的圓筒:樹幹車站、蛋糕捲車站 */
 const roll = (side, face, line, swirl) => re(12, 40, 124, 80, 30, side) + el(134, 80, 26, 40, face) + swirl + ci(134, 86, 0, line);
 
+/* ---------- 甜點、糖果共用 ---------- */
+const SP = ['#ff8fae', '#ffd45e', '#8fd3f4', '#a5dd8e', '#c9a6f2'];
+const cherry = (x, y, r = 9) => ln(`M${x} ${y - r} q2-10 10-12`, '#7cae5a', 2.6) + ci(x, y, r, R('#f0566a')) + ci(x - r * .35, y - r * .35, r * .22, '#ffffff', N);
+const sprk = (L, C = SP) => L.map(([x, y, a], i) => `<path d="M-3 0 H3" transform="translate(${x} ${y}) rotate(${a})" stroke="${C[i % C.length]}" stroke-width="4" stroke-linecap="round"/>`).join('');
+const hills = (y, C, f) => C.map((c, i) => at(i * 1024 / (C.length - 1), y, 1, f(c, i))).join('');
+const lawn = (a, b, edge, r = 20) => pa(LAND, V(a, b)) + Array.from({ length: 28 }, (_, i) => ci(i * 39 - 8, 245 - Math.sin(i / 3) * 6, r, edge)).join('');
+const plaza = (dy, rim, side, top) => ring(512, 484 + dy, 318, 136, 44, (x, y) => ci(x, y, 20, side)) + ring(512, 484, 318, 136, 44, (x, y) => ci(x, y, 20, rim)) + el(512, 484, 318, 136, top);
+// 亮亮的糖果:同色系的邊、白色反光,沒有咖啡色外框
+const gel = (d, c, x = '') => pa(d, R(c), `stroke="${dk(c, .16)}" stroke-width="2.6" stroke-linejoin="round" ${x}`), gc = (x, y, r, c) => ci(x, y, r, R(c), `stroke="${dk(c, .16)}" stroke-width="2.2"`) + el(x - r * .35, y - r * .4, r * .28, r * .17, '#ffffff', 'opacity=".85"');
+const gb = (x, y, w, h, r, c) => re(x, y, w, h, r, V(c), `stroke="${dk(c, .16)}" stroke-width="2.6"`), sh = (d, w = 6) => ln(d, '#ffffff', w, 'opacity=".75"');
+const cane = (d, w, c = '#ff6f8f') => ln(d, dk(c, .1), w + 4) + ln(d, '#ffffff', w) + `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="9 10"/>`;
+const lol = (x, y, r, c) => gc(x, y, r, c) + ln(`M${x} ${y} q${r * .3} ${-r * .24} ${r * .34} ${r * .2} q${-r * .14} ${r * .5} ${-r * .72} ${r * .2} q${-r * .34} ${-r * .7} ${r * .34} ${-r * .96} q${r * .88} 0 ${r * .84} ${r * .84}`, '#ffffff', r * .2);
+const sug = L => L.map(([x, y]) => ci(x, y, 1.8, '#ffffff', 'opacity=".9"')).join('');
+const drop = (x, y, s, c) => at(x, y, s, gel('M-18 0 Q-16 -30 0 -32 Q16 -30 18 0 Q0 6 -18 0Z', c) + sug([[-8, -10], [0, -22], [8, -12], [-2, -8], [6, -24]]) + sh('M-9 -14 Q-7 -22 -3 -25', 3));
+
 /* ---------- 組成一張畫面 ---------- */
 const DECO = [['tree', 236, 442, 92], ['tree2', 800, 420, 84], ['lamp', 352, 418, 58], ['lamp', 672, 418, 58], ['fountain', 512, 492, 130], ['flower', 262, 648, 74], ['flower', 768, 648, 74], ['bench', 640, 640, 84], ['tree2', 212, 660, 74], ['tree', 822, 676, 84]];      // [代號, 中心 x, 腳底 y, 寬],和 TM_DECO 一樣
 const PET = [['rabbit', 318, 512, 'farm'], ['otter', 700, 510], ['blackBear', 408, 578, 'ranch'], ['pangolin', 598, 566], ['owl', 420, 458], ['leopardCat', 728, 590], ['capybara', 510, 640, 'cafe']];      // [朋友, 中心 x, 腳底 y, 想要什麼];大小 87 = 遊戲裡的 66 × 1.32
