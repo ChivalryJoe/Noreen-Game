@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- 樣稿(PROTOTYPE,不是遊戲的一部分):農場和牧場各 10 種風格,同一個號碼可以配成一套。共用的程式在 town-kit.js、farm-ranch-kit.js。 -->
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>你最喜歡哪一種農場和牧場?</title>
+<style>
+@font-face{font-family:"NoreenRound";src:url("../../fonts/NoreenRound.woff2") format("woff2")}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fffaf2;color:#4a3826;font:20px/1.7 "NoreenRound","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:34px;line-height:1.4;margin:0}
+p{margin:6px 0}
+nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;background:#fffaf2}
+nav a{color:inherit;text-decoration:none;background:#fff;border:2px solid #d9c4a0;border-radius:999px;padding:6px 16px;min-height:44px}
+section{margin:22px 0 48px;scroll-margin-top:80px}
+h2{font-size:28px;line-height:1.4;margin:0}
+section svg{display:block;width:100%;height:auto;border-radius:22px;margin-top:10px;box-shadow:0 4px 18px rgba(80,50,20,.18)}
+svg text{font-family:"NoreenRound","PingFang TC","Microsoft JhengHei",sans-serif}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body><main>
+<h1>你最喜歡哪一種農場和牧場?</h1>
+<p>農場有 10 種,牧場也有 10 種。同一個號碼可以配成一套,也可以農場選一種、牧場選另一種。</p>
+<nav><a href="#farm1">看農場</a><a href="#ranch1">看牧場</a></nav>
+<div id="farm"></div>
+<div id="ranch"></div>
+<p>選好了嗎?告訴我「農場幾號、牧場幾號」就可以。也可以混搭,例如「牧場 3 號的動物,加上 2 號的草地」。</p>
+</main>
+<script src="town-kit.js"></script>
+<script src="farm-ranch-kit.js"></script>
+<script>
+'use strict';
+/* ---------- 風格共用的零件 ---------- */
+const sky = (a, b) => re(0, 0, 1024, 320, 0, def('sky' + a + b, id => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`), N);
+const ground = (a, b, top = 'M0 196 Q256 164 512 186 T1024 178') => pa(top + ' V768 H0Z', def('gd' + a + b, id => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`), N);
+const cloud = (x, y, s, c = '#ffffff') => at(x, y, s, puffs([[-34, 4, 20], [-10, -8, 26], [20, -4, 22], [42, 6, 15]], c, N) + re(-50, 2, 106, 20, 10, c, N));
+const flower = (x, y, s, c, m = '#ffd84a') => at(x, y, s, ring(0, 0, 8, 8, 5, (a, b) => ci(a, b, 6.4, c, `stroke="${dk(c, .2)}" stroke-width="1.4"`)) + ci(0, 0, 5, m));
+// 空地上撒小東西:農場只看得到田的外圍,牧場避開欄舍
+const strew = (which, seed, n, f) => { const r = rng(seed); let s = ''; for (let i = 0, k = 0; i < 900 && k < n; i++) { const x = 16 + r() * 992, y = which === 'farm' ? 606 + r() * 70 : 372 + r() * 296; if (which === 'farm' && x > 280 && x < 744) continue; s += f(Math.round(x), Math.round(y), k++); } return s; };
+const palm = (x, y, s) => at(x, y, s, S('M-7 0 Q-2 -40 6 -76 L16 -74 Q10 -36 9 0Z', '#c98a4e') + S('M10 -76 Q-26 -104 -46 -66 Q-18 -78 10 -76Z M10 -76 Q48 -106 66 -68 Q38 -80 10 -76Z M10 -76 Q-10 -122 -34 -106 Q-8 -98 10 -76Z M10 -76 Q32 -122 54 -106 Q28 -98 10 -76Z', '#4cb84c') + SE(4, -70, 6, 6, '#a8683a') + SE(16, -69, 6, 6, '#a8683a'));
+const tuft = (x, y, c, s = 1) => at(x, y, s, ln('M-8 0 L-12 -12 M-2 0 V-16 M5 0 L10 -13', c, 3.6));
+const posts = (which, f) => { const y = which === 'farm' ? 700 : 662; return Array.from({ length: 15 }, (_, i) => f(8 + i * 72, y, i)).join(''); };
+const strip = (which, c, d) => { const y = which === 'farm' ? 726 : 686; return pa(`M0 ${y} Q256 ${y - 12} 512 ${y} T1024 ${y - 4} V768 H0Z`, V(c), d || N); };
+const hdoor = (x = 95, y = 136, w = 38, h = 46, c = '#8a5a3c') => S(`M${x - w / 2} ${y} V${y - h + w / 2} a${w / 2} ${w / 2} 0 0 1 ${w} 0 V${y}Z`, c);
+// 欄舍旁邊的小東西:鴨子有水池、豬有泥巴、牛有乾草、羊有羊毛球
+const extra = k => k === 'duck' ? SE(150, 126, 40, 14, T.zc.paddy[0]) + ln('M128 124 h16 M150 130 h20', T.zc.paddy[1], 3.4) : k === 'pig' ? SE(156, 130, 32, 9, '#a8744e') : k === 'barn' ? SE(162, 120, 20, 17, '#ffd45e') + ln('M162 120 m-9 0 a9 7 0 1 1 9 7', '#d99a2c', 3) : k === 'sheep' ? S(fluff(160, 120, 19, 15, 8), ac('wool')) : SE(152, 126, 11, 9, '#fff4e2') + SE(168, 128, 10, 8, '#ffd9b0');
+const bigW = { barn: 1.14 };
+const hs = (k, s) => { const z = bigW[k] || 1; return el(95, 136, 84, 9, T.shade || '#2f4a1e', 'opacity=".2"') + `<g transform="translate(95 136) scale(${z}) translate(-95 -136)">${s}</g>` + extra(k); };
+const UI = (bg, bd, go, tx, fat, r = 24, st = 0) => ({ bg, bd, go, tx, fat, r, st });
+const ZC = (p, v, o, t) => ({ paddy: p, veg: v, orch: o, tea: t });
+
+const STYLE = [
+/* 1 */{
+  n: '晴天繪本', farm: '和現在最像,但是霧全部擦掉,顏色乾淨又明亮。', ranch: '藍天、綠草地和彩色屋頂,動物頭大大的、圓滾滾的。', f: FIN.crisp, hs: 1.02,
+  ui: UI('#fffdf4', '#e0923c', '#ffd75a', '#5a3a1a', '#c9772a'), hc: ['#ff7d6b', '#4fb4ee', '#ffb13d', '#ef5a52', '#9a7be0'], sand: '#ffe2a0',
+  zc: ZC(['#5cc8f5', '#c8f1ff'], ['#b5713c', '#8a4f24'], ['#a4e06a', '#57ac3a'], ['#58bd62', '#2f9148']),
+  bg: w => sky('#4fbdf5', '#c9f0ff') + ci(520, 44, 26, '#ffd83d', 'stroke="#ffb01f" stroke-width="4"') + cloud(200, 34, .9) + cloud(700, 36, .8) + pa('M0 190 Q170 96 350 170 T700 156 T1024 150 V330 H0Z', V('#8fdc7a'), N) + [[40, 160], [330, 166], [690, 158], [980, 150]].map(([x, y]) => at(x, y, 1, re(-4, 0, 8, 24, 3, '#a8683a') + ci(0, -12, 22, R('#4fb85a')))).join('') + ground('#a6e86a', '#6fcc4c') + strew(w, 5, w === 'farm' ? 12 : 34, (x, y, i) => i % 3 ? tuft(x, y, '#4aa836') : flower(x, y, 1, ['#ff7fa6', '#ffffff', '#c58af5', '#ffab3d'][i % 4])),
+  fence: w => strip(w, '#5cb840') + posts(w, (x, y) => S(`M${x} ${y + 34} V${y - 6} L${x + 9} ${y - 15} L${x + 18} ${y - 6} V${y + 34}Z`, '#ffffff')) + [6, 20].map(d => ln(`M0 ${(w === 'farm' ? 700 : 662) + d} H1024`, '#ffffff', 7)).join(''),
+  plot: z => S(rrect(4, 4, 236, 176, 24), { paddy: '#c98a4e', veg: '#d99a5c', orch: '#7cc850', tea: '#3f9f50' }[z]) + zoneIn(z, 14, 14, 216, 156, 16),
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, SR(40, 72, 110, 64, 6, ['#ffe9b8', '#e4f6ff', '#ffe0cc', '#ffd3c4', '#f1e6ff'][i]) + S('M22 78 L52 34 H138 L168 78Z', c) + ln('M44 64 H146 M52 50 H138', lt(c, .45), 4) + hdoor(68, 136, 34, 42) + badge(sp, 118, 100, .5)); }
+},
+/* 2 */{
+  n: '繽紛花園', farm: '每一塊田都圍著花圈,有白色小籬笆和彩虹。', ranch: '開滿花的大草原,房子的屋頂也長滿花,動物戴著小花。', f: FIN.ink, hs: 1.04,
+  ui: UI('#fff8fb', '#f07fa8', '#ffc6da', '#6b3a52', '#d85c8a'), hc: ['#ff9fc0', '#8fd0ff', '#ffc65c', '#ff8a7a', '#c5a0ff'], sand: '#ffd6e4',
+  zc: ZC(['#74d4f2', '#dcf8ff'], ['#a8683e', '#7f4824'], ['#b4e87c', '#62b444'], ['#6cc870', '#3a9a50']),
+  hat: i => [-13, 0, 13].map((x, j) => flower(x, j === 1 ? -4 : 1, .75, ['#ff7fa6', '#ffd23d', '#b98af5'][(i + j) % 3], '#fff')).join(''),
+  bg: w => sky('#8fdcff', '#fff0f6') + ln('M-40 300 Q512 -190 1064 300', '#ffffff', 60, 'opacity=".5"') + ['#ff9fb8', '#ffd27a', '#a4e4a0', '#94cfff', '#cdb0ff'].map((c, i) => `<path d="M${-30 + i * 11} 300 Q512 ${-180 + i * 24} ${1054 - i * 11} 300" fill="none" stroke="${c}" stroke-width="12"/>`).join('') + pa('M0 184 Q200 110 420 168 T820 150 T1024 164 V330 H0Z', V('#a8e48a'), N) + Array.from({ length: 34 }, (_, i) => ci(12 + i * 31, 172 - Math.sin(i * .7) * 12, 6, ['#ff7fa6', '#ffd23d', '#ffffff', '#b98af5'][i % 4], N)).join('') + ground('#bdf08c', '#84d85c') + strew(w, 8, w === 'farm' ? 26 : 54, (x, y, i) => i % 5 === 4 ? tuft(x, y, '#58ae3c') : flower(x, y, .7 + i % 3 * .22, ['#ff7fa6', '#ffffff', '#b98af5', '#ff9a4c', '#6cb8ff'][i % 5])),
+  fence: w => strip(w, '#7ed05a') + [4, 18].map(d => ln(`M0 ${(w === 'farm' ? 702 : 664) + d} H1024`, '#6b4632', 9) + ln(`M0 ${(w === 'farm' ? 702 : 664) + d} H1024`, '#ffffff', 5)).join('') + posts(w, (x, y, i) => S(`M${x} ${y + 34} V${y - 6} q9 -14 18 0 V${y + 34}Z`, '#ffffff') + flower(x + 44, y + 22, 1.15, ['#ff7fa6', '#ffd23d', '#b98af5', '#ff9a4c'][i % 4], '#fff')),
+  plot: (z, i) => S(rrect(8, 8, 228, 168, 26), '#f6e8d2') + zoneIn(z, 18, 18, 208, 148, 18) + ring(122, 92, 0, 0, 0, () => '') + [[16, 18], [38, 9], [62, 13], [206, 9], [228, 22], [234, 46], [11, 42], [10, 140], [234, 132], [226, 160], [204, 172], [18, 164], [42, 174], [122, 8], [146, 11]].map(([x, y], j) => (j % 3 === 2 ? ci(x, y, 9, '#58b04c', 'stroke="#3a7a34" stroke-width="2"') : flower(x, y, .98, ['#ff7fa6', '#ffd23d', '#b98af5', '#ffffff', '#ff9a4c'][(j + i) % 5], j % 5 === 1 ? '#fff' : '#ffc02e'))).join(''),
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, SR(38, 70, 114, 66, 10, '#fffaf0') + S('M18 80 Q30 26 95 22 Q160 26 172 80 Q150 70 134 80 Q114 70 95 80 Q76 70 56 80 Q40 70 18 80Z', '#74c65a') + [[44, 58], [66, 42], [92, 34], [120, 42], [146, 58], [78, 62], [112, 62]].map(([x, y], j) => flower(x, y, .9, j % 2 ? c : '#ffffff')).join('') + hdoor(68, 136, 34, 42, c) + badge(sp, 118, 103, .48) + [44, 92, 144].map(x => flower(x, 134, .7, c)).join('')); }
+},
+/* 3 */{
+  n: '果凍軟糖', farm: '田是亮晶晶的果凍,周圍灑滿糖粒,和糖果小鎮很配。', ranch: '動物是 QQ 的軟糖,住在水滴軟糖做的房子裡。', f: (d, c, x) => FIN.gel(d, c, x), hs: 1.1, leg: 17,
+  ui: UI('#fff6fb', '#ff86b4', '#ffe066', '#7a3d63', '#e8629a', 26), hc: ['#ffb13d', '#4cc0f5', '#ff7fa8', '#ff6470', '#9a80f0'], sand: '#ffc4dc', tree: '#5fd07a',
+  ac: { ox: '#f2a14e', wool: '#fff0fa', pig: '#ff9db8', spot: '#7a5cc8', hen: '#ffa94e', duckh: '#35bf84', goat: '#ffe9c4', gpatch: '#e08a4e', sface: '#ffd0b4' },
+  zc: ZC(['#54cdf7', '#cdf5ff'], ['#c4764a', '#9a5030'], ['#a8ea6c', '#5cba40'], ['#4fcc84', '#22a060']),
+  hat: i => at(0, -4, .5, gc(0, 0, 14, ['#ff7fa8', '#ffd84a', '#54c4f5'][i % 3]) + gel('M-13 0 L-28 -10 V10Z M13 0 L28 -10 V10Z', ['#ff7fa8', '#ffd84a', '#54c4f5'][i % 3])),
+  bg: w => sky('#ffc4e2', '#fff2c8') + hills(214, ['#ffb0cf', '#ffe07a', '#9fe6b0', '#8fd6ff', '#cbb0ff', '#ffb0cf', '#ffe07a'], c => gel('M-96 20 Q-90 -96 0 -100 Q90 -96 96 20Z', c) + sh('M-56 -46 Q-44 -72 -22 -80', 7)) + ground('#b8f0c4', '#7fdc9c') + strew(w, 12, w === 'farm' ? 16 : 40, (x, y, i) => i % 4 === 0 ? gc(x, y, 9, SP[i % 5]) : `<path d="M-6 0 H6" transform="translate(${x} ${y}) rotate(${i * 47})" stroke="${SP[i % 5]}" stroke-width="7" stroke-linecap="round"/>`),
+  fence: w => strip(w, '#ff9cc4') + ln(`M0 ${w === 'farm' ? 716 : 676} H1024`, '#ff86b4', 14) + ln(`M0 ${w === 'farm' ? 713 : 673} H1024`, '#ffd0e2', 5) + posts(w, (x, y, i) => gc(x + 9, y + 12, 17, SP[i % 5])),
+  plot(z) { const c = { paddy: '#4ab8f2', veg: '#ff9a5c', orch: '#8fdc58', tea: '#36bd78' }[z]; return re(3, 12, 238, 172, 36, dk(c, .25), N) + S(rrect(3, 3, 238, 172, 36), c) + zoneIn(z, 17, 16, 210, 146, 26) + sh('M24 34 Q24 12 48 11 M60 10 h12', 6) + Array.from({ length: 34 }, (_, i) => { const t = i / 34 * 2 * Math.PI, q = v => Math.sign(v) * Math.abs(v) ** .32; return ci((122 + 111 * q(Math.cos(t))).toFixed(0), (89 + 79 * q(Math.sin(t))).toFixed(0), 2.6, '#ffffff', N); }).join(''); },
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, S('M30 136 Q22 26 95 20 Q168 26 160 136 Q95 146 30 136Z', c) + sh('M48 92 Q48 52 72 38', 8) + sug([[60, 70], [84, 34], [110, 40], [136, 62], [146, 96], [40, 112], [100, 60], [128, 84], [76, 56], [150, 122]]) + gc(95, 16, 11, SP[(i + 1) % 5]) + hdoor(66, 137, 34, 46, '#ffffff') + badge(sp, 116, 98, .54)); }
+},
+/* 4 */{
+  n: '棉花糖雲朵', farm: '田飄在天空的雲上面,雲邊蓬蓬軟軟。', ranch: '天空上的牧場,動物毛茸茸的,像一朵一朵的棉花糖。', f: FIN.soft, ring: [14, 14, 216, 156, 46], hs: 1.08, puff: 1, leg: 16, shade: '#8a7ad0',
+  ui: UI('#ffffff', '#b49cf0', '#ffe2f0', '#5c4a86', '#947bdc', 26), hc: ['#ffc98a', '#8ccfff', '#ff9ec8', '#ff94a4', '#b9a0ff'], sand: '#ffffff', tree: '#8fdca0',
+  ac: { cow: '#ffffff', spot: '#a48ce8', ox: '#f0b878', pig: '#ffb4d4', wool: '#ffffff', hen: '#ffc98a', duckh: '#6cc8a4', turkey: '#b48a78', goat: '#fff2d8', gpatch: '#dca878' },
+  zc: ZC(['#7cd2ff', '#e2f7ff'], ['#c48a68', '#a06c4c'], ['#b8ec94', '#74c45c'], ['#7cd49c', '#46b078']),
+  hat: i => at(0, -4, .8, pa(star(12, .55), ['#ffd84a', '#ff9ec8', '#8ccfff'][i % 3], '')),
+  bg: w => re(0, 0, 1024, 768, 0, def('sk4', id => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc4ff"/><stop offset=".5" stop-color="#b8b4ff"/><stop offset="1" stop-color="#ffb8dc"/></linearGradient>`), N) + ['#ff9fb8', '#ffd27a', '#a4e4a0', '#94dcff'].map((c, i) => `<path d="M${60 + i * 13} 260 Q512 ${-200 + i * 28} ${964 - i * 13} 260" fill="none" stroke="${c}" stroke-width="13"/>`).join('') + (w === 'ranch' ? Array.from({ length: 16 }, (_, i) => ci(i * 70 - 10, 372 + i % 3 * 8, 52, '#ffffff', N)).join('') + re(0, 372, 1024, 400, 0, '#ffffff', N) + Array.from({ length: 17 }, (_, i) => ci(i * 64, 416 + i % 2 * 8, 38, '#a4ecbc', N)).join('') + re(0, 416, 1024, 240, 0, '#a4ecbc', N) + strew(w, 71, 46, (x, y, i) => y < 410 ? '' : i % 3 === 0 ? tuft(x, y, '#5cc48c') : i % 3 === 1 ? flower(x, y, .9, ['#ff9ec8', '#ffffff', '#b9a0ff'][i % 4 % 3]) : at(x, y, .7, pa(star(12, .55), ['#fff08a', '#ffffff'][i % 2], N))) + PEN.map((_, i) => at(107 + 202 * i, 318, 1.5, puffs([[-46, 6, 18], [-20, 0, 22], [12, 2, 22], [42, 6, 18]], '#ffffff', N))).join('') : Array.from({ length: 24 }, (_, i) => cloud(20 + i * 211 % 1000, 200 + i * 97 % 540, 1.1, i % 3 ? '#ffffff' : '#ffe6f4')).join('')) + Array.from({ length: 12 }, (_, i) => at(40 + i * 86, 30 + i * 53 % 40, .5, pa(star(12, .5), '#fff6b8', N))).join(''),
+  fence: w => w === 'farm' ? Array.from({ length: 15 }, (_, i) => ci(i * 74, 760, 46, i % 2 ? '#ffffff' : '#ffeaf6', N)).join('') : posts(w, (x, y, i) => ci(x + 9, y + 14, 22, ['#ffd0e6', '#d8ccff', '#c4e2ff'][i % 3], N) + ci(x + 42, y + 18, 18, '#fff2c4', N)) + re(0, 690, 1024, 80, 0, '#e6dcff', N),
+  plot: z => [[14, 24, 26], [56, 12, 26], [104, 8, 26], [152, 10, 27], [196, 12, 26], [228, 30, 24], [236, 74, 24], [234, 120, 25], [222, 160, 26], [176, 172, 27], [126, 176, 26], [76, 174, 27], [30, 164, 27], [8, 120, 25], [6, 72, 25]].map(([x, y, r]) => ci(x, y + 4, r, '#cdbcf4', N)).join('') + [[14, 24, 26], [56, 12, 26], [104, 8, 26], [152, 10, 27], [196, 12, 26], [228, 30, 24], [236, 74, 24], [234, 120, 25], [222, 160, 26], [176, 172, 27], [126, 176, 26], [76, 174, 27], [30, 164, 27], [8, 120, 25], [6, 72, 25]].map(([x, y, r]) => ci(x, y, r, '#ffffff', N)).join('') + zoneIn(z, 22, 22, 200, 142, 40),
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, S('M40 136 V84 H150 V136Z', '#ffffff') + S(fluff(95, 66, 64, 34, 11), c) + puffs([[70, 54, 10], [92, 44, 8]], lt(c, .5), N) + at(95, 22, 1, pa(star(14, .55), '#ffd84a', 'stroke="#f0a83c" stroke-width="2"')) + hdoor(68, 136, 32, 38, lt(c, .2)) + badge(sp, 118, 106, .46) + [36, 60, 128, 154].map(x => ci(x, 134, 13, '#ffffff', N)).join('')); }
+},
+/* 5 */{
+  n: '奶油蛋糕', farm: '每一塊田都是一塊蛋糕,邊邊擠了奶油,放上草莓。', ranch: '動物住在草莓蛋糕和杯子蛋糕裡,草地是抹茶奶油。', f: FIN.gel, hs: 1.06, leg: 18, spot: c => at(0, 0, .95, pa(heart, c, N)),
+  ui: UI('#fffaf0', '#c98a5e', '#ffd0d8', '#6a3e2a', '#a8683e', 22), hc: ['#ffd27a', '#a4dcf8', '#ffa4c0', '#ff7f8c', '#cfb0f0'], sand: '#ffe6b8',
+  ac: { spot: '#8a5a48', ox: '#c98a54', hen: '#e8a45c', wool: '#fffaf0' },
+  zc: ZC(['#6fd0f4', '#d6f6ff'], ['#7a4a34', '#5c3422'], ['#c8e88a', '#86bc4c'], ['#8cc46a', '#5f9f48']),
+  hat: () => at(0, -4, .8, pa('M-11 -6 Q0 -13 11 -6 Q12 6 0 14 Q-12 6 -11 -6Z', R('#f4546c')) + pa('M-9 -8 Q0 -16 9 -8 Q0 -2 -9 -8Z', '#6cc25c')),
+  bg: w => sky('#ffe0ea', '#fff8e4') + hills(212, ['#ffc4d4', '#fff0c8', '#c89a7c', '#ffc4d4', '#fff0c8', '#c89a7c'], (c, i) => S('M-104 20 V-40 Q-104 -78 0 -78 Q104 -78 104 -40 V20Z', c) + drip(-104, -56, 208, 7, [9, 15, 11], '#ffffff', N) + cherry(-10, -82, 12)) + ground('#d4efa0', '#a8d870') + strew(w, 21, w === 'farm' ? 20 : 60, (x, y, i) => `<path d="M-5 0 H5" transform="translate(${x} ${y}) rotate(${i * 53})" stroke="${SP[i % 5]}" stroke-width="5.4" stroke-linecap="round"/>`),
+  fence: w => strip(w, '#8a5a40') + drip(0, w === 'farm' ? 712 : 672, 1024, 22, [9, 15, 10, 13], '#ffc0d2', N) + posts(w, (x, y, i) => S(`M${x - 2} ${y + 14} q4 -34 12 -34 q8 0 12 34Z`, '#fffaf0') + (i % 2 ? at(x + 10, y - 20, .8, pa('M-11 -6 Q0 -13 11 -6 Q12 6 0 14 Q-12 6 -11 -6Z', R('#f4546c')) + pa('M-9 -8 Q0 -16 9 -8 Q0 -2 -9 -8Z', '#6cc25c')) : cherry(x + 10, y - 20, 8))),
+  plot(z) { const c = { paddy: '#bfeaf8', veg: '#a86c4c', orch: '#ffe2a4', tea: '#b8dc90' }[z]; return re(3, 24, 238, 160, 24, '#f4c888', 'stroke="#b8763e" stroke-width="3"') + re(4, 166, 236, 7, 0, '#ff8fa4', N) + S(rrect(3, 3, 238, 160, 24), c) + zoneIn(z, 19, 18, 206, 130, 14) + [20, 54, 88, 122, 156, 190, 224].map((x, i) => at(x, 10, 1, SE(0, 0, 14, 10, '#fffaf0') + SE(0, -5, 8, 6, '#fffaf0')) + (i % 3 === 0 ? at(x, -2, .72, pa('M-11 -6 Q0 -13 11 -6 Q12 6 0 14 Q-12 6 -11 -6Z', R('#f4546c')) + pa('M-9 -8 Q0 -16 9 -8 Q0 -2 -9 -8Z', '#6cc25c')) : '')).join('') + [48, 92, 136].map(y => [10, 234].map(x => ci(x, y, 8, '#fffaf0', 'stroke="#e8c8a0" stroke-width="2"')).join('')).join(''); },
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, S('M32 136 V80 Q32 70 95 70 Q158 70 158 80 V136Z', '#f4cf98') + re(33, 104, 124, 7, 0, '#ff8fa4', N) + S('M50 74 V46 Q50 36 95 36 Q140 36 140 46 V74Z', c) + drip(50, 42, 90, 5, [8, 13, 9], '#fffaf0', N) + drip(32, 78, 126, 7, [8, 13, 9], '#fffaf0', N) + el(95, 78, 63, 7, '#fffaf0', N) + el(95, 42, 45, 6, '#fffaf0', N) + at(95, 24, 1.1, pa('M-11 -6 Q0 -13 11 -6 Q12 6 0 14 Q-12 6 -11 -6Z', R('#f4546c')) + pa('M-9 -8 Q0 -16 9 -8 Q0 -2 -9 -8Z', '#6cc25c')) + hdoor(66, 136, 32, 40, '#8a5238') + badge(sp, 118, 106, .46)); }
+},
+/* 6 */{
+  n: '黏土玩具', farm: '圓圓厚厚,像用彩色黏土捏出來的模型。', ranch: '胖胖的黏土動物和積木房子,像玩具盒打開來。', f: FIN.clay, hs: 1.16, leg: 15,
+  ui: UI('#ffffff', '#ffffff', '#ffd23f', '#3f4a6a', '#b4bcd8', 26), hc: ['#ffb02e', '#3fa9f5', '#ff7f6b', '#ee4b4b', '#8f6ff0'], sand: '#ffd98a',
+  ac: { spot: '#3f4a5e', ox: '#d8823a', pig: '#ff9fae', wool: '#fdf6ea', hen: '#f28a3c', turkey: '#94573a' },
+  zc: ZC(['#3fb8f0', '#a8e6ff'], ['#b06a3a', '#8a4c22'], ['#8ed94c', '#4ea82c'], ['#3fb866', '#1f8f48']),
+  bg: w => sky('#5cc6fa', '#a8e6ff') + [[190, 36, .9], [470, 30, .7], [740, 40, .85]].map(([x, y, s]) => cloud(x, y + 6, s, '#9cd4f0') + cloud(x, y, s)).join('') + hills(210, ['#ffd23f', '#6fd66f', '#ff9d8a', '#6fd66f', '#ffd23f', '#6fd66f'], c => FIN.clay('M-110 30 Q-104 -84 0 -86 Q104 -84 110 30Z', c, '')) + ground('#86dc58', '#5cc23c') + strew(w, 31, w === 'farm' ? 14 : 36, (x, y, i) => i % 3 ? FIN.clay(oval(x, y, 8 + i % 4 * 2, 6 + i % 4), ['#ffd23f', '#ff8f7a', '#ffffff', '#5cb8f5'][i % 4], '') : FIN.clay(fluff(x, y, 8, 8, 5), ['#ff7fa6', '#ffd23f', '#a98af5'][i % 3], '') + ci(x, y, 4, '#fff')),
+  fence: w => strip(w, '#4cae34') + posts(w, (x, y, i) => FIN.clay(rrect(x - 4, y - 14, 26, 46, 12), ['#ff7f6b', '#ffd23f', '#3fa9f5', '#7bd05c'][i % 4], '')) + FIN.clay(rrect(-20, w === 'farm' ? 704 : 666, 1064, 12, 6), '#ffffff', ''),
+  plot(z) { const c = { paddy: '#ffd23f', veg: '#ff8f6b', orch: '#5cb8f5', tea: '#a98af5' }[z]; return `<g transform="translate(0 9)">${pa(rrect(3, 3, 238, 170, 40), dk(c, .34), N)}</g>` + pa(rrect(3, 3, 238, 170, 40), R(c), N) + pa(rrect(18, 20, 208, 142, 28), dk(c, .3), N) + zoneIn(z, 18, 16, 208, 142, 28); },
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, S('M34 134 V78 Q34 66 46 66 H144 Q156 66 156 78 V134Z', ['#fff0b8', '#ffffff', '#ffe0d4', '#ffe9c8', '#eee4ff'][i]) + S('M22 74 Q22 24 95 22 Q168 24 168 74 Q168 82 158 82 H32 Q22 82 22 74Z', c) + el(66, 42, 18, 8, '#ffffff', 'opacity=".45" transform="rotate(-20 66 42)"') + S(oval(136, 24, 9, 9), '#ffffff') + hdoor(66, 134, 34, 40, dk(c, .15)) + badge(sp, 120, 106, .46)); }
+},
+/* 7 */{
+  n: '布偶手作', farm: '一塊一塊的碎花布拼成農田,邊邊有縫線和鈕扣。', ranch: '動物是不織布做的娃娃,眼睛是鈕扣,草地是拼布。', f: FIN.felt, hs: 1.06, eye: 'btn', leg: 20,
+  ui: UI('#fff8ec', '#d9825c', '#ffd98c', '#5f4034', '#b8623c', 12, 1), hc: ['#f28c6b', '#6cb0dc', '#f2a0b4', '#e0685c', '#a48cd0'], sand: '#f4d0a0', tree: '#6cb86a',
+  ac: { cow: '#fffaf0', spot: '#6a5a78', ox: '#cf8f56', pig: '#f7a8b8', wool: '#fff8ee', hen: '#e59a5c' },
+  zc: ZC(['#7cc4e6', '#d4eefa'], ['#a8704c', '#855234'], ['#a8d47c', '#6aa84c'], ['#6cb478', '#44905a']),
+  hat: i => at(0, -2, 1, pa('M0 0 L-17 -11 V11Z M0 0 L17 -11 V11Z', ['#ef6a78', '#5ca4e0', '#f5b33c'][i % 3], 'stroke="#ffffff" stroke-width="1.6" stroke-dasharray="3 3"') + ci(0, 0, 5, '#fff3d8')),
+  bg: w => { const q = (key, c, k) => pat(key, 34, 34, `<rect width="34" height="34" fill="${c}"/>` + (k === 0 ? `<circle cx="9" cy="9" r="4" fill="#fff" opacity=".8"/><circle cx="26" cy="26" r="4" fill="#fff" opacity=".8"/>` : k === 1 ? `<path d="M0 0 H34 V17 H0Z" fill="#fff" opacity=".3"/><path d="M0 0 V34 H17 V0Z" fill="#fff" opacity=".3"/>` : `<path d="M0 17 H34" stroke="#fff" stroke-width="5" opacity=".6"/>`)); const C = ['#a8dc8c', '#ffd98c', '#f8b8c4', '#a4d4f0', '#c4b4ec', '#b8e4a0'];
+    return re(0, 0, 1024, 320, 0, q('fs', '#a4dcf4', 0), N) + [[200, 34], [500, 26], [760, 36]].map(([x, y]) => at(x, y, .8, FIN.felt(fluff(0, 0, 46, 18, 8), '#ffffff', ''))).join('') + FIN.felt('M-10 200 Q160 96 340 176 T690 160 T1034 158 V340 H-10Z', '#8fcf80', '') + Array.from({ length: 40 }, (_, i) => { const x = i % 8 * 128, y = 184 + (i / 8 | 0) * 120, c = (i * 3 + (i / 8 | 0) * 2) % 6; return re(x, y, 128, 120, 0, q('fq' + c, w === 'ranch' && c && c < 5 ? ['#a8dc8c', '#c4e884', '#94d8a4', '#b8e47c', '#a0e0b4', '#b8e4a0'][c] : C[c], c % 3), N); }).join('') + Array.from({ length: 9 }, (_, i) => ln(`M${i * 128} 184 V768 M0 ${184 + i * 120} H1024`, '#ffffff', 2.6, 'stroke-dasharray="9 7"')).join(''); },
+  fence: w => { const y = w === 'farm' ? 700 : 660; return Array.from({ length: 18 }, (_, i) => FIN.felt(`M${i * 60 - 8} ${y} h52 l-26 38Z`, ['#ef6a78', '#ffc04c', '#6cb0dc', '#8fcf80', '#a48cd0'][i % 5], '')).join('') + ln(`M0 ${y} H1024`, '#b8623c', 5); },
+  plot(z) { const c = { paddy: '#5c9cd0', veg: '#e0905c', orch: '#7cb858', tea: '#4c9c68' }[z], B = (x, y) => ci(x, y, 9, '#ffe7b0', 'stroke="#b8763e" stroke-width="2.4"') + ci(x - 2.6, y, 1.5, '#8a5230') + ci(x + 2.6, y, 1.5, '#8a5230'); return FIN.felt(rrect(7, 7, 230, 170, 16), c, '') + zoneIn(z, 22, 22, 200, 140, 8) + re(22, 22, 200, 140, 8, 'none', 'stroke="#ffffff" stroke-width="2.4" stroke-dasharray="8 6"') + B(15, 15) + B(229, 15) + B(15, 169) + B(229, 169); },
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, FIN.felt(rrect(38, 70, 114, 64, 8), '#fff3dc', '') + re(42, 74, 106, 56, 4, pat('hg' + i, 16, 16, `<rect width="16" height="16" fill="${lt(c, .75)}"/><path d="M0 0 H8 V16 H0Z M0 0 V8 H16 V0Z" fill="${lt(c, .45)}" opacity=".6"/>`), N) + S('M20 78 L58 28 H132 L170 78 q-12 14 -25 0 q-12 14 -25 0 q-12 14 -25 0 q-12 14 -25 0 q-12 14 -25 0 q-12 14 -25 0Z', c) + hdoor(66, 134, 32, 38, dk(c, .16)) + badge(sp, 118, 106, .46)); }
+},
+/* 8 */{
+  n: '海島沙灘', farm: '海邊的田,用沙子圍起來,有貝殼、海星和椰子樹。', ranch: '海島上的牧場,動物在沙灘散步,旁邊就是藍藍的海。', f: FIN.crisp, hs: 1.04, shade: '#a8783c',
+  ui: UI('#f4fdff', '#2fa6cf', '#ffd76a', '#1f4f6a', '#1f86ad', 22), hc: ['#ff8f6b', '#2fb4dc', '#ff9fb4', '#ff6b5c', '#4fc9b0'], sand: '#ffe6a8',
+  zc: ZC(['#3fd0e8', '#c8fbff'], ['#c08850', '#98652f'], ['#b8e468', '#6cb43c'], ['#4fc08c', '#2a9868']),
+  hat: i => at(0, -2, .9, S('M0 8 L-15 -4 Q-12 -16 0 -16 Q12 -16 15 -4Z', ['#ff9fb4', '#ffd76a', '#8fe0f0'][i % 3]) + ln('M0 6 V-14 M0 6 L-8 -12 M0 6 L8 -12', '#ffffff', 1.8)),
+  bg: w => sky('#3fbdf2', '#c4f3ff') + cloud(210, 34, .85) + cloud(720, 38, .8) + ci(500, 48, 24, '#ffe14a', N) + re(0, 122, 1024, 120, 0, V('#2fb2e4'), N) + [142, 160].map((y, j) => Array.from({ length: 14 }, (_, i) => ln(`M${i * 80 + j * 34} ${y} q9 -7 18 0 t18 0`, '#d4f8ff', 3.4)).join('')).join('') + at(330, 128, .95, pa('M-34 0 H34 Q28 18 14 18 H-14 Q-28 18 -34 0Z', '#ff7f6b') + ln('M0 0 V-48', '#8a5a3a', 4) + pa('M4 -46 L34 -6 H4Z', '#fff') + pa('M-4 -40 L-26 -6 H-4Z', '#ffd76a')) + palm(866, 214, 1) + pa('M0 190 Q128 166 256 184 T512 178 T768 184 T1024 172 V768 H0Z', '#ffffff', N) + ground('#ffeab0', '#ffd98a', 'M0 200 Q128 176 256 194 T512 188 T768 194 T1024 182') + (w === 'ranch' ? pa('M0 416 Q256 384 512 408 T1024 396 V640 Q768 660 512 646 T0 650Z', V('#a8e070'), 'stroke="#7cc04c" stroke-width="4"') : '') + strew(w, 41, w === 'farm' ? 16 : 34, (x, y, i) => w === 'ranch' && y > 410 && y < 636 ? (i % 2 ? tuft(x, y, '#58ac3c') : flower(x, y, 1, ['#ff7f8c', '#ffffff', '#ffb13d'][i % 3])) : i % 2 ? at(x, y, .8, S('M0 9 L-14 -4 Q-12 -15 0 -15 Q12 -15 14 -4Z', ['#ff9fb4', '#ffffff', '#8fe0f0'][i % 3]) + ln('M0 6 V-12 M0 6 L-7 -10 M0 6 L7 -10', '#d88a94', 1.6)) : at(x, y, 1, S(star(14, .5), '#ff8f5c'))),
+  fence: w => { const y = w === 'farm' ? 700 : 664; return strip(w, '#f7c878') + ln('M0 ' + (y + 6) + posts(w, (x, yy) => ` Q${x - 26} ${yy + 22} ${x + 9} ${yy + 2}`), '#d9a05c', 6) + posts(w, (x, yy, i) => S(rrect(x, yy - 14, 18, 48, 8), i % 2 ? '#ffffff' : '#3fb4dc')); },
+  plot: (z, i) => S(rrect(4, 4, 236, 176, 38), '#ffe2a0') + [[60, 172], [100, 13], [188, 171], [12, 90], [233, 96], [160, 12]].map(([x, y]) => ci(x, y, 2.4, '#d9a860', N)).join('') + zoneIn(z, 20, 20, 204, 144, 26) + at(20, 24, .95, S(star(17, .5), '#ff7f5c')) + at(222, 26, 1, S('M0 11 L-17 -4 Q-14 -18 0 -18 Q14 -18 17 -4Z', ['#ff9fb4', '#ffffff', '#8fe0f0', '#ffd76a'][i % 4]) + ln('M0 8 V-15 M0 8 L-9 -12 M0 8 L9 -12', '#c87a8a', 1.8)) + at(20, 164, .9, S(oval(0, 0, 14, 11), '#fff4e0') + ln('M-7 0 a7 6 0 1 1 7 6', '#d9a07c', 2.6)),
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, ln('M46 136 V118 M144 136 V118 M95 136 V118', '#a8683a', 9) + SR(36, 66, 118, 54, 6, '#ffffff') + [50, 74, 98, 122].map(x => re(x, 68, 12, 50, 0, lt(c, .35), N)).join('') + S('M16 74 Q28 18 95 16 Q162 18 174 74 Q158 86 143 74 Q127 86 111 74 Q95 86 79 74 Q63 86 47 74 Q32 86 16 74Z', c) + ln('M95 20 V68 M88 20 Q58 34 48 66 M102 20 Q132 34 142 66', lt(c, .6), 3.6) + hdoor(66, 119, 30, 36, '#8a5a3c') + badge(sp, 118, 98, .44)); }
+},
+/* 9 */{
+  n: '星空夜光', farm: '夜晚的農場,作物會發光,田邊亮著小星星。', ranch: '月亮下的牧場,動物睡得好香,房子像星球。', f: FIN.glow, hs: 1.06, eye: 'zz', shade: '#0c0a30',
+  ui: UI('#3a2f7c', '#8f7cf5', '#ff9fd8', '#ffffff', '#241b58', 24), hc: ['#ffb45c', '#4cb8ff', '#ff7fc4', '#ff6f8c', '#a07cff'], sand: '#6a58c8', tree: '#3fc99a',
+  ac: { spot: '#6a5cd0', ox: '#e89a5c', pig: '#ff9fce', wool: '#f0ecff', hen: '#ffb05c', turkey: '#b0708c', sface: '#ffd8c4' },
+  zc: ZC(['#2f7fe0', '#8fe8ff'], ['#7a4a78', '#5a3260'], ['#2fa87c', '#7ff0b4'], ['#1f8f84', '#5fe0c4']),
+  hat: i => at(0, -4, .8, pa(star(13, .52), ['#ffe45c', '#8fe8ff', '#ffa4e0'][i % 3], N)),
+  bg: w => { const r = rng(7); return re(0, 0, 1024, 768, 0, def('sk9', id => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1650"/><stop offset="1" stop-color="#4a3aa8"/></linearGradient>`), N) + Array.from({ length: 80 }, () => ci(Math.round(r() * 1024), Math.round(r() * 190), (1 + r() * 2.4).toFixed(1), ['#ffffff', '#ffe9a4', '#c8dcff'][Math.round(r() * 2)], N)).join('') + pa('M520 14 a30 30 0 1 0 26 46 a25 25 0 1 1 -26 -46Z', '#ffe98a', N) + at(760, 40, .9, SE(0, 0, 20, 20, '#ff9fd8') + ln('M-34 8 Q0 20 34 -8', '#ffe98a', 5)) + at(190, 36, .8, SE(0, 0, 18, 18, '#6cc8ff') + ln('M-30 -6 Q0 16 30 6', '#c8b0ff', 5)) + pa('M0 196 Q170 120 350 176 T700 164 T1024 158 V330 H0Z', V('#4a3cb0'), N) + ground('#3f3aa0', '#2f2a80') + strew(w, 51, w === 'farm' ? 20 : 60, (x, y, i) => i % 3 === 0 ? ci(x, y, 11, '#ffe45c', 'opacity=".25"') + ci(x, y, 4.6, '#fff2a0', N) : i % 3 === 1 ? tuft(x, y, '#5fd0c0') : at(x, y, .62, pa(star(12, .5), ['#8fe8ff', '#ffa4e0', '#ffe45c'][i % 4 % 3], N))); },
+  fence: w => strip(w, '#241e68') + ln(`M0 ${w === 'farm' ? 706 : 668} H1024 M0 ${w === 'farm' ? 720 : 682} H1024`, '#8f7cf5', 5) + posts(w, (x, y, i) => ci(x + 9, y - 6, 17, '#ffe45c', 'opacity=".28"') + S(rrect(x + 3, y, 12, 34, 5), '#a08cff') + at(x + 9, y - 6, .95, pa(star(13, .52), ['#ffe45c', '#ffa4e0', '#8fe8ff'][i % 3], N))),
+  plot(z) { const c = { paddy: '#4cc4ff', veg: '#ffa05c', orch: '#5cf0a0', tea: '#4ce0cc' }[z]; return pa(rrect(6, 6, 232, 172, 28), 'none', `stroke="${c}" stroke-width="14" opacity=".3"`) + re(6, 6, 232, 172, 28, '#2a2370', `stroke="${c}" stroke-width="4.5"`) + zoneIn(z, 16, 16, 212, 152, 20) + [[14, 14], [230, 14], [14, 170], [230, 170]].map(([x, y]) => at(x, y, .95, pa(star(13, .52), '#ffe45c', N))).join(''); },
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, S('M34 134 Q26 40 95 36 Q164 40 156 134Z', mix(c, '#3a2f9c', .3)) + el(70, 66, 11, 8, '#ffffff', 'opacity=".25"') + ci(132, 74, 8, dk(c, .1), 'opacity=".7"') + ci(110, 56, 5, dk(c, .1), 'opacity=".7"') + ln('M22 92 Q95 124 168 80', '#ffe98a', 6) + ln('M95 34 V20', '#ffe45c', 4) + at(95, 14, 1, pa(star(12, .52), '#ffe45c', N)) + hdoor(66, 134, 32, 40, '#ffe27a') + badge(sp, 116, 102, .48, '#e8e0ff')); }
+},
+/* 10 */{
+  n: '蘑菇森林', farm: '森林裡的小田,用樹幹圍起來,角落長出蘑菇。', ranch: '動物住在大大的蘑菇屋裡,旁邊是樹林,草地上長滿彩色小蘑菇。', f: FIN.ink, hs: 1.02,
+  ui: UI('#fff6dc', '#8a5a34', '#ffcf5c', '#4f3420', '#6a4224', 14), hc: ['#f59a3c', '#4a9fd8', '#e88ab0', '#e5483f', '#9a74d0'], sand: '#e8c48c', tree: '#4fa850',
+  zc: ZC(['#58c0dc', '#ccf2f8'], ['#8a5836', '#683c20'], ['#94d060', '#4c9a38'], ['#4fa85c', '#2a7c40']),
+  hat: i => at(0, 4, .8, S('M-5 0 V-9 H5 V0Z', '#fff3dc') + S('M-17 -7 Q-15 -24 0 -24 Q15 -24 17 -7Z', ['#e5483f', '#f59a3c', '#9a74d0'][i % 3]) + ci(-6, -14, 2.8, '#fff', N) + ci(6, -13, 2.4, '#fff', N)),
+  bg: w => sky('#b4ecd8', '#f6ffd8') + Array.from({ length: 17 }, (_, i) => at(i * 66 - 10, 206, 1, re(-7, -70, 14, 80, 3, '#7a5236', N) + ci(0, -92 - i % 3 * 12, 44, R(i % 2 ? '#58b458' : '#7ccc62'), N))).join('') + ground('#8fd45c', '#5cb040') + strew(w, 61, w === 'farm' ? 16 : 42, (x, y, i) => i % 3 === 0 ? at(x, y, .95, S('M-5 6 V-6 H5 V6Z', '#fff3dc') + S('M-15 -4 Q-13 -20 0 -20 Q13 -20 15 -4Z', ['#e5483f', '#f59a3c', '#9a74d0', '#4a9fd8'][i % 4]) + ci(-5, -11, 2.6, '#fff', N) + ci(5, -10, 2.2, '#fff', N)) : i % 3 === 1 ? tuft(x, y, '#3a8c30', 1.1) : at(x, y, .9, ln('M0 8 V-4', '#3a8c30', 3) + ci(-5, -5, 5, '#6cc24c', N) + ci(5, -5, 5, '#6cc24c', N) + ci(0, -11, 5, '#6cc24c', N))),
+  fence: w => { const y = w === 'farm' ? 702 : 664; return strip(w, '#4a9434') + S(`M-20 ${y} H1044 V${y + 18} H-20Z`, '#a8703e') + ln(`M0 ${y + 7} H180 M240 ${y + 11} H500 M560 ${y + 7} H1024`, '#7c4c26', 2.4) + posts(w, (x, yy, i) => i % 2 ? S(rrect(x, yy - 16, 22, 50, 7), '#b98048') + el(x + 11, yy - 14, 11, 5, '#e8c08a', 'stroke="#6b4632" stroke-width="2.4"') : at(x + 10, yy + 22, 1.25, S('M-6 8 V-8 H6 V8Z', '#fff3dc') + S('M-18 -6 Q-16 -26 0 -26 Q16 -26 18 -6Z', ['#e5483f', '#f59a3c', '#9a74d0'][i % 3]) + ci(-6, -15, 3, '#fff', N) + ci(6, -14, 2.6, '#fff', N))); },
+  plot: (z, i) => S(rrect(6, 6, 232, 172, 14), '#5a3a22') + zoneIn(z, 20, 20, 204, 144, 8) + [[4, 4, 236, 18], [4, 162, 236, 18]].map(a => S(rrect(...a, 9), '#b98048') + ln(`M${a[0] + 26} ${a[1] + 7} h70 M${a[0] + 120} ${a[1] + 11} h84`, '#8a5a30', 2.2)).join('') + [[4, 12, 18, 160], [222, 12, 18, 160]].map(a => S(rrect(...a, 9), '#a8703e')).join('') + [[13, 13], [231, 13], [13, 171], [231, 171]].map(([x, y]) => SE(x, y, 12, 12, '#eac890') + ci(x, y, 5.5, 'none', 'stroke="#a8703e" stroke-width="2"')).join('') + [[214, 30, 1], [32, 26, .8]].map(([x, y, s], j) => at(x, y, s, S('M-6 8 V-8 H6 V8Z', '#fff3dc') + S('M-18 -6 Q-16 -26 0 -26 Q16 -26 18 -6Z', ['#e5483f', '#f59a3c', '#9a74d0', '#4a9fd8'][(i + j) % 4]) + ci(-6, -15, 3, '#fff', N) + ci(6, -14, 2.6, '#fff', N))).join(''),
+  house(k, i, sp) { const c = this.hc[i]; return hs(k, S('M46 136 Q56 104 50 72 H140 Q134 104 144 136 Q95 144 46 136Z', '#fff1d6') + S('M12 78 Q16 14 95 12 Q174 14 178 78 Q95 96 12 78Z', c) + [[50, 48, 11], [86, 30, 9], [126, 44, 12], [98, 62, 9], [152, 66, 8], [32, 68, 7]].map(([x, y, r]) => el(x, y, r, r * .8, '#ffffff', N)).join('') + hdoor(72, 138, 32, 42, '#a8683a') + badge(sp, 118, 110, .44)); }
+}
+];
+showFR(STYLE, 'farm', document.getElementById('farm'));
+showFR(STYLE, 'ranch', document.getElementById('ranch'));
+</script>
+</body>
+</html>
