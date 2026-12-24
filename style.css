@@ -627,7 +627,7 @@ em-i.on{display:inline-block;width:1.25em;height:1.2em;vertical-align:-.25em;bac
 .btoy.lock>svg,.btoy.lock .mv{filter:grayscale(1);opacity:.4}
 .btoy .tnm{top:338px;font-size:22px}
 .btoy.lock .tnm{font-size:18px}
-.mv,.rd{position:absolute}
+.mv,.btoy .rd{position:absolute}   /* .rd 要限定在遊戲場裡:伴讀(read.js)念過的字也叫 .rd */
 .mv.sl{left:52px;top:92px}
 .mv.sw{left:105px;top:44px;width:90px;height:210px;transform-origin:45px 0}
 .mv.sw .rd{left:8px;top:120px}

@@ -175,4 +175,11 @@ run(`
   weatherNow = () => ({ rain: true }); assert(!fmArid()); assert.equal(fmPond().w, 60); assert(!fmFix()); fmWater(1); assert.equal(D.pond.w, 60, '不缺水就不用水池'); fmPut(0, '稻米', 3); const st = D.tool.straw; fmReap(0); assert.equal(D.tool.straw, st + 2); weatherNow = w0;
   let a = 0, dryM = 0, wetM = 0; const n0 = NOW; mkF(6); for (let d = 0; d < 365; d++) { NOW = Date.UTC(2026, 0, 1, 4) + d * 864e5; const m = new Date(NOW).getMonth() + 1, x = fmArid(); a += x; if (m > 10 || m < 5) dryM += x; else wetM += x; } NOW = n0; console.log('缺水的日子一年 ' + a + ' 天(11~4 月 ' + dryM + '、5~10 月 ' + wetM + ')'); assert(a > 40 && a < 220 && dryM > wetM);`);
 
+// 牧場動物的路徑數字個數要對:多或少一個,瀏覽器畫到那裡就停(公牛的肚子曾經因此不見)
+run(`
+  const N = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 }, bad = [];
+  const chk = (h, nm) => [...h.matchAll(/ d="([^"]*)"/g)].forEach(([, d]) => { for (const [, c, a] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) { const n = (a.match(/-?[0-9]*[.]?[0-9]+/g) || []).length, k = N[c.toUpperCase()]; if (k == null || (k ? !n || n % k : n)) bad.push(nm + ' ' + c + a); } });
+  Object.keys(SPS).forEach(sp => [{}, { m: 1 }, { f: 1 }, { baby: 1 }, { m: 1, shorn: 1 }].forEach(o => chk(paDraw(sp, o), sp + JSON.stringify(o))));
+  Object.keys(PENS).forEach(p => chk(paBarn(p, 'day'), p)); assert.equal(bad.join('; '), '', '路徑寫錯');`);
+
 console.log('小鎮規則測試 ✓');
