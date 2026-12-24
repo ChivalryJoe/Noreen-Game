@@ -273,11 +273,36 @@ GD.merge = (W, t, key) => {
   GD.ev(W, { k: 'merge', x: n.x, y: n.y, x2: o.x, y2: o.y, n: D.n, em: D.em, log: { n: D.n, em: D.em, what: GD.tname(t) + '和' + GD.tname(o) + '合體了' + (left > 0 ? ',空出 ' + left + ' 格' : ''), why: D.d } }); return n;
 };
 
+/* ---------- 流派規則 ----------
+ * 四個流派玩法不同的地方(數值在 GD.SCHOOLS[].mod,說明在 GD.MOD0 上面);對場上所有的塔都有效,不分塔是哪一派的。
+ * 理化 swap:換元素接著打更痛;生態 herd:塔挨著塔更痛;奇幻 seats、focus:座位少,空著的座位讓大家更強;防治 stack:身上的狀態越多越痛。 */
+GD.SWAP_T = 3;      // 換元素要在幾秒內接上
+GD.HERD_R = 130;      // 多近算「旁邊的塔」
+/** 奇幻:空座位給的倍數(n = 場上幾座塔) */
+GD.focusK = (m, n) => 1 + (m.focus || 0) * Math.max(0, (m.seats || 0) - n);
+/** 生態:旁邊有 n 座塔的倍數 */
+GD.herdK = (m, n) => m.herd ? 1 + m.herd[0] * Math.min(n, m.herd[1]) : 1;
+/** 防治:身上有 n 種狀態的倍數 */
+GD.stackK = (m, n) => m.stack ? 1 + m.stack[0] * Math.min(n, m.stack[1]) : 1;
+GD.ON.tower.push((W, t) => {
+  const m = W.mod; t.dm *= m.base;
+  if (m.herd) { if (t._hdK !== W._lkK) { t._hdK = W._lkK; t.herdN = W.towers.filter(o => o !== t && !o.D.pol && Math.hypot(o.x - t.x, o.y - t.y) <= GD.HERD_R).length; } t.dm *= GD.herdK(m, t.herdN); }
+  if (m.focus) { const k = GD.focusK(m, GD.seatsUsed(W)); t.dm *= k; t.sk *= k; }
+});
+GD.ON.hero.push((W, h) => { if (W.mod.focus) h.dm *= GD.focusK(W.mod, GD.seatsUsed(W)); });
+/** 打到害蟲時的倍數(guard.js 的 gdHit1 呼叫;dmg > 0 才會來) */
+GD.schoolHit = (W, p, el, src) => {
+  const m = W.mod; let k = 1;
+  if (m.swap && el && src.k) { const e = GD.EL2E[el] || el; if (p.swE && p.swE !== e && W.t - p.swT <= GD.SWAP_T) k += m.swap; p.swE = e; p.swT = W.t; }
+  if (m.stack) { let n = p.mkT > W.t ? 1 : 0; for (const s of GD_TICK) if (p.st[s] > 0) n++; k *= GD.stackK(m, n); }
+  return k;
+};
+
 /* ---------- 戰術領域(永續的陷阱) ----------
  * 放在路上的機關,不佔塔位、不會被咬壞:地上的害蟲踩到就發動(地上出現 zone 區域 dur 秒),再等 cd 秒自動充好。
  * 發動時,塔和英雄的元素打進去會變成別的區域(GD.ZRX)。W.fields[]:{ id, k, F, ri, d, x, y, st 'ready' 好了 | 'on' 發動中 | 'cd' 充能中, t 還剩幾秒, n 發動過幾次 } */
 GD.FIELD = {};
-GD.fieldMax = W => 2 + (W.tk.fieldN || 0);
+GD.fieldMax = W => 2 + (W.tk.fieldN || 0) + W.mod.field;
 GD.fieldCost = (W, k) => Math.round(GD.FIELD[k].cost * W.mod.cost * (1 + .25 * W.fields.length));      // 每多一個貴一點
 GD.fieldWhy = (W, k) => { const F = GD.FIELD[k]; if (F.tech && !W.tk[F.tech]) { const T = GD.techOf(F.tech); return '要先點亮科技:' + (T ? T.n : F.tech); } return W.fields.length >= GD.fieldMax(W) ? '這一關最多放 ' + GD.fieldMax(W) + ' 個' : ''; };
 /** 放在 (x, y) 旁邊的路上;離別的領域、家、起點太近不行 */
