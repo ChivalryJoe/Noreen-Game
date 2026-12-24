@@ -67,7 +67,7 @@ if (args.includes('seq')) {
     if (only.length && !only.includes(L.ch)) return; const { tk } = before(hard, i); n++;
     L.combo.forEach(c => { const a = run(L, c.t, tk), b = run(L, c.t, tk, { card: 'first' }); const lost = r => r.W.maxHearts - r.hearts; more += lost(b) > lost(a); less += lost(b) < lost(a); if (!b.won) { bad++; console.log(`✗ ${hard ? '困難' : '普通'}第 ${i + 1} 關 ${nm(c.t)}:選了 ${b.W.cards.map(id => GD.card(id).n).join('、')} 就過不了`); } });
   }));
-  console.log(`${bad ? '✗' : '✓'} 補給箱每次選第一張:${n} 關;漏掉的心比不選多 ${more} 次、比不選少 ${less} 次(「分一顆心」自己付掉的不算)`);
+  console.log(`${bad ? '✗' : '✓'} 補給箱每次選第一張:${n} 關;漏掉的心比不選多 ${more} 次、比不選少 ${less} 次(「互通有無」自己付掉的不算)`);
 } else if (args.includes('adv')) {
   const T = PESTS.filter(p => p.td), some = starts.filter((_, i) => i % 2 === 0);      // 起手塔抽一半
   T.forEach((p, i) => {

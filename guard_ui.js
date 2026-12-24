@@ -544,12 +544,12 @@ GAMES.guard = (play, done, loc, Ls) => {
   /** 補給箱:3 張選 1 張,也可以都不要(規則在 guard_content.js);圖載好才換掉圖示 */
   function cardPick() {
     if (FRZ.on || !W || !W.hand || !W.hand.length || stage.querySelector('.overlay')) return;
-    const got = (W.cards || []).map(id => GD.card(id)), o = overlay('📦 補給箱', gdRow(zh('選一張,這一關就有效。交換和挑戰有好處也有代價,看清楚再選;都不要也可以。'), 'background:#fff7d6;font-size:20px') + '<div class="gdcards" style="display:flex;gap:14px;justify-content:center;margin:4px 0 10px"></div>' +
+    const got = (W.cards || []).map(id => GD.card(id)), o = overlay('📦 補給箱', gdRow(zh('選一張,這一關就有效。交換和挑戰有好處也有代價,看清楚再選;都不要也可以。'), 'background:#fff7d6;font-size:17px') + '<div class="gdcards" style="display:flex;gap:14px;justify-content:center;margin:4px 0 10px"></div>' +
       (got.length ? gdRow(zh('這一關選過的:' + got.map(c => c.em + c.n).join('、')), 'font-size:18px') : ''), null, '先不選'), box = o.querySelector('.gdcards');
     W.hand.forEach(id => {
-      const c = GD.card(id), [em, tn, bg] = GD.CARD_T[c.t], d = document.createElement('div'); d.className = 'gdcard'; d.style.cssText = 'flex:1 1 0;min-width:0;max-width:260px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:4px solid #d9b98a;border-radius:20px;padding:10px 10px 12px;background:' + bg;
-      d.innerHTML = `<div style="font-size:17px">${em} ${zh(tn)}</div><div class="gdcpic" style="width:150px;height:150px;font-size:96px;line-height:150px">${c.em}</div><b style="font-size:23px">${zh(c.n)}</b><div style="font-size:19px;line-height:1.5;flex:1">${zh(c.d)}</div>`; box.appendChild(d);
-      upg('guard/cards/' + id + '.webp', () => { const p = d.querySelector('.gdcpic'); if (p) p.innerHTML = imgT('guard/cards/' + id + '.webp', 'width:150px;height:150px;display:block'); });
+      const c = GD.card(id), [em, tn, bg] = GD.CARD_T[c.t], d = document.createElement('div'); d.className = 'gdcard'; d.style.cssText = 'flex:1 1 0;min-width:0;max-width:260px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;border:4px solid #d9b98a;border-radius:20px;padding:6px 10px 10px;background:' + bg;
+      d.innerHTML = `<div style="font-size:17px">${em} ${zh(tn)}</div><div class="gdcpic" style="width:108px;height:108px;font-size:72px;line-height:108px">${c.em}</div><b style="font-size:25px">${zh(c.n)}</b><div style="font-size:16px;line-height:1.4;color:#8a6d45">${zh(c.y)}</div><div style="font-size:18px;line-height:1.45;flex:1">${zh(c.d)}</div>`; box.appendChild(d);
+      upg('guard/cards/' + id + '.webp', () => { const p = d.querySelector('.gdcpic'); if (p) p.innerHTML = imgT('guard/cards/' + id + '.webp', 'width:108px;height:108px;display:block'); });
       pbtn(d, '選這張', () => { if (!GD.pickCard(W, id)) return; SND.ok(); toast(c.em + ' ' + c.n + ':' + c.d + (c.tip ? '。' + c.tip : ''), 3200); o.remove(); brkBtns(); ui(); }, 'ok');
     });
   }

@@ -625,7 +625,7 @@ GD.init = (L, o = {}) => {
 /** 蓋(lv 1)或升到第 lv 級的價錢;raw = 不算升級優惠、開工優惠(畫面用來標 🏷️、搬家用來算價錢) */
 GD.cost = (W, k, lv, raw, pick) => {
   const T = GD.TOWERS[k] || GD.MERGE[k].D, tk = W.tk || {}, N = pick && (GD.SPEC[k] || {})[pick]; let c = GD.lvCost(T, lv) * ((N && N.cm) || 1) * (lv === 9 ? 1 - (tk['evoCost.' + T.sc] || 0) : 1) * W.mod.cost * (lv === 1 ? W.mod.build : W.mod.up) * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0));
-  if (!raw && lv > 1 && W.ticket) c *= .5;      // 補給箱「升級券」
+  if (!raw && lv > 1 && W.ticket) c *= .5;      // 補給箱「事半功倍」
   if (!raw && lv > 1 && lv % 3 === 0) c *= 1 - (tk.upDisc || 0);      // 升級優惠:升到選特化的那一級
   if (!raw && lv === 1 && W.fb) c *= 1 - (tk.firstBuild || 0);      // 開工優惠:這波攻勢開始後的第一座塔(W.fb 由 guard_tech.js 設)
   if (!raw && lv === 1 && W.mkDisc) c *= .9;      // 監測站「數蟲」
@@ -663,7 +663,7 @@ GD.sellVal = (W, t) => W.recycle ? t.paid : Math.floor(t.paid * (GD.SELL + ((W.t
 /** 這座塔現在是不是轉了 90 度放 */
 GD.isRot = t => !!t.fp && t.fp[2] !== GD.fpOf(t.D)[0];
 /** 搬家(科技樹 move):每波攻勢第一次免費(W.mvN 是這波搬了幾次,guard_tech.js 歸零),之後花蓋塔價錢的 move 倍 */
-GD.canMove = W => !!(W.tk.move || W.van);      // W.van:補給箱「搬家車」還能免費搬幾次
+GD.canMove = W => !!(W.tk.move || W.van);      // W.van:補給箱「喬遷之喜」還能免費搬幾次
 GD.moveCost = (W, t) => W.van ? 0 : W.mvN ? Math.max(1, Math.round(GD.cost(W, t.k, 1, 1) * (W.tk.move || 0))) : 0;
 /** 把塔 t 搬到 (x, y):那裡要放得下(不算自己現在佔的格子);籠子、網子收回再照新位置自動放 */
 GD.move = (W, t, x, y, rot = GD.isRot(t)) => {
@@ -1223,7 +1223,7 @@ GD.step = W => {
       return;
     }
     if (held) return;
-    let v = P.spd * W.spd * (W.rushK || 1);      // rushK:補給箱「趕路的害蟲」
+    let v = P.spd * W.spd * (W.rushK || 1);      // rushK:補給箱「快馬加鞭」
     if (p.off) { gdReturn(W, p, P.spd * W.spd * (s.cold > 0 ? .6 : 1) * (s.sticky > 0 ? .65 : 1) * (s.slow > 0 ? 1 - s.slowV : 1), dt); return; }      // 被推離道路:先走回最近的路上,這時候不會往家裡前進
     if (s.slip > 0) v = -1.2 * P.spd; else if (s.lure > 0) v = s.lureD != null ? Math.max(-40, Math.min(40, (s.lureD - p.d) / dt)) : 0; else if (s.lost > 0) v = -.6 * P.spd;
     else if (s.bait > 0) v = 0;
