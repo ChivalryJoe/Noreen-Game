@@ -182,7 +182,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 
 - iPad 用的繁體中文網頁遊戲（靜態 PWA），主要玩家 12 歲。照顧花園鰻、到台灣和日本冒險、玩小遊戲學自然知識。
 - **純 Web**：HTML、CSS、JavaScript，沒有框架、沒有打包、沒有編譯。`index.html` 用 `<script>` 依序載入，改完重新整理就看得到。唯一的執行期套件是 `vendor/planck.min.js`（物理引擎）。
-- **JS 有 108 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 107 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
+- **JS 有 119 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 118 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
 - **全域腳本**：檔案共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。改函式前先搜尋整個專案有沒有別的檔也在改它。
 - 預計未來用 **Capacitor** 打包成 App（還沒開始，見第 18 節）。
 
@@ -190,7 +190,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 |---|---|
 | 核心、存檔、成長 | `game.js`、`savedb.js`、`growth.js`、`life*.js`、`levels.js`、`kidui.js` |
 | 語音、注音、伴讀 | `voice.js`、`zhuyin*.js`、`read.js` |
-| 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`town2.js`（頁籤、田地分類、雜貨舖）、`farm.js`（農場，規格 `docs/farm-spec.md`）、`ranch*.js`、`port.js`、`wool.js`、`cook*.js`、`outfits.js` |
+| 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`townbay.js`（海灣新區：遊戲場、公寓、健身房，稱號和城市規劃總覽；`townMap('bay')`）、`town2.js`（頁籤、田地分類、雜貨舖的買和賣）、`grocer.js`（雜貨舖店面和包裹櫃台：包裝訂單、居民喜好）、`sceneart.js`（繪本風：把場景裡的 Emoji 和向量圖換成畫好的圖；圖用 `tools/scene_art.js` 和 `tools/scene_paint.js` 產生，**改了場景的向量圖要重跑 `scene_paint.js`**，看 `docs/scene-art.md`）、`sceneart_map.js`（自動產生的對照表，不要手改）、`scenekit.js`（場景共用底座：四季、10 級、任務，之後的場景都接它）、`farmdata.js`（農場資料和規則）、`farm.js`（農場畫面）和 `farmplay.js`（農場的手勢和視窗）、`farmcare.js`（護田：稻草人換裝、抓害蟲、防旱、小本子；規格 `docs/farm-spec.md`）、`ranch*.js`（規則）和 `pasture.js`（牧場畫面、帶去吃草、收成手勢）、`port.js`（規則）和 `harbor.js`（漁港畫面、照顧手勢、一起出海）、`works.js`（加工坊；資料在 `ranch.js`、`wool.js`、`japan2.js`）、`wool.js`（毛線工坊）、`cook*.js`、`outfits.js` |
 | 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js` |
 | 小遊戲 | `emini.js`（名稱和順序）、`minigames.js`、`games2.js`、`foodweb.js`、`photo.js`、`ecodata.js`（共用自然資料：誰吃誰、腳印、叫聲）、`parking*.js`、`sokoban.js`、`ferry.js`、`rhythm.js` 等；求解器走 `solverw.js` |
 | Emoji 換成圖 | `emoart.js`（顯示時才換）、`emolist.js`（自動產生的對照表），圖在 `img/emo/` |
@@ -285,7 +285,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/card_art.js [代號]` | 重畫補給箱卡片的圖（`img/guard/cards/`），要有 playwright 和 Pillow |
 | `node tools/gd_bal.js [塔的代號]` | 每一條進化路線的性價比都要在 ±15% 內，不是只看平均 |
 | `node tools/gd_base.js > x.json` | 改 `guard.js` 前後各跑一次再 diff，看結果有沒有變 |
-| `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。改了 `townmap.js`、`farm.js`、田地分類或食材、料理資料就跑 |
+| `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。也驗海灣新區的三棟建築和雜貨舖包裹，以及場景底座和農場的季節、任務、地力、星星、機器、市集、收成祭、護田。改了 `townmap.js`、`townbay.js`、`grocer.js`、`scenekit.js`、`farm.js`、`farmdata.js`、`farmplay.js`、`farmcare.js`、田地分類或食材、料理資料就跑 |
 | `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
 | `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
 | `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
@@ -311,6 +311,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 ### Emoji 換成的圖
 
 - 程式和資料裡照樣寫 Emoji，`emoart.js` 在顯示時換成 `img/emo/` 的圖（網頁文字、SVG 的 `<text>`、畫布的 `fillText` 都會換）；圖還沒下載好或載不到就顯示原本的 Emoji。文字內容沒變，所以配音檔名、注音、伴讀、存檔都不受影響。
+- **和 `sceneart.js` 的分工**（同一個 Emoji 只有一支檔會換，判斷寫在 `sceneart.js` 的 `saOwn()`）：小鎮的場景裡，`SA_IC` 有畫的小圖示歸 `sceneart.js`，沒有畫的、照名字指定圖的歸 `emoart.js`；小鎮以外的 Emoji 全部歸 `emoart.js`，向量圖和按鈕圖示（`img/ui`、`img/games`）歸 `sceneart.js`。明信片、著色頁 `#sv`（內容會存進存檔）、冒險遇到的朋友、標 `data-sa="0"` 的，兩支都不換（`EMO_KEEP`、`SA_KEEP`）。
 - 用了新的 Emoji：在 `tools/emo_art/` 加一張圖，跑 `emo_art.js` 和 `emo_test.js`。純文字符號（▶ ✔ ✖…）和國旗不換，寫在 `emo_test.js` 的 `KEEP`。
 - 同一個 Emoji 代表不同東西（🐟 是虱目魚也是沙丁魚）：在 `tools/emo_art/names.js` 寫「名字 → 圖」，資料加進 `emoart.js` 的 `emTagAll()`，或顯示時用 `emFor(Emoji, 名字)`。有畫家圖的朋友會自動用朋友圖。**加過記號的 Emoji 不能寫進存檔，也不能拿來比對**，所以 `FRIENDS` 不加。
 
@@ -339,7 +340,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 | 要不要進 App | 檔案 |
 |---|---|
-| 要 | `index.html`、`style.css`、`index.html` 載入的 107 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
+| 要 | `index.html`、`style.css`、`index.html` 載入的 118 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
 | 不要 | `tools/`（含編輯器、試看板）、`guard_bal.js`、`docs/`、`handoff_for_friend/`、所有 `*.md`、`.env`、`.scratch/`、`.github/`、`node_modules/`、`package*.json`、`serve.ps1` |
 | 待決定 | `eel_adventure/`（闖關篇，目前停用）；`audio/`、`img/` 合計約 320 MB，全部放進去還是分批下載；`img/` 裡遊戲還沒用到的圖 |
 

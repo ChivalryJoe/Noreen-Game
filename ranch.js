@@ -119,65 +119,6 @@ function growPlace(cfgKey) {
 function farm() { growPlace('farm'); }
 function ranch() { growPlace('ranch'); }
 
-/* ---------- 工廠:用原料做加工食品 ---------- */
-const FAC_MACH = `<svg class="ic" viewBox="0 0 64 64" style="font-size:150px">
-  <rect x="6" y="14" width="52" height="38" rx="6" fill="#9aa8b8" stroke="#5b6a7a" stroke-width="2.2"/><rect x="10" y="18" width="30" height="20" rx="3" fill="#d6e4f0" stroke="#5b6a7a" stroke-width="1.6"/>
-  <circle cx="48" cy="26" r="4" fill="#e5473f" stroke="#5b6a7a" stroke-width="1.6"/><circle cx="48" cy="38" r="4" fill="#f6c630" stroke="#5b6a7a" stroke-width="1.6"/>
-  <rect x="2" y="50" width="60" height="8" rx="4" fill="#5b6a7a"/><rect x="26" y="4" width="12" height="12" fill="#7b8a9a" stroke="#5b6a7a" stroke-width="2"/></svg>`;
-function factory() {
-  const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB';
-  let first = false;
-  if (!S.factory) { S.factory = { slots: [null, null, null] }; invAdd('小麥', 2); save(); first = true; }
-  const data = S.factory, now = () => Date.now(), durOf = k => FACTORY[k].sec * 1000 * waitMul('工廠達人');
-  const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#cfd8e3,#e7ecf2 60%,#b8c2cf);"></div>
-    <div class="title" style="top:14px;font-size:50px">${zh('快樂工廠')}</div>
-    <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('原料放進機器,就能做出加工食品!')}${skLv('工廠達人') ? ' ' + zh('工廠達人讓等待縮短了 ' + pct(skLv('工廠達人')) + '%') : ''}</div>
-    <div id="plots"></div>
-    <div class="eelw wiggle" style="left:870px;top:262px;width:110px;height:180px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
-  const box = sc.querySelector('#plots'), PX = [50, 310, 570];
-  function view(p, i) {
-    const x = PX[i]; let body = '', sub = '', label = zh('空機器'), glow = '', anim = '';
-    if (!p) { sub = '➕ ' + zh('點我開始做'); }
-    else {
-      const wait = durOf(p.k) - (now() - p.t); label = zh(p.k);
-      if (wait <= 0) { sub = '🎉 ' + zh('點我收成'); glow = 'filter:drop-shadow(0 0 12px #ffd54f);'; body = `<div style="position:absolute;left:0;top:70px;width:240px;text-align:center;font-size:96px;animation:cpHop .8s infinite">${ico(p.k)}</div>`; }
-      else { sub = '⏳ ' + mmss(wait); anim = 'animation:cpShake .4s infinite;'; body = `<div style="position:absolute;left:0;top:30px;width:240px;text-align:center;font-size:56px;animation:cpGear 1.2s linear infinite">⚙️</div>`; }
-    }
-    return `<div class="plot" data-i="${i}" style="position:absolute;left:${x}px;top:190px;width:240px;height:380px;cursor:pointer;text-align:center">
-      <div style="position:absolute;left:0;top:30px;width:240px;${glow}${anim}">${FAC_MACH.replace('font-size:150px', 'font-size:240px')}</div>${body}
-      <div style="position:absolute;left:0;top:262px;width:240px;font-size:26px;color:#33414f">${label}</div>
-      <div style="position:absolute;left:0;top:302px;width:240px;font-size:22px;color:#33414f">${sub}</div></div>`;
-  }
-  function render() { box.innerHTML = '<style>@keyframes cpGear{to{transform:rotate(360deg)}}@keyframes cpShake{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}@keyframes cpHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}</style>' + data.slots.map(view).join(''); }
-  function picker(i) {
-    const rows = Object.keys(FACTORY).map(k => {
-      const F = FACTORY[k], ok = Object.keys(F.need).every(r => (S.inv[r] || 0) >= F.need[r]);
-      const need = Object.keys(F.need).map(r => ico(r) + zh(r) + (S.inv[r] || 0) + '/' + F.need[r]).join(' ') || zh('不用原料');
-      return `<div class="row"><span style="font-size:40px">${ico(k)}</span><div style="flex:1">${zh(k)} <small>${need}</small><br><small style="color:#8a6a2a">${zh(FACTORY_HOW[k])},${zh('約' + mmss(durOf(k)) + '分鐘,做出 ' + FACTORY_YIELD + ' 個')}</small></div><button class="btn" data-k="${k}" ${ok ? '' : 'disabled style="opacity:.4"'}>${zh('做')}</button></div>`;
-    }).join('');
-    const o = overlay('做什麼?', rows);
-    o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-      const k = b.dataset.k, F = FACTORY[k]; if (data.slots[i] || !Object.keys(F.need).every(r => (S.inv[r] || 0) >= F.need[r])) return;
-      Object.keys(F.need).forEach(r => invAdd(r, -F.need[r]));
-      data.slots[i] = { k, t: now() }; save(); SND.pop(); o.remove(); render();
-      toast('機器開始做' + k + '了!'); say('機器開始做' + k + '了', key); typeof machineAnim === 'function' && machineAnim(k);
-    });
-  }
-  box.onclick = ev => {
-    const el = ev.target.closest('.plot'); if (!el) return; const i = +el.dataset.i, p = data.slots[i];
-    if (!p) { picker(i); return; }
-    const wait = durOf(p.k) - (now() - p.t);
-    if (wait > 0) { SND.soft(); toast('還在做,' + mmss(wait) + ' 後再來'); return; }
-    invAdd(p.k, FACTORY_YIELD); data.slots[i] = null; add(e, 'mood', 3); save(); SND.ok(); render();
-    toast(`做好了!得到 ${FACTORY_YIELD} 個${p.k}`, 2200); say(`做好了,得到${FACTORY_YIELD}個${p.k}`, key);
-  };
-  backBtn(sc, () => town());
-  render();
-  const iv = setInterval(render, 1000);
-  cleanup = () => clearInterval(iv);
-  say(first ? '歡迎來到快樂工廠!送你兩袋小麥,磨成麵粉試試看吧' : '歡迎來到快樂工廠!', key);
-}
-
 /* ---------- 小鎮:農場、牧場、工廠合在一起,用頁籤切換 ---------- */
 function town(tab = 'farm') {
   ({ farm, ranch, factory })[tab]();

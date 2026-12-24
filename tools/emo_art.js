@@ -2,7 +2,7 @@
 //   node tools/emo_art.js [代號 或 檔名(animals…) …]   產生 img/emo/<代號>.webp,並重做根目錄的 emolist.js;沒寫 = 全部
 //   node tools/emo_art.js food --sheet out.png           另外排總表(右下角是 32 像素的縮圖,看縮小後認不認得出來)
 //   node tools/emo_art.js --list                         只重做 emolist.js
-// 每個檔的鍵是「Emoji 代號」,好幾個 Emoji 可以共用一張。reuse.js 是直接用守護家園現成的圖;names.js 是「名字 → 圖」。
+// 每個檔的鍵是「Emoji 代號」,好幾個 Emoji 可以共用一張。reuse.js 是直接用守護家園、小鎮現成的圖;names.js 是「名字 → 圖」。
 // 要有 playwright(畫圖)和 python3 的 Pillow(轉 WebP)。遊戲裡怎麼換看根目錄的 emoart.js。
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), { svgOf } = require('./art_kit.js'), ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'img/emo'), DIR = path.join(__dirname, 'emo_art');
 const seg = new Intl.Segmenter('zh', { granularity: 'grapheme' }), jobs = {}, EMO = {}, put = (e, v) => { e = e.replace(/\uFE0F/g, ''); if (EMO[e] && EMO[e] !== v) throw new Error(e + ' 有兩張圖:' + EMO[e] + '、' + v); EMO[e] = v; };

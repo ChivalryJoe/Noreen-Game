@@ -74,6 +74,7 @@ function hearts3(a) { const l = loveLv(a); return [0, 1, 2].map(i => i < l ? '�
 /* 每次進牧場先算一次:孵蛋、生寶寶、長大揭曉公母、太久沒照顧親密度慢慢下降(動物不會死) */
 function ranchTick() {
   const r = R2(), d = gd(), msgs = [];
+  r.eggs = r.eggs.filter(x => x.fert || !SPS[x.sp].egg.hatchOnly);      // 舊存檔裡孵不出來的火雞蛋:沒有鈕可以收,又占位子,雞舍滿了母雞就不下蛋
   r.inc = r.inc.filter(c => { if (c.due > d) return true; r.animals.push({ id: r.nid++, sp: c.sp, sx: Math.random() < .5 ? 'm' : 'f', born: d, love: 0, cd: d }); msgs.push('🐣 ' + SPS[c.sp].n + '寶寶孵出來了!'); return false; });
   r.animals.slice().forEach(a => {
     if (a.preg && a.preg.due <= d) { for (let i = 0; i < a.preg.n; i++) r.animals.push({ id: r.nid++, sp: a.sp, sx: Math.random() < .5 ? 'm' : 'f', born: d, love: 0, cd: d }); msgs.push('🍼 ' + SPS[a.sp].n + '寶寶出生了!'); a.preg = null; if (SPS[a.sp].milk) a.milk = 1; }
@@ -90,28 +91,8 @@ function loveAdd(a, n) {
 }
 const feedList = p => PENS[p].feed.split(' ');
 
-/* ---------- 牧場總覽 ---------- */
-function ranch2() {
-  const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB', msgs = (R2(), ranchTick());
-  const r = R2(), d = gd();
-  const sc = screen('bg-map', `<div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('點欄舍進去照顧動物。每天餵食、清欄舍、摸摸,牠們會越來越喜歡你!')}</div><div id="pens"></div>
-    <div class="eelw wiggle" style="left:890px;top:614px;width:110px;height:154px;overflow:hidden">${eelSVG(S.active, e.outfit, 110)}</div>`);
-  const box = sc.querySelector('#pens'), keys = Object.keys(PENS), X = [20, 340, 660], Y = [170, 390];
-  box.innerHTML = keys.map((p, i) => {
-    const as = r.animals.filter(a => penOf(a) === p), need = as.length && (((r.pd[p] || {}).fed !== d) || ((r.pd[p] || {}).clean !== d));
-    const slots = Array.from({ length: capOf(p) }, (_, j) => as[j] ? (isMature(as[j]) ? SPS[as[j].sp].em : SPS[as[j].sp].baby) : '▫️').join('');
-    return `<div class="pen" data-p="${p}" style="position:absolute;left:${X[i % 3]}px;top:${Y[Math.floor(i / 3)]}px;width:300px;height:190px;background:#fff8e0;border:5px solid #c8a24a;border-radius:20px;cursor:pointer;box-sizing:border-box;padding:8px 12px;text-align:center">
-      <div style="font-size:30px">${PENS[p].em} ${zh(PENS[p].n)} ${need ? '<span style="color:#e5473f">❗</span>' : ''}</div><div style="font-size:30px;line-height:1.3;min-height:78px;word-break:break-all">${slots}</div><div style="font-size:20px;color:#8a6a2a">${as.length}/${capOf(p)} ${zh('隻')}</div></div>`;
-  }).join('');
-  box.onclick = ev => { const el = ev.target.closest('.pen'); if (el) { SND.pop(); penScene(el.dataset.p); } };
-  put(sc, btn('🛒 小動物攤', 660, 400, () => animalStall(), 'ok', 300));
-  put(sc, btn('🥚 孵蛋器', 660, 470, () => incubator(), '', 300));
-  put(sc, btn('📖 牧場動物', 660, 540, () => ranchBook(), '', 300));
-  backBtn(sc, () => town());
-  say(msgs.length ? msgs.join(' ') : r.fresh ? '歡迎來到快樂牧場!送你兩隻母雞和一些小米,每天餵牠們吃東西吧' : '歡迎來到快樂牧場!', key);
-  if (msgs.length) toast(msgs[0], 3000);
-  if (r.fresh) { delete r.fresh; save(); }
-}
+/* ---------- 牧場總覽:畫面在 pasture.js(載入後換掉 ranch2) ---------- */
+function ranch2() { }
 ranch = function () { ranch2(); };
 TOWN_FN.ranch = () => ranch2();
 
@@ -121,6 +102,7 @@ function penScene(p) {
   const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#bfe6a0,#8cc66a 40%,#6aa84a)"></div>
     <div class="say" id="pmsg" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh(P.n + ':' + P.eat)}</div><div id="field"></div>
     <div id="trough" style="position:absolute;left:400px;top:560px;width:230px;height:84px;border-radius:14px;background:#a8743c;border:5px solid #7a5028;color:#fff;font-size:24px;text-align:center;line-height:74px;box-sizing:border-box">${zh('🍽️ 飼料槽')}</div><div id="tray" style="position:absolute;left:20px;top:660px;width:980px;height:90px"></div><div id="nest"></div>`);
+  saWatch(sc, 'ranch');
   const field = sc.querySelector('#field'), msg = t => { sc.querySelector('#pmsg').innerHTML = zh(t); say(t, key); };
   const pd = () => (r.pd[p] = r.pd[p] || {}), as = () => r.animals.filter(a => penOf(a) === p);
   let els = {};
@@ -160,7 +142,7 @@ function penScene(p) {
       if (S_.gap && d - (a.eggD == null ? -99 : a.eggD) < S_.gap) return;
       const nestN = r.eggs.filter(x => SPS[x.sp].pen === p).length; if (nestN >= 8) return;
       const fert = as().some(m => m.sp === a.sp && m.sx === 'm' && isMature(m) && loveLv(m) >= 3) && loveLv(a) >= 3;
-      for (let i = 0; i < (S_.gap ? 1 : 1 + bonus); i++) r.eggs.push({ sp: a.sp, fert: fert ? 1 : 0 });
+      for (let i = 0; i < (S_.gap ? 1 : 1 + bonus); i++) if (fert || !S_.egg.hatchOnly) r.eggs.push({ sp: a.sp, fert: fert ? 1 : 0 });      // 火雞蛋只能拿去孵,孵不出來的不留
       a.pd = d; a.eggD = d;
     } else if (S_.milk && a.milk) { a.stock = (a.stock || 0) + 1 + bonus; a.pd = d; }
     else if (S_.wool && d - (a.woolD == null ? -99 : a.woolD) >= 2) { a.woolReady = 1; a.pd = d; }

@@ -8,7 +8,7 @@ SEAFOOD.forEach(k => { KIND[k] = 'sea';[PLANTS, ANIMALS].forEach(a => { const i 
 
 /* ---------- 小鎮頁籤 ---------- */
 const TOWN_TABS = [['farm', '🌾 農場'], ['ranch', '🐄 牧場'], ['factory', '🏭 工廠'], ['shop', '🏪 雜貨舖'], ['bank', '🏦 銀行']];
-const TOWN_FN = { farm: () => farm2(), ranch: () => ranch(), factory: () => factory(), shop: () => shopScreen(), bank: () => bankScreen() };
+const TOWN_FN = { farm: () => farm2(), ranch: () => ranch(), factory: () => factory(), bank: () => bankScreen() };
 // 頁籤列:第二排一排(flex),右上角留給「返回」、下面是「說明」;開注音變寬就縮字到一排放得下。底框圖(ui-pill-badge)載入成功才換上
 let PILL_OK = 0;
 town = function (tab = 'farm') {
@@ -49,7 +49,7 @@ setTimeout(() => PRELOAD().forEach(p => upg(p, () => { })), 1500);
 // 第一次打開(或剛改版)時,接手前載過的圖沒進離線快取:service worker 接手後用 fetch 再要一次(用 new Image() 會直接拿記憶體裡的,不經過它)
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => new Set(PRELOAD().map(p => new URL('img/' + p, location.href).href).concat(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.includes('/img/')))).forEach(u => fetch(u).catch(() => { })), { once: true });
 
-/* ---------- 雜貨舖:賣清潔用品、衛浴用品、玩具、家具與裝飾,也收多出來的食材;買前先想「需要還是想要」 ---------- */
+/* ---------- 雜貨舖:賣清潔用品、衛浴用品、玩具、家具與裝飾,也收多出來的食材;買前先想「需要還是想要」(店面和包裹櫃台在 grocer.js) ---------- */
 const SHOP = [
   { id: 'sh_bear', ic: '🧸', n: '玩具熊', cat: '玩具', p: 25, w: 'in', k: '毛絨玩具軟軟的,抱著很舒服。' },
   { id: 'sh_ball', ic: '⚽', n: '皮球', cat: '玩具', p: 20, w: 'in', k: '球會滾動,是因為圓形的沒有角。' },
@@ -64,8 +64,7 @@ const SHOP = [
   { id: 'sh_soap', ic: '🧼', n: '肥皂', cat: '衛浴', p: 15, w: 'in', k: '用肥皂洗手,可以把細菌洗掉。' },
   { id: 'sh_tub', ic: '🛁', n: '小浴缸', cat: '衛浴', p: 70, w: 'in', k: '泡澡會讓身體暖暖的。' },
   { id: 'sh_pail', ic: '🪣', n: '水桶', cat: '清潔', p: 20, w: 'in', k: '水桶可以裝水,打掃時很好用。' },
-  { id: 'broom', ic: '🧹', n: '好掃把', cat: '清潔', p: 40, tool: 1, k: '有了好掃把,打掃時髒污的地方少打一下就乾淨了。' },
-  { id: 'scarecrow', ic: '🧑‍🌾', n: '稻草人', cat: '農場', p: 30, many: 1, k: '稻草人站在田裡,能嚇跑偷吃的麻雀。(到農場放進田裡)' }
+  { id: 'broom', ic: '🧹', n: '好掃把', cat: '清潔', p: 40, tool: 1, k: '有了好掃把,打掃時髒污的地方少打一下就乾淨了。' }
 ];
 const shopOwn = () => ((S.shop = S.shop || {}).own = S.shop.own || {});
 const hasShop = id => (shopOwn()[id] || 0) > 0;
@@ -75,17 +74,6 @@ const SELL_P = { plant: 2, animal: 3, sea: 3, made: 5 }, SELL_NAME = {};   // SE
 const sellPrice = k => SELL_NAME[k] || SELL_P[KIND[k]] || 0;
 const NEED_WANT = '想一想:這是「需要」還是「想要」?口袋的錢要慢慢存,買了就不能退喔。';
 
-function shopScreen() {
-  const key = S.active === 'a' ? 'eelA' : 'eelB';
-  const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#ffe9b8,#fff4d6 60%,#e6c98a)"></div>
-    <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('歡迎光臨雜貨舖!想買東西,或賣掉多出來的食材?')}</div>
-    <div style="position:absolute;left:60px;top:200px;font-size:230px;line-height:1">🏪</div>
-    <div id="shw" style="position:absolute;left:380px;top:230px;font-size:34px;color:#6b4a1a">${zh('口袋裡有')} ${money(wallet().twd, 'twd')}</div>`);
-  put(sc, btn('🛒 買東西', 380, 320, () => shopBuy(), 'go', 260));
-  put(sc, btn('💰 賣食材', 380, 420, () => shopSell(), '', 260));
-  backBtn(sc, () => town());
-  say('歡迎光臨雜貨舖!', key);
-}
 function shopWallet() { const w = document.getElementById('shw'); if (w) w.innerHTML = zh('口袋裡有') + ' ' + money(wallet().twd, 'twd'); }
 function shopBuy(cat = '全部') {
   const LIST = SHOP.filter(i => DIRT_ON || i.cat !== '清潔');   // 打掃關閉時,清潔用品先下架(已買的照樣保留)
@@ -105,7 +93,7 @@ function shopBuy(cat = '全部') {
     say(NEED_WANT, 'guide');
     const y = btn('買!', 0, 0, () => {
       if (!spend(i.p)) { SND.soft(); toast('錢不夠喔,再存一存'); say('錢不夠,再存一存吧', 'guide'); return; }
-      shopOwn()[i.id] = (shopOwn()[i.id] || 0) + 1; if (i.id === 'scarecrow') { S.farm = S.farm || { plots: Array(8).fill(null) }; S.farm.scN = (S.farm.scN || 0) + 1; if (!S.farm.sc) S.farm.sc = {}; }
+      shopOwn()[i.id] = (shopOwn()[i.id] || 0) + 1;
       shopSync(); save(); SND.ok(); toast('買了' + i.n + '!'); c.remove(); draw(); shopWallet();
       if (i.w) say(i.n + '買回家了,到「我的家」的佈置就能擺', 'guide');
     }, 'ok');
@@ -129,10 +117,30 @@ function shopSell() {
 }
 
 /* ---------- 銀行入口:進小鎮的銀行頁籤,打開銀行選單 ---------- */
+const BK_O = 'stroke="#4a3826" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+// 銀行大廳:圓圓的金庫門、存摺櫃、排隊的紅龍柱、櫃台和小豬撲滿
+const BANK_BG = (() => {
+  const post = x => `<path d="M${x} 640 V728" stroke="#4a3826" stroke-width="13" stroke-linecap="round"/><path d="M${x} 640 V728" stroke="#f0c04a" stroke-width="8" stroke-linecap="round"/><ellipse cx="${x}" cy="730" rx="24" ry="8" fill="#f0c04a" ${BK_O}/><circle cx="${x}" cy="636" r="10" fill="#f0c04a" ${BK_O}/>`;
+  const pile = (x, y, n) => Array.from({ length: n }, (_, i) => `<ellipse cx="${x}" cy="${y - i * 9}" rx="24" ry="9" fill="${i % 2 ? '#f7d265' : '#f0bd45'}" ${BK_O}/>`).join('');
+  return `<svg viewBox="0 0 1024 768" width="1024" height="768"><rect width="1024" height="768" fill="#e6eef2"/><path d="${Array.from({ length: 11 }, (_, i) => `M${i * 100} 0 h50 V520 h-50Z`).join('')}" fill="#dbe6ec"/>
+    <rect y="500" width="1024" height="20" fill="#c79a66" ${BK_O}/><rect y="520" width="1024" height="248" fill="#ead6b4"/><path d="M0 600 H1024 M0 690 H1024 M120 520 L40 768 M340 520 L300 768 M560 520 L570 768 M780 520 L840 768 M960 520 L1080 768" stroke="#d3b98e" stroke-width="3" fill="none"/>
+    <rect x="70" y="178" width="286" height="322" rx="16" fill="#b9c6cf" ${BK_O}/><circle cx="213" cy="336" r="122" fill="#8fa3b1" ${BK_O}/><circle cx="213" cy="336" r="98" fill="#c3d0d8" ${BK_O}/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${213 + 110 * Math.cos(i * .785 + .39)}" cy="${336 + 110 * Math.sin(i * .785 + .39)}" r="7" fill="#e8eef1" ${BK_O}/>`).join('')}
+    <path d="M213 262 V410 M139 336 H287 M161 284 L265 388 M265 284 L161 388" stroke="#4a3826" stroke-width="15" stroke-linecap="round"/><path d="M213 262 V410 M139 336 H287 M161 284 L265 388 M265 284 L161 388" stroke="#f0c04a" stroke-width="9" stroke-linecap="round"/><circle cx="213" cy="336" r="25" fill="#f7d265" ${BK_O}/>
+    <circle cx="512" cy="216" r="40" fill="#fffaf0" ${BK_O}/><path d="M512 190 V216 L530 226" fill="none" stroke="#4a3826" stroke-width="5" stroke-linecap="round"/>
+    <rect x="420" y="404" width="560" height="26" rx="8" fill="#c98f55" ${BK_O}/><rect x="436" y="430" width="528" height="146" fill="#dcae74" ${BK_O}/><path d="M462 452 H602 V554 H462Z M630 452 H770 V554 H630Z M798 452 H938 V554 H798Z" fill="#e8c492" ${BK_O}/>
+    <path d="M660 404 V196 Q660 176 680 176 H940 Q960 176 960 196 V404" fill="#f7fbfc" fill-opacity=".55" ${BK_O}/><path d="M650 176 H970 V146 H650Z" fill="#7f98c4" ${BK_O}/><path d="M700 236 L752 190 M716 268 L804 190" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+    ${pile(470, 398, 4)}${pile(524, 398, 6)}${pile(578, 398, 3)}
+    <path d="M714 398 V340 H812 V398Z" fill="#6fa6d2" ${BK_O}/><path d="M728 352 H798 M728 366 H798 M728 380 H776" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>
+    <path d="M846 398 q-6 -12 -2 -20 q-14 -8 -12 -26 q4 -34 48 -34 q30 0 40 22 l12 2 v22 l-12 4 q-6 10 -14 12 l2 18 h-16 l-2 -10 h-22 l-4 10Z" fill="#f2a9ae" ${BK_O}/><path d="M868 322 h22" stroke="#4a3826" stroke-width="6" stroke-linecap="round"/><circle cx="908" cy="344" r="4" fill="#4a3826"/>
+    ${[[110, 330], [330, 550]].map(([a, b]) => `<path d="M${a} 648 Q${(a + b) / 2} 706 ${b} 648" fill="none" stroke="#4a3826" stroke-width="16" stroke-linecap="round"/><path d="M${a} 648 Q${(a + b) / 2} 706 ${b} 648" fill="none" stroke="#d9564a" stroke-width="10" stroke-linecap="round"/>`).join('')}${post(110)}${post(330)}${post(550)}
+    <path d="M900 700 L886 754 H966 L952 700Z" fill="#d2754c" ${BK_O}/><path d="M926 700 Q880 660 872 604 Q918 624 926 690 Q934 610 980 592 Q982 660 930 700Z" fill="#7dbb5c" ${BK_O}/></svg>`;
+})();
 function bankScreen() {
-  const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#d6e4f0,#eef3f8 60%,#b8c2cf)"></div>
+  const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0">${BANK_BG}</div>
     <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('銀行可以存錢、換日圓、借一點錢。')}</div>
-    <div style="position:absolute;left:60px;top:200px;font-size:230px;line-height:1">🏦</div>`);
-  put(sc, btn('🏦 進銀行', 380, 300, () => bankMenu(), 'go', 260));
+    <div id="bkv" role="button" tabindex="0" style="position:absolute;left:70px;top:178px;width:286px;height:322px;cursor:pointer"></div>`);
+  saWatch(sc, 'shop');
+  sc.querySelector('#bkv').onclick = () => bankMenu();      // 點金庫也可以進去
+  put(sc, btn('🏦 進銀行', 570, 462, () => bankMenu(), 'go', 260));
   backBtn(sc, () => town());
 }

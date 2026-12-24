@@ -53,18 +53,18 @@ const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VE
  * @property {number} lastExport            家長上次手動匯出的時間
  * --- 房間與小鎮 ---
  * @property {Object} home                  {dirt, decor, trash, ate[], burrowTip}
- * @property {Object|null} farm             {plots[], sc 稻草人位置, scN 手上幾個}
+ * @property {Object|null} farm             {plots[] 最多 24 塊, crow 稻草人 {z,h,c,t,d}, pond 水池 {w,d,f}, know 小本子, lv 等級, xp 經驗, task 任務(scenekit.js), soil 地力, tool 蓋好的東西, book 圖鑑, land 開墾, star 星星個數, shop 種子攤, mk 市集, fest 收成祭};欄位由 farmdata.js fmData() 補齊
  * @property {Object|null} ranch            舊版牧場(搬進 ranch2 後是 null)
- * @property {Object|null} factory          {slots[]}
+ * @property {Object|null} factory          {slots[] {k, t, cut 搖手把縮短的毫秒}, mk 做過幾次, lab 標籤, bd 哪天領過第一箱的心情}
  * --- 各模組第一次用到才建立 ---
  * @property {Object|null} sleep            {bed 就寢幾點, night, on, couch, stars, t0, wake, last, morn, saved}
  * @property {{day:string, sleep:1}|null} buff   睡得好的當天加成
  * @property {Object<string,1>|null} pests  看過的「要小心的生物」
- * @property {Object|null} port             漁港 {slots[], seed, know, boat, salt, nid, fresh}
- * @property {Object|null} ranch2           牧場 {animals[], eggs[], inc[], up, pd, know, nid, tip}
+ * @property {Object|null} port             漁港 {slots[], seed, know, boat {back, night, trip 玩過出海, sq 多幾隻魷魚}, salt, nid, fresh}
+ * @property {Object|null} ranch2           牧場 {animals[] (gz = 哪天去吃過草), eggs[], inc[], up, pd, know, nid, tip}
  * @property {number|null} wool             羊毛
  * @property {{pats:string[], made:Object, tip:number}|null} wooly   毛線工坊
- * @property {{own?:Object}|null} shop      雜貨舖買過的東西
+ * @property {Object|null} shop             雜貨舖 {own 買過的東西, wd 哪天包過包裹, wn 那天包了幾份, like 居民 → 知道牠喜歡的紙(1)、緞帶(2)}
  * @property {Object<string,number>|null} seed    市場買的種子
  * @property {Object<string,1>|null} mkGot  拿過市場贈品的關卡
  * @property {Object<string,number[]>|null} dq    料理名 → 每份的好吃程度
@@ -72,7 +72,7 @@ const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VE
  * @property {Object<string,1>|null} eraBadge   時光隧道徽章
  * @property {{rec:Object, deco:Array}|null} fest2   節慶任務紀錄
  * @property {1|null} compSet               選過要不要帶夥伴了
- * @property {Object|null} town             小鎮 {pts 發展點數, lv, wood 建材, b 房子等級/動工, own 裝飾庫存, deco[] 擺出來的, fr 居民友好, st 聽過幾個故事, day, done, ord[] 訂單, vis 訪客, wishes, bp[] 藍圖, met, sv, fest, sup, tea, gift, nid, intro}
+ * @property {Object|null} town             小鎮 {pts 發展點數, lv, wood 建材, b 房子等級/動工, own 裝飾庫存, deco[] 擺出來的, fr 居民友好, st 聽過幾個故事, day, done, ord[] 訂單 {id, who, need[], why, coin, pts, wood, wr 包好的紙和緞帶 {p, r}}, vis 訪客, wishes, bp[] 藍圖, met, sv, fest, sup, tea, gift, nid, intro, tot 總共交的訂單, home[] 公寓住客, bv 海灣今天的訪客 {d, f[]}, gymD、playD 今天領過健身房/遊戲場的獎勵, gymN 運動過幾次(輪流說知識句)}
  * @property {Array<HnDesign|null>|null} hnMy   虎頭蜂自訂關卡 16 格(HnDesign 在 hornet_edit.js)
  */
 /**

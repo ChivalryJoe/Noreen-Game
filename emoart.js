@@ -3,6 +3,7 @@
    資料、存檔、語音裡的 Emoji 都不改,只在「顯示時」換圖:圖在 img/emo/<代號>.webp,由 tools/emo_art.js 畫;哪個 Emoji 用哪張圖看 emolist.js。
    - 網頁:有新的文字放進畫面,就把裡面的 Emoji 包成 <em-i>。原本的 Emoji 還留在裡面(看不見),所以 textContent、配音、伴讀、答案比對都和以前一樣。
    - 畫布:fillText 畫到 Emoji 時改畫圖,每種大小只縮一次;SVG 的 <text> 旁邊補一張 <image>。
+   - 小鎮場景裡的小圖示歸 sceneart.js(分工寫在它的 saOwn);明信片、著色頁、冒險遇到的朋友、標 data-sa="0" 的不換(EMO_KEEP)。
    - 用到才下載;還沒載好、載不到、沒有畫的,照舊顯示 Emoji。
    - 同一個 Emoji 代表不同東西(🐟 = 虱目魚、鮪魚…)時,資料後面加一個看不見的記號字:emAs('🐟', 'img/friends/tuna.webp')。emTags() 照名字自動加。
      記號字用 \uE800-\uEFFF(守護家園的 gdTok 用 \uE000-\uE7FF),語音會自己去掉。⚠️ 有記號的 Emoji 不能寫進存檔。 */
@@ -24,23 +25,26 @@ function emImg(p, done) {
 }
 
 /* ---------- 網頁 ---------- */
+const EMO_KEEP = '#sv,svg[viewBox="0 0 600 400"],svg[viewBox="-14 -12 238 224"],.fface,[data-sa="0"]';      // 著色頁 #sv 的內容會存進存檔,絕對不能換
+const emTheirs = (el, em) => typeof saOwn === 'function' && saOwn(el, em);
 const EMO_SKIP = /^(EM-I|SCRIPT|STYLE|TEXTAREA|OPTION|TITLE|INPUT)$/i;
 function emEl(t, p) {
-  const e = document.createElement('em-i'); e.textContent = emBare(t);
+  const e = document.createElement('em-i'); e.textContent = emBare(t); if (emBare(t) !== t) e.dataset.own = 1;      // data-own:照名字指定的圖,sceneart.js 不能再換
   const on = () => { e.style.backgroundImage = `url("${p}")`; e.className = 'on'; }; if (emImg(p, on)) on(); return e;
 }
 /** 一段文字:裡面有畫過的 Emoji 就換掉 */
 function emText(n) {
   const s = n.data, el = n.parentNode; if (!el || !EMO_HAS.test(s) || EMO_SKIP.test(el.nodeName)) return;
+  if (el.closest(EMO_KEEP)) { if (emBare(s) !== s) n.data = emBare(s); return; }
   if (el.namespaceURI === 'http://www.w3.org/2000/svg') return emSvg(n, el);
   const out = []; let at = 0, m; EMO_RE.lastIndex = 0;
-  while ((m = EMO_RE.exec(s))) { const p = emPath(m[0]); if (!p) { if (emBare(m[0]) !== m[0]) { out.push(s.slice(at, m.index) + emBare(m[0])); at = EMO_RE.lastIndex; } continue; } if (m.index > at) out.push(s.slice(at, m.index)); out.push(emEl(m[0], p)); at = EMO_RE.lastIndex; }
+  while ((m = EMO_RE.exec(s))) { if (emTheirs(el, m[0])) continue; const p = emPath(m[0]); if (!p) { if (emBare(m[0]) !== m[0]) { out.push(s.slice(at, m.index) + emBare(m[0])); at = EMO_RE.lastIndex; } continue; } if (m.index > at) out.push(s.slice(at, m.index)); out.push(emEl(m[0], p)); at = EMO_RE.lastIndex; }
   if (!at) return; if (at < s.length) out.push(s.slice(at));
   if (out.length > 1 && /flex|grid/.test(getComputedStyle(el).display)) { const w = document.createElement('span'); w.append(...out); n.replaceWith(w); } else n.replaceWith(...out);      // flex 裡面每一段會各佔一格,所以先包起來
 }
 /** SVG 的 <text>🍎</text>:旁邊補一張圖,原本的字變透明(還點得到) */
 function emSvg(n, el) {
-  if (el.nodeName !== 'text' || el._emo) return; const t = n.data.trim(), m = t.match(EMO_RE), p = m && m.length === 1 && m[0] === t && emPath(t); if (!p) { if (emBare(n.data) !== n.data) n.data = emBare(n.data); return; } el._emo = 1; if (emBare(t) !== t) n.data = emBare(t);
+  if (el.nodeName !== 'text' || el._emo) return; const t = n.data.trim(), m = t.match(EMO_RE), p = m && m.length === 1 && m[0] === t && !emTheirs(el, t) && emPath(t); if (!p) { if (emBare(n.data) !== n.data) n.data = emBare(n.data); return; } el._emo = 1; if (emBare(t) !== t) n.data = emBare(t);
   const on = () => {
     if (!el.parentNode) return; const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 16, w = fs * 1.2, a = cs.textAnchor, x = +el.getAttribute('x') || 0, y = +el.getAttribute('y') || 0, i = document.createElementNS('http://www.w3.org/2000/svg', 'image');
     ['class', 'style', 'transform', 'opacity', 'filter'].forEach(k => el.hasAttribute(k) && i.setAttribute(k, el.getAttribute(k)));

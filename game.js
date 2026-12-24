@@ -485,7 +485,7 @@ function dialog(lines0, cb) {
     const fid = FRIEND_BY_NAME[cleanSpeech(who)];
     // 自己的鰻說話時畫縮小的鰻(🟠/⚪ 表情符號在 iPad 上只是一個圓圈)
     const ek = em === '🟠' ? 'a' : em === '⚪' ? 'b' : !fid && S && S.eels ? Object.keys(S.eels).find(k => S.eels[k].name === cleanSpeech(who)) : null;
-    o.innerHTML = `<div class="portrait${ek && S && S.eels[ek] ? ' eelp' : ''}">${ek && S && S.eels[ek] ? `<div style="margin-top:12px">${eelSVG(ek, S.eels[ek].outfit, 100)}</div>` : fid ? face(fid, 130) : em}</div>
+    o.innerHTML = `<div class="portrait${ek && S && S.eels[ek] ? ' eelp' : ''}"${fid ? ' data-sa="0"' : ''}>${ek && S && S.eels[ek] ? `<div style="margin-top:12px">${eelSVG(ek, S.eels[ek].outfit, 100)}</div>` : fid ? face(fid, 130) : em}</div>
       <div class="dlg" ${text.length > 40 ? 'style="font-size:27px"' : ''}><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
     if (snd && SND[snd]) SND[snd]();
     // 只念這個角色說的話,用這個角色自己的口氣;念到哪個字,哪個字就亮起來(read.js)

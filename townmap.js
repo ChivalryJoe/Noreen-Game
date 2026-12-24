@@ -6,14 +6,14 @@
 
 /* ---------- 資料 ---------- */
 const TM_DAILY = 8;      // 每天最多幾張訂單(車站蓋好再多 2 張):留一點給明天
-const TM_MAXLV = 10, tmNeed = lv => 30 * lv;      // 第 lv 級升下一級要的發展點數
+const TM_MAXLV = 15, tmNeed = lv => 30 * Math.min(lv, 10);      // 第 lv 級升下一級要的發展點數
 const TM_UP = [null, { twd: 60, wood: 4, lv: 2 }, { twd: 150, wood: 10, lv: 4 }];      // 建築 1→2、2→3 級:錢、建材、小鎮要幾級
-// 房子:x、y 是地圖上的左上角(170×158)。fac = 要先拿到藍圖才能蓋的新設施
+// 房子:x、y 是地圖上的左上角(170×158)。fac = 要先拿到藍圖才能蓋的新設施。z = 別的街區(townbay.js 加進來的,不用藍圖,第一次蓋好當場開張)
 const TM_BLD = {
   farm: { n: '農場', x: 10, y: 142, wall: '#ffe3a8', roof: '#d9663f', src: '農作物' },
   ranch: { n: '牧場', x: 190, y: 142, wall: '#e98a78', roof: '#8a4a3a', src: '蛋和奶' },
   factory: { n: '加工坊', x: 370, y: 142, wall: '#dfe6ee', roof: '#6f8aa8', src: '加工食品' },
-  shop: { n: '雜貨舖', x: 550, y: 142, wall: '#fff0cf', roof: '#5aa86a' },
+  shop: { n: '雜貨舖', x: 550, y: 142, wall: '#fff0cf', roof: '#5aa86a', ud: '升級後每天可以多包 2 份包裹。', d: '每天可以包 7 份包裹。' },
   bank: { n: '銀行', x: 730, y: 142, wall: '#f4f0e6', roof: '#7a8fb8' },
   port: { n: '漁港', x: 6, y: 474, wall: '#e6f4fa', roof: '#3f86b8', src: '海產和鹽' },
   station: { n: '車站', x: 6, y: 310, wall: '#ffe9d0', roof: '#b8574a', fac: { twd: 40, wood: 3 }, d: '佈告欄多一格,每天可以多交 2 張訂單。' },
@@ -75,7 +75,7 @@ const TM_FEST = [
   { id: 'home', n: '鄰居同樂會', how: '6 位居民都搬來', ok: T => tmResidents(T).length >= 6, say: '六位鄰居都到齊了,大家圍在一起吃點心、說故事!' },
   { id: 'open', n: '開張大慶典', how: '原本的 6 棟房子都升到 2 級', ok: T => TM_OLD.every(b => tmLv(T, b) >= 2), say: '每一棟房子都煥然一新,整條街都掛上彩帶!' },
   { id: 'new', n: '新街開幕', how: '車站、花店、小餐館都蓋好', ok: T => TM_BP.every(([, b]) => tmLv(T, b) >= 1), say: '新的街道開幕了,小鎮愈來愈熱鬧!' },
-  { id: 'max', n: '煙火大會', how: '小鎮升到 10 級', ok: T => T.lv >= TM_MAXLV, say: '小鎮升到最高級了!大家一起抬頭看煙火,謝謝你把這裡變得這麼美!' }
+  { id: 'max', n: '煙火大會', how: '小鎮升到 10 級', ok: T => T.lv >= 10, say: '小鎮升到 10 級,變成熱鬧大鎮了!大家一起抬頭看煙火,謝謝你把這裡變得這麼美!' }
 ];
 const TM_SUP = [['🎈', '是飄走的氣球!上面綁著一個小袋子'], ['🎁', '草叢裡有一個小禮物'], ['🐚', '是滑滑掉的貝殼!牠送你東西當謝禮'], ['🧺', '野餐籃裡留了一張「請自取」的卡片']];
 
@@ -87,9 +87,11 @@ const tmResidents = T => Object.keys(TM_RES).filter(r => TM_RES[r].lv <= T.lv);
 const tmCap = T => TM_DAILY + (tmLv(T, 'station') ? 2 : 0), tmSlots = T => tmLv(T, 'station') ? 4 : 3;
 function townData() {
   if (!S.town) {
-    S.town = { pts: 0, lv: 1, wood: 0, b: {}, own: { flower: 1, lamp: 1, tree: 1 }, deco: [], fr: {}, st: {}, day: '', done: 0, ord: [], vis: null, wishes: 0, bp: [], met: {}, sv: 0, fest: {}, sup: null, tea: '', gift: '', nid: 1, intro: 0 };
+    S.town = { pts: 0, lv: 1, wood: 0, b: {}, own: { flower: 1, lamp: 1, tree: 1 }, deco: [], fr: {}, st: {}, day: '', done: 0, ord: [], vis: null, wishes: 0, bp: [], met: {}, sv: 0, fest: {}, sup: null, tea: '', gift: '', nid: 1, intro: 0, tot: 0, home: [], bv: null, gymD: '', playD: '' };
     TM_OLD.forEach(b => { S.town.b[b] = { lv: 1 }; });
   }
+  // eel-v212 以前的小鎮:沒有記過總共交幾張訂單,用居民友好度估算
+  if (S.town.tot === undefined) Object.assign(S.town, { tot: Object.values(S.town.fr).reduce((a, n) => a + n, 0), home: [], bv: null, gymD: '', playD: '' });
   return S.town;
 }
 // 一種東西屬於哪個場景(訂單的加成、「去哪裡拿」都看它)
@@ -140,9 +142,9 @@ function tmFill(T) {
 // 房子等級的加成:每升 1 級,那個場景的東西多一成;小餐館讓料理多兩成
 function tmCoin(T, o) {
   const b = Math.max(...o.need.map(q => { const s = tmSrc(q.t, q.k); return s === 'cafe' ? (tmLv(T, 'cafe') ? .1 + .1 * tmLv(T, 'cafe') : 0) : .1 * (tmLv(T, s) - 1); }));
-  return Math.round(o.coin * (1 + b));
+  return Math.round(o.coin * (1 + b + (o.wr ? WR_BONUS : 0)));      // wr = 在雜貨舖包好了(grocer.js)
 }
-const tmReady = o => o.need.every(q => tmHave(q) >= q.n);
+const tmReady = o => !!o.wr || o.need.every(q => tmHave(q) >= q.n);
 function tmTake(need) {
   need.forEach(q => {
     if (q.t === 'dish') for (let i = 0; i < q.n; i++) { dishEat(q.k); S.dishes[q.k]--; }
@@ -153,12 +155,12 @@ function tmPts(T, n) { let up = 0; if (T.lv < TM_MAXLV) T.pts += n; while (T.lv 
 // 交訂單:先把訂單拿掉再給獎勵,連點兩下也不會拿兩次
 function tmDeliver(id) {
   const T = townData(), i = T.ord.findIndex(o => o.id === id), o = T.ord[i]; if (!o || !tmReady(o)) return null;
-  T.ord.splice(i, 1); tmTake(o.need); T.done++;
+  T.ord.splice(i, 1); if (!o.wr) tmTake(o.need); T.done++; T.tot++;      // 包好的訂單,材料已經放進包裹了
   const coin = tmCoin(T, o), net = earn(coin, 'twd', '小鎮訂單'); T.wood += o.wood; T.fr[o.who] = (T.fr[o.who] || 0) + 1;
-  const up = tmPts(T, o.pts); tmFill(T); save(); return { o, coin, net, up };
+  const up = tmPts(T, o.pts); const th = wrThanks(o); tmFill(T); save(); return { o, coin, net, up, th };
 }
 function tmVisitors() {
-  const f = uniqFriends().filter(x => !TM_RES[x] && !FRIENDS[x].plant && FRIEND_GROUP[x] !== 'aq' && !TM_NOVISIT.has(x));
+  const f = uniqFriends().filter(x => !TM_RES[x] && !FRIENDS[x].plant && FRIEND_GROUP[x] !== 'aq' && !TM_NOVISIT.has(x) && !(S.town && S.town.home.includes(x)));      // 住在公寓的不用再當訪客
   return f.length ? f : TM_GUEST.filter(x => FRIENDS[x]);
 }
 function tmWish(T) {
@@ -177,6 +179,7 @@ function tmRoll(T) {
   Object.keys(T.b).forEach(b => { const B = T.b[b]; if (B.up && B.up <= n) { B.lv++; delete B.up; news.push(['🎊', B.lv === 1 ? TM_BLD[b].n + '蓋好了,今天開張!' : TM_BLD[b].n + '升級完成,今天重新開張!']); } });
   const grown = T.deco.filter(x => x.id === 'tree' && n - x.d === 2).length; if (grown) news.push(['🍎', '你種的果樹結果了,快去摘!']);
   else if (T.deco.some(x => x.id === 'tree' && n - x.d === 1)) news.push(['🌱', '果樹苗長高了,明天可能就會結果!']);
+  if (T.home.length && T.lv < TM_MAXLV) { if (tmPts(T, T.home.length)) tmLvPend = 1; news.push(['🏠', `公寓的 ${T.home.length} 位住客讓小鎮更熱鬧,發展點數加 ${T.home.length}。`]); }
   const f = rand(fresh.length ? fresh : any.length ? any : c);
   T.vis = { f, w: tmWish(T), ok: 0 }; T.day = d; T.done = 0; T.sup = { i: rnd(0, TM_SUP.length - 1), p: rnd(0, TM_SUPXY.length - 1), got: 0 };
   tmFill(T); news.push(['🚉', FRIENDS[f].n + '來小鎮玩,牠有一個小小的心願。']); save(); return news;
@@ -190,15 +193,17 @@ function tmGrant() {
   if (sv) { T.sv++; T.own[sv] = (T.own[sv] || 0) + 1; } T.wood += sv ? 2 : 5; if (bp && !T.bp.includes(bp)) T.bp.push(bp);
   const net = earn(30, 'twd', '訪客的謝禮'), up = tmPts(T, 25); save(); return { sv, bp, net, up };
 }
-const tmCost = (T, b) => tmLv(T, b) ? TM_UP[tmLv(T, b)] : TM_BLD[b].fac;
+let tmLvPend = 0;      // 不在地圖上時升級了(換日、健身房、遊戲場):回到地圖再說
+const tmCost = (T, b) => tmLv(T, b) ? (TM_BLD[b].up || TM_UP)[tmLv(T, b)] : TM_BLD[b].fac;
 // 能不能動工:'' = 可以,不然是原因
 function tmWhy(T, b) {
   const c = tmCost(T, b); if (T.b[b] && T.b[b].up) return '正在施工,明天就會開張'; if (!c) return '已經是最高級了';
-  if (!tmLv(T, b) && !T.bp.includes(b)) return '完成訪客的心願,就會拿到藍圖';
+  if (!tmLv(T, b) && !TM_BLD[b].z && !T.bp.includes(b)) return '完成訪客的心願,就會拿到藍圖';
   if (c.lv > T.lv) return '小鎮 ' + c.lv + ' 級才能動工';
+  if (c.tot > T.tot) return `再交 ${c.tot - T.tot} 張訂單才能動工`; if (c.wish > T.wishes) return `再完成 ${c.wish - T.wishes} 個訪客心願才能動工`;
   if (T.wood < c.wood) return '建材不夠,交訂單就能拿到'; if (wallet().twd < c.twd) return '錢不夠,交訂單就能賺到'; return '';
 }
-function tmBuild(b) { const T = townData(), c = tmCost(T, b); if (tmWhy(T, b) || !spend(c.twd)) return false; T.wood -= c.wood; T.b[b] = T.b[b] || { lv: 0 }; T.b[b].up = tmToday() + 1; save(); return true; }
+function tmBuild(b) { const T = townData(), c = tmCost(T, b); if (tmWhy(T, b) || !spend(c.twd)) return false; T.wood -= c.wood; const B = T.b[b] = T.b[b] || { lv: 0 }; if (TM_BLD[b].z && !B.lv) B.lv = 1; else B.up = tmToday() + 1; save(); return true; }
 function tmBuy(id) {
   const T = townData(), D = TM_DECO[id]; if (D.lim || D.lv > T.lv || T.wood < (D.wd || 0) || !spend(D.p)) return false;
   T.wood -= D.wd || 0; T.own[id] = (T.own[id] || 0) + 1; save(); return true;
@@ -222,6 +227,7 @@ const TM_X = {      // 每種房子自己的樣子(畫在房子前面);l = 等�
   cafe: l => `${tmT(85, 64, 22, '☕')}<ellipse cx="24" cy="108" rx="18" ry="5" fill="#fff" ${TM_O}/><path d="M24 112 V124" ${TM_O}/>${tmT(24, 106, 18, '🍰')}${tmT(150, 122, 26, '🪑')}`
 };
 function tmHouse(b, lv) {
+  if (TM_BLD[b].svg) return TM_BLD[b].svg(lv);
   const B = TM_BLD[b], t = lv >= 2 ? 48 : 70, a = lv >= 2 ? 36 : 44, z = 170 - a, p = lv >= 2 ? 10 : 34;
   return `<svg viewBox="-4 -14 178 150" width="178" height="150">
     ${lv >= 3 ? `<rect x="126" y="44" width="26" height="80" fill="${B.wall}" ${TM_O}/><path d="M120 46 L139 14 L158 46Z" fill="${B.roof}" ${TM_O}/><path d="M139 14 V-6" ${TM_O}/><path class="tflag" d="M139 -6 L156 0 L139 6Z" fill="#ffd54f" ${TM_O}/>${tmWin(132, 56, 14)}` : ''}
@@ -272,10 +278,19 @@ function tmAfter(up, who) {      // 交完訂單、完成心願之後:升級、�
   if (who) { const R = TM_RES[who], i = T.st[who] || 0, s = R.st[i]; if (s && (T.fr[who] || 0) >= s[0]) { T.st[who] = i + 1; save(); TMQ.push(next => tmStory(who, i, next)); } }
   tmFestCheck(T);
 }
+// 朋友站的位置:試 12 個地方,選離大家最遠的,才不會擠成一團。L = 其他人的 [x, y];上下看起來比較近,所以加倍算
+function tmRoom(mk, L) { let b = null, m = -1; for (let i = 0; i < 12; i++) { const p = mk(), d = Math.min(1e6, ...L.map(q => (q[0] - p[0]) ** 2 + ((q[1] - p[1]) * 1.6) ** 2)); if (d > m) { m = d; b = p; } } return b; }
+// 腳貼地:圖檔下面有留白(矮矮的動物留得多),量一次最低的地方,往下移到影子上。游泳的不用
+const TM_FOOT = {};
+function tmFoot(el) {
+  const im = el.querySelector('.fface>img'); if (!im || el.classList.contains('swim')) return;
+  const go = () => { let f = TM_FOOT[im.src]; if (f == null) { f = 0; try { const c = document.createElement('canvas'), g = c.getContext('2d'), n = 48; c.width = c.height = n; g.drawImage(im, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let y = n - 1; while (y > n / 2 && !d.subarray(y * n * 4, (y + 1) * n * 4).some((v, i) => i % 4 === 3 && v > 60)) y--; f = Math.round((n - 1 - y) / n * 100); } catch (e) { } TM_FOOT[im.src] = f; } if (f) im.style.transform = `translateY(${f}%)`; };
+  if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true });
+}
 function tmStory(who, i, next) { const R = TM_RES[who]; dialog(R.st[i][1].map(t => [face(who, 130), R.n, t]), next); }
 function tmLvShow(lv, next) {
   const mv = Object.values(TM_RES).filter(r => r.lv === lv), dc = Object.values(TM_DECO).filter(d => !d.lim && d.lv === lv), up = TM_UP.findIndex(u => u && u.lv === lv);
-  const L = [...mv.map(r => '🏡 ' + r.sp + r.n + '搬來小鎮了!'), ...dc.map(d => '🌷 可以買新的裝飾:' + d.n), ...(up > 0 ? ['🔨 房子可以升到 ' + (up + 1) + ' 級了'] : []), '🪵 得到 3 份建材'];
+  const L = [...mv.map(r => '🏡 ' + r.sp + r.n + '搬來小鎮了!'), ...dc.map(d => '🌷 可以買新的裝飾:' + d.n), ...(up > 0 ? ['🔨 房子可以升到 ' + (up + 1) + ' 級了'] : []), ...tmAreaNews(lv).map(([e, t]) => e + ' ' + t), '🪵 得到 3 份建材'];
   SND.ok(); overlay('小鎮升到 ' + lv + ' 級!', `<div style="text-align:center;font-size:70px">🎉</div>` + L.map(t => `<div class="row">${zh(t)}</div>`).join(''), next, '太棒了');
   say('小鎮升到' + lv + '級了!', 'guide');
 }
@@ -288,33 +303,42 @@ function tmFireworks() {
 }
 const TM_HELP = '到各個房子收集材料,交給佈告欄上的居民,就會得到錢、建材和小鎮發展點數。用它們升級房子、擺放裝飾,小鎮會一天比一天熱鬧。訂單不喜歡可以免費換,沒做完也沒關係。';
 
-function townMap() {
+// z = 街區:不給就是鎮中心,'bay' 是海灣新區(townbay.js)。opt = { built: 剛蓋好的房子, edit: 直接開佈置 }
+function townMap(z, opt = {}) {
+  const X = z === 'bay' ? BAY : null, old0 = document.getElementById('tmap');
   const T = townData(), news = tmRoll(T), ph = todPhase(), fest = Object.values(T.fest).includes(gDay()); TMQ = [];
   tmFill(T);
-  const sc = screen('tms', `<div id="tmap" class="${ph === 'night' || ph === 'dusk' ? 'lit' : ''}${fest ? ' fest' : ''}">${tmGround(ph)}<div class="tflags">${'<i></i>'.repeat(16)}</div>
-    <div id="tlots"></div><div id="tdeco"></div><div id="tres"></div><div id="tsup"></div></div><div id="thud" role="button" tabindex="0"></div>`, 'backgrounds/home_day.jpg');
+  const sc = screen('tms', `<div id="tmap" class="${ph === 'night' || ph === 'dusk' ? 'lit' : ''}${fest ? ' fest' : ''}">${X ? X.ground(ph) : tmGround(ph)}<div class="tflags">${'<i></i>'.repeat(16)}</div>
+    <div id="tlots"></div><div id="tdeco"></div><div id="tres"></div><div id="tsup"></div></div><div id="thud" role="button" tabindex="0"></div>${tmGoHTML(X, T)}`, 'backgrounds/home_day.jpg');
+  saWatch(sc, 'town');
   const old = sc.querySelector('.bgimg'); if (old) old.remove();      // 地圖自己畫背景;傳照片只是不讓 screen() 多畫一次場景
+  if (old0 && old0.dataset.z !== (z || 'center')) tmSlide(sc, old0, X ? 1 : -1);
+  sc.querySelector('#tmap').dataset.z = z || 'center'; sc.querySelector('#tgo').onclick = () => { SND.pop(); tmGo(X ? 'center' : 'bay'); };
   const $ = id => sc.querySelector('#' + id), refresh = () => { hud(); lots(); deco(); people(); bar(); };
   function hud() {
-    $('thud').innerHTML = `<div class="tl">${zh('小鎮')} Lv ${T.lv}</div><div class="tbarw"><i style="width:${T.lv >= TM_MAXLV ? 100 : Math.round(T.pts / tmNeed(T.lv) * 100)}%"></i><b>${T.lv >= TM_MAXLV ? zh('最高級') : T.pts + ' / ' + tmNeed(T.lv)}</b></div><div>🪵 ${T.wood}</div><div>${money(wallet().twd)}</div>`;
+    $('thud').innerHTML = `<div class="tl">${zh(tmTitle(T.lv))} Lv ${T.lv}</div><div class="tbarw"><i style="width:${T.lv >= TM_MAXLV ? 100 : Math.round(T.pts / tmNeed(T.lv) * 100)}%"></i><b>${T.lv >= TM_MAXLV ? zh('最高級') : T.pts + ' / ' + tmNeed(T.lv)}</b></div><div>🪵 ${T.wood}</div><div>${money(wallet().twd)}</div>`;
   }
   $('thud').onclick = () => { SND.pop(); tmGoals(); };
+  let busy = opt.built;      // 正在播施工動畫的房子(資料已經存好,中途離開也不會不見)
   function mark(b) {      // 房子上的小提醒:只看資料,不能呼叫各場景的初始化(null 代表還沒領見面禮)
+    if (TM_BLD[b].z) return b !== busy && bayMark(T, b) ? '<span class="tmk">✨</span>' : '';
     const n = Date.now(), F = S.farm, P = S.port, C = S.factory, R = S.ranch2;
-    const ok = b === 'farm' ? F && F.plots.some(p => p && p.w >= 3) : b === 'port' ? P && P.slots.some(p => p && p.w >= 3) : b === 'factory' ? C && C.slots.some(p => p && FACTORY[p.k] && n - p.t >= FACTORY[p.k].sec * 1000 * waitMul('工廠達人')) : b === 'ranch' ? R && R.eggs.length : b === 'florist' ? tmLv(T, b) && T.gift !== gDay() : b === 'cafe' ? tmLv(T, b) && T.tea !== gDay() : 0;
+    const ok = b === 'farm' ? F && F.plots.some(p => p && p.w >= 3) : b === 'port' ? P && P.slots.some(p => p && p.w >= 3) : b === 'factory' ? C && C.slots.some(p => p && FACTORY[p.k] && n - p.t >= FACTORY[p.k].sec * 1000 * waitMul('工廠達人')) : b === 'ranch' ? R && Object.keys(PENS).some(paCount) : b === 'florist' ? tmLv(T, b) && T.gift !== gDay() : b === 'cafe' ? tmLv(T, b) && T.tea !== gDay() : 0;
     return ok ? '<span class="tmk">✨</span>' : '';
   }
   function lots() {
-    $('tlots').innerHTML = Object.keys(TM_BLD).map(b => {
-      const B = TM_BLD[b], lv = tmLv(T, b), up = (T.b[b] || {}).up;
-      return `<div class="tlot${lv ? '' : ' empty'}" data-b="${b}" role="button" tabindex="0" style="left:${B.x}px;top:${B.y}px">${lv ? tmHouse(b, lv) : tmLot(T.bp.includes(b), up)}${lv && up ? '<span class="twk">🚧</span>' : ''}<span class="tmks">${mark(b)}</span><div class="tnm">${zh(B.n)}${lv > 1 ? '<small>' + '★'.repeat(lv - 1) + '</small>' : ''}</div></div>`;
-    }).join('');
+    $('tlots').innerHTML = Object.keys(TM_BLD).filter(b => TM_BLD[b].z === (X ? z : undefined)).map(b => {
+      const B = TM_BLD[b], lv = b === busy ? 0 : tmLv(T, b), up = b === busy || (T.b[b] || {}).up;
+      return `<div class="tlot${X ? ' big' : ''}${lv ? '' : ' empty'}${b === busy ? ' busy' : ''}" data-b="${b}" role="button" tabindex="0" style="left:${B.x}px;top:${B.y}px">${lv ? tmHouse(b, lv) : tmLot(T.bp.includes(b), up)}${lv && up ? '<span class="twk">🚧</span>' : ''}<span class="tmks">${mark(b)}</span><div class="tnm">${zh(B.n)}${lv > 1 ? '<small>' + '★'.repeat(lv - 1) + '</small>' : ''}</div></div>`;
+    }).join('') + (X ? X.free : '');
   }
-  $('tlots').onclick = ev => { const el = ev.target.closest('.tlot'); if (!el) return; SND.pop(); const b = el.dataset.b;
+  $('tlots').onclick = ev => { const el = ev.target.closest('.tlot'); if (!el) return; SND.pop(); const b = el.dataset.b; if (b === busy) return;
+    if (b === 'free') { toast('這塊地先留著,以後會有新的建築', 2600); say('這塊地先留著,以後會有新的建築', 'guide'); return; }
     if (TM_OLD.includes(b)) return town(b);
     if (!tmLv(T, b)) return tmBuildAsk(b, refresh);
     facility(b); };
   function facility(b) {
+    if (TM_BLD[b].z) return BAY_GO[b]();
     if (b === 'station') { const V = T.vis, w = TM_BP.find(x => x[0] > T.wishes); overlay('🚉 車站', `<div class="row">${face(V.f, 60)}${zh('今天的訪客:' + FRIENDS[V.f].n)}</div><div class="row">${zh(`已經完成 ${T.wishes} 個心願,認識 ${Object.keys(T.met).length} 位訪客。`)}</div>${w ? `<div class="row">${zh(`再完成 ${w[0] - T.wishes} 個心願,會拿到新的藍圖。`)}</div>` : ''}`); return; }
     if (b === 'florist') {
       if (T.gift === gDay()) { toast('今天的花已經領過了,明天再來'); return; }
@@ -326,30 +350,31 @@ function townMap() {
   }
   /* 裝飾:平常只有結果的果樹可以點;佈置模式在 edit() */
   const at = (d, W = TM_DECO[d.id].w) => `left:${d.x - W / 2}px;top:${d.y - W * 1.25}px;z-index:${Math.round(d.y)}`;
-  function deco() { $('tdeco').innerHTML = T.deco.map((d, i) => `<div class="tdc${tmFruit(d) ? ' fruit' : ''}" data-i="${i}" ${tmFruit(d) ? 'role="button" tabindex="0"' : ''} style="${at(d)}">${tmDecoSVG(d.id, d)}</div>`).join(''); }
+  function deco() { if (X) return; $('tdeco').innerHTML = T.deco.map((d, i) => `<div class="tdc${tmFruit(d) ? ' fruit' : ''}" data-i="${i}" ${tmFruit(d) ? 'role="button" tabindex="0"' : ''} style="${at(d)}">${tmDecoSVG(d.id, d)}</div>`).join(''); }
   $('tdeco').onclick = ev => {
     const el = ev.target.closest('.tdc.fruit'); if (!el || ED) return; const d = T.deco[+el.dataset.i]; if (!d || !tmFruit(d)) return;
     d.p = gDay(); invAdd('蘋果', 2); save(); SND.ok(); toast('摘到 2 個蘋果!明天還會再長'); deco();
   };
   /* 居民和訪客:在鎮中心慢慢走;有訂單的頭上有泡泡 */
-  const pos = {}, step = id => { pos[id] = [230 + Math.random() * 520, 400 + Math.random() * 190]; };
+  const pos = {}, step = id => { pos[id] = tmRoom(() => [230 + Math.random() * 520, 400 + Math.random() * 190], Object.keys(pos).filter(k => k !== id).map(k => pos[k])); };
   function people() {
+    if (X) return X.people($('tres'), T);
     const box = $('tres'), ids = [...tmResidents(T), 'vis'];
     [...box.children].forEach(c => { if (!ids.includes(c.dataset.r) || (c.dataset.r === 'vis' && c.dataset.f !== T.vis.f)) c.remove(); });
     ids.forEach(r => {
       let el = box.querySelector(`[data-r="${r}"]`); const vis = r === 'vis', o = !vis && T.ord.find(x => x.who === r), q = vis ? !T.vis.ok && T.vis.w : o && o.need[0], rdy = vis ? q && tmHave(q) >= q.n : o && tmReady(o);
-      if (!el) { step(r); el = document.createElement('div'); el.className = 'trs' + (vis ? ' vis' : ''); el.dataset.r = r; el.dataset.f = vis ? T.vis.f : r; el.setAttribute('role', 'button'); el.tabIndex = 0; el.innerHTML = `<div class="tbb"></div>${face(vis ? T.vis.f : r, 66)}`; el.style.cssText = `left:${pos[r][0]}px;top:${pos[r][1]}px;z-index:${Math.round(pos[r][1] + 66)}`; box.appendChild(el); }
-      const h = q ? tmPic(q, 34) + (rdy ? '<b>✔</b>' : '') : '', bb = el.firstChild; if (bb._h !== h) { bb._h = h; bb.innerHTML = h; bb.style.display = h ? '' : 'none'; bb.classList.toggle('ok', !!rdy); }
+      if (!el) { step(r); el = document.createElement('div'); el.className = 'trs' + (vis ? ' vis' : ''); el.dataset.r = r; el.dataset.f = vis ? T.vis.f : r; el.setAttribute('role', 'button'); el.tabIndex = 0; el.innerHTML = `<div class="tbb"></div>${face(vis ? T.vis.f : r, 66)}`; el.style.cssText = `left:${pos[r][0]}px;top:${pos[r][1]}px;z-index:${Math.round(pos[r][1] + 66)}`; box.appendChild(el); tmFoot(el); }
+      const h = q ? (o && o.wr ? '<span class="tpic" style="font-size:34px">🎁</span>' : tmPic(q, 34)) + (rdy ? '<b>✔</b>' : '') : '', bb = el.firstChild; if (bb._h !== h) { bb._h = h; bb.innerHTML = h; bb.style.display = h ? '' : 'none'; bb.classList.toggle('ok', !!rdy); }
     });
   }
-  $('tres').onclick = ev => { const el = ev.target.closest('.trs'); if (!el || ED) return; SND.pop(); const r = el.dataset.r; if (r === 'vis') return visit(); const o = T.ord.find(x => x.who === r); if (o) return board(o.id);
+  $('tres').onclick = ev => { const el = ev.target.closest('.trs'); if (!el || ED) return; SND.pop(); const r = el.dataset.r; if (X) return X.tap(T, r); if (r === 'vis') return visit(); const o = T.ord.find(x => x.who === r); if (o) return board(o.id);
     const R = TM_RES[r], n = R.st[T.st[r] || 0], t = n ? `嗨!再幫我完成 ${Math.max(1, n[0] - (T.fr[r] || 0))} 張訂單,我就告訴你一件事。` : '能住在這個小鎮,我真的好開心!'; dialog([[face(r, 130), R.n, t]]); };
-  const walk = setInterval(() => { if (ED || document.hidden) return; $('tres').querySelectorAll('.trs').forEach(el => { if (Math.random() < .5) return; const r = el.dataset.r; step(r); el.style.left = pos[r][0] + 'px'; el.style.top = pos[r][1] + 'px'; el.style.zIndex = Math.round(pos[r][1] + 66); });
-    $('tlots').querySelectorAll('.tlot').forEach(el => { const s = el.querySelector('.tmks'), h = mark(el.dataset.b); if (s.innerHTML !== h) s.innerHTML = h; }); }, 4500);
+  const walk = setInterval(() => { if (ED || document.hidden) return; $('tres').querySelectorAll('.trs').forEach(el => { if (Math.random() < .5) return; if (X) return X.step(el); const r = el.dataset.r; step(r); el.style.left = pos[r][0] + 'px'; el.style.top = pos[r][1] + 'px'; el.style.zIndex = Math.round(pos[r][1] + 66); });
+    $('tlots').querySelectorAll('.tlot:not([data-b="free"])').forEach(el => { const s = el.querySelector('.tmks'), h = mark(el.dataset.b); if (s.innerHTML !== h) s.innerHTML = h; }); }, 4500);
   /* 今天的小驚喜 */
   function sup() {
-    const X = T.sup, [em, tx] = TM_SUP[X.i], [x, y] = TM_SUPXY[X.p]; if (X.got) return; $('tsup').innerHTML = `<div class="tsp" role="button" tabindex="0" aria-label="小驚喜" style="left:${x}px;top:${y}px">${em}</div>`;
-    $('tsup').firstChild.onclick = () => { if (X.got || ED) return; X.got = 1; const w = Math.random() < .5; if (w) T.wood++; else earn(10, 'twd', '小驚喜'); save(); SND.ok(); $('tsup').innerHTML = ''; const t = tx + ',得到' + (w ? ' 1 份建材!' : ' 10 元!'); toast(t, 2600); say(t, 'guide'); hud(); };
+    if (X) return; const P = T.sup, [em, tx] = TM_SUP[P.i], [x, y] = TM_SUPXY[P.p]; if (P.got) return; $('tsup').innerHTML = `<div class="tsp" role="button" tabindex="0" aria-label="小驚喜" style="left:${x}px;top:${y}px">${em}</div>`;
+    $('tsup').firstChild.onclick = () => { if (P.got || ED) return; P.got = 1; const w = Math.random() < .5; if (w) T.wood++; else earn(10, 'twd', '小驚喜'); save(); SND.ok(); $('tsup').innerHTML = ''; const t = tx + ',得到' + (w ? ' 1 份建材!' : ' 10 元!'); toast(t, 2600); say(t, 'guide'); hud(); };
   }
   /* 佈告欄:orders 交給居民,或免費換一張 */
   const needRow = q => `<span class="tnd${tmHave(q) >= q.n ? ' ok' : ''}">${tmPic(q, 34)}${zh(q.k)} ${Math.min(tmHave(q), q.n)}/${q.n}</span>`;
@@ -358,15 +383,16 @@ function townMap() {
     const o = overlay('📋 佈告欄', '<div id="tbd"></div>'), bx = o.querySelector('#tbd');
     const draw = () => {
       const L = focus ? T.ord.filter(x => x.id === focus) : T.ord;
-      bx.innerHTML = `<div class="tcnt">${zh(`今天完成 ${T.done} / ${tmCap(T)} 張`)}</div>` + (L.map(x => { const R = TM_RES[x.who], miss = x.need.find(q => tmHave(q) < q.n);
-        return `<div class="row tord" data-o="${x.id}">${face(x.who, 70)}<div class="tob"><div>${zh(R.n + ':' + R.why[x.why])}</div><div class="tnds">${x.need.map(needRow).join('')}</div><div class="trw">${money(tmCoin(T, x))} ・ 🪵 ${x.wood} ・ ${zh('發展')} +${x.pts}</div></div><div class="toa">${miss ? `<button class="btn" data-a="go">${zh('去準備')}</button><button class="btn" data-a="sw">${zh('換一張')}</button>` : `<button class="btn go" data-a="ok">${zh('交給牠')}</button>`}</div></div>`; }).join('') || `<div class="row">${zh('今天的訂單都完成了!謝謝你,明天會有新的訂單。')}</div>`);
+      bx.innerHTML = `<div class="tcnt">${zh(`今天完成 ${T.done} / ${tmCap(T)} 張`)}</div>` + (L.map(x => { const R = TM_RES[x.who], miss = !x.wr && x.need.find(q => tmHave(q) < q.n);
+        return `<div class="row tord" data-o="${x.id}">${face(x.who, 70)}<div class="tob"><div>${zh(R.n + ':' + R.why[x.why])}</div><div class="tnds">${x.wr ? wrBox(x.wr.p, x.wr.r, 'bd' + x.id, 60) + `<span class="tnd ok">${zh('包好了')}</span>` : x.need.map(needRow).join('')}</div><div class="trw">${money(tmCoin(T, x))} ・ 🪵 ${x.wood} ・ ${zh('發展')} +${x.pts}</div></div><div class="toa">${miss ? `<button class="btn" data-a="go">${zh('去準備')}</button><button class="btn" data-a="sw">${zh('換一張')}</button>` : `<button class="btn go" data-a="ok">${zh('交給牠')}</button>${wrCan(T, x) ? `<button class="btn" data-a="wr">🎁 ${zh('先包裝')}</button>` : ''}`}</div></div>`; }).join('') || `<div class="row">${zh('今天的訂單都完成了!謝謝你,明天會有新的訂單。')}</div>`);
     };
     bx.onclick = ev => {
       const b = ev.target.closest('[data-a]'); if (!b) return; const id = +b.closest('.tord').dataset.o, i = T.ord.findIndex(x => x.id === id), x = T.ord[i]; if (!x) return; SND.pop();
       if (b.dataset.a === 'go') { o.remove(); return goto(x.need.find(q => tmHave(q) < q.n)); }
-      if (b.dataset.a === 'sw') { const nw = tmOrder(T, x.who); T.ord[i] = nw; if (focus) focus = nw.id; save(); draw(); people(); return; }
+      if (b.dataset.a === 'wr') { o.remove(); return town('shop'); }
+      if (b.dataset.a === 'sw') { if (x.wr) return; const nw = tmOrder(T, x.who); T.ord[i] = nw; if (focus) focus = nw.id; save(); draw(); people(); return; }
       const r = tmDeliver(id); if (!r) return; o.remove(); cheer(x.who);
-      toast(`${TM_RES[x.who].n}好開心!得到 ${r.coin} 元、${r.o.wood} 份建材` + (r.net < r.coin ? '(先還銀行)' : ''), 2600); say('謝謝你!我好開心!', 'guide'); refresh(); tmAfter(r.up, x.who); setTimeout(() => { refresh(); tmPump(); }, 1500);
+      toast(`${TM_RES[x.who].n}好開心!得到 ${r.coin} 元、${r.o.wood} 份建材` + (r.net < r.coin ? '(先還銀行)' : ''), 2600); say(r.th ? r.th.say : '謝謝你!我好開心!', 'guide'); refresh(); if (r.th && r.th.nw) TMQ.push(next => dialog([[face(x.who, 130), TM_RES[x.who].n, r.th.say + '我們把它記在喜好小本子裡吧!']], next)); tmAfter(r.up, x.who); setTimeout(() => { refresh(); tmPump(); }, 1500);
     };
     draw();
   }
@@ -380,20 +406,20 @@ function townMap() {
     say(hi, V.f);
     o.querySelector('.pf').prepend(can ? btn('💗 完成心願', 0, 0, () => {
       const r = tmGrant(); if (!r) return; o.remove(); cheer('vis'); refresh();
-      const L = [r.sv ? `${tmDecoSVG(r.sv, null, 64)}${zh('限定紀念品:' + TM_DECO[r.sv].n)}` : zh('🪵 5 份建材'), zh(`${r.net} 元`), ...(r.bp ? [zh('📐 ' + TM_BLD[r.bp].n + '的藍圖!' + TM_BLD[r.bp].d)] : [])];
+      const L = [r.sv ? `${tmDecoSVG(r.sv, null, 64)}${zh('限定紀念品:' + TM_DECO[r.sv].n)}` : zh('🪵 5 份建材'), zh(`${r.net} 元`), ...(r.bp ? [zh('📐 ' + TM_BLD[r.bp].n + '的藍圖!' + TM_BLD[r.bp].d)] : []), ...(tmLv(T, 'apt') && bayMayLive(T).includes(T.vis.f) ? [zh('🏠 可以邀請牠住進朋友公寓了!')] : [])];
       TMQ.push(next => overlay('心願完成!', L.map(x => `<div class="row">${x}</div>`).join(''), next, '謝謝你')); tmAfter(r.up); setTimeout(() => { refresh(); tmPump(); }, 700);
-    }, 'go') : btn(V.w.t === 'see' ? '🌷 去佈置' : '🧺 去準備', 0, 0, () => { o.remove(); V.w.t === 'see' ? edit() : goto(V.w); }, 'ok'));
+    }, 'go') : btn(V.w.t === 'see' ? '🌷 去佈置' : '🧺 去準備', 0, 0, () => { o.remove(); V.w.t === 'see' ? goEdit() : goto(V.w); }, 'ok'));
   }
   /* 建設 */
   function build() {
     const o = overlay('🔨 建設', `<div class="tcnt">🪵 ${T.wood} ・ ${money(wallet().twd)}</div>` + Object.keys(TM_BLD).map(b => {
       const B = TM_BLD[b], lv = tmLv(T, b), c = tmCost(T, b), y = tmWhy(T, b);
-      return `<div class="row tbr"><div class="tpv">${lv ? tmHouse(b, lv) : tmLot(T.bp.includes(b), (T.b[b] || {}).up)}</div><div class="tob"><div>${zh(B.n)} ${lv ? 'Lv ' + lv : ''}</div><small>${zh(lv && !B.src ? '升級後房子會變大、變漂亮。' : lv ? '每升 1 級,訂單裡的' + B.src + '多賺一成。' : B.d)}</small>${y ? `<br><small class="twy">${zh(y)}</small>` : ''}</div>${c && !(T.b[b] || {}).up ? `<button class="btn${y ? '' : ' go'}" data-b="${b}" ${y ? 'disabled' : ''}>${c.twd} ${zh('元')}<br>🪵 ${c.wood}</button>` : ''}</div>`;
+      return `<div class="row tbr"><div class="tpv">${lv ? tmHouse(b, lv) : tmLot(T.bp.includes(b), (T.b[b] || {}).up)}</div><div class="tob"><div>${zh(B.n)} ${lv ? 'Lv ' + lv : ''}</div><small>${zh(lv && B.ud ? (lv < 3 ? B.ud : B.d) : lv && !B.src ? '升級後房子會變大、變漂亮。' : lv ? '每升 1 級,訂單裡的' + B.src + '多賺一成。' : B.d)}</small>${y ? `<br><small class="twy">${zh(y)}</small>` : ''}</div>${c && !(T.b[b] || {}).up ? `<button class="btn${y ? '' : ' go'}" data-b="${b}" ${y ? 'disabled' : ''}>${c.twd} ${zh('元')}<br>🪵 ${c.wood}</button>` : ''}</div>`;
     }).join(''));
     o.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { o.remove(); tmBuildAsk(x.dataset.b, refresh); });
   }
   /* 佈置模式:下面的抽屜拖出來或點一下就放;地上的拖著走,拖回抽屜就收起來 */
-  let ED = null, sel = null;
+  let ED = null, sel = null; const goEdit = () => X ? townMap(null, { edit: 1 }) : edit();      // 裝飾都擺在鎮中心
   function edit() {
     ED = 1; sel = null; let pg = 0; const PER = 6, m = $('tmap'); m.classList.add('edit'); sc.classList.add('editing'); $('tbar').style.display = 'none';
     const dr = sc.appendChild(Object.assign(document.createElement('div'), { id: 'tdr' })), top = sc.appendChild(Object.assign(document.createElement('div'), { id: 'tedt' }));
@@ -435,26 +461,32 @@ function townMap() {
     const n = T.ord.filter(tmReady).length + (T.vis.ok ? 0 : tmHave(T.vis.w) >= T.vis.w.n ? 1 : 0), b = $('tbar'); if (!b) return; let d = b.querySelector('.tbg1'); if (!d) return; d.textContent = n; d.style.display = n ? '' : 'none';
   }
   const tb = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', id: 'tbar', style: 'top:694px' }));
-  [['📋 佈告欄', () => board(), 'go'], ['💌 訪客', visit, ''], ['🔨 建設', build, ''], ['🌷 佈置', edit, ''], ['📖 小鎮日記', () => tmDiary(), '']].forEach(([l, f, c], i) => { const b = btn(l, 0, 0, f, c); b.style.position = i ? 'static' : 'relative'; if (!i) { b.style.left = b.style.top = 'auto'; b.insertAdjacentHTML('beforeend', '<span class="tbg1"></span>'); } tb.appendChild(b); });
+  [['📋 佈告欄', () => board(), 'go'], ['💌 訪客', visit, ''], ['🔨 建設', build, ''], ['🌷 佈置', goEdit, ''], ['📖 小鎮日記', () => tmDiary(), '']].forEach(([l, f, c], i) => { const b = btn(l, 0, 0, f, c); b.style.position = i ? 'static' : 'relative'; if (!i) { b.style.left = b.style.top = 'auto'; b.insertAdjacentHTML('beforeend', '<span class="tbg1"></span>'); } tb.appendChild(b); });
   backBtn(sc, () => home());
   const ib = put(sc, btn('❓ 說明', 0, 64, () => { const x = sc.appendChild(Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;z-index:20', onclick: () => x.remove() })); x.appendChild(Object.assign(document.createElement('div'), { className: 'say tinfo', innerHTML: zh(TM_HELP) })); }, 'bk')); ib.style.left = 'auto'; ib.style.right = '14px';
   cleanup = () => { clearInterval(walk); TMQ = []; };
   refresh(); sup();
+  if (busy) {      // 當場落成:2 秒施工,再放煙火
+    for (let i = 0; i < 5; i++) setTimeout(() => { if (sc.isConnected) tone(i % 2 ? 420 : 300, .08, 'square', 0, .05); }, 150 + i * 360);
+    setTimeout(() => { if (!sc.isConnected) return; const b = busy, t = TM_BLD[b].n + '落成了!點一下就能進去。'; busy = null; refresh(); $('tlots').querySelector(`[data-b="${b}"]`).classList.add('born'); SND.ok(); tmFireworks(); toast(t, 2600); say(t, 'guide'); }, 2000);
+  }
   if (!T.intro) { T.intro = 1; save(); TMQ.push(next => dialog([[face('rabbit', 130), '蹦蹦', '你來了!歡迎來到我們的小鎮。現在鎮中心還空空的,有一點安靜。'], [face('otter', 130), '滑滑', '看到我們頭上的泡泡嗎?那是我們想要的東西。去各個房子準備,再交給我們就可以了!'], [face('blackBear', 130), '胖吉', '交了訂單會有錢和建材,可以蓋房子、擺裝飾。先送你一個花圃、一盞路燈和一棵果樹苗,按「佈置」就能擺出來!']], next)); }
   if (news && news.length) TMQ.push(next => { overlay('📰 小鎮日報', news.map(([e, t]) => `<div class="row"><span style="font-size:36px">${e}</span>${zh(t)}</div>`).join(''), next, '出發'); say(news.map(x => x[1]).join(''), 'guide'); if (news.some(x => x[0] === '🎊')) tmFireworks(); });
-  tmFestCheck(T); setTimeout(tmPump, 400);
+  if (tmLvPend) { tmLvPend = 0; TMQ.push(next => tmLvShow(T.lv, next)); }
+  tmFestCheck(T); setTimeout(tmPump, busy ? 4200 : 400); if (opt.edit) edit();
 }
-// 動工前確認:說清楚要多少錢、明天才開張
+// 動工前確認:說清楚要多少錢、明天才開張(別的街區的新建築:列出每個條件,蓋好當場落成)
 function tmBuildAsk(b, done) {
-  const T = townData(), B = TM_BLD[b], lv = tmLv(T, b), c = tmCost(T, b), y = tmWhy(T, b);
-  const o = overlay((lv ? '升級' : '蓋') + B.n, `<div style="text-align:center">${tmHouse(b, lv + 1 > 3 ? 3 : lv + 1)}</div>${B.d && !lv ? `<div class="row">${zh(B.d)}</div>` : ''}<div class="row">${zh(y || `要 ${c.twd} 元和 ${c.wood} 份建材。今天動工,明天開張!`)}</div>`, null, y ? '關閉' : '先不要');
+  const T = townData(), B = TM_BLD[b], lv = tmLv(T, b), c = tmCost(T, b), y = tmWhy(T, b), now = B.z && !lv;
+  const o = overlay((lv ? '升級' : '蓋') + B.n, `<div style="text-align:center">${tmHouse(b, lv + 1 > 3 ? 3 : lv + 1)}</div>${B.d && !lv ? `<div class="row">${zh(B.d)}</div>` : ''}${now ? bayConds(T, b).map(([t, ok, left]) => `<div class="row">${ok ? '✔' : '⬜'} ${zh(t + (ok ? '' : ',' + left))}</div>`).join('') + (y ? '' : `<div class="row">${zh('條件都達成了,現在就能蓋!')}</div>`) : `<div class="row">${zh(y || `要 ${c.twd} 元和 ${c.wood} 份建材。今天動工,明天開張!`)}</div>`}`, null, y ? '關閉' : '先不要');
   if (y) { say(y, 'guide'); return; }
-  o.querySelector('.pf').prepend(btn('🔨 動工', 0, 0, () => { if (!tmBuild(b)) { SND.soft(); return; } o.remove(); SND.ok(); toast(B.n + '開始施工了,明天就會開張!', 2600); say(B.n + '開始施工了,明天就會開張!', 'guide'); done && done(); }, 'go'));
+  o.querySelector('.pf').prepend(btn('🔨 動工', 0, 0, () => { if (!tmBuild(b)) { SND.soft(); return; } o.remove(); SND.ok(); if (now) return townMap(B.z, { built: b }); toast(B.n + '開始施工了,明天就會開張!', 2600); say(B.n + '開始施工了,明天就會開張!', 'guide'); done && done(); }, 'go'));
 }
 // 點左上角的小鎮等級:下一級有什麼、慶典怎麼辦
 function tmGoals() {
-  const T = townData(), nx = T.lv + 1, L = T.lv >= TM_MAXLV ? ['小鎮已經是最高級了!'] : [...Object.values(TM_RES).filter(r => r.lv === nx).map(r => r.sp + r.n + '會搬來'), ...Object.values(TM_DECO).filter(d => !d.lim && d.lv === nx).map(d => '可以買' + d.n), ...TM_UP.map((u, i) => u && u.lv === nx ? '房子可以升到 ' + (i + 1) + ' 級' : '').filter(Boolean), '得到 3 份建材'];
-  overlay('🏘️ 小鎮 ' + T.lv + ' 級', `${T.lv < TM_MAXLV ? `<div class="row">${zh(`再 ${tmNeed(T.lv) - T.pts} 點發展點數,就會升到 ${nx} 級:` + L.join('、') + '。')}</div>` : `<div class="row">${zh(L[0])}</div>`}<div style="margin-top:8px">${zh('小鎮慶典')}</div>` + TM_FEST.map(f => `<div class="row">${T.fest[f.id] ? '🎆' : '⬜'} ${zh(f.n + ':' + f.how)}</div>`).join(''));
+  const T = townData(), nx = T.lv + 1, L = T.lv >= TM_MAXLV ? ['小鎮已經是最高級了!'] : [...Object.values(TM_RES).filter(r => r.lv === nx).map(r => r.sp + r.n + '會搬來'), ...Object.values(TM_DECO).filter(d => !d.lim && d.lv === nx).map(d => '可以買' + d.n), ...TM_UP.map((u, i) => u && u.lv === nx ? '房子可以升到 ' + (i + 1) + ' 級' : '').filter(Boolean), ...tmAreaNews(nx).map(x => x[1]), '得到 3 份建材'];
+  const o = overlay('🏘️ ' + tmTitle(T.lv) + ' ' + T.lv + ' 級', `${T.lv < TM_MAXLV ? `<div class="row" style="display:block">${zh(`再 ${tmNeed(T.lv) - T.pts} 點發展點數,就會升到 ${nx} 級:` + L.join('、') + '。')}</div>` : `<div class="row">${zh(L[0])}</div>`}<div style="margin-top:8px">${zh('城市規劃')}</div>${tmAreaRows(T)}<div style="margin-top:8px">${zh('小鎮慶典')}</div>` + TM_FEST.map(f => `<div class="row">${T.fest[f.id] ? '🎆' : '⬜'} ${zh(f.n + ':' + f.how)}</div>`).join(''));
+  o.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { SND.pop(); o.remove(); tmGo(b.dataset.go); });
 }
 function tmDiary() {
   const T = townData(), met = Object.keys(T.met);
