@@ -36,23 +36,23 @@ function gdArtSpr(p, px, k, flip) {
 }
 
 /* ---------- 兩隻鰻:和主畫面一樣(game.js eelSVG 的鰻圖和衣服、rooms.js burrowFit 的沙洞) ---------- */
-/** 主畫面的比例,單位是鰻的 200×360 外框:沙洞圖縮放 s、洞心 (x, y);l、t、w、h 是整張小圖的範圍 */
-const GD_EELB = { s: .48, x: 84, y: 254.7, l: -94, t: -14, w: 366, h: 436 };
+/** 單位是鰻的 200×360 外框:沙洞圖縮放 s(主畫面是 .48,這裡縮小才不會擋到塔)、洞心 (x, y)、鰻底部的圓弧 rx、ry;l、t、w、h 是整張小圖的範圍 */
+const GD_EELB = { s: .3, x: 84, y: 254.7, rx: 46, ry: 15, l: -30, t: -14, w: 236, h: 376 };
 function gdEelLoad(k) {
   const o = { spr: {} }, fit = S.eels[k].outfit, pj = outfitList(fit).some(n => /睡衣$/.test(n)), cl = pj ? '' : outfitSVG(fit, EEL_FIT);      // 睡衣畫在鰻圖裡,不用再疊衣服
   upg('eels/eel_' + k + '_' + (pj ? 'pajama' : 'base') + '.png', im => { o.im = im; }); upg('home/sand_burrow.png', im => { o.sand = im; });
   if (!cl) o.cl = 0; else { const im = new Image(); im.onload = () => { o.cl = im; }; im.onerror = () => { o.cl = 0; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 200 374" width="400" height="748">' + cl + '</svg>'); }
   return o;
 }
-/** 縮好的小圖:u = 一個單位幾像素,k = 畫布倍率。洞心在 (-l, y - t) × u;圖還沒好回傳 null */
+/** 縮好的小圖 [沙洞, 鰻]:u = 一個單位幾像素,k = 畫布倍率。洞心在 (-l, y - t) × u;圖還沒好回傳 null。
+    分成兩張:沙洞先畫、塔蓋在沙洞上面,鰻最後畫,沙洞才不會擋到塔 */
 function gdEelSpr(o, u, k) {
   if (!o.im || o.cl === undefined) return null; const key = u + '|' + k + (o.sand ? '|s' : ''); if (o.spr[key]) return o.spr[key];
   const B = GD_EELB, z = u * k, mk = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.ceil(B.w * z); c.height = Math.ceil(B.h * z); g.imageSmoothingQuality = 'high'; g.setTransform(z, 0, 0, z, -B.l * z, -B.t * z); return [c, g]; };
-  const H = BURROW, rx = H.rx * B.s, ry = H.ry * B.s, sand = g => g.drawImage(o.sand, B.x - H.hx * B.s, B.y - H.hy * B.s, 1024 * B.s, 1024 * B.s), [e, eg] = mk(), [c, g] = mk();
-  eg.drawImage(o.im, ...EEL_BOX); if (o.cl) eg.drawImage(o.cl, 0, -14, 200, 374); if (!o.sand) return o.spr[key] = e;
-  const f = eg.createLinearGradient(0, B.y - ry, 0, B.y + ry); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); eg.globalCompositeOperation = 'destination-in'; eg.fillStyle = f; eg.fillRect(B.l, B.t, B.w, B.h);      // 往洞裡淡掉
-  const [q, qg] = mk(); sand(qg); qg.globalCompositeOperation = 'destination-out'; qg.fillRect(B.l, B.t, B.w, B.y - B.t); qg.beginPath(); qg.ellipse(B.x, B.y, rx, ry, 0, 0, 7); qg.fill();      // 前層:洞口以下,挖掉洞口
-  sand(g); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(e, 0, 0); g.drawImage(q, 0, 0); return o.spr[key] = c;
+  const [e, eg] = mk(), H = BURROW; eg.drawImage(o.im, ...EEL_BOX); if (o.cl) eg.drawImage(o.cl, 0, -14, 200, 374); if (!o.sand) return o.spr[key] = [null, e];
+  eg.globalCompositeOperation = 'destination-in'; eg.beginPath(); eg.rect(B.l, B.t, B.w, B.y - B.t); eg.ellipse(B.x, B.y, B.rx, B.ry, 0, 0, Math.PI); eg.fill();      // 洞口以下的身體藏起來,邊緣是圓弧
+  eg.globalCompositeOperation = 'source-atop'; const f = eg.createLinearGradient(0, B.y - 26, 0, B.y + B.ry); f.addColorStop(0, 'rgba(92,60,34,0)'); f.addColorStop(1, 'rgba(92,60,34,.6)'); eg.fillStyle = f; eg.fillRect(B.l, B.t, B.w, B.h);      // 洞裡暗一點
+  const [c, g] = mk(); g.drawImage(o.sand, B.x - H.hx * B.s, B.y - H.hy * B.s, 1024 * B.s, 1024 * B.s); return o.spr[key] = [c, e];
 }
 
 /* ---------- 網頁文字裡的圖 ---------- */
