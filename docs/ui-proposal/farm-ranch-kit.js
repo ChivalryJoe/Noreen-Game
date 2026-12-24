@@ -1,7 +1,6 @@
 'use strict';
 /* 樣稿共用(PROTOTYPE,不是遊戲的一部分):農場和牧場的畫面、作物、動物。接在 town-kit.js 後面(小工具用它的),10 種風格在 farm-ranch-styles.html。
-   座標和遊戲一樣:農場照 farm.js 的 FARM_X、FARM_Y,牧場照 pasture.js 的欄舍和草地範圍。
-   每一種風格 T 決定「材質」T.f(路徑, 顏色),作物、動物、房子都經過它,所以換風格時整張圖一起變。 */
+   每一種風格 T 有自己的材質 T.f(路徑, 顏色)和自己的地形:農場 T.fl = 8 塊田的 [中心 x, y, 大小, 斜度],牧場 T.rl = 5 間房子的 [中心 x, 地面 y, 大小, 斜度]。沒有格線,也沒有上面那排頁籤。 */
 let T = null;
 const S = (d, c, x = '') => T.f(d, c, x);
 const oval = (x, y, a, b = a) => `M${x - a} ${y} a${a} ${b} 0 1 0 ${2 * a} 0 a${a} ${b} 0 1 0 ${-2 * a} 0Z`;
@@ -71,18 +70,21 @@ const CROP = {
   carrot: () => [52, 122, 192].map(x => at(x, 122, 1, ln('M0 -16 Q-6 -36 -22 -44 M0 -16 Q-1 -40 -4 -56 M0 -16 Q4 -38 14 -52 M0 -16 Q10 -30 26 -36', '#4fae44', 6) + S('M-17 -10 Q0 -26 17 -10 Q16 6 9 10 H-9 Q-16 6 -17 -10Z', '#ff9238') + ln('M-10 -2 h7 M4 -8 h7', '#d96a1c', 2.4))).join(''),
   cabbage: () => [56, 122, 188].map(x => at(x, 100, 1, S('M-32 10 Q-38 -20 -12 -20 Q-10 14 -4 20 Q-26 24 -32 10Z M32 10 Q38 -20 12 -20 Q10 14 4 20 Q26 24 32 10Z', '#6cc25c') + SE(0, -2, 23, 22, '#b9e88a') + ln('M0 18 V-14 M0 4 Q-12 0 -14 -10 M0 4 Q12 0 14 -10', '#6fb650', 2.6))).join(''),
   apple: () => at(122, 132, 1, S('M-9 0 L-6 -40 H6 L9 0Z', '#b47a48') + S(fluff(0, -66, 50, 34, 10), T.tree || '#62bd52') + [[-30, -72], [-6, -50], [24, -58], [4, -88], [36, -80], [-22, -94]].map(([x, y]) => S(oval(x, y, 9, 8.6), '#f4483f') + el(x - 3, y - 3, 2.4, 1.8, '#fff', N) + ln(`M${x} ${y - 8} q1 -4 4 -5`, '#6a4a2a', 2)).join('')),
-  tea: () => [[62, 76], [182, 76], [122, 100], [52, 126], [192, 126]].map(([x, y]) => at(x, y, 1, S('M-34 6 Q-40 -18 -18 -20 Q-10 -32 2 -26 Q18 -32 24 -18 Q42 -14 34 6Z', '#3f9b4c') + [[-20, -20], [2, -28], [22, -18]].map(([a, b]) => pa(`M${a} ${b} q-9 -4 -8 -13 q8 1 8 13 q1 -12 9 -13 q1 9 -9 13Z`, '#c4ee72', line('#5fa83a', 1.6))).join(''))).join(''),
+  tea: () => [[74, 74], [170, 74], [122, 98], [64, 120], [180, 120]].map(([x, y]) => at(x, y, 1, S('M-34 6 Q-40 -18 -18 -20 Q-10 -32 2 -26 Q18 -32 24 -18 Q42 -14 34 6Z', '#3f9b4c') + [[-20, -20], [2, -28], [22, -18]].map(([a, b]) => pa(`M${a} ${b} q-9 -4 -8 -13 q8 1 8 13 q1 -12 9 -13 q1 9 -9 13Z`, '#c4ee72', line('#5fa83a', 1.6))).join(''))).join(''),
   none: () => ''
 };
+/* 田的形狀:有一點歪的圓,每塊都不一樣。g = 往外擴多少;w = 歪的程度;e 越小越方 */
+const PTS = (i, g = 0) => { const [a, b, e, w] = T.sh || [104, 72, .74, .05]; return Array.from({ length: 28 }, (_, n) => { const t = 2 * Math.PI * n / 28, c = Math.cos(t), q = Math.sin(t), k = 1 + w * (Math.sin(2 * t + i * 1.7) + .8 * Math.sin(3 * t + i * 2.3)), f = v => Math.sign(v) * Math.abs(v) ** e; return [122 + a * f(c) * k + g * c, 92 + b * f(q) * k + g * q]; }); };
+const blob = (i, g) => { const Q = PTS(i, g), m = (p, q) => ((p[0] + q[0]) / 2).toFixed(1) + ' ' + ((p[1] + q[1]) / 2).toFixed(1); return 'M' + m(Q[27], Q[0]) + Q.map((p, n) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m(p, Q[(n + 1) % 28])}`).join('') + 'Z'; };
+const rim = (i, g, step, f) => PTS(i, g).map((p, n) => n % step ? '' : f(Math.round(p[0]), Math.round(p[1]), n / step)).join('');      // 沿著田邊擺東西
 /* 每塊田的底色和紋路:水田有水、菜園有土壟、果園有草、茶園有一階一階的茶行 */
-const zoneIn = (z, x, y, w, h, r) => {
-  const [a, b] = T.zc[z], cid = P + z + Math.round(x * 9 + y), W = (yy, k = 13) => { let d = `M${x} ${yy}`; for (let i = 0; i < w; i += k * 2) d += ` q${k / 2} -8 ${k} 0 t${k} 0`; return d; };
-  DEFS[cid] = `<clipPath id="${cid}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath>`;
-  const m = z === 'paddy' ? ln(W(y + h * .24), b, 4) + ln(W(y + h * .52), b, 4) + ln(W(y + h * .8), b, 4)
-    : z === 'veg' ? [.36, .66, .96].map(k => ln(W(y + h * k, 30), b, 15)).join('')
-    : z === 'orch' ? [[.14, .3], [.86, .28], [.12, .8], [.88, .78], [.5, .14]].map(([p, q]) => ln(`M${x + w * p - 8} ${y + h * q} l-3 -11 M${x + w * p} ${y + h * q} v-14 M${x + w * p + 8} ${y + h * q} l4 -11`, b, 4)).join('') + el(x + w / 2, y + h * .72, 62, 14, T.zc.veg[0])
-    : [.3, .62, .94].map(k => ln(`M${x} ${y + h * k} Q${x + w / 2} ${y + h * k - 26} ${x + w} ${y + h * k}`, b, 13)).join('');
-  return re(x, y, w, h, r, a) + `<g clip-path="url(#${cid})">${m}</g>`;
+const zoneIn = (z, d, x = 6, y = 12, w = 232, h = 162) => {
+  const [a, b] = T.zc[z], cid = P + 'z' + (zoneIn.n = (zoneIn.n || 0) + 1), W = (yy, k = 13) => { let l = `M${x} ${yy}`; for (let i = 0; i < w; i += k * 2) l += ` q${k / 2} -8 ${k} 0 t${k} 0`; return l; };
+  DEFS[cid] = `<clipPath id="${cid}"><path d="${d}"/></clipPath>`;
+  const m = z === 'paddy' ? [.22, .5, .78].map(k => ln(W(y + h * k), b, 4)).join('') : z === 'veg' ? [.36, .64, .92].map(k => ln(W(y + h * k, 30), b, 14)).join('')
+    : z === 'orch' ? [[.2, .36], [.8, .34], [.2, .74], [.82, .72], [.5, .16]].map(([p, q]) => ln(`M${x + w * p - 8} ${y + h * q} l-3 -11 M${x + w * p} ${y + h * q} v-14 M${x + w * p + 8} ${y + h * q} l4 -11`, b, 4)).join('') + el(122, 130, 58, 13, T.zc.veg[0])
+    : [.3, .6, .9].map(k => ln(`M${x} ${y + h * k} Q${x + w / 2} ${y + h * k - 26} ${x + w} ${y + h * k}`, b, 13)).join('');
+  return pa(d, a, N) + `<g clip-path="url(#${cid})">${m}</g>`;
 };
 const ZN = { paddy: '水田', veg: '菜園', orch: '果園', tea: '茶園' };
 const ZI = { paddy: () => ln('M0 13 Q-4 -2 -11 -9 M0 13 Q0 -4 0 -13 M0 13 Q5 -2 11 -9', '#c9a030', 3) + [[-11, -10], [0, -14], [11, -10]].map(([x, y]) => ci(x, y, 4, '#ffd347')).join(''), veg: () => at(0, 0, .95, EM.farm), orch: () => ci(0, 3, 11, '#f4483f') + ci(-4, -1, 3, '#ffb0a4') + ln('M0 -7 q0 -6 5 -8', '#6a4a2a', 3), tea: () => pa('M0 13 Q-17 4 -11 -12 Q3 -6 0 13 Q0 -6 13 -10 Q16 6 0 13Z', '#5fbb4e') };
@@ -90,35 +92,56 @@ const ZI = { paddy: () => ln('M0 13 Q-4 -2 -11 -9 M0 13 Q0 -4 0 -13 M0 13 Q5 -2 
 /* ---------- 介面 ---------- */
 const plate = (x, y, w, h, on, r = T.ui.r) => { const U = T.ui; return re(x, y + 5, w, h, Math.min(r, h / 2), U.fat) + re(x, y, w, h, Math.min(r, h / 2), on ? U.go : U.bg, `stroke="${U.bd}" stroke-width="3.5"`) + (U.st ? re(x + 5, y + 5, w - 10, h - 10, Math.min(r, h / 2) - 4, 'none', `stroke="${U.bd}" stroke-width="1.8" stroke-dasharray="6 4"`) : ''); };
 const pill = (x, y, w, h, t, on, ic, fs = 22) => `<g data-box="${t}">${plate(x, y, w, h, on)}${ic ? at(x + 27, y + h / 2, .92, ic) : ''}${tx(x + w / 2 + (ic ? 15 : 0), y + h / 2 + fs * .36, fs, T.ui.tx, t)}</g>`;
-const topBar = (cur, need, bd) => {
-  let x = 12; const tabs = ['農場', '牧場', '漁港', '加工坊', '雜貨舖', '銀行'].map(t => { const w = t.length * 22 + 40, s = pill(x, 66, w, 40, t, t === cur, '', 21); x += w + 12; return s; }).join('');
-  let nx = 24; const chips = need.map(([ic, t, ok]) => { const w = 132, s = re(nx, 124, w, 38, 14, ok ? '#c9f2b4' : '#ffffff', `stroke="${T.ui.bd}" stroke-width="2.4"`) + at(nx + 24, 143, .9, ic) + tx(nx + 80, 150, 20, '#4a3440', t); nx += w + 10; return s; }).join('');
-  return tabs + plate(12, 116, 640, 50) + chips + pill(664, 116, 178, 50, '交訂單 1', 1, IC['佈告欄']) + pill(900, 12, 112, 46, '返回') + pill(900, 72, 112, 46, '說明');
-};
-const STAT = { ripe: ['收成', '#ffd94a', '#e8960a'], dry: ['澆水', '#b4e6ff', '#3f9fd8'], wait: ['2:30', '#ffffff', ''], none: ['種東西', '#ffffff', ''] };
 const drop1 = pa('M0 -13 Q11 1 8 7 Q0 15 -8 7 Q-11 1 0 -13Z', '#58bff0'), clock = ci(0, 0, 11, '#ffffff', 'stroke="#9a7ac0" stroke-width="3"') + ln('M0 -6 V0 H5', '#9a7ac0', 3), leaf2 = ln('M0 12 V0', '#5aae46', 4) + pa('M0 2 Q-14 2 -13 -10 Q-1 -9 0 2 Q0 -11 13 -11 Q13 2 0 2Z', '#7fd05e'), bask = ln('M-9 -1 Q0 -20 9 -1', '#a8683a', 3) + pa('M-13 -2 H13 L9 12 H-9Z', '#e8a85c');
 
+/* 上面只留一塊牌子(和小鎮地圖一樣)、需求和佈告欄;返回、說明在右上角 */
+const hud = (name, need) => {
+  let x = 184; const chips = need.map(([ic, t, ok]) => { const s = re(x, 21, 96, 36, 18, ok ? '#c9f2b4' : '#ffffff', `stroke="${T.ui.bd}" stroke-width="2.2"`) + at(x + 22, 39, .84, ic) + tx(x + 62, 46, 19, '#4a3440', t); x += 104; return s; }).join('');
+  return `<g data-box="hud">${plate(12, 12, x - 4, 54)}${tx(30, 47, 23, T.ui.tx, name + ' Lv 3', 'start')}${chips}</g>` + round(x + 42, 39, 27, IC['佈告欄'], 1) + ci(x + 63, 18, 12, '#f0525c', 'stroke="#fff" stroke-width="2.5"') + tx(x + 63, 24, 16, '#ffffff', '1') + pill(900, 12, 112, 46, '返回') + pill(900, 70, 112, 46, '說明');
+};
+const round = (x, y, r, ic, on) => ci(x, y + 5, r, T.ui.fat) + ci(x, y, r, on ? T.ui.go : T.ui.bg, `stroke="${T.ui.bd}" stroke-width="3.5"`) + at(x, y, r / 24, ic);
+const tool = (x, y, ic, t) => `<g data-box="${t}">${round(x, y, 31, ic)}${re(x - t.length * 9.5 - 8, y + 27, t.length * 19 + 16, 25, 12.5, T.ui.bg, `stroke="${T.ui.bd}" stroke-width="2.2"`)}${tx(x, y + 46, 18, T.ui.tx, t)}</g>`;
+// 頭上的泡泡,和小鎮地圖的居民一樣
+const bub = (x, y, ic, c = '#ffffff', t = '') => { const w = t ? 82 : 50; return pa(`M${x - 8} ${y + 20} L${x} ${y + 32} L${x + 8} ${y + 20}Z`, c, `stroke="${T.ui.bd}" stroke-width="3"`) + re(x - w / 2, y - 22, w, 44, 16, c, `stroke="${T.ui.bd}" stroke-width="3"`) + pa(`M${x - 7} ${y + 17} h14 v5 h-14Z`, c, N) + at(t ? x - 22 : x, y, 1, ic) + (t ? tx(x + 14, y + 7, 19, '#4a3440', t) : ''); };
+const plank = (x, y, t, fs = 19) => { const w = t.length * fs * .82 + 26; return `<g data-box="${t}">${re(x - w / 2, y - 15, w, 31, T.ui.st ? 8 : 15, T.ui.bg, `stroke="${T.ui.bd}" stroke-width="3"`)}${tx(x, y + 7, fs, T.ui.tx, t)}</g>`; };
+const road = (d, w, c, e) => ln(d, e, w + 9) + ln(d, c, w);
+
 /* ---------- 一張農場 ---------- */
-const FX = [12, 264, 516, 768], FY = [224, 414], ZK = ['paddy', 'veg', 'orch', 'tea'];
-const PLAN = [['rice', 1, 'ripe'], ['carrot', 1, 'dry'], ['apple', 1, 'ripe'], ['tea', 1, 'wait'], ['rice', 0, 'wait'], ['cabbage', 1, 'ripe'], ['none', 0, 'none'], ['tea', 1, 'dry']];
+const ZK = ['paddy', 'veg', 'orch', 'tea'];
+const PLAN = [['rice', 1, 'ripe'], ['carrot', 1, 'dry'], ['apple', 1, 'ripe'], ['tea', 1, 'wait'], ['rice', 0, ''], ['cabbage', 1, 'ripe'], ['none', 0, 'none'], ['tea', 1, 'dry']];
+let AV = [];      // 空地上撒小東西時要避開的地方 [x, y, 寬一半, 高一半]
 function farmPic() {
-  const signs = ZK.map((z, i) => pill(FX[i] + 40, 176, 164, 40, ZN[z], 0, ZI[z]())).join('');
-  const plots = PLAN.map(([c, r, st], i) => { const z = ZK[i % 4], [t, col, bd] = STAT[st], ic = { ripe: bask, dry: drop1, wait: clock, none: leaf2 }[st], w = t.length * 20 + 62; return at(FX[i % 4], FY[i >> 2], 1, CROP[c](r) + (bd ? re(...(T.ring || [2, 2, 240, 180, 26]), 'none', `stroke="${bd}" stroke-width="5" opacity=".95"`) : '') + `<g data-box="${t}">${re(122 - w / 2, 141, w, 36, T.ui.st ? 10 : 18, col, `stroke="${bd || T.ui.bd}" stroke-width="3"`)}${at(122 - w / 2 + 24, 159, .8, ic)}${tx(122 + 14, 166, 20, '#4a3440', t)}</g>`); }).join('');
-  const beds = PLAN.map((_, i) => at(FX[i % 4], FY[i >> 2], 1, T.plot(ZK[i % 4], i))).join('');      // 田先全部畫完,下一排的花邊才不會蓋到上一排的按鈕
-  const eel = T.eelHole ? T.eelHole() : el(512, 762, 92, 20, T.sand || '#ffe2a0', `stroke="${dk(T.sand || '#ffe2a0', .3)}" stroke-width="3"`);
-  return T.bg('farm') + T.fence('farm') + beds + plots + signs + `<image href="../../img/eels/eel_a_base_happy.png" x="460" y="664" width="104" height="100" preserveAspectRatio="xMidYMin slice"/>` + eel
-    + topBar('農場', [[ZI.paddy(), '6/6', 1], [EM.farm, '1/3'], [ZI.orch(), '0/2']], '') + pill(292, 608, 440, 46, '收成 3 種作物   2/3', 0, IC['小鎮日記'])
-    + [['1 級', 12, at(0, 0, 1.1, pa(star(13), '#ffc93c'))], ['季節', 92, ring(0, 0, 7.5, 7.5, 5, (x, y) => ci(x, y, 6, '#ff9dbd')) + ci(0, 0, 4.4, '#ffe27a')], ['圖鑑', 856, IC['小鎮日記']], ['市集', 936, EM.shop]].map(([t, x, ic]) => `<g data-box="${t}">${plate(x, 682, 72, 74, 0, 18)}${at(x + 36, 708, 1.1, ic)}${tx(x + 36, 746, 18, T.ui.tx, t)}</g>`).join('');
+  const [ex, ey] = T.eel || [470, 700]; AV = T.fl.map(([x, y, s]) => [x, y, 128 * s, 104 * s]).concat([[ex + 90, ey - 10, 250, 70], [850, 700, 200, 70], [300, 40, 330, 50], [950, 60, 90, 70]], T.fav || []);
+  const F = T.fl.map(([x, y, s, r = 0], i) => [x, y, s, r, i]).sort((a, b) => a[1] - b[1]);
+  const beds = F.map(([x, y, s, r, i]) => { const [c, g, st] = PLAN[i], z = ZK[i % 4]; return `<g transform="translate(${x} ${y}) rotate(${r || 0}) scale(${s}) translate(-122 -92)">${T.plot(z, i)}${st === 'ripe' ? pa(blob(i, 6), 'none', 'stroke="#ffcf2e" stroke-width="7"') : ''}${CROP[c](g)}</g>`; }).join('');
+  const marks = F.map(([x, y, s, r, i]) => { const st = PLAN[i][2], bx = x + 74 * s, by = y - 84 * s; return (i < 4 ? plank(x - 30 * s, y + 88 * s, ZN[ZK[i]]) : '') + (st === 'ripe' ? bub(bx, by, bask, '#ffe27a') : st === 'dry' ? bub(bx, by, drop1) : st === 'wait' ? bub(bx, by, clock, '#ffffff', '2:30') : st === 'none' ? bub(x, y - 30 * s, leaf2) : ''); }).join('');
+  const t = '收成 3 種作物,已經 2 種了!', say = pa(`M${ex + 52} ${ey - 24} l-18 14 l20 6Z`, '#ffffff', `stroke="${T.ui.bd}" stroke-width="3"`) + re(ex + 50, ey - 52, 300, 46, 23, '#ffffff', `stroke="${T.ui.bd}" stroke-width="3"`) + pa(`M${ex + 51.6} ${ey - 24} v11 h4 v-13Z`, '#ffffff', N) + tx(ex + 200, ey - 22, 20, '#4a3440', t);
+  return T.bg('farm') + (T.fs ? T.fs() : '') + beds + (T.fs2 ? T.fs2() : '') + marks + `<svg x="${ex - 54}" y="${ey - 74}" width="108" height="92" viewBox="0 0 108 92"><image href="../../img/eels/eel_a_base_happy.png" width="108" height="104" preserveAspectRatio="xMidYMin slice"/></svg>`
+    + SE(ex, ey + 20, 62, 15, T.sand || '#ffe2a0') + say + hud('農場', [[ZI.paddy(), '6/6', 1], [EM.farm, '1/3'], [ZI.orch(), '0/2']]) + tool(818, 692, ring(0, 0, 7.5, 7.5, 5, (x, y) => ci(x, y, 6, '#ff9dbd')) + ci(0, 0, 4.4, '#ffe27a'), '季節') + tool(898, 692, IC['小鎮日記'], '圖鑑') + tool(978, 692, EM.shop, '市集');
 }
 /* ---------- 一張牧場 ---------- */
 const PEN = [['coop', '雞舍', 'hen', '4/8'], ['duck', '鴨池', 'duck', '2/6'], ['pig', '豬圈', 'pig', '2/4'], ['barn', '牛棚', 'cow', '4/4'], ['sheep', '羊圈', 'sheep', '4/6']];
-const HERD = [['hen', 96, 446, .92], ['chick', 164, 466, .9], ['chick', 206, 446, .8], ['cow', 330, 494, 1.14], ['duck', 486, 446, .95], ['ox', 622, 500, 1.14, 1], ['goat', 800, 474, 1.02], ['turkey', 944, 476, 1], ['sheep', 118, 616, 1.12], ['pig', 296, 626, 1.08, 1], ['duck', 426, 604, .92], ['cow', 546, 632, 1.14], ['sheep', 704, 620, 1.12, 1], ['hen', 824, 606, .95, 1], ['pig', 946, 632, .96]];
+// 誰住哪一間:動物從自己家附近出發,互相推開(也避開房子、池塘、按鈕),就不會疊在一起或排成一列
+const HERD = [['cow', 3], ['ox', 3], ['sheep', 4], ['sheep', 4], ['goat', 4], ['pig', 2], ['hen', 0], ['chick', 0], ['chick', 0], ['turkey', 0]];
+const FAR = y => .56 + Math.max(0, y - 260) / 400 * .46;      // 越遠越小
+function herdAt() {
+  const r = rng(T.seed || 9), [cx, cy, a, b] = T.past, fix = T.rl.map(([x, y, s]) => [x, y - 34 * s, 98 * s, 84 * s]).concat([[...T.pond.slice(0, 2), T.pond[2] + 20, T.pond[3] + 26], [165, 712, 180, 52], [890, 716, 150, 46]], T.rav || []);
+  const H = HERD.map(([k, h]) => { const [x, y] = T.rl[h]; return { k, x: x + (cx - x) * (.35 + r() * .45) + (r() - .5) * 190, y: y + (cy - y) * .5 + 40 + r() * 90, w: ['cow', 'ox', 'sheep', 'goat', 'pig'].includes(k) ? 80 : k === 'chick' ? 26 : 58 }; });
+  for (let n = 0; n < 260; n++) {
+    for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) { const p = H[i], q = H[j], dx = q.x - p.x || .1, dy = (q.y - p.y) * 1.25, d = Math.hypot(dx, dy) || .1, k = ((p.w * FAR(p.y) + q.w * FAR(q.y)) * 1.06 - d) / 2; if (k > 0) { p.x -= dx / d * k; q.x += dx / d * k; p.y -= dy / d * k / 1.25; q.y += dy / d * k / 1.25; } }
+    H.forEach(o => { fix.forEach(([x, y, w, h]) => { const A = w + o.w * FAR(o.y) * .8, B = h + 40 * FAR(o.y), my = o.y - 42 * FAR(o.y), u = (o.x - x) / A, v = (my - y) / B, d = Math.hypot(u, v); if (d < 1) { const e = (1 - d) * .5; o.x += (u / (d || 1)) * A * e; o.y += (v / (d || 1)) * B * e; } });
+      const u = (o.x - cx) / a, v = (o.y - cy) / b, d = Math.hypot(u, v); if (d > 1) { o.x = cx + u / d * a; o.y = cy + v / d * b; } });
+  }
+  return H.sort((p, q) => p.y - q.y);
+}
 function ranchPic() {
-  const pens = PEN.map(([k, n, sp, q], i) => at(12 + 202 * i, 178, 1, T.house(k, i, sp) + `<g data-box="${n}">${plate(22, 134, 146, 36)}${tx(95, 159, 20, T.ui.tx, `${n} ${q}`)}</g>`)).join('');
-  const care = [0, 3].map(i => at(12 + 202 * i + 22, 200, 1, ci(0, 0, 21, '#ffffff', `stroke="${T.ui.bd}" stroke-width="3.5"`) + at(0, 0, .95, drop1))).join('') + at(12 + 202 + 170, 202, 1, ci(0, 0, 21, '#ffd94a', `stroke="${T.ui.bd}" stroke-width="3.5"`) + bask);
-  const herd = HERD.map(([k, x, y, s, f], i) => at(x, y, s, `<g transform="scale(${f ? -1 : 1} 1)">${BODY[k]()}${T.hat && i % 3 === 0 && k !== 'chick' ? (['cow', 'ox', 'pig', 'sheep', 'goat'].includes(k) ? at(-26, -(T.leg || 22) - 44 - 26 * (T.hs || 1), 1, T.hat(i)) : at(-15, -58 - 24 * (T.hs || 1), .8, T.hat(i))) : ''}</g>`)).join('');
-  let x = 24; const bar = [['小動物攤', at(0, 1, .42, HEAD.chick())], ['孵蛋器', el(0, 0, 9, 12, '#fff1d6', 'stroke="#d9a86a" stroke-width="2.4"')], ['牧場動物', IC['小鎮日記']], ['帶去吃草', leaf2]].map(([t, ic], i) => { const w = t.length * 24 + 84, s = pill(x, 700, w, 52, t, i === 3, ic, 24); x += w + (1024 - 48 - 4 * 84 - 15 * 24) / 3; return s; }).join('');
-  return T.bg('ranch') + pens + T.fence('ranch') + herd + care + topBar('牧場', [[el(0, 0, 9, 12, '#fff1d6', 'stroke="#d9a86a" stroke-width="2.4"'), '4/4', 1], [`<g stroke="#7a93b8" stroke-width="2.2">${EM.ranch}</g>`, '1/2']], '') + bar;
+  const H = herdAt(), [px, py, pa1, pb] = T.pond; AV = H.map(o => [o.x, o.y - 30, 66, 60]).concat(T.rl.map(([x, y, s]) => [x, y - 40 * s, 105 * s, 100 * s]), [[px, py, pa1 + 14, pb + 14], [165, 712, 190, 62], [890, 716, 160, 60], [300, 40, 300, 50], [950, 60, 90, 70]], T.rav || []);
+  const items = T.rl.map(([x, y, s, rot], i) => { const [k, n, sp, q] = PEN[i]; return [y, `<g transform="translate(${x} ${y}) rotate(${rot || 0}) scale(${s}) translate(-95 -136)">${T.house(k, i, sp)}</g>` + plank(x, y + 12, n + ' ' + q, 18)]; })
+    .concat(H.map((o, i) => { const s = FAR(o.y) * (o.k === 'chick' ? .95 : 1.05), k = o.k, big = o.w > 60; return [o.y, at(Math.round(o.x), Math.round(o.y), s.toFixed(2), `<g transform="scale(${o.x < T.past[0] ? -1 : 1} 1)">${BODY[k]()}${T.hat && i % 3 === 0 && k !== 'chick' ? (big ? at(-26, -(T.leg || 22) - 44 - 26 * (T.hs || 1), 1, T.hat(i)) : at(-15, -58 - 24 * (T.hs || 1), .8, T.hat(i))) : ''}</g>`)]; })).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('');
+  const swim = (pa1 < 80 ? [[-.36, -.1, 1], [.44, .3, -1]] : [[-.5, -.14, 1], [.06, .4, 1], [.56, -.16, -1]]).map(([u, v, f]) => { const x = px + pa1 * u, y = py + pb * v, s = FAR(py) * .9; return at(x, y, s, `<g transform="scale(${f} 1)">${S('M-24 -20 Q-20 6 8 6 Q34 6 40 -26 Q26 -20 10 -32 Q-18 -40 -24 -20Z', ac('duck'))}${SE(-14, -30, 12, 6, '#ffffff')}${at(-15, -42, .95 * (T.hs || 1), HEAD.duck())}</g>` + ln('M-38 8 q10 -7 20 0 t20 0 t20 0 t20 0', T.zc.paddy[1], 4)); }).join('');
+  const marks = [[3, drop1], [0, bask, '#ffe27a'], [4, drop1]].map(([i, ic, c]) => { const [x, y, s] = T.rl[i]; return bub(x + 62 * s, y - 128 * s, ic, c); }).join('');
+  return T.bg('ranch') + (T.rs ? T.rs() : '') + (T.pondArt ? T.pondArt() : S(oval(px, py, pa1, pb), T.zc.paddy[0]) + ln(`M${px - pa1 * .6} ${py - pb * .5} h34 M${px + pa1 * .2} ${py - pb * .62} h26 M${px - pa1 * .1} ${py + pb * .66} h40`, T.zc.paddy[1], 4)) + swim + items + marks
+    + hud('牧場', [[el(0, 0, 9, 12, '#fff1d6', 'stroke="#d9a86a" stroke-width="2.4"'), '4/4', 1], [`<g stroke="#7a93b8" stroke-width="2.2">${EM.ranch}</g>`, '1/2']]) + tool(52, 692, at(0, 2, .72, HEAD.chick()), '動物攤') + tool(142, 692, el(0, 0, 10, 13, '#fff1d6', 'stroke="#d9a86a" stroke-width="2.6"'), '孵蛋器') + tool(232, 692, IC['小鎮日記'], '圖鑑') + pill(806, 686, 200, 58, '帶去吃草', 1, leaf2, 25);
 }
 /** 把 10 種風格畫到頁面上:which = 'farm' 或 'ranch' */
 function showFR(L, which, box) {
