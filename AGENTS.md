@@ -182,7 +182,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 
 - iPad 用的繁體中文網頁遊戲（靜態 PWA），主要玩家 12 歲。照顧花園鰻、到台灣和日本冒險、玩小遊戲學自然知識。
 - **純 Web**：HTML、CSS、JavaScript，沒有框架、沒有打包、沒有編譯。`index.html` 用 `<script>` 依序載入，改完重新整理就看得到。唯一的執行期套件是 `vendor/planck.min.js`（物理引擎）。
-- **JS 有 105 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 104 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
+- **JS 有 106 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 105 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
 - **全域腳本**：檔案共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。改函式前先搜尋整個專案有沒有別的檔也在改它。
 - 預計未來用 **Capacitor** 打包成 App（還沒開始，見第 18 節）。
 
@@ -250,6 +250,7 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 | `guard_content.js` | 新塔、3-5-5 進化樹、合體、戰術領域、互動的資料 |
 | `guard_data.js` | 編輯器寫回的覆蓋檔，最後載入 |
 | `guard_auto.js`、`guard_ui.js` | 英雄自動戰鬥、畫面 |
+| `guard_art.js` | 圖片：用到才載入、還沒好就用 Emoji；Emoji 對圖示的表 `GD_ICO`、每張地圖的裝飾 `GD_SCN`、背景 `gdScene`。圖在 `img/guard/`，由 `tools/guard_art.js` 畫 |
 | `guard_lv.js` | 18 張地圖（虛線格子）、6 章普通 36 關 + 困難 36 關 |
 | `guard_bal.js` | 平衡計算（遊戲不載入） |
 | `tools/guard_editor.html`、`tools/guard_dashboard.html` | 編輯器、唯讀試看板 |
@@ -287,6 +288,8 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
 | `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
 | `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
+| `node tools/gd_art_test.js` | 每座塔、合體塔、害蟲、機關、地上區域、圖示、地圖裝飾都有圖，也沒有多出來的。加了新塔、害蟲、地圖就跑 |
+| `node tools/guard_art.js [類別/代號]` | 重畫守護家園的場景、塔、害蟲、圖示（`--sheet x.png` 另外排總表），要有 playwright 和 Pillow。共用的畫法在 `tools/art_kit.js`，改了補給箱卡片也會變 |
 
 - 改了關卡、塔、害蟲的數值：跑整章實戰驗證 `gd_campaign.js`，再用 `gd_bal.js` 看數值有沒有偏掉。
 - `tools/gd_smoke_edit.js` 是 `gd_smoke.js` 用的模組，不能單獨跑；`gd_fix.js`、`gd_test_nodes.js` 是測試資料。
@@ -327,7 +330,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 | 要不要進 App | 檔案 |
 |---|---|
-| 要 | `index.html`、`style.css`、`index.html` 載入的 104 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
+| 要 | `index.html`、`style.css`、`index.html` 載入的 105 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
 | 不要 | `tools/`（含編輯器、試看板）、`guard_bal.js`、`docs/`、`handoff_for_friend/`、所有 `*.md`、`.env`、`.scratch/`、`.github/`、`node_modules/`、`package*.json`、`serve.ps1` |
 | 待決定 | `eel_adventure/`（闖關篇，目前停用）；`audio/`、`img/` 合計約 320 MB，全部放進去還是分批下載；`img/` 裡遊戲還沒用到的圖 |
 

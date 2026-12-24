@@ -127,6 +127,6 @@ function pestBook() {
   const P = S.pests || {}, got = PESTS.filter(p => P[p.id]).length;
   overlay('要小心的生物', `<div class="row" style="background:#fff7d6;display:block;font-size:22px">${zh('這些生物不是朋友。遇到的時候:不要碰、離遠一點、告訴大人。')} ${zh(got + ' / ' + PESTS.length)}</div>` + PESTS.map(p => {
     const k = P[p.id];
-    return `<div class="row" style="display:block;${k ? '' : 'opacity:.5'}"><span style="font-size:44px">${k ? p.em : '❔'}</span> ${zh(k ? p.n : '還沒遇到')} ${k ? `<small style="color:#c0392b">${zh(p.kind)}</small><div style="margin-top:4px">${zh(p.b)}</div>` : `<div style="color:#8a6a2a">${zh('出門冒險,有機會遇到')}</div>`}</div>`;
+    return `<div class="row" style="display:block;${k ? '' : 'opacity:.5'}"><span style="font-size:44px">${k ? imgE('guard/pests/' + p.id + '.webp', 'width:84px;height:66px;object-fit:contain;vertical-align:middle', p.em) : '❔'}</span> ${zh(k ? p.n : '還沒遇到')} ${k ? `<small style="color:#c0392b">${zh(p.kind)}</small><div style="margin-top:4px">${zh(p.b)}</div>` : `<div style="color:#8a6a2a">${zh('出門冒險,有機會遇到')}</div>`}</div>`;
   }).join(''));
 }

@@ -67,7 +67,7 @@ const GD_ZONE = { fog: 'rgba(255,255,255,.45)', poison: 'rgba(120,200,60,.32)', 
 // 視窗裡的一列字:.row 是 flex,字直接放進去會被標點切成好幾欄,外面再包一層才會正常換行
 const gdRow = (html, st = '') => `<div class="row" style="font-size:22px;${st}"><div style="flex:1;min-width:0">${html}</div></div>`;
 const GD_GROW_K = '昆蟲的外殼硬硬的,不會跟著長大。幼蟲吃得夠多,就會蛻皮,換上一件更大的新外殼;每蛻一次皮,就長大一齡。';      // 守護家園知識句清單.md 查證過
-const gdComboTxt = c => c.t.map(t => GD.TOWERS[t].em + GD.TOWERS[t].n).join('加') + (c.r ? '(' + GD.REACT[c.r].em + GD.REACT[c.r].n + ')' : '') +
+const gdComboTxt = c => c.t.map(t => gdTT(t) + GD.TOWERS[t].n).join('加') + (c.r ? '(' + gdTI(GD.REACT[c.r].em) + GD.REACT[c.r].n + ')' : '') +
   Object.entries(c.h || {}).map(([id, t]) => ',叫' + gdHeroName(id) + '站在' + GD.TOWERS[t].n + '旁邊').join('');      // 失敗畫面的奇效組合說明
 const GD_CHEER = ['沒關係!害蟲這次比較多,換個方法再試一次。', '差一點點!試試把塔蓋在不一樣的地方。', '每一次重來,都更了解害蟲一點。再來一次!'];
 
@@ -75,28 +75,33 @@ const GD_CHEER = ['沒關係!害蟲這次比較多,換個方法再試一次。',
 const gdBadge = o => {
   const S = o.sh || GD.shares(o.pAtk || o.mAtk || o.tAtk ? { pAtk: GD.lvArr(o.pAtk, 1), mAtk: GD.lvArr(o.mAtk, 1), tAtk: GD.lvArr(o.tAtk, 1) } : {}, o.sc === 'magic'), e = (o.tags || []).filter(t => GD.ELEM[t]);
   const chip = (t, c) => `<span style="display:inline-block;padding:0 8px;margin:2px 4px 2px 0;border-radius:12px;font-size:16px;color:#fff;background:${c}">${t}</span>`;
-  return e.map(t => chip(GD.ELEM[t].em + zh(GD.ELEM[t].n), GD.ELEM[t].c)).join('') + [['⚔️', '物理', '#8a6a3a'], ['✨', '魔法', '#7a55c0'], ['🎯', '真實', '#55606e']].filter((x, i) => S[i] >= .1).map(x => chip(x[0] + zh(x[1]), x[2])).join('');
+  return e.map(t => chip(gdTI(GD.ELEM[t].em) + zh(GD.ELEM[t].n), GD.ELEM[t].c)).join('') + [['⚔️', '物理', '#8a6a3a'], ['✨', '魔法', '#7a55c0'], ['🎯', '真實', '#55606e']].filter((x, i) => S[i] >= .1).map(x => chip(x[0] + zh(x[1]), x[2])).join('');
 };
 /** 佔地的小方格圖(寬 × 高,一格一個小方塊)和文字「佔 2 格」 */
 const gdFoot = D => { const [w, h] = GD.fpOf(D); return `<span class="gdfoot" style="display:inline-grid;grid-template-columns:repeat(${w},10px);gap:2px;vertical-align:middle;margin:0 5px">${'<i style="width:10px;height:10px;border-radius:2px;background:#8a5a1a"></i>'.repeat(w * h)}</span>`; };
 const gdFootTxt = D => '<span style="white-space:nowrap">' + gdFoot(D) + zh('佔 ' + GD.cells(D) + ' 格') + '</span>';
+/** 進化的記號:每一級一個小圖形,形狀 = 選了 A~E 哪一種,顏色 = 第 3 級黃、第 6 級橘、第 9 級紅,融合是紫色星星。地圖上的塔和進化樹的卡片畫同一個(中心在 0,0,半徑 10) */
+const GD_MARK = ['M-9 0A9 9 0 1 1 9 0A9 9 0 1 1 -9 0Z', 'M0 -11L11 0L0 11L-11 0Z', 'M0 -10L10 8H-10Z', 'M-8 -8H8V8H-8Z', 'M-5 -9H5L10 0L5 9H-5L-10 0Z', 'M0 -11L3 -4L11 -3L5 3L7 10L0 6L-7 10L-5 3L-11 -3L-3 -4Z'], GD_MARKC = { 1: '#ffd23d', 2: '#ff9a2e', 3: '#e8483c', X: '#a06fd6' };
+const gdMark = id => (id[0] === 'X' ? [GD_MARK[5], GD_MARKC.X] : [GD_MARK[Math.max(0, 'ABCDE'.indexOf(id[1]))], GD_MARKC[id[0]] || GD_MARKC[1]]);
+const gdMarkSvg = id => { const [d, c] = gdMark(id); return `<svg viewBox="-13 -13 26 26" width="18" height="18"><path d="${d}" fill="${c}" stroke="#6a3a1e" stroke-width="2.4" stroke-linejoin="round"/></svg>`; };
+const gdFieldK = F => Object.keys(GD.FIELD).find(k => GD.FIELD[k] === F);
 /** 進化樹:三層(3 → 5 → 5)加融合,照「要先走過」畫線;一層一列,上下捲。o:{ W, t }(關卡裡點塔打開,會標出走過的和現在能選的) */
 function gdEvo(k, o = {}, back) {
   const T = GD.TOWERS[k], sp = GD.SPEC[k] || {}, W = o.W || null, t = o.t || null, tk = W ? W.tk : gdTk(), path = (t && t.specPath) || [], can = (t && GD.picks(t)) || [], nm = id => sp[id].n;
-  const ov = overlay('🌳 ' + T.em + ' ' + T.n + '進化樹', '', back, '好了'), pn = ov.querySelector('.panel'), pb = ov.querySelector('.pb'); pn.classList.add('wide');
+  const ov = overlay('🌳 ' + gdTT(k) + ' ' + T.n + '進化樹', '', back, '好了'), pn = ov.querySelector('.panel'), pb = ov.querySelector('.pb'); pn.classList.add('wide');
   const tech = key => { if (!key) return ''; const on = !!tk[key], X = GD.techOf(key); return `<div style="margin-top:4px;color:${on ? '#2c7a2c' : '#b04a00'}">${on ? '✅' : '🔒'} ${zh((on ? '' : '要點亮') + (X ? X.n : key))}</div>`; };
   const card = id => {
     const N = sp[id], on = path.includes(id), now = can.includes(id), why = now ? GD.pickWhy(W, t, id) : '', c = W ? GD.cost(W, k, N.lv, 0, id) : Math.round(GD.lvCost(T, N.lv) * (N.cm || 1)), R = GD.specReqs(k, id);
     const req = N.fus ? '⛓️ ' + zh('場上同時要有:' + (N.field || []).map(([a, b]) => (a === k ? '' : GD.TOWERS[a].n) + '「' + GD.SPEC[a][b].n + '」').join('和')) : R.length > 1 ? (N.reqMode === 'all' ? '⛓️ ' + zh('兩個都要') : '🔀 ' + zh('走過一個就行')) : '';
     return `<div data-n="${id}" style="min-width:0;box-sizing:border-box;border-radius:14px;padding:6px 8px;font-size:16px;line-height:1.5;overflow-wrap:anywhere;background:${on ? '#d9f5c8' : now && !why ? '#fff3c4' : '#fff'};border:3px ${N.fus ? 'dashed #e0503c' : 'solid ' + (on ? '#5fb04a' : now && !why ? '#e8b400' : '#e4dcc0')}">` +
-      `<b>${on ? '✅ ' : ''}${N.lv === 9 && !N.fus ? '⭐' : ''}${N.fus ? '🧬' : ''}${id[0] === 'X' ? '' : id[0] + '-' + id.slice(1) + ' '}${zh(N.n)}</b> <span style="white-space:nowrap">🏅${c}</span><br>${zh(N.d)}${req ? `<div style="margin-top:4px;color:#8a5a00">${req}</div>` : ''}${tech(N.tech)}${N.power ? '<div>🔌 ' + zh('要有電') + '</div>' : ''}</div>`;
+      `<span class="gdnode">${gdTT(k)}${gdMarkSvg(id)}</span><b>${on ? '✅ ' : ''}${N.lv === 9 && !N.fus ? '⭐' : ''}${N.fus ? '🧬' : ''}${id[0] === 'X' ? '' : id[0] + '-' + id.slice(1) + ' '}${zh(N.n)}</b> <span style="white-space:nowrap">🏅${c}</span><br>${zh(N.d)}${req ? `<div style="margin-top:4px;color:#8a5a00">${req}</div>` : ''}${tech(N.tech)}${N.power ? '<div>🔌 ' + zh('要有電') + '</div>' : ''}</div>`;
   };
   const ids = lv => Object.keys(sp).filter(id => sp[id].lv === lv && !sp[id].fus), tier = (lv, name) => `<div style="font-size:18px;margin:14px 0 4px"><b>${zh('第 ' + lv + ' 級:' + name)}</b></div><div class="gdtier" style="display:grid;grid-template-columns:repeat(${Math.max(1, ids(lv).length)},minmax(0,1fr));gap:8px;align-items:start">${ids(lv).map(card).join('')}</div>`;
   const fus = Object.keys(sp).filter(id => sp[id].fus), mg = Object.entries(GD.MERGE).filter(([, M]) => M.from.some(f => f[0] === k));
   const evoHtml = `<div style="position:relative"><svg class="gdlines" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></svg><div style="position:relative">` +
     `<div style="font-size:18px">${gdBadge(t ? t.stat : T)}${gdFootTxt(T)}${zh(',進化以後佔的格子一樣多')}</div>${tier(3, '選一種')}${tier(6, '再選一種')}${tier(9, '終極奇觀')}` +
     (fus.length ? `<div style="font-size:18px;margin:16px 0 4px"><b>🧬 ${zh('融合黑科技(第 9 級)')}</b></div><div style="display:grid;grid-template-columns:repeat(${fus.length},minmax(0,1fr));gap:8px;align-items:start">${fus.map(card).join('')}</div>` : '') + '</div></div>';
-  const mgHtml = mg.length ? `<div style="font-size:18px;margin:16px 0 4px"><b>🤝 ${zh('兩座塔合體(都要第 6 級以上、靠在一起)')}</b></div>` + mg.map(([, M]) => `<div style="background:#fff;border:3px solid ${GD_SC[M.D.sc]};border-radius:14px;padding:6px 10px;margin:4px 0;font-size:16px;line-height:1.5"><b>${M.D.em} ${zh(M.D.n)}</b> 🏅${W ? GD.mergeFee(W, M) : M.fee}<br>${M.from.map(([a, b]) => GD.TOWERS[a].em + zh(GD.TOWERS[a].n + (b && b.length ? '(' + b.map(x => GD.SPEC[a][x].n).join('或') + ')' : ''))).join(' ➕ ')} ➡️ ${gdFootTxt(M.D)}<br>${zh(M.D.d)}${tech(M.tech)}</div>`).join('') : '';
+  const mgHtml = mg.length ? `<div style="font-size:18px;margin:16px 0 4px"><b>🤝 ${zh('兩座塔合體(都要第 6 級以上、靠在一起)')}</b></div>` + mg.map(([, M]) => `<div style="background:#fff;border:3px solid ${GD_SC[M.D.sc]};border-radius:14px;padding:6px 10px;margin:4px 0;font-size:16px;line-height:1.5"><b>${gdTD(M.D)} ${zh(M.D.n)}</b> 🏅${W ? GD.mergeFee(W, M) : M.fee}<br>${M.from.map(([a, b]) => gdTT(a) + zh(GD.TOWERS[a].n + (b && b.length ? '(' + b.map(x => GD.SPEC[a][x].n).join('或') + ')' : ''))).join(' ➕ ')} ➡️ ${gdFootTxt(M.D)}<br>${zh(M.D.d)}${tech(M.tech)}</div>`).join('') : '';
   pb.innerHTML = evoHtml + mgHtml; pb.style.position = 'relative';
   const lines = () => {      // 照節點實際的位置畫線;融合的線用紅色虛線
     const sv = pb.querySelector('.gdlines'); if (!sv) return; const B = sv.getBoundingClientRect(), z = B.width / sv.clientWidth || 1, at = id => { const e = pb.querySelector(`[data-n="${id}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return { x: (q.left + q.width / 2 - B.left) / z, a: (q.top - B.top) / z, b: (q.bottom - B.top) / z }; };
@@ -112,7 +117,7 @@ function gdEvoBook(back) {
   const ov = overlay('🌳 進化樹', gdRow(zh('每一種塔都能進化三次:第 3、6、9 級各選一種。小方塊是蓋這座塔要佔幾格。點一種塔看看。'), 'background:#fff7d6'), back, '好了'), pb = ov.querySelector('.pb');
   Object.entries(GD.SCHOOLS).forEach(([s, X]) => {
     pb.insertAdjacentHTML('beforeend', gdRow('<b>' + X.em + ' ' + zh(X.n) + '</b>', 'background:' + GD_SC[s])); const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px'; pb.appendChild(d);
-    GD_ATK.filter(k => GD.TOWERS[k].sc === s).forEach(k => { const b = btn(GD.TOWERS[k].em + ' ' + GD.TOWERS[k].n, 0, 0, () => gdEvo(k)); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px'; b.insertAdjacentHTML('beforeend', gdFoot(GD.TOWERS[k])); d.appendChild(b); });
+    GD_ATK.filter(k => GD.TOWERS[k].sc === s).forEach(k => { const b = btn(gdTT(k) + ' ' + GD.TOWERS[k].n, 0, 0, () => gdEvo(k)); b.style.cssText += ';position:relative;left:auto;top:auto;font-size:20px;padding:4px 14px'; b.insertAdjacentHTML('beforeend', gdFoot(GD.TOWERS[k])); d.appendChild(b); });
   });
   return ov;
 }
@@ -156,22 +161,8 @@ GAMES.guard = (play, done, loc, Ls) => {
   /* ---------- 背景(只畫一次) ---------- */
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   const line = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); };
-  const bg = document.createElement('canvas'), bgG = hidpi(bg, BW, BH);
-  (c => {
-    c.fillStyle = M.bg; c.fillRect(0, 0, BW, BH);
-    const R = GD.rnd(3); c.fillStyle = 'rgba(70,130,50,.22)'; for (let i = 0; i < 260; i++) { c.beginPath(); c.arc(R() * BW, R() * BH, 1.5 + R() * 2.5, 0, 7); c.fill(); }
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    const E = GD.CELL, pad = GD.padMap(M), RT = M.routes.map(GD.route);
-    for (let i = 0; i < pad.length; i++) { const x = (i % GD.COLS + .5) * E, y = (Math.floor(i / GD.COLS) + .5) * E; if (!pad[i] && R() < .3 && RT.every(r => GD.near(r, x, y).dist > 50) && Math.hypot(x - M.home[0], y - M.home[1]) > 80) { c.globalAlpha = .75; c.font = '26px sans-serif'; c.fillText(M.deco[Math.floor(R() * M.deco.length)], x, y); c.globalAlpha = 1; } }
-    M.pads.forEach(([q, r, w, h]) => {      // 能蓋塔的虛線區塊:淺色底、細虛線分格、粗虛線外框
-      const x = q * E, y = r * E; c.fillStyle = 'rgba(255,255,255,.34)'; rr(c, x + 1, y + 1, w * E - 2, h * E - 2, 9); c.fill(); c.strokeStyle = 'rgba(70,95,45,.5)'; c.lineWidth = 1.5; c.setLineDash([5, 5]);
-      for (let i = 1; i < w; i++) { line(c, [[x + i * E, y + 3], [x + i * E, y + h * E - 3]]); c.stroke(); } for (let i = 1; i < h; i++) { line(c, [[x + 3, y + i * E], [x + w * E - 3, y + i * E]]); c.stroke(); }
-      c.strokeStyle = '#5d8a35'; c.lineWidth = 3; c.setLineDash([9, 6]); rr(c, x + 1.5, y + 1.5, w * E - 3, h * E - 3, 9); c.stroke(); c.setLineDash([]);
-    });
-    M.routes.forEach((p, i) => { const [e, f] = (M.water || [])[i] ? ['#4a8fc0', '#a8dcf4'] : M.stone ? ['#8d8d8d', '#cfcfcf'] : ['#b88a55', '#e6c891']; c.lineJoin = c.lineCap = 'round'; c.strokeStyle = e; c.lineWidth = 40; line(c, p); c.stroke(); c.strokeStyle = f; c.lineWidth = 32; line(c, p); c.stroke(); });      // 水道、石頭路、泥土路
-    M.routes.forEach(p => { c.font = '30px sans-serif'; c.fillText('🌿', Math.max(16, Math.min(BW - 16, p[0][0])), Math.max(16, Math.min(BH - 16, p[0][1]))); });
-    const [hx, hy] = M.home; c.font = '74px sans-serif'; c.fillText('🏡', hx - 8, hy - 16); c.font = '34px sans-serif'; c.fillText('🧑‍🌾', hx - 4, hy + 50);
-  })(bgG);
+  const bg = document.createElement('canvas'), bgG = hidpi(bg, BW, BH); let bgNew = true, bgT = 0;      // bgNew:有場景的圖剛載好,要重畫背景(最多 0.2 秒一次)
+  const offArt = [gdWatch(stage), (f => { GD_WAIT.add(f); return () => GD_WAIT.delete(f); })(p => { if (/^(props|grounds)/.test(p)) bgNew = true; })];
 
   /* ---------- 開局、重來 ---------- */
   function mk() {
@@ -225,7 +216,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       pbtn(r1, '🌳 科技樹 ⭐' + gdTechLeft(), () => techTree(render, LO.school)); pbtn(r1, '🧬 進化樹', () => gdEvoBook());
       pb.insertAdjacentHTML('beforeend', gdRow(SC.em + ' ' + zh(SC.n + '「' + SC.sub + '」:' + SC.d), 'background:#fff7d6;font-size:20px'));
       pb.insertAdjacentHTML('beforeend', gdRow('🏰 ' + zh('帶哪些塔:塔位 ' + slots + ' 個,至少要有一種' + SC.n + '的起手塔 🚩' + (SC.pol ? ';發電機、檢疫站不佔塔位' : '') + '。守護家園每過 3 關,塔位多 1 個;🎁 隱藏獎勵的塔不佔塔位。小方塊是蓋一座要佔幾格。')));
-      const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + (free(k) ? '🎁' : '') + T.em + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : '').insertAdjacentHTML('beforeend', gdFoot(T)); });
+      const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + (free(k) ? '🎁' : '') + gdTT(k) + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : '').insertAdjacentHTML('beforeend', gdFoot(T)); });
       if (gdInvN('辣椒') > 0 || chiliPaid) pbtn(r2, '🌶️ 用辣椒做火焰塔' + (chiliPaid ? '(這次已經用了)' : '(還有 ' + gdInvN('辣椒') + ' 個)'), () => { toggleChili(); render(); }, LO.chili ? 'ok' : '');
       pbtn(r2, '🎁 隱藏獎勵', hideTable);
       pb.insertAdjacentHTML('beforeend', gdRow('🦸 ' + zh('英雄:這一派最多帶 ' + SC.heroes + ' 位,點一下帶或不帶' + (av.length < 5 ? '。在出門冒險交到麻糬、餅乾、點點,牠們也能來幫忙' : ''))));
@@ -240,7 +231,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     overlay('🎁 隱藏獎勵', gdRow(zh('交到某些朋友,或用某種食材,那種塔就不佔塔位,可以多帶一種。還沒拿到的只看得到謎語,猜猜看是誰?'), 'background:#fff7d6') + GD_ATK.filter(k => GD_HIDE[k]).map(k => {
       const H = GD_HIDE[k], T = GD.TOWERS[k], got = H.food ? gdInvN(H.food) > 0 || chiliPaid : (S.friends || []).includes(H.by), nm = H.food || (FRIENDS[H.by] || { n: H.by }).n;
       const pic = !got ? '❓' : H.food ? ico(H.food) : face(H.by, 52);
-      return `<div class="row" style="font-size:20px;gap:10px;${got ? 'background:#e6f7e0' : ''}"><span style="flex:none;width:52px;height:52px;font-size:40px;text-align:center;line-height:52px">${pic}</span><div style="flex:1;min-width:0"><b>${got ? '✅ ' + zh(nm + ' → ' + T.n) : zh('❓ → ' + T.n)}</b> ${T.em}<br><span style="font-size:18px">${zh(got ? H.why : '謎語:' + H.q)}</span></div></div>`;
+      return `<div class="row" style="font-size:20px;gap:10px;${got ? 'background:#e6f7e0' : ''}"><span style="flex:none;width:52px;height:52px;font-size:40px;text-align:center;line-height:52px">${pic}</span><div style="flex:1;min-width:0"><b>${got ? '✅ ' + zh(nm + ' → ' + T.n) : zh('❓ → ' + T.n)}</b> ${gdTT(k)}<br><span style="font-size:18px">${zh(got ? H.why : '謎語:' + H.q)}</span></div></div>`;
     }).join(''), null, '好了');
   }
   function techTree(back, br) {      // 科技樹:用遊戲廳守護家園的星星點亮;每層的成本照 GD.TECH_COST,要先點亮上一層;★中、★★大二選一(可以換);隨時可以免費重置
@@ -331,7 +322,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     const row = openPanel(x, '蓋哪一種塔?也可以按住塔,拖到虛線格子上。' + (W.mod.seats ? '場上 ' + GD.seatsUsed(W) + ' 座,最多 ' + W.mod.seats + ' 座。' : '')); selPt = [x, y]; row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px';      // 兩欄:十幾種塔不用捲;名字太長的在格子裡換行
     W.allow.forEach(k => {
       const T = GD.TOWERS[k], c = GD.cost(W, k, 1), room = !!GD.fit(W, T, x, y, rot); let drag = 0, x0 = 0, y0 = 0;
-      const b = pbtn(row, `${T.em} ${T.n} 🏅\u2060${c}${tag(k, 1, c)}`, () => {
+      const b = pbtn(row, `${gdTT(k)} ${T.n} 🏅\u2060${c}${tag(k, 1, c)}`, () => {
         if (drag) { drag = 0; return; }
         if (full(k)) return;
         if (W.gold < c) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
@@ -359,8 +350,8 @@ GAMES.guard = (play, done, loc, Ls) => {
     const T = t.D, N = GD.node(t), P = GD.picks(t), mx = GD.maxLv(t), c = t.lv < mx ? GD.cost(W, t.k, t.lv + 1) : 0;
     if (T.pol) { policyPanel(t); return; }
     const off = t.stat.power && !GD.powered(W, t) ? ' 🔌' + zh('沒電了:旁邊要有閃電塔或發電機') : '';
-    const row = openPanel(t.x, `${T.em} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}${off}`); selTower = t;
-    const lk = (W.links || []).filter(l => l.b === t).map(l => (l.I.em || '✨') + zh(l.I.n)).join(' ');
+    const row = openPanel(t.x, `${gdTD(T)} ${GD.tname(t)} · 第 ${t.lv} 級:${N ? N.d : T.d}${off}`); selTower = t;
+    const lk = (W.links || []).filter(l => l.b === t).map(l => gdTI(l.I.em || '✨') + zh(l.I.n)).join(' ');
     row.insertAdjacentHTML('beforebegin', '<div style="margin:-2px 0 8px">' + gdBadge(t.ax ? Object.assign({}, t.ax) : t.stat) + '<span style="font-size:17px">' + gdFootTxt(T) + '</span>' + (lk ? '<div style="font-size:17px">🔗 ' + lk + '</div>' : '') + sch(t) + cor(t) + '</div>');
     const up = pk => {
       const why = pk ? GD.pickWhy(W, t, pk) : ''; if (why) { toast(why, 3000); return; }
@@ -378,13 +369,13 @@ GAMES.guard = (play, done, loc, Ls) => {
     else pbtn(row, '⭐ 已經是最高級', () => { }, '', true);
     if (!t.parts) pbtn(row, '🌳 進化樹', () => seeEvo(t.k, t));
     if (t.lv >= 6 && !t.parts) GD.merges(W, t).filter(m => m.o || !m.why).forEach(m => {      // 合體:場上有合得起來的另一座才出現;條件不夠寫原因
-      const c = GD.mergeFee(W, m.M); pbtn(row, '🤝 合體「' + m.M.D.em + m.M.D.n + '」(佔 ' + GD.cells(m.M.D) + ' 格) 🏅' + c, () => {
+      const c = GD.mergeFee(W, m.M); pbtn(row, '🤝 合體「' + gdTD(m.M.D) + m.M.D.n + '」(佔 ' + GD.cells(m.M.D) + ' 格) 🏅' + c, () => {
         if (m.why) { toast(m.why, 2600); return; } const n = GD.merge(W, t, m.key); if (!n) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
         SND.ok(); towerPanel(n); if (!toolCard('merge.' + m.key, m.M.D, m.M.D)) toast(m.M.D.n + '!' + m.M.D.d, 2800);
       }, m.why ? '' : 'ok', !!m.why || W.gold < c).style.cssText += ';white-space:normal;text-align:left;max-width:100%';
     });
     const SK = GD.skillOf(W, t);
-    if (SK) { const w = Math.ceil((t.skT || 0) - W.t); pbtn(row, SK.em + ' ' + SK.n + (w > 0 ? ' ' + w + ' 秒' : ''), () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(SK.n + '!'); toast(SK.d, 2400); } else toast(SK.n + '還要等 ' + Math.ceil(t.skT - W.t) + ' 秒', 1600); }, 'ok', w > 0); }      // 科技樹的點選技能(冷卻中變灰)
+    if (SK) { const w = Math.ceil((t.skT || 0) - W.t); pbtn(row, gdTI(SK.em) + ' ' + SK.n + (w > 0 ? ' ' + w + ' 秒' : ''), () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(SK.n + '!'); toast(SK.d, 2400); } else toast(SK.n + '還要等 ' + Math.ceil(t.skT - W.t) + ' 秒', 1600); }, 'ok', w > 0); }      // 科技樹的點選技能(冷卻中變灰)
     if (GD.canMove(W)) { const mc = GD.moveCost(W, t); pbtn(row, '🚚 搬家 ' + (mc ? '🏅' + mc : '免費'), () => { if (W.gold < mc) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; } const tt = t; closePanel(); pv = { D: tt.D, t: tt, x: tt.x, y: tt.y, stay: 1 }; rot = GD.isRot(tt) ? 1 : 0; selTower = tt; toast('點空的虛線格子,把塔搬過去(再點一次這座塔就不搬了)', 2600); }, '', W.gold < mc); }      // 科技樹「搬家」
     if (t.stat.place) pbtn(row, '📍 搬' + (t.stat.place[0] === 'cage' ? '籠子' : '網子'), () => { const tt = t; closePanel(); placing = tt; selTower = tt; toast('點範圍裡的路,把' + (tt.stat.place[0] === 'cage' ? '籠子' : '網子') + '搬過去', 2400); });
     pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
@@ -425,7 +416,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     aim = null; sel = null; closePanel(); if (ok) { SND.ok(); say(A.n + '!'); }
   }
   function policyPanel(t) {
-    const T = t.D, row = openPanel(t.x, `${T.em} ${T.n}:${T.ad}(這一關還能發布 ${t.uses} 次)`); selTower = t;
+    const T = t.D, row = openPanel(t.x, `${gdTD(T)} ${T.n}:${T.ad}(這一關還能發布 ${t.uses} 次)`); selTower = t;
     pbtn(row, '📜 ' + T.act, () => { if (GD.act(W, t)) { SND.ok(); closePanel(); say(T.act + '!'); toast(T.ad, 2600); } }, 'ok', t.uses <= 0);
     pbtn(row, '💰 賣掉 +🏅' + GD.sellVal(W, t), () => { const n = GD.sell(W, t); SND.pop(); closePanel(); toast('賣掉了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
@@ -435,7 +426,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     const n = GD.fieldAt(W, x, y), row = openPanel(n.x, '🪤 路上放哪一種機關?不佔塔位、不會壞,踩到就發動,等一下自己充好。(' + W.fields.length + '/' + GD.fieldMax(W) + ')'); selPt = [n.x, n.y];
     Object.entries(GD.FIELD).forEach(([k, F]) => {
       const c = GD.fieldCost(W, k), why = GD.fieldWhy(W, k), box = document.createElement('div'); box.style.cssText = 'flex:1 1 100%;min-width:0;font-size:18px'; row.appendChild(box);
-      pbtn(box, (why ? '🔒 ' : '') + F.em + ' ' + F.n + ' 🏅' + c, () => {
+      pbtn(box, (why ? '🔒 ' : '') + gdTF(k, F) + ' ' + F.n + ' 🏅' + c, () => {
         if (why) { toast(why, 2600); return; } if (!GD.setField(W, k, n.x, n.y)) { toast('除害獎勵不夠,捉更多害蟲就有了'); return; }
         SND.ok(); closePanel(); toast(F.n + ':' + F.d, 2600);
       }, why ? '' : 'ok', !!why || W.gold < c);
@@ -444,12 +435,12 @@ GAMES.guard = (play, done, loc, Ls) => {
     pbtn(row, '關閉', closePanel);
   }
   function fieldInfo(f) {
-    const F = f.F, row = openPanel(f.x, F.em + ' ' + F.n + ':' + F.d + '(' + ({ ready: '準備好了', on: '發動中', cd: '充能中,還要 ' + Math.ceil(f.t) + ' 秒' })[f.st] + ')');
+    const F = f.F, row = openPanel(f.x, gdTF(gdFieldK(F), F) + ' ' + F.n + ':' + F.d + '(' + ({ ready: '準備好了', on: '發動中', cd: '充能中,還要 ' + Math.ceil(f.t) + ' 秒' })[f.st] + ')');
     pbtn(row, '💰 收回 +🏅' + Math.floor(f.paid * GD.SELL), () => { const n = GD.delField(W, f); SND.pop(); closePanel(); toast('收回了,拿回 🏅' + n); });
     pbtn(row, '關閉', closePanel);
   }
   function objPanel(o) {      // 壞掉或受傷的籠子、網子:花除害獎勵修好
-    const c = GD.repairCost(o), nm = o.k === 'cage' ? '籠子' : '網子', row = openPanel(o.x,(o.k === 'cage' ? '🧺 ' : '🥅 ') + nm + (o.rest > 0 ? '壞掉了' : '有一點破了'));
+    const c = GD.repairCost(o), nm = o.k === 'cage' ? '籠子' : '網子', row = openPanel(o.x,gdTI(o.k === 'cage' ? '🧺' : '🥅') + ' ' + nm + (o.rest > 0 ? '壞掉了' : '有一點破了'));
     pbtn(row, '🔧 修好 🏅' + c, () => { if (GD.repair(W, o)) { SND.ok(); closePanel(); } else toast('除害獎勵不夠,捉更多害蟲就有了'); }, 'ok', W.gold < c);
     pbtn(row, '關閉', closePanel);
   }
@@ -505,14 +496,14 @@ GAMES.guard = (play, done, loc, Ls) => {
   };
   put(play, btn('🐢', 470, 612, () => setSpd(-1), '', 70));
   put(play, btn('🐇', 640, 612, () => setSpd(1), '', 70));
-  logB = put(play, btn('📜', 724, 612, () => logList(true), '', 70)); logB.setAttribute('aria-label', '特殊事件'); logDot();
+  logB = put(play, btn(gdTI('📜'), 724, 612, () => logList(true), '', 70)); logB.setAttribute('aria-label', '特殊事件'); logDot();
   /** 📜 特殊事件燈:有沒有紀錄(沒有就變淡)、有新的就亮紅點(和 📖 關卡說明同一套 newhint) */
   function logDot(lit) { if (!logB || !W) return; logB.style.opacity = W.log.length ? 1 : .55; logB.classList.toggle('newhint', !!lit); }
   function logList(pause) {      // 這一關的特殊事件,最新的在上面:第幾波|圖示 名稱|發生了什麼|為什麼
     if (pause && FRZ.on) return; logDot(); if (pause) explainBegin();
-    const body = W.log.length ? W.log.slice().reverse().map(x => gdRow('<b>' + zh('第 ' + x.a + ' 波攻勢') + '</b> ' + (x.em || '') + ' <b>' + zh(x.n) + '</b>' + (x.c > 1 ? ' ×' + x.c : '') + '<br>' + zh(x.what) + '<br>🔍 ' + zh('為什麼:' + x.why), 'font-size:20px')).join('')
+    const body = W.log.length ? W.log.slice().reverse().map(x => gdRow('<b>' + zh('第 ' + x.a + ' 波攻勢') + '</b> ' + gdTI(x.em) + ' <b>' + zh(x.n) + '</b>' + (x.c > 1 ? ' ×' + x.c : '') + '<br>' + zh(x.what) + '<br>🔍 ' + zh('為什麼:' + x.why), 'font-size:20px')).join('')
       : gdRow(zh('這一關還沒有特殊事件。科技樹的大變化真的發生、新塔湊成組合、或是塔和塔弄巧成拙的時候,會記在這裡,可以回來看發生了什麼、為什麼。'), 'font-size:20px');
-    overlay('📜 特殊事件', body, () => { if (pause) explainEnd(); }, '知道了');
+    overlay(gdTI('📜') + ' 特殊事件', body, () => { if (pause) explainEnd(); }, '知道了');
   }
   const bStar = put(play, btn('⭐ 說明', 0, 612, starHelp)); bStar.style.left = 'auto'; bStar.style.right = '14px';
   // 🤖 自動:英雄自己走位、放招式(guard_auto.js);放在上面那一排的右邊,下面那排已經滿了
@@ -543,11 +534,11 @@ GAMES.guard = (play, done, loc, Ls) => {
   /** 元素核心:選一種元素升一級(規則在 guard_fx.js);可以先不選,之後停下來再選 */
   function corePick() {
     if (FRZ.on || !W || !(W.coreN > 0) || stage.querySelector('.overlay')) return;
-    const o = overlay('💠 元素核心', gdRow(zh('選一種元素升一級:那種元素的塔,攻擊多一成。兩種元素都有 1 級,這一關就能做它們的合體塔。每種最多 3 級。'), 'background:#fff7d6;font-size:20px'), null, '先不選'), pb = o.querySelector('.pb'), nm = e => GD.ELEM[e].em + GD.ELEM[e].n, opts = GD.coreOpts(W);
+    const o = overlay('💠 元素核心', gdRow(zh('選一種元素升一級:那種元素的塔,攻擊多一成。兩種元素都有 1 級,這一關就能做它們的合體塔。每種最多 3 級。'), 'background:#fff7d6;font-size:20px'), null, '先不選'), pb = o.querySelector('.pb'), nm = e => gdTI(GD.ELEM[e].em) + GD.ELEM[e].n, opts = GD.coreOpts(W);
     opts.forEach(e => {
       const a = (W.core || {})[e] || 0, max = a >= GD.CORE.max, tw = W.allow.filter(k => !GD.TOWERS[k].pol && GD.elOf(GD.TOWERS[k]) === e), d = document.createElement('div'); d.className = 'row gdcore'; d.style.cssText = 'gap:12px;font-size:19px';
-      const mg = Object.values(GD.MERGE).filter(M => M.from.every(f => W.allow.includes(f[0])) && GD.mergeEls(M).includes(e) && !(M.tech && W.tk[M.tech])).map(M => { const q = GD.mergeEls(M).find(x => x !== e); return M.D.em + M.D.n + (!q || (W.core || {})[q] > 0 ? (a ? '(已經可以做)' : '(選了就可以做)') : '(還要' + nm(q) + ')'); });
-      d.innerHTML = `<div style="flex:1;min-width:0"><b style="font-size:22px">${zh(nm(e) + ' ' + a + ' 級')}</b><br>${zh('塔:' + tw.map(k => GD.TOWERS[k].em + GD.TOWERS[k].n).join('、'))}${mg.length ? '<br>🤝 ' + zh('合體塔:' + mg.join('、')) : ''}</div>`; pb.appendChild(d);
+      const mg = Object.values(GD.MERGE).filter(M => M.from.every(f => W.allow.includes(f[0])) && GD.mergeEls(M).includes(e) && !(M.tech && W.tk[M.tech])).map(M => { const q = GD.mergeEls(M).find(x => x !== e); return gdTD(M.D) + M.D.n + (!q || (W.core || {})[q] > 0 ? (a ? '(已經可以做)' : '(選了就可以做)') : '(還要' + nm(q) + ')'); });
+      d.innerHTML = `<div style="flex:1;min-width:0"><b style="font-size:22px">${zh(nm(e) + ' ' + a + ' 級')}</b><br>${zh('塔:' + tw.map(k => gdTT(k) + GD.TOWERS[k].n).join('、'))}${mg.length ? '<br>🤝 ' + zh('合體塔:' + mg.join('、')) : ''}</div>`; pb.appendChild(d);
       const b = pbtn(d, max ? '已經最高級' : '選 ' + GD.ELEM[e].n, () => { if (!GD.pickCore(W, e)) return; SND.ok(); toast(GD.ELEM[e].n + '元素核心 ' + W.core[e] + ' 級!這種塔的攻擊 +' + Math.round(W.core[e] * GD.CORE.dmg * 100) + '%', 2600); o.remove(); brkBtns(); if (W.coreN > 0) corePick(); }, max ? '' : 'ok', max); b.style.flex = 'none';
     });
   }
@@ -590,26 +581,26 @@ GAMES.guard = (play, done, loc, Ls) => {
     const G = gdSave(), P = W.PD[id]; if (G.seenP[id]) return; G.seenP[id] = 1;
     const B = (S.pests = S.pests || {}), isNew = !B[id]; B[id] = 1; save();
     const kind = P.kind === '要小心' ? '要小心的生物' : P.kind;
-    card('📕 ' + P.n, gdRow(P.em + ' ' + zh(P.n + '是一種' + kind + '。' + P.b)) + (P.td.know ? gdRow('📖 ' + zh(P.td.know), 'background:#e8f6ff') : '') +
+    card(gdTP(P) + ' ' + P.n, gdRow(gdTP(P) + ' ' + zh(P.n + '是一種' + kind + '。' + P.b)) + (P.td.know ? gdRow('📖 ' + zh(P.td.know), 'background:#e8f6ff') : '') +
       gdRow('🏡 ' + zh('在守護家園裡:' + P.td.tip), 'background:#fff7d6') + (isNew ? gdRow(zh('「要小心的生物」書裡多了:' + P.n), 'font-size:19px') : ''), P.n + '。' + (P.td.know || P.b));
   }
   function toolCard(k, D, T = D) {      // 第一次蓋、第一次特化成有知識句的樣子(防治派的發明史、重力塔、黑洞……)跳卡;T 是那種塔
     const G = gdSave(); if (!D.k || G.seenT[k]) return false; G.seenT[k] = 1; save();
-    card((T.sc === 'ctl' ? '🛠️ ' : '🔭 ') + (D.em || T.em) + ' ' + D.n, gdRow(zh(D.d)) + gdRow('📖 ' + zh(D.k), 'background:#e8f6ff'), D.n + '。' + D.k); return true;
+    card((T.sc === 'ctl' ? '🛠️ ' : '🔭 ') + gdTD(T) + ' ' + D.n, gdRow(zh(D.d)) + gdRow('📖 ' + zh(D.k), 'background:#e8f6ff'), D.n + '。' + D.k); return true;
   }
   function growCard() {
     const G = gdSave(); if (G.seenG) return; G.seenG = 1; save();
-    card('💪 害蟲長大了!', gdRow(zh('剛剛發生了:有害蟲走了一陣子都沒被塔打到、也沒被影響,吃飽長大了:變大、更有力氣,最多變成兩倍。')) +
+    card(gdTI('💪') + ' 害蟲長大了!', gdRow(zh('剛剛發生了:有害蟲走了一陣子都沒被塔打到、也沒被影響,吃飽長大了:變大、更有力氣,最多變成兩倍。')) +
       gdRow('📖 ' + zh(GD_GROW_K), 'background:#e8f6ff') + gdRow('🏡 ' + zh('每一段路都讓塔照顧到,害蟲就來不及長大。'), 'background:#fff7d6'), '害蟲長大了!' + GD_GROW_K);
   }
   function reactCard(r) {
     const G = gdSave(), R = GD.REACT[r]; if (G.seenR[r]) return false; G.seenR[r] = 1; save();
-    card('🔬 ' + R.em + ' ' + R.n, gdRow(zh('剛剛發生了:' + R.d)) + gdRow('📖 ' + zh(R.k), 'background:#e8f6ff'), R.n + '。' + R.k); return true;
+    card('🔬 ' + gdTI(R.em) + ' ' + R.n, gdRow(zh('剛剛發生了:' + R.d)) + gdRow('📖 ' + zh(R.k), 'background:#e8f6ff'), R.n + '。' + R.k); return true;
   }
 
   function mechCard(e) {      // 音樂塔組合效果:第一次發生跳機制卡
     const G = gdSave(), C = GT_MC[e.m], d = e.pest ? C.pd : C.d; if (G.seenM[e.n]) return false; G.seenM[e.n] = 1; save();
-    card('🎵 ' + e.em + ' ' + e.n, gdRow(zh('剛剛發生了:' + (e.pest ? '害蟲' : '塔或英雄') + '同時在' + gtMuN(e.m) + '的範圍裡。')) + gdRow(zh(d), 'background:#fff7d6') +
+    card(gdTI('🎵') + ' ' + gdTI(e.em) + ' ' + e.n, gdRow(zh('剛剛發生了:' + (e.pest ? '害蟲' : '塔或英雄') + '同時在' + gtMuN(e.m) + '的範圍裡。')) + gdRow(zh(d), 'background:#fff7d6') +
       gdRow(zh('兩種以上的音樂塔範圍疊在一起,不是兩種效果一起算,而是變成新的組合效果:有好處,也可能有壞處。'), 'font-size:19px'), e.n + '。' + d); return true;
   }
 
@@ -677,7 +668,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       (L.combo ? gdRow('✨ ' + zh('這一關有奇效:' + L.combo.map(gdComboTxt).join(';') + '。' + (L.combo.some(c => c.t.every(t => LO.towers.includes(t))) ? '還要記得指揮英雄喔!' : '這次帶的塔還沒湊成,按「🧳 換隊伍」換換看。')), 'font-size:20px;background:#f3ecff')
         : gdRow(zh('換別的流派、塔或英雄試試看,按「🧳 換隊伍」。'), 'font-size:20px')) + (xp.length ? gdRow('🦸 ' + zh(xp.join(';')), 'font-size:19px') : ''), () => { if (!stopped) mk(); }, '↺ 再試一次');
     o.querySelector('.pf').prepend(btn('🧳 換隊伍', 0, 0, () => { o.remove(); if (!stopped) prep(); }));
-    if (W.log.length) o.querySelector('.pf').prepend(btn('📜', 0, 0, () => logList(false), '', 70));      // 回頭看這一關發生的特殊事件
+    if (W.log.length) o.querySelector('.pf').prepend(btn(gdTI('📜'), 0, 0, () => logList(false), '', 70));      // 回頭看這一關發生的特殊事件
   }
   function win() {
     phase = 'won'; closePanel(); sel = null;
@@ -685,7 +676,7 @@ GAMES.guard = (play, done, loc, Ls) => {
     const t2 = W.slowed ? '害蟲沒有調到 1 倍以下' : '家的心剩一半以上', t3 = J.hit3 ? '小挑戰:' + GD.star3txt(J.hit3) : '做到「⭐ 說明」裡任何一個小挑戰';
     const res = { sc: W.hearts / W.maxHearts, ok: [J.n >= 1, J.n >= 2], rules: ['守住家園,過關'].concat(J.ok3 && !J.ok2 ? [t3, t2] : [t2, t3]) };
     const body = gdRow(zh('捉到 ' + tot + ' 隻害蟲,都交給大人送走了:昆蟲 ' + W.cap.insect + ' 隻、其他動物 ' + W.cap.other + ' 隻。'), 'font-size:24px;background:#fff7d6') +
-      Object.keys(C).map(id => { const P = W.PD[id]; return gdRow(P.em + ' ' + zh(P.n + ' ' + C[id] + ' 隻:' + P.td.grp)); }).join('') +
+      Object.keys(C).map(id => { const P = W.PD[id]; return gdRow(gdTP(P) + ' ' + zh(P.n + ' ' + C[id] + ' 隻:' + P.td.grp)); }).join('') +
       gdRow(zh('觸發反應 ' + W.reactN + ' 次 · 家的心還有 ' + W.hearts + ' 顆')) + xp.map(t => gdRow('🦸 ' + zh(t), 'font-size:20px;background:#e8f6ff')).join('');
     say('守住家園了!');
     overlay('守住家園了!', body, () => { if (!stopped) done(res); }, '看星星 ▶');
@@ -700,10 +691,26 @@ GAMES.guard = (play, done, loc, Ls) => {
   };
   const ring = (x, y, r, fill, stroke, lw = 3, dash) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { if (dash) g.setLineDash(dash); g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); g.setLineDash([]); } };
   const barAt = (x, y, f, w = 38) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - w / 2, y, w, 6); g.fillStyle = f > .5 ? '#5bd45b' : f > .25 ? '#ffc23d' : '#ff5a4a'; g.fillRect(x - w / 2, y, w * Math.max(0, f), 6); };
+  /** 畫一張圖,長邊 sz;還沒載好就用 Emoji */
+  const art = (p, em, x, y, sz, flip) => {
+    const c = gdArtSpr(p, sz, gk, flip); if (!c) { label(em, x, y, sz * .78); return; }
+    const r = sz / (Math.ceil(sz / 2) * 2) / gk, w = c.width * r, h = c.height * r; g.drawImage(c, Math.round((x - w / 2) * gk) / gk, Math.round((y - h / 2) * gk) / gk, w, h);
+  };
+  const tow = (D, x, y, sz) => art(gdTowerP(gdKeyOf(D)), D.em, x, y, sz);
+  /** 圖示:有畫的換成圖,後面的字(秒數、+數字)照樣用字;沒畫的整個用字 */
+  const icoRe = new RegExp('(' + Object.keys(GD_ICO).sort((a, b) => b.length - a.length).join('|') + ')', 'u');
+  const pic = (t, x, y, sz) => {
+    if (GD_ICO[t]) { art(gdIcoP(t), t, x, y, sz * 1.16); return; }
+    const L = String(t).split(icoRe).filter(Boolean); if (L.length < 2) { label(t, x, y, sz); return; }
+    g.font = sz + 'px sans-serif'; const W = L.map(q => (GD_ICO[q] ? sz * 1.15 : g.measureText(q).width)); let u = x - W.reduce((a, b) => a + b, 0) / 2; L.forEach((q, i) => { if (GD_ICO[q]) art(gdIcoP(q), q, u + W[i] / 2, y, sz * 1.1); else label(q, u + W[i] / 2, y, sz); u += W[i]; });
+  };
+  const marks = {}, mark = (id, x, y) => { const m = marks[id] = marks[id] || gdMark(id).map((v, i) => (i ? v : new Path2D(v))); g.save(); g.translate(x, y); g.scale(.62, .62); g.fillStyle = m[1]; g.fill(m[0]); g.strokeStyle = '#6a3a1e'; g.lineWidth = 2.6; g.lineJoin = 'round'; g.stroke(m[0]); g.restore(); };
+  const faceM = new WeakMap(), leftward = p => { const o = faceM.get(p); if (!o) { faceM.set(p, { x: p.x, l: false }); return false; } if (Math.abs(p.x - o.x) > 1.5) { o.l = p.x < o.x; o.x = p.x; } return o.l; };      // 害蟲的圖頭朝右;往左走就翻面(被吹退一小段也算)
   function draw(now) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (bgNew && now - bgT > 200) { bgNew = false; bgT = now; gdScene(bgG, L.map, M); }
     g.drawImage(bg, 0, 0, BW, BH);
-    W.zones.forEach(z => ring(z.x, z.y, z.r, GD_ZONE[z.k] || (GD.ZONE[z.k] || {}).c));
+    W.zones.forEach(z => { const c = GD_ZONE[z.k] || (GD.ZONE[z.k] || {}).c, im = c && gdArt('zones/' + z.k); if (!im) { ring(z.x, z.y, z.r, c); return; } const r = z.r * 1.14; g.globalAlpha = .72; g.drawImage(im, z.x - r, z.y - r, r * 2, r * 2); g.globalAlpha = 1; });      // 圖四周有一點空白,所以放大 1.14 倍,邊緣剛好在範圍上
     if (W.night) { g.fillStyle = 'rgba(20,30,90,.34)'; g.fillRect(0, 0, BW, BH); W.towers.filter(t => t.k === 'light').forEach(t => ring(t.x, t.y, t.stat.rng, 'rgba(255,245,160,.18)')); }
     // 範圍一直淡淡畫出來:塔(流派色)、英雄攻擊(白)、英雄不用瞄準的招式(虛線,好了比較亮);要蓋塔的地方、選中的塔更清楚
     W.towers.forEach(t => { if (t.stat.rng && t !== selTower) { g.globalAlpha = .6; ring(t.x, t.y, t.stat.rng * (t.rk || 1), null, GD_SCR[t.D.sc], 2); } });      // t.rk:科技樹這一格的範圍倍數
@@ -718,36 +725,37 @@ GAMES.guard = (play, done, loc, Ls) => {
     if (W.t < W.boostT) W.towers.filter(t => t.stat.power).forEach(t => ring(t.x, t.y, 34, 'rgba(255,230,0,.35)'));      // 全力供電
     // 戰術領域:虛線圈 + 圖示;充能中變淡、外圈照時間補滿
     W.fields.forEach(f => {
-      const F = f.F, full = F.cd * (1 - (W.tk.fieldCd || 0)); g.save(); g.globalAlpha = f.st === 'cd' ? .5 : 1; ring(f.x, f.y, F.r, f.st === 'ready' ? 'rgba(255,255,255,.12)' : null, f.st === 'on' ? '#ff9f1a' : '#fff', 2, [5, 6]); ring(f.x, f.y, 17, 'rgba(60,45,20,.42)', '#fff', 2); label(F.em, f.x, f.y + 1, 22); g.restore();
+      const F = f.F, full = F.cd * (1 - (W.tk.fieldCd || 0)); g.save(); g.globalAlpha = f.st === 'cd' ? .5 : 1; ring(f.x, f.y, F.r, f.st === 'ready' ? 'rgba(255,255,255,.12)' : null, f.st === 'on' ? '#ff9f1a' : '#fff', 2, [5, 6]); ring(f.x, f.y, 19, 'rgba(255,248,222,.82)', '#8a5a34', 2); art('icons/f_' + gdFieldK(F), F.em, f.x, f.y, 31); g.restore();
       if (f.st === 'cd') { g.beginPath(); g.arc(f.x, f.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, 1 - f.t / full)); g.strokeStyle = '#ffd400'; g.lineWidth = 4; g.stroke(); }
     });
     // 塔和塔的連線:好的彩色、互相抵消的灰色
     (W.links || []).forEach(l => { const bad = l.B.dmg < 1, e = GD.ELEM[l.B.el]; g.save(); g.globalAlpha = .75; g.strokeStyle = bad ? '#8a8a8a' : e ? e.c : '#ffd400'; g.lineWidth = 4; g.setLineDash(bad ? [3, 7] : [10, 6]); g.lineDashOffset = bad ? 0 : -(now / 40) % 16; line(g, [[l.a.x, l.a.y], [l.b.x, l.b.y]]); g.stroke(); g.restore(); });
     // 路上的籠子、網子
     W.objs.forEach(o => {
-      if (o.wall) { miniEel(g, o.x, o.y + 16, 40, 'a'); if (o.shock) label('⚡', o.x + 14, o.y - 22, 14); if (o.hp < o.max) barAt(o.x, o.y - 30, o.hp / o.max, 30); return; }      // 整片花園冒出來的花園鰻
-      g.save(); if (o.rest > 0) g.globalAlpha = .4; ring(o.x, o.y, 19, 'rgba(90,60,20,.45)', '#fff', 2);      // 深色底:路是淺色的
-      label(o.k === 'cage' ? '🧺' : o.shock ? '⚡' : '🥅', o.x, o.y, 30); g.restore();
-      if (o.rest > 0) label('🔧', o.x + 16, o.y - 16, 16); else if (o.hp < o.max) barAt(o.x, o.y - 26, o.hp / o.max, 30);
+      if (o.wall) { miniEel(g, o.x, o.y + 16, 40, 'a'); if (o.shock) pic('⚡', o.x + 14, o.y - 22, 14); if (o.hp < o.max) barAt(o.x, o.y - 30, o.hp / o.max, 30); return; }      // 整片花園冒出來的花園鰻
+      g.save(); if (o.rest > 0) g.globalAlpha = .4; ring(o.x, o.y, 19, 'rgba(255,248,222,.82)', '#8a5a34', 2);
+      pic(o.k === 'cage' ? '🧺' : o.shock ? '⚡' : '🥅', o.x, o.y, 30); g.restore();
+      if (o.rest > 0) pic('🔧', o.x + 16, o.y - 16, 16); else if (o.hp < o.max) barAt(o.x, o.y - 26, o.hp / o.max, 30);
     });
-    (W.bugs || []).forEach(b => { g.save(); if (b.pz > 0) g.globalAlpha = .4; label('🐞', b.x, b.y - 4, 20); g.restore(); });      // 天敵棲地養的小天敵
+    (W.bugs || []).forEach(b => { g.save(); if (b.pz > 0) g.globalAlpha = .4; pic('🐞', b.x, b.y - 4, 20); g.restore(); });      // 天敵棲地養的小天敵
     // 塔
     W.towers.forEach(t => {
-      if (t.cloneT > W.t) { g.save(); g.globalAlpha = .55; ring(t.x + 40, t.y - 14, 21, GD_SC[t.D.sc], '#fff', 2); label(t.D.em, t.x + 40, t.y - 13, 23); g.restore(); }      // 分身術:旁邊半透明的分身
+      if (t.cloneT > W.t) { g.save(); g.globalAlpha = .55; ring(t.x + 40, t.y - 14, 21, GD_SC[t.D.sc], '#8a5a34', 2); tow(t.D, t.x + 40, t.y - 14, 34); g.restore(); }      // 分身術:旁邊半透明的分身
       const [hx, hy] = t.fp ? [t.fp[2] * GD.CELL / 2 - 2, t.fp[3] * GD.CELL / 2 - 2] : [27, 27], box = (m, fill, stroke, lw) => { rr(g, t.x - hx - m, t.y - hy - m, 2 * (hx + m), 2 * (hy + m), 10); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } };      // 塔身 = 佔的格子
-      const n = t.D.pol ? 1 : GD.cells(t.D), sz = n === 1 ? 23 : n === 2 ? 28 : 44; box(0, t.pause > 0 ? '#bbb' : GD_SC[t.D.sc], '#fff', 3); label(t.D.em, t.x, t.y - (t.D.pol ? 0 : 4), sz);
-      if (!t.D.pol) { if (t.lv <= 3) for (let i = 0; i < t.lv; i++) label('⭐', t.x - (t.lv - 1) * 5.5 + i * 11, t.y + hy - 8, 10); else { g.fillStyle = '#7a4a10'; label('⭐' + t.lv, t.x, t.y + hy - 8, 12); } }      // 超過 3 級寫數字,星星才不會壓到隔壁的塔
-      if (t.D.pol) { g.fillStyle = '#7a4a10'; label('×' + t.uses, t.x + hx - 10, t.y + hy - 9, 15); }      // 政策還能發布幾次
+      box(0, t.pause > 0 ? '#bbb' : GD_SC[t.D.sc], '#8a5a34', 2); box(-3, null, 'rgba(255,252,238,.75)', 2); tow(t.D, t.x, t.y - 4, Math.min(2 * hx, 2 * hy) > 50 ? 80 : hx === hy ? 41 : 50);      // 4 格、1 格、2 格
+      { const w = t.D.pol ? 25 : t.lv <= 3 ? t.lv * 11 + 5 : 27; g.fillStyle = 'rgba(255,250,232,.9)'; rr(g, t.x + (t.D.pol ? hx - 11 : 0) - w / 2, t.y + hy - 15, w, 14, 6); g.fill(); }      // 等級、次數的淺色底,壓在圖上才看得清楚
+      if (!t.D.pol) { if (t.lv <= 3) for (let i = 0; i < t.lv; i++) pic('⭐', t.x - (t.lv - 1) * 5.5 + i * 11, t.y + hy - 8, 10); else { g.fillStyle = '#7a4a10'; pic('⭐' + t.lv, t.x, t.y + hy - 8, 12); } }      // 超過 3 級寫數字,星星才不會壓到隔壁的塔
+      if (t.D.pol) { g.fillStyle = '#7a4a10'; pic('×' + t.uses, t.x + hx - 10, t.y + hy - 9, 15); }      // 政策還能發布幾次
       if (t.parts) box(1, null, '#ff7ab8', 3);      // 合體塔:粉紅外框
       if (t.hpM && t.hp < t.hpM) barAt(t.x, t.y - hy - 3, t.hp / t.hpM, Math.min(2 * hx, 50));      // 塔受傷了
-      if (t.stat.power && !GD.powered(W, t)) label('🔌', t.x - hx + 6, t.y - hy + 6, 16);
-      if (t.p1 && !t.parts) { g.fillStyle = t.p3 ? '#e8483c' : t.p2 ? '#ff9a2e' : '#ffd23d'; g.beginPath(); g.arc(t.x + hx - 4, t.y - hy + 4, 6, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }      // 特化過:右上角小圓點(橘色 = 兩次)
-      if (t.pause > 0) label(W.t < (t.tiredT || 0) ? '💦' : '⚠️', t.x + hx - 6, t.y - hy + 6, 16);      // 💦 累了停一下(GD.tire)
-      const SK = GD.skillOf(W, t); if (SK && W.t >= (t.skT || 0)) { box(2, null, '#ffd400', 3); label(SK.em, t.x - hx + 6, t.y + hy - 8, 15); }      // 點選技能好了:金框+圖示
+      if (t.stat.power && !GD.powered(W, t)) pic('🔌', t.x - hx + 6, t.y - hy + 6, 16);
+      if (t.p1 && !t.parts) (t.specPath || []).forEach((id, i) => mark(id, t.x + hx - 4, t.y - hy + 4 + i * 11));      // 進化過:右上角往下排,一級一個記號(形狀 = 選哪一種)
+      if (t.pause > 0) pic(W.t < (t.tiredT || 0) ? '💦' : '⚠️', t.x + hx - 6, t.y - hy + 6, 16);      // 💦 累了停一下(GD.tire)
+      const SK = GD.skillOf(W, t); if (SK && W.t >= (t.skT || 0)) { box(2, null, '#ffd400', 3); pic(SK.em, t.x - hx + 6, t.y + hy - 8, 15); }      // 點選技能好了:金框+圖示
     });
     if (pv && (pv.x || pv.y)) {      // 蓋塔、搬家的預覽框:綠色可以蓋,紅色壓到別的塔或超出虛線
       const q = GD.ghost(W, pv.D, pv.x, pv.y, rot, pv.t ? [pv.t] : []), [c, r, w, h] = q.fp, E = GD.CELL; if (q.ok && pv.D.rng) ring(q.x, q.y, pv.D.rng, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.8)', 2, [8, 8]);
-      rr(g, c * E + 1, r * E + 1, w * E - 2, h * E - 2, 9); g.fillStyle = q.ok ? 'rgba(60,200,80,.45)' : 'rgba(235,60,50,.45)'; g.fill(); g.strokeStyle = q.ok ? '#1f9e3a' : '#d0261c'; g.lineWidth = 4; g.stroke(); g.save(); g.globalAlpha = .75; label(pv.D.em, q.x, q.y, 28); g.restore(); g.fillStyle = q.ok ? '#0d6b22' : '#9c140c'; label(q.ok ? '✔' : '✖', q.x + w * E / 2 - 10, q.y - h * E / 2 + 11, 16);
+      rr(g, c * E + 1, r * E + 1, w * E - 2, h * E - 2, 9); g.fillStyle = q.ok ? 'rgba(60,200,80,.45)' : 'rgba(235,60,50,.45)'; g.fill(); g.strokeStyle = q.ok ? '#1f9e3a' : '#d0261c'; g.lineWidth = 4; g.stroke(); g.save(); g.globalAlpha = .8; tow(pv.D, q.x, q.y, Math.min(w, h) > 1 ? 78 : w === h ? 40 : 50); g.restore(); g.fillStyle = q.ok ? '#0d6b22' : '#9c140c'; pic(q.ok ? '✔' : '✖', q.x + w * E / 2 - 10, q.y - h * E / 2 + 11, 16);
     }
     // 英雄
     W.heroes.forEach(h => {
@@ -760,23 +768,23 @@ GAMES.guard = (play, done, loc, Ls) => {
       else if (h.id === 'biscuit' && imgReady(axoIm)) g.drawImage(axoIm, h.x - 28, h.y - 42, 56, 56); else label(GD_HERO_EM[h.id] || '⭐', h.x, cy, 38);
       g.restore();
       if (h.rest <= 0 && h.en > 0) { g.beginPath(); g.arc(h.x, cy, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.en / 100); g.strokeStyle = '#ffb300'; g.lineWidth = 4; g.stroke(); }      // 大絕招能量
-      if (h.rest > 0) label(h.off ? '🏖️' : '💤' + Math.ceil(h.rest), h.x, h.y - 46, 18); else if (h.hp < h.D.hp) barAt(h.x, cy - 38, h.hp / h.D.hp);
-      if (GD.magReady(h)) label('✨', h.x + 28, cy - 24, 16);      // 魔法可以放了
+      if (h.rest > 0) pic(h.off ? '🏖️' : '💤' + Math.ceil(h.rest), h.x, h.y - 46, 18); else if (h.hp < h.D.hp) barAt(h.x, cy - 38, h.hp / h.D.hp);
+      if (GD.magReady(h)) pic('✨', h.x + 28, cy - 24, 16);      // 魔法可以放了
     });
     // 害蟲
     W.pests.forEach(p => {
       const s = p.st, B = GD.BOSS[p.P.td.boss], sz = (p.P.td.cls === 'insect' ? 30 : 36) * (B ? B.size : 1 + (p.grow - 1) * .5) * (p.mini ? .7 : 1), bob = s.dance > 0 ? Math.sin(now / 90) * 6 : 0, y = p.y - 6 + bob;
       if (s.weak > 0) ring(p.x, y, sz * .55, 'rgba(120,200,60,.35)');
-      label(p.P.em, p.x, y, sz);
-      if (B) label('👑', p.x, y - sz * .5 - 2, p.P.td.boss > 1 ? 30 : 22);      // 小王、大王
-      if (p.afx) label(GD.TRAIT[p.afx].em, p.x - sz * .55, y - sz * .3, 16);      // 這一波的害蟲特性
-      if (p.trap) label('🧺', p.x, y + 6, 26);      // 關在籠子裡
-      if (p.off) label('💨', p.x - sz * .6, y + sz * .3, 15);      // 被推離道路,正在走回來
-      if (p.grow > 1.15) label('💪', p.x + sz * .55, y + sz * .3, 16);      // 長大了
+      art('pests/' + p.P.id, p.P.em, p.x, y, sz * 1.32, leftward(p));
+      if (B) pic('👑', p.x, y - sz * .5 - 2, p.P.td.boss > 1 ? 30 : 22);      // 小王、大王
+      if (p.afx) pic(GD.TRAIT[p.afx].em, p.x - sz * .55, y - sz * .3, 16);      // 這一波的害蟲特性
+      if (p.trap) pic('🧺', p.x, y + 6, 26);      // 關在籠子裡
+      if (p.off) pic('💨', p.x - sz * .6, y + sz * .3, 15);      // 被推離道路,正在走回來
+      if (p.grow > 1.15) pic('💪', p.x + sz * .55, y + sz * .3, 16);      // 長大了
       if (s.frozen > 0) { g.fillStyle = 'rgba(170,225,255,.55)'; rr(g, p.x - sz * .62, y - sz * .62, sz * 1.24, sz * 1.24, 8); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
       if (B || p.hp < p.max) barAt(p.x, y - sz * .5 - (B ? 24 : 12), p.hp / p.max, B ? 40 + 20 * p.P.td.boss : 34);
       const ic = [...new Set((p.burnT > 0 || s.burn > 0 ? ['🔥'] : p.oilT > 0 ? ['🛢️'] : []).concat(p.mkT > W.t ? ['📡'] : []).concat(p.flop > 0 ? ['😵'] : W.t - p.dzT < 3 ? ['💫'] : []).concat(GD_ST.filter(([k]) => s[k] > 0).map(a => a[1])).concat(s.acid > 0 ? ['🧪'] : []).concat(s.root > 0 ? ['🌿'] : []))].slice(0, 3);      // 燃燒、沾油(油塔)排最前面
-      ic.forEach((e, i) => label(e, p.x - (ic.length - 1) * 9 + i * 18, y - sz * .5 - (B ? 38 : 26), 15));
+      ic.forEach((e, i) => pic(e, p.x - (ic.length - 1) * 9 + i * 18, y - sz * .5 - (B ? 38 : 26), 15));
     });
     // 特效
     fx = fx.filter(f => {
@@ -785,29 +793,29 @@ GAMES.guard = (play, done, loc, Ls) => {
       if (f.k === 'shot') { g.globalAlpha = a; g.strokeStyle = GD_EL[f.el] || '#fff'; g.lineWidth = 4; line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); ring(f.x2, f.y2, 6, GD_EL[f.el] || '#fff'); if (f.c2) { g.strokeStyle = f.c2; g.lineWidth = 2; g.setLineDash([6, 5]); line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); g.setLineDash([]); ring(f.x2, f.y2, 9, null, f.c2, 3); } g.globalAlpha = 1; }
       else if (f.k === 'pierce') { g.globalAlpha = a; g.strokeStyle = GD_EL[f.el] || '#fff'; g.lineWidth = 6; g.lineCap = 'round'; line(g, f.pts); g.stroke(); g.globalAlpha = 1; }
       else if (f.k === 'fan') { g.globalAlpha = a * .5; g.fillStyle = GD_EL[f.el] || '#fff'; g.beginPath(); g.moveTo(f.x, f.y); g.arc(f.x, f.y, 120 * (1 - a * .5), f.a - .611, f.a + .611); g.closePath(); g.fill(); g.globalAlpha = 1; }
-      else if (f.k === 'link') { g.globalAlpha = a; g.strokeStyle = '#ffe14a'; g.lineWidth = 7 * a + 2; line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); label(f.em || '✨', (f.x + f.x2) / 2, (f.y + f.y2) / 2 - 14 - t / 40, 26); g.globalAlpha = 1; }
+      else if (f.k === 'link') { g.globalAlpha = a; g.strokeStyle = '#ffe14a'; g.lineWidth = 7 * a + 2; line(g, [[f.x, f.y], [f.x2, f.y2]]); g.stroke(); pic(f.em || '✨', (f.x + f.x2) / 2, (f.y + f.y2) / 2 - 14 - t / 40, 26); g.globalAlpha = 1; }
       else if (f.k === 'zap') { g.globalAlpha = a; g.strokeStyle = '#ffe14a'; g.lineWidth = 3; const mx = (f.x + f.x2) / 2 + (Math.sin(f.t0) * 12), my = (f.y + f.y2) / 2 + (Math.cos(f.t0) * 12); line(g, [[f.x, f.y], [mx, my], [f.x2, f.y2]]); g.stroke(); g.globalAlpha = 1; }
-      else if (f.k === 'pulse') { const em = { music: '🎵', policy: '📜', magic: '✨', ult: '💥', oil: '🛢️', bird: '🐦', rock: '🎸', zrx: '🌀', field: '🪤' }[f.el]; g.globalAlpha = a * .8; ring(f.x, f.y, f.r * (t / D), null, GD_EL[f.el] || '#ffd400', 3); if (em) label(em, f.x + 20, f.y - 30 - t / 20, 20); g.globalAlpha = 1; }
-      else if (f.k === 'react') { g.globalAlpha = Math.min(1, a * 2); label(f.em, f.x, f.y - 30 - t / 30, 30); g.globalAlpha = 1; }
+      else if (f.k === 'pulse') { const em = { music: '🎵', policy: '📜', magic: '✨', ult: '💥', oil: '🛢️', bird: '🐦', rock: '🎸', zrx: '🌀', field: '🪤' }[f.el]; g.globalAlpha = a * .8; ring(f.x, f.y, f.r * (t / D), null, GD_EL[f.el] || '#ffd400', 3); if (em) pic(em, f.x + 20, f.y - 30 - t / 20, 20); g.globalAlpha = 1; }
+      else if (f.k === 'react') { g.globalAlpha = Math.min(1, a * 2); pic(f.em, f.x, f.y - 30 - t / 30, 30); g.globalAlpha = 1; }
       else if (f.k === 'cap') {      // 捕蟲盒(昆蟲)或網子(其他動物)罩住,縮小飄到家門口的大人那裡
         const [hx, hy] = M.home, u = Math.max(0, (t - 380) / 720), x = f.x + (hx - 4 - f.x) * u, y = f.y + (hy + 50 - f.y) * u, sc = 1 - u * .7;
-        label(f.box, x, y - (t < 380 ? 30 * (1 - t / 380) : 0), 34 * sc);
-        if (f.g && t < 900) { g.globalAlpha = a; label('+🏅' + f.g, f.x, f.y - 34 - t / 25, 18); g.globalAlpha = 1; }
+        pic(f.box, x, y - (t < 380 ? 30 * (1 - t / 380) : 0), 34 * sc);
+        if (f.g && t < 900) { g.globalAlpha = a; pic('+🏅' + f.g, f.x, f.y - 34 - t / 25, 18); g.globalAlpha = 1; }
       }
       else if (f.k === 'aim') {      // 自動戰鬥選的地方:光圈從外面收到招式的範圍(綠色 = 補血、黃色 = 攻擊)
         const c = f.heal ? '#1fae55' : '#ff9f1a', r = f.r * (1 + .6 * Math.max(0, 1 - t / 250)); g.globalAlpha = Math.min(1, a * 2);
-        ring(f.x, f.y, r, f.heal ? 'rgba(90,220,120,.18)' : 'rgba(255,220,0,.2)', '#fff', 7); ring(f.x, f.y, r, null, c, 4, [10, 7]); label(f.heal ? '💚' : '🎯', f.x, f.y, 26); g.globalAlpha = 1;
+        ring(f.x, f.y, r, f.heal ? 'rgba(90,220,120,.18)' : 'rgba(255,220,0,.2)', '#fff', 7); ring(f.x, f.y, r, null, c, 4, [10, 7]); pic(f.heal ? '💚' : '🎯', f.x, f.y, 26); g.globalAlpha = 1;
       }
       else if (f.k === 'leak') { ring(M.home[0], M.home[1] - 10, 50 + t / 10, 'rgba(255,80,80,' + (a * .4) + ')'); }
       else if (f.k === 'tele') { g.globalAlpha = a; ring(f.x, f.y, 10 + 18 * (1 - a), null, '#9b6bff', 3, [5, 4]); ring(f.x2, f.y2, 28 * (1 - a) + 6, 'rgba(155,107,255,.25)', '#9b6bff', 3); g.globalAlpha = 1; }      // 傳送門:這裡消失、後面冒出來
       else if (f.k === 'heal') {      // 醫療魔法:綠色圈擴到範圍那麼大,補到的英雄頭上冒 +數字
         g.globalAlpha = a * .8; ring(f.x, f.y - 8, f.r * Math.min(1, t / 400), 'rgba(90,220,120,.15)', '#3ccf6e', 3);
-        g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = '#16904a'; f.hs.forEach(o => { if (o.n > 0) label('+' + o.n, o.x, o.y - t / 30, 24); }); g.globalAlpha = 1;
+        g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = '#16904a'; f.hs.forEach(o => { if (o.n > 0) pic('+' + o.n, o.x, o.y - t / 30, 24); }); g.globalAlpha = 1;
       }
       return true;
     });
     if (aim && aim.down) ring(aim.x, aim.y, Math.max(GD.skillR(aim.h, aim.kind), 24), 'rgba(255,220,0,.2)', '#ffd400', 3, [8, 6]);      // 瞄準中:範圍圈跟著手指
-    if (paused) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, BW, BH); label('⏸', BW / 2, BH / 2, 90); }
+    if (paused) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, BW, BH); pic('⏸', BW / 2, BH / 2, 90); }
   }
 
   /* ---------- 主迴圈(固定步長 1/60 秒) ---------- */
@@ -830,7 +838,7 @@ GAMES.guard = (play, done, loc, Ls) => {
   mk(); prep(); last = vnow(); raf = vRAF(loop);
   say(L.t);
   return {
-    stop() { stopped = true; vCAF(raf); if (prepO) prepO.remove(); },
+    stop() { stopped = true; vCAF(raf); offArt.forEach(f => f()); if (prepO) prepO.remove(); },
     hint() { say(L.hint); toast(L.hint, 4200); }
   };
 };

@@ -467,3 +467,10 @@ input,select{font-family:inherit;color:var(--ink)}
 .tstb .btn{position:static;margin:0;font-size:19px;padding:0 12px;min-height:44px}
 .tmet{display:flex;flex-wrap:wrap;gap:10px;font-size:17px;text-align:center}
 @media (prefers-reduced-motion:reduce){.tmill,.tfall,.tswing,.tmk,.tsp,.tdc.fruit{animation:none}}
+/* 守護家園:文字裡的圖(guard_art.js) */
+.gdi { display: inline-block; vertical-align: -.36em; }
+.gdi.on { width: 1.6em; height: 1.5em; }
+.gdi.on img { margin: auto; height: 100%; object-fit: contain; width: 100%; }
+.gdnode { float: right; position: relative; margin: 0 0 2px 4px; font-size: 26px; line-height: 1; }
+.gdnode .gdi { vertical-align: top; }
+.gdnode svg { position: absolute; right: -3px; top: -3px; }
