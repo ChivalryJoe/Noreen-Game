@@ -107,6 +107,7 @@ MK.css = () => {
     .mkm.drag{transition:none;z-index:60;cursor:grabbing}.mkp{position:absolute;box-sizing:border-box;border-radius:16px;background:rgba(255,255,255,.88);border:4px solid #c9a96a;padding:8px 12px}
     .mkc{position:absolute;box-sizing:border-box;border-radius:16px;background:#fffaf0;border:4px solid #c9a96a;padding:6px 10px;font-size:20px;display:flex;align-items:center;gap:8px}
     .mks{position:absolute;box-sizing:border-box;width:200px;height:170px;border-radius:20px;background:linear-gradient(#ffe9b8,#ffd37a);border:5px solid #c98a2a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:0 5px 0 #a8701c}
+    .mks>span{line-height:1.15}.mks>b{font-weight:inherit;text-align:center;line-height:1.3}.mks>b:has(.zy){font-size:22px}
     .mks.ok{filter:grayscale(.6);opacity:.65}.mkb{display:inline-block;box-sizing:border-box;min-width:48px;height:48px;line-height:48px;padding:0 3px;border-radius:12px;background:#ffb300;border:0;font-size:17px;vertical-align:middle;font-weight:700;color:#4a3000;cursor:pointer;margin:0 2px;text-align:center;box-shadow:0 3px 0 #b87d00}
     .mksl{display:inline-flex;align-items:center;vertical-align:middle;gap:6px}.mksl .mkb{flex:none;width:56px;height:56px;line-height:56px;margin:0;font-size:28px}
     .mktk{position:relative;flex:1;height:56px;touch-action:none;cursor:pointer}.mktk::before{content:'';position:absolute;left:0;right:0;top:21px;height:14px;border-radius:7px;background:#e4cf9a;box-shadow:inset 0 2px 0 rgba(0,0,0,.12)}
@@ -156,7 +157,7 @@ GAMES.calc = (play, done, loc, Ls) => {
     play.innerHTML = head(`🧾 ${zh('預算 ' + limit + ' ' + u() + ',已經花了 ' + spent + ' ' + u())}  ·  👛 ${zh('錢包 ' + walletSum() + ' ' + u())}`) +
       `<div class="mkp" style="left:40px;top:122px;width:420px;height:470px;font-size:22px;line-height:1.7"><b>${zh('媽媽的購物清單')}</b>` + (reg === 'tw' && L.ch === 1 ? `<div style="font-size:16px;color:#7a5a20">${zh('一斤是 600 公克')}</div>` : '') +
       L.tx.map((t, ti) => t.r.map(r => `<div style="${txDone[ti] ? 'opacity:.45;text-decoration:line-through' : ''}">${txDone[ti] ? '✔' : '▫️'} ${zh(lineText(r))}</div>`).join('')).join('') + `</div>` +
-      sts.map((s, i) => `<div class="mks${L.tx.some((t, ti) => t.st === s && txDone[ti]) ? ' ok' : ''}" data-s="${s}" style="left:${490 + (i % 2) * 260}px;top:${122 + Math.floor(i / 2) * 190}px"><span style="font-size:64px">${MK.ST[s][1]}</span>${zh(MK.ST[s][0])}</div>`).join('') +
+      sts.map((s, i) => `<div class="mks${L.tx.some((t, ti) => t.st === s && txDone[ti]) ? ' ok' : ''}" data-s="${s}" style="left:${490 + (i % 2) * 260}px;top:${122 + Math.floor(i / 2) * 190}px"><span style="font-size:64px">${MK.ST[s][1]}</span><b>${zh(MK.ST[s][0])}</b></div>`).join('') +
       `<div id="mkbar"></div>`;
     play.querySelectorAll('.mks').forEach(e => e.onclick = () => { if (busy || fin) return; const s = e.dataset.s, ti = L.tx.findIndex(t => t.st === s); if (ti >= 0 && txDone[ti]) { toast('這個攤位的東西買好了'); return; } SND.pop(); stall(s, ti); });
   }

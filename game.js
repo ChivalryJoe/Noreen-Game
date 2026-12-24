@@ -456,7 +456,7 @@ function rowText(root) {
       if (run.some(n => n.nodeType === 1 || n.textContent.trim())) { const w = document.createElement('span'); w.className = 'rt'; r.insertBefore(w, run[0]); run.forEach(n => w.appendChild(n)); }
       run = [];
     };
-    [...r.childNodes].forEach(n => (n.nodeType === 3 || (n.nodeType === 1 && RT_TAG.test(n.tagName) && (n.classList.contains('zy') || n.tagName === 'EM-I' || (!n.className && !n.getAttribute('style'))))) ? run.push(n) : flush());
+    [...r.childNodes].forEach(n => (n.nodeType === 3 || (n.nodeType === 1 && RT_TAG.test(n.tagName) && (n.matches('.zy,.pnow,em-i') || (!n.className && !n.getAttribute('style'))))) ? run.push(n) : flush());
     flush();
   });
 }
