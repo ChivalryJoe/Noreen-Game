@@ -59,3 +59,5 @@ Object.assign(Zmap, { 棍: 'ㄍㄨㄣˋ', 胺: 'ㄢ', 揭: 'ㄐㄧㄝ' });
 // 小鎮骨架補的字(2026-12-24)
 Object.assign(Zmap, { 昨: 'ㄗㄨㄛˊ', 煥: 'ㄏㄨㄢˋ' });
 ZP.push(['你種的', [null, 'ㄓㄨㄥˋ', null]], ['先還銀行', [null, 'ㄏㄨㄢˊ', null, null]], ['會再長', [null, null, 'ㄓㄤˇ']], ['兩撮', [null, 'ㄘㄨㄛˋ']], ['回去和', [null, null, 'ㄏㄢˋ']], ['當謝禮', ['ㄉㄤˋ', null, null]]);
+// 海灣新區(townbay.js)
+ZP.push(['青少年', [null, 'ㄕㄠˋ', null]], ['扭得', [null, '˙ㄉㄜ']], ['旁邊教', [null, null, 'ㄐㄧㄠ']]);

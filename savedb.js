@@ -72,7 +72,7 @@ const SAVE_VER = 7, ART_VER = 4, KEEP_BACKUPS = 3, LS_LIMIT = 2.5e6;   // ART_VE
  * @property {Object<string,1>|null} eraBadge   時光隧道徽章
  * @property {{rec:Object, deco:Array}|null} fest2   節慶任務紀錄
  * @property {1|null} compSet               選過要不要帶夥伴了
- * @property {Object|null} town             小鎮 {pts 發展點數, lv, wood 建材, b 房子等級/動工, own 裝飾庫存, deco[] 擺出來的, fr 居民友好, st 聽過幾個故事, day, done, ord[] 訂單, vis 訪客, wishes, bp[] 藍圖, met, sv, fest, sup, tea, gift, nid, intro}
+ * @property {Object|null} town             小鎮 {pts 發展點數, lv, wood 建材, b 房子等級/動工, own 裝飾庫存, deco[] 擺出來的, fr 居民友好, st 聽過幾個故事, day, done, ord[] 訂單, vis 訪客, wishes, bp[] 藍圖, met, sv, fest, sup, tea, gift, nid, intro, tot 總共交的訂單, home[] 公寓住客, bv 海灣今天的訪客 {d, f[]}, gymD、playD 今天領過健身房/遊戲場的獎勵, gymN 運動過幾次(輪流說知識句)}
  * @property {Array<HnDesign|null>|null} hnMy   虎頭蜂自訂關卡 16 格(HnDesign 在 hornet_edit.js)
  */
 /**

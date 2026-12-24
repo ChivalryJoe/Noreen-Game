@@ -467,3 +467,57 @@ input,select{font-family:inherit;color:var(--ink)}
 .tstb .btn{position:static;margin:0;font-size:19px;padding:0 12px;min-height:44px}
 .tmet{display:flex;flex-wrap:wrap;gap:10px;font-size:17px;text-align:center}
 @media (prefers-reduced-motion:reduce){.tmill,.tfall,.tswing,.tmk,.tsp,.tdc.fruit{animation:none}}
+/* 海灣新區(townbay.js):換街區的箭頭、大一點的房子、健身房、遊戲場、公寓 */
+#tgo{position:absolute;top:166px;width:104px;box-sizing:border-box;text-align:center;font-size:18px;line-height:1.5;background:rgba(255,251,232,.95);border:4px solid #e0c690;border-radius:22px;padding:4px 0 6px;color:#5a3a1a;cursor:pointer;z-index:5}
+#tgo b{display:block;font-size:34px;line-height:1.3}
+#tgo.r{right:8px}
+#tgo.l{left:8px}
+#tgo:active{transform:scale(.94)}
+.editing #tgo{display:none}
+#tdn{position:absolute;left:50%;top:80px;transform:translateX(-50%);font-size:24px;line-height:1.6;background:rgba(255,251,232,.93);border-radius:16px;padding:0 18px;color:#5a3a1a;z-index:3;white-space:nowrap}
+.tlot.big{transform:scale(1.4);transform-origin:0 0}
+.tlot.busy svg{animation:tbusy .36s ease-in-out infinite alternate;transform-origin:85px 120px}
+@keyframes tbusy{from{transform:rotate(-2deg)}to{transform:rotate(2deg) scale(1.04)}}
+.tlot.born svg{animation:tborn .6s ease-out;transform-origin:85px 124px}
+@keyframes tborn{0%{transform:scale(.3)}60%{transform:scale(1.14)}100%{transform:none}}
+.bswing{transform-origin:134px 53px;animation:tswing 2.6s ease-in-out infinite alternate}
+.trs.swim{animation:tswim 2.4s ease-in-out infinite alternate}
+@keyframes tswim{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+.brm{display:flex;flex-wrap:wrap;gap:12px}
+.brc{width:150px;min-height:170px;box-sizing:border-box;text-align:center;font-size:18px;line-height:1.6;background:#fff;border-radius:20px;padding:8px 4px 10px;box-shadow:0 4px 0 var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.brc.none{opacity:.7;justify-content:center;font-size:18px}
+.brc.none span{font-size:46px}
+.brc .btn{position:static;font-size:18px;min-height:46px;padding:2px 14px}
+.bscn{position:absolute;inset:0;overflow:hidden}
+#gmsg{left:112px;top:86px;width:800px;box-sizing:border-box;text-align:center;font-size:23px;background:rgba(255,251,232,.94)}
+#geel{position:absolute;left:412px;top:206px;width:200px;height:320px;transform-origin:90px 310px;transition:transform .4s ease-in-out}
+#geel>div{width:200px;height:320px;overflow:hidden}
+#gbell{position:absolute;left:22px;top:-16px}
+#gfr{position:absolute;left:342px;top:488px;width:320px;height:130px;pointer-events:none}
+#gfr svg{overflow:visible}
+#gbar{position:absolute;left:262px;top:628px;width:500px;height:22px;box-sizing:border-box;border:3px solid #c89a5a;border-radius:12px;background:#fffbe8;overflow:hidden}
+#gbar i{display:block;height:100%;width:0;background:#8fd05a}
+#gctl{position:absolute;left:0;right:0;top:664px;display:flex;gap:26px;justify-content:center}
+#gctl .btn{position:static;touch-action:none;background-color:rgba(255,251,232,.95)}
+#gctl .btn.go{background-color:#ffd966}
+#gctl .btn.big{min-width:170px;padding:6px 40px}
+#gctl .btn.lock{font-size:21px;color:#8a7a5a}
+#gctl .btn small{display:block;font-size:16px;line-height:1.3}
+#gctl .btn.lock{line-height:1.4;padding:4px 18px}
+.btoy{position:absolute;top:270px;width:300px;height:380px;cursor:pointer}
+.btoy>svg{position:absolute;left:0;top:0;overflow:visible}
+.btoy.lock>svg,.btoy.lock .mv{filter:grayscale(1);opacity:.4}
+.btoy .tnm{top:338px;font-size:22px}
+.btoy.lock .tnm{font-size:18px}
+.mv,.rd{position:absolute}
+.mv.sl{left:52px;top:92px}
+.mv.sw{left:105px;top:44px;width:90px;height:210px;transform-origin:45px 0}
+.mv.sw .rd{left:8px;top:120px}
+.mv.sa{left:10px;top:244px;width:280px;height:20px;transform-origin:140px 18px;transform:rotate(-9deg)}
+.mv.sa i{position:absolute;inset:0;background:#ffd54f;border:3px solid #4a3826;border-radius:10px;box-sizing:border-box}
+.mv.sa .rd{top:-72px}
+.mv.sa .rd.l{left:4px}
+.mv.sa .rd.r{right:4px}
+.eeld{display:block;width:78px;height:78px;overflow:hidden;border-radius:0 0 30px 30px}
+.eeld svg{margin-top:-12px}
+@media (prefers-reduced-motion:reduce){.bswing,.trs.swim,.tlot.busy svg{animation:none}}

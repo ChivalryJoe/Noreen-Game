@@ -1,5 +1,5 @@
 'use strict';
-// 小鎮骨架的規則測試(不開畫面):node tools/town_test.js
+// 小鎮骨架和海灣新區的規則測試(不開畫面):node tools/town_test.js
 // 驗:訂單一定拿得到、連點不會重複給、沒有負數、換日與施工、心願和藍圖、舊存檔補欄位
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert');
 const P = path.join(__dirname, '..'), src = f => fs.readFileSync(path.join(P, f), 'utf8');
@@ -8,7 +8,7 @@ const el = new Proxy(function () { }, { get: (t, k) => k === Symbol.toPrimitive 
 const ls = {}, C = { console, Math, Date, JSON, setTimeout: () => 0, clearTimeout() { }, setInterval: () => 0, clearInterval() { }, requestAnimationFrame() { }, addEventListener() { }, removeEventListener() { }, performance: { now: () => 0, getEntriesByType: () => [] },
   document: el, navigator: {}, location: { href: 'file:///x', search: '', hash: '', protocol: 'file:' }, localStorage: { getItem: k => ls[k] || null, setItem(k, v) { ls[k] = v; }, removeItem(k) { delete ls[k]; } }, Image: function () { }, fetch: () => Promise.reject(new Error('x')), speechSynthesis: { cancel() { }, getVoices: () => [], addEventListener() { } }, MutationObserver: function () { return { observe() { } }; }, matchMedia: () => ({ matches: false, addEventListener() { } }), getComputedStyle: () => ({}), URL, indexedDB: undefined, CanvasRenderingContext2D: class { fillText() { } } };
 C.window = C; C.self = C; C.globalThis = C; vm.createContext(C);
-const files = [...src('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), upto = files.indexOf('townmap.js'); assert(upto > 0, 'index.html 沒有 townmap.js');
+const files = [...src('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), upto = files.indexOf('townbay.js'); assert(upto > 0 && files[upto - 1] === 'townmap.js', 'index.html 沒有 townmap.js、townbay.js');
 files.slice(0, upto + 1).forEach(f => { try { vm.runInContext(src(f), C, { filename: f }); } catch (e) { throw new Error(f + ':' + e.message); } });
 vm.runInContext(`
 let NOW = Date.UTC(2026, 11, 24, 4); gNow = () => NOW; save = () => {};
@@ -67,5 +67,30 @@ run(`S = migrateSave({ name: '測', active: 'a', eels: { a: mkEel('甲'), b: mkE
   T.ord = [{ id: 1, who: 'rabbit', need: [it('蔥', 2)] }]; assert.equal(farmReady().length, 0); S.inv.蔥 = 2; assert.equal(farmReady().length, 1);
   Object.keys(KIND).filter(k => KIND[k] === 'plant').forEach(k => { assert(ZONES.some(z => z.id === zoneOf(k)), k); const s = farmShape(k); assert(s === 'self' || FARM_DRAW[s], k + s); for (let w = 0; w < 4; w++) assert(/<svg|fic/.test(farmPlants(k, w)), k + w); });
   assert(ZONES.every(z => FARM_GROUND[z.id])); assert.equal(zoneOf('菱角'), 'paddy'); assert.equal(zoneOf('酸橘'), 'orch');`);
+
+// 10) 海灣新區:條件逐條列出、不夠不扣、當場落成、連點不會扣兩次、升級隔天開張
+run(`
+  const T = fresh({ wallet: { twd: 59, jpy: 0 } }); T.lv = 2; tmRoll(T); const st = () => JSON.stringify([wallet().twd, T.wood, T.b]);
+  assert(!tmOpen(T, 'bay')); assert(!tmOpen(Object.assign({}, T, { lv: 15 }), 'art')); const s0 = st(); ['play', 'apt', 'gym'].forEach(b => { assert(tmWhy(T, b)); assert.equal(tmBuild(b), false); }); assert.equal(st(), s0, '條件不夠卻扣了東西');
+  T.lv = 3; T.tot = 5; T.wood = 3; assert.deepEqual(JSON.parse(JSON.stringify(bayConds(T, 'play').map(x => x[1]))), [true, false, false, false]); assert.equal(bayConds(T, 'play')[1][2], '還差 1 張'); assert.equal(bayConds(T, 'play')[2][2], '還差 1 元');
+  T.tot = 6; T.wood = 4; assert.equal(tmBuild('play'), false, '59 元不能蓋'); wallet().twd = 100; assert(tmBuild('play')); assert.equal(tmLv(T, 'play'), 1, '要當場落成'); assert.equal(wallet().twd, 40); assert.equal(T.wood, 0); assert.equal(tmBuild('play'), false, '連點又蓋一次'); assert.equal(wallet().twd, 40);
+  Object.assign(T, { lv: 5, tot: 15, wishes: 2, wood: 99 }); wallet().twd = 999; T.wishes = 1; assert(/心願/.test(tmWhy(T, 'apt'))); T.wishes = 2; assert(tmBuild('apt') && tmBuild('gym')); assert(tmWhy(T, 'gym').includes('7 級')); T.lv = 7; assert(tmBuild('gym')); assert.equal(tmLv(T, 'gym'), 1); nextDay(); assert(tmRoll(T).some(x => /健身房/.test(x[1]))); assert.equal(tmLv(T, 'gym'), 2);
+  assert(/11 級/.test(tmWhy(T, 'gym'))); T.lv = 11; assert(tmBuild('gym')); nextDay(); tmRoll(T); assert.equal(tmLv(T, 'gym'), 3); assert(/最高級/.test(tmWhy(T, 'gym')));
+  Object.keys(TM_BLD).forEach(b => [1, 2, 3].forEach(l => assert(/<svg/.test(tmHouse(b, l)) && !/undefined|NaN/.test(tmHouse(b, l)), b + l)));`);
+// 11) 15 級上限:11 級以後每級 300 點,滿級不再加;每一級的說明都有內容
+run(`const T = fresh({}); T.lv = 10; assert.equal(tmPts(T, 299), 0); assert.equal(tmPts(T, 1), 1); assert.equal(T.lv, 11); assert.equal(tmPts(T, 99999), 4); assert.equal(T.lv, 15); assert.equal(T.pts, 0); assert.equal(tmTitle(1) + tmTitle(5) + tmTitle(14) + tmTitle(15), '小村落小鎮熱鬧大鎮海洋城市'); assert.equal(tmAreaNews(3).length, 2); assert(tmAreaNews(7).length && tmAreaNews(11).length && tmAreaNews(15).length);`);
+// 12) 舊存檔(v212 的小鎮):補欄位、訂單數用友好度估算、新建築是還沒蓋
+run(`S = migrateSave({ name: '舊', active: 'a', eels: { a: mkEel('甲'), b: mkEel('乙') }, ver: 7, t: 0, town: { pts: 0, lv: 10, wood: 5, b: { farm: { lv: 3 } }, own: {}, deco: [], fr: { rabbit: 9, otter: 4 }, st: {}, day: '', done: 0, ord: [], vis: null, wishes: 3, bp: [], met: { cat: 'x' }, sv: 3, fest: { max: 'x' }, sup: null, tea: '', gift: '', nid: 9, intro: 1 } });
+  const T = townData(); assert.equal(T.tot, 13); assert.equal(T.home.length, 0); assert.equal(tmLv(T, 'gym'), 0); tmRoll(T); assert.equal(T.lv, 10); assert(T.ord.length); townData(); assert.equal(T.tot, 13);`);
+// 13) 公寓:只有完成過心願的朋友能住、不超過房間數、每天每位加 1 點只加一次、住客不再當訪客
+run(`
+  const L = ['cat', 'duck', 'gull', 'bat', 'swallow', 'milkfish'], T = fresh({ friends: L }); T.b.apt = { lv: 1 }; assert.equal(bayMayLive(T).length, 0); L.slice(0, 5).concat('capybara').forEach(f => { T.met[f] = 'x'; }); assert.equal(bayMayLive(T).join(), L.slice(0, 5).join(), '不認識的臨時訪客不能住');
+  assert.equal(bayMove('capybara', true), false); L.slice(0, 4).forEach(f => assert(bayMove(f, true))); assert.equal(bayMove('cat', true), false); assert.equal(bayMove('swallow', true), false, '只有 4 間'); T.lv = 5; tmRoll(T); assert.equal(T.pts, 4); assert.equal(tmRoll(T), null); assert.equal(T.pts, 4); assert.equal(T.vis.f, 'swallow');
+  assert(bayMove('cat', false)); assert.equal(bayMove('cat', false), false); assert(bayMayLive(T).includes('cat')); T.lv = 1; T.pts = 29; tmLvPend = 0; nextDay(); tmRoll(T); assert.equal(T.lv, 2); assert.equal(tmLvPend, 1);`);
+// 14) 每日獎勵只給一次;海灣訪客最多 2 位、在對的地方、每位都有自我介紹
+run(`
+  const T = fresh({ friends: Object.keys(FRIENDS), wallet: { twd: 0, jpy: 0 } }), e = S.eels.a; e.mood = e.energy = 50; assert(bayDaily('gymD', 0)); assert.equal(e.mood + e.energy, 120); assert.equal(T.pts, 5); assert.equal(bayDaily('gymD', 0), null); assert.equal(e.energy, 60); assert.equal(bayDaily('playD', 10).net, 10); assert.equal(bayDaily('playD', 10), null); assert.equal(wallet().twd, 10); assert.equal(e.energy, 60); nextDay(); assert(bayDaily('gymD', 0));
+  tmRoll(T); for (let i = 0; i < 200; i++) { const v = bayVisit(T); assert.equal(v.length, 2); assert.equal(bayVisit(T).join(), v.join()); assert(v.some(f => bayWhere(f) !== 'land') && v.some(f => bayWhere(f) === 'land')); v.forEach(f => assert(!BAY_NO.has(f) && !FRIENDS[f].plant && !TM_RES[f])); nextDay(); tmRoll(T); }
+  Object.keys(FRIENDS).forEach(f => assert(typeof FRIENDS[f].line === 'string' && FRIENDS[f].line, f + ' 沒有自我介紹')); [...BAY_FRESH, ...BAY_SHORE, ...BAY_NO].forEach(f => assert(FRIENDS[f], '沒有這個朋友:' + f)); assert.equal(bayWhere('koi') + bayWhere('clown') + bayWhere('polarBear') + bayWhere('turtle'), 'pondsealandsea'); assert.equal(bayVisit(fresh({})).length, 0);`);
 
 console.log('小鎮規則測試 ✓');
