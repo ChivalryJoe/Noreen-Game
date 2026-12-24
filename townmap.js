@@ -13,7 +13,7 @@ const TM_BLD = {
   farm: { n: '農場', x: 10, y: 142, wall: '#ffe3a8', roof: '#d9663f', src: '農作物' },
   ranch: { n: '牧場', x: 190, y: 142, wall: '#e98a78', roof: '#8a4a3a', src: '蛋和奶' },
   factory: { n: '加工坊', x: 370, y: 142, wall: '#dfe6ee', roof: '#6f8aa8', src: '加工食品' },
-  shop: { n: '雜貨舖', x: 550, y: 142, wall: '#fff0cf', roof: '#5aa86a' },
+  shop: { n: '雜貨舖', x: 550, y: 142, wall: '#fff0cf', roof: '#5aa86a', ud: '升級後每天可以多包 2 份包裹。', d: '每天可以包 7 份包裹。' },
   bank: { n: '銀行', x: 730, y: 142, wall: '#f4f0e6', roof: '#7a8fb8' },
   port: { n: '漁港', x: 6, y: 474, wall: '#e6f4fa', roof: '#3f86b8', src: '海產和鹽' },
   station: { n: '車站', x: 6, y: 310, wall: '#ffe9d0', roof: '#b8574a', fac: { twd: 40, wood: 3 }, d: '佈告欄多一格,每天可以多交 2 張訂單。' },
@@ -142,9 +142,9 @@ function tmFill(T) {
 // 房子等級的加成:每升 1 級,那個場景的東西多一成;小餐館讓料理多兩成
 function tmCoin(T, o) {
   const b = Math.max(...o.need.map(q => { const s = tmSrc(q.t, q.k); return s === 'cafe' ? (tmLv(T, 'cafe') ? .1 + .1 * tmLv(T, 'cafe') : 0) : .1 * (tmLv(T, s) - 1); }));
-  return Math.round(o.coin * (1 + b));
+  return Math.round(o.coin * (1 + b + (o.wr ? WR_BONUS : 0)));      // wr = 在雜貨舖包好了(grocer.js)
 }
-const tmReady = o => o.need.every(q => tmHave(q) >= q.n);
+const tmReady = o => !!o.wr || o.need.every(q => tmHave(q) >= q.n);
 function tmTake(need) {
   need.forEach(q => {
     if (q.t === 'dish') for (let i = 0; i < q.n; i++) { dishEat(q.k); S.dishes[q.k]--; }
@@ -155,9 +155,9 @@ function tmPts(T, n) { let up = 0; if (T.lv < TM_MAXLV) T.pts += n; while (T.lv 
 // 交訂單:先把訂單拿掉再給獎勵,連點兩下也不會拿兩次
 function tmDeliver(id) {
   const T = townData(), i = T.ord.findIndex(o => o.id === id), o = T.ord[i]; if (!o || !tmReady(o)) return null;
-  T.ord.splice(i, 1); tmTake(o.need); T.done++; T.tot++;
+  T.ord.splice(i, 1); if (!o.wr) tmTake(o.need); T.done++; T.tot++;      // 包好的訂單,材料已經放進包裹了
   const coin = tmCoin(T, o), net = earn(coin, 'twd', '小鎮訂單'); T.wood += o.wood; T.fr[o.who] = (T.fr[o.who] || 0) + 1;
-  const up = tmPts(T, o.pts); tmFill(T); save(); return { o, coin, net, up };
+  const up = tmPts(T, o.pts); const th = wrThanks(o); tmFill(T); save(); return { o, coin, net, up, th };
 }
 function tmVisitors() {
   const f = uniqFriends().filter(x => !TM_RES[x] && !FRIENDS[x].plant && FRIEND_GROUP[x] !== 'aq' && !TM_NOVISIT.has(x) && !(S.town && S.town.home.includes(x)));      // 住在公寓的不用再當訪客
@@ -354,7 +354,7 @@ function townMap(z, opt = {}) {
     ids.forEach(r => {
       let el = box.querySelector(`[data-r="${r}"]`); const vis = r === 'vis', o = !vis && T.ord.find(x => x.who === r), q = vis ? !T.vis.ok && T.vis.w : o && o.need[0], rdy = vis ? q && tmHave(q) >= q.n : o && tmReady(o);
       if (!el) { step(r); el = document.createElement('div'); el.className = 'trs' + (vis ? ' vis' : ''); el.dataset.r = r; el.dataset.f = vis ? T.vis.f : r; el.setAttribute('role', 'button'); el.tabIndex = 0; el.innerHTML = `<div class="tbb"></div>${face(vis ? T.vis.f : r, 66)}`; el.style.cssText = `left:${pos[r][0]}px;top:${pos[r][1]}px;z-index:${Math.round(pos[r][1] + 66)}`; box.appendChild(el); }
-      const h = q ? tmPic(q, 34) + (rdy ? '<b>✔</b>' : '') : '', bb = el.firstChild; if (bb._h !== h) { bb._h = h; bb.innerHTML = h; bb.style.display = h ? '' : 'none'; bb.classList.toggle('ok', !!rdy); }
+      const h = q ? (o && o.wr ? '<span class="tpic" style="font-size:34px">🎁</span>' : tmPic(q, 34)) + (rdy ? '<b>✔</b>' : '') : '', bb = el.firstChild; if (bb._h !== h) { bb._h = h; bb.innerHTML = h; bb.style.display = h ? '' : 'none'; bb.classList.toggle('ok', !!rdy); }
     });
   }
   $('tres').onclick = ev => { const el = ev.target.closest('.trs'); if (!el || ED) return; SND.pop(); const r = el.dataset.r; if (X) return X.tap(T, r); if (r === 'vis') return visit(); const o = T.ord.find(x => x.who === r); if (o) return board(o.id);
@@ -373,15 +373,16 @@ function townMap(z, opt = {}) {
     const o = overlay('📋 佈告欄', '<div id="tbd"></div>'), bx = o.querySelector('#tbd');
     const draw = () => {
       const L = focus ? T.ord.filter(x => x.id === focus) : T.ord;
-      bx.innerHTML = `<div class="tcnt">${zh(`今天完成 ${T.done} / ${tmCap(T)} 張`)}</div>` + (L.map(x => { const R = TM_RES[x.who], miss = x.need.find(q => tmHave(q) < q.n);
-        return `<div class="row tord" data-o="${x.id}">${face(x.who, 70)}<div class="tob"><div>${zh(R.n + ':' + R.why[x.why])}</div><div class="tnds">${x.need.map(needRow).join('')}</div><div class="trw">${money(tmCoin(T, x))} ・ 🪵 ${x.wood} ・ ${zh('發展')} +${x.pts}</div></div><div class="toa">${miss ? `<button class="btn" data-a="go">${zh('去準備')}</button><button class="btn" data-a="sw">${zh('換一張')}</button>` : `<button class="btn go" data-a="ok">${zh('交給牠')}</button>`}</div></div>`; }).join('') || `<div class="row">${zh('今天的訂單都完成了!謝謝你,明天會有新的訂單。')}</div>`);
+      bx.innerHTML = `<div class="tcnt">${zh(`今天完成 ${T.done} / ${tmCap(T)} 張`)}</div>` + (L.map(x => { const R = TM_RES[x.who], miss = !x.wr && x.need.find(q => tmHave(q) < q.n);
+        return `<div class="row tord" data-o="${x.id}">${face(x.who, 70)}<div class="tob"><div>${zh(R.n + ':' + R.why[x.why])}</div><div class="tnds">${x.wr ? wrBox(x.wr.p, x.wr.r, 'bd' + x.id, 60) + `<span class="tnd ok">${zh('包好了')}</span>` : x.need.map(needRow).join('')}</div><div class="trw">${money(tmCoin(T, x))} ・ 🪵 ${x.wood} ・ ${zh('發展')} +${x.pts}</div></div><div class="toa">${miss ? `<button class="btn" data-a="go">${zh('去準備')}</button><button class="btn" data-a="sw">${zh('換一張')}</button>` : `<button class="btn go" data-a="ok">${zh('交給牠')}</button>${wrCan(T, x) ? `<button class="btn" data-a="wr">🎁 ${zh('先包裝')}</button>` : ''}`}</div></div>`; }).join('') || `<div class="row">${zh('今天的訂單都完成了!謝謝你,明天會有新的訂單。')}</div>`);
     };
     bx.onclick = ev => {
       const b = ev.target.closest('[data-a]'); if (!b) return; const id = +b.closest('.tord').dataset.o, i = T.ord.findIndex(x => x.id === id), x = T.ord[i]; if (!x) return; SND.pop();
       if (b.dataset.a === 'go') { o.remove(); return goto(x.need.find(q => tmHave(q) < q.n)); }
-      if (b.dataset.a === 'sw') { const nw = tmOrder(T, x.who); T.ord[i] = nw; if (focus) focus = nw.id; save(); draw(); people(); return; }
+      if (b.dataset.a === 'wr') { o.remove(); return town('shop'); }
+      if (b.dataset.a === 'sw') { if (x.wr) return; const nw = tmOrder(T, x.who); T.ord[i] = nw; if (focus) focus = nw.id; save(); draw(); people(); return; }
       const r = tmDeliver(id); if (!r) return; o.remove(); cheer(x.who);
-      toast(`${TM_RES[x.who].n}好開心!得到 ${r.coin} 元、${r.o.wood} 份建材` + (r.net < r.coin ? '(先還銀行)' : ''), 2600); say('謝謝你!我好開心!', 'guide'); refresh(); tmAfter(r.up, x.who); setTimeout(() => { refresh(); tmPump(); }, 1500);
+      toast(`${TM_RES[x.who].n}好開心!得到 ${r.coin} 元、${r.o.wood} 份建材` + (r.net < r.coin ? '(先還銀行)' : ''), 2600); say(r.th ? r.th.say : '謝謝你!我好開心!', 'guide'); refresh(); if (r.th && r.th.nw) TMQ.push(next => dialog([[face(x.who, 130), TM_RES[x.who].n, r.th.say + '我們把它記在喜好小本子裡吧!']], next)); tmAfter(r.up, x.who); setTimeout(() => { refresh(); tmPump(); }, 1500);
     };
     draw();
   }
@@ -403,7 +404,7 @@ function townMap(z, opt = {}) {
   function build() {
     const o = overlay('🔨 建設', `<div class="tcnt">🪵 ${T.wood} ・ ${money(wallet().twd)}</div>` + Object.keys(TM_BLD).map(b => {
       const B = TM_BLD[b], lv = tmLv(T, b), c = tmCost(T, b), y = tmWhy(T, b);
-      return `<div class="row tbr"><div class="tpv">${lv ? tmHouse(b, lv) : tmLot(T.bp.includes(b), (T.b[b] || {}).up)}</div><div class="tob"><div>${zh(B.n)} ${lv ? 'Lv ' + lv : ''}</div><small>${zh(lv && B.z ? (lv < 3 ? B.ud : B.d) : lv && !B.src ? '升級後房子會變大、變漂亮。' : lv ? '每升 1 級,訂單裡的' + B.src + '多賺一成。' : B.d)}</small>${y ? `<br><small class="twy">${zh(y)}</small>` : ''}</div>${c && !(T.b[b] || {}).up ? `<button class="btn${y ? '' : ' go'}" data-b="${b}" ${y ? 'disabled' : ''}>${c.twd} ${zh('元')}<br>🪵 ${c.wood}</button>` : ''}</div>`;
+      return `<div class="row tbr"><div class="tpv">${lv ? tmHouse(b, lv) : tmLot(T.bp.includes(b), (T.b[b] || {}).up)}</div><div class="tob"><div>${zh(B.n)} ${lv ? 'Lv ' + lv : ''}</div><small>${zh(lv && B.ud ? (lv < 3 ? B.ud : B.d) : lv && !B.src ? '升級後房子會變大、變漂亮。' : lv ? '每升 1 級,訂單裡的' + B.src + '多賺一成。' : B.d)}</small>${y ? `<br><small class="twy">${zh(y)}</small>` : ''}</div>${c && !(T.b[b] || {}).up ? `<button class="btn${y ? '' : ' go'}" data-b="${b}" ${y ? 'disabled' : ''}>${c.twd} ${zh('元')}<br>🪵 ${c.wood}</button>` : ''}</div>`;
     }).join(''));
     o.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { o.remove(); tmBuildAsk(x.dataset.b, refresh); });
   }

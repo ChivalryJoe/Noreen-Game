@@ -1,5 +1,5 @@
 'use strict';
-// 小鎮骨架和海灣新區的規則測試(不開畫面):node tools/town_test.js
+// 小鎮骨架、海灣新區和雜貨舖包裹的規則測試(不開畫面):node tools/town_test.js
 // 驗:訂單一定拿得到、連點不會重複給、沒有負數、換日與施工、心願和藍圖、舊存檔補欄位
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert');
 const P = path.join(__dirname, '..'), src = f => fs.readFileSync(path.join(P, f), 'utf8');
@@ -9,7 +9,8 @@ const ls = {}, C = { console, Math, Date, JSON, setTimeout: () => 0, clearTimeou
   document: el, navigator: {}, location: { href: 'file:///x', search: '', hash: '', protocol: 'file:' }, localStorage: { getItem: k => ls[k] || null, setItem(k, v) { ls[k] = v; }, removeItem(k) { delete ls[k]; } }, Image: function () { }, fetch: () => Promise.reject(new Error('x')), speechSynthesis: { cancel() { }, getVoices: () => [], addEventListener() { } }, MutationObserver: function () { return { observe() { } }; }, matchMedia: () => ({ matches: false, addEventListener() { } }), getComputedStyle: () => ({}), URL, indexedDB: undefined, CanvasRenderingContext2D: class { fillText() { } } };
 C.window = C; C.self = C; C.globalThis = C; vm.createContext(C);
 const files = [...src('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), upto = files.indexOf('townbay.js'); assert(upto > 0 && files[upto - 1] === 'townmap.js', 'index.html 沒有 townmap.js、townbay.js');
-files.slice(0, upto + 1).forEach(f => { try { vm.runInContext(src(f), C, { filename: f }); } catch (e) { throw new Error(f + ':' + e.message); } });
+const last = files.indexOf('grocer.js'); assert(last > files.indexOf('harbor.js'), 'grocer.js 要在 harbor.js 後面');
+files.slice(0, last + 1).forEach(f => { try { vm.runInContext(src(f), C, { filename: f }); } catch (e) { throw new Error(f + ':' + e.message); } });
 vm.runInContext(`
 let NOW = Date.UTC(2026, 11, 24, 4); gNow = () => NOW; save = () => {};
 const fresh = x => { S = migrateSave(Object.assign({ name: '測', active: 'a', eels: { a: mkEel('甲'), b: mkEel('乙') }, ver: SAVE_VER, t: 0 }, x)); return townData(); };
@@ -92,5 +93,19 @@ run(`
   const T = fresh({ friends: Object.keys(FRIENDS), wallet: { twd: 0, jpy: 0 } }), e = S.eels.a; e.mood = e.energy = 50; assert(bayDaily('gymD', 0)); assert.equal(e.mood + e.energy, 120); assert.equal(T.pts, 5); assert.equal(bayDaily('gymD', 0), null); assert.equal(e.energy, 60); assert.equal(bayDaily('playD', 10).net, 10); assert.equal(bayDaily('playD', 10), null); assert.equal(wallet().twd, 10); assert.equal(e.energy, 60); nextDay(); assert(bayDaily('gymD', 0));
   tmRoll(T); for (let i = 0; i < 200; i++) { const v = bayVisit(T); assert.equal(v.length, 2); assert.equal(bayVisit(T).join(), v.join()); assert(v.some(f => bayWhere(f) !== 'land') && v.some(f => bayWhere(f) === 'land')); v.forEach(f => assert(!BAY_NO.has(f) && !FRIENDS[f].plant && !TM_RES[f])); nextDay(); tmRoll(T); }
   Object.keys(FRIENDS).forEach(f => assert(typeof FRIENDS[f].line === 'string' && FRIENDS[f].line, f + ' 沒有自我介紹')); [...BAY_FRESH, ...BAY_SHORE, ...BAY_NO].forEach(f => assert(FRIENDS[f], '沒有這個朋友:' + f)); assert.equal(bayWhere('koi') + bayWhere('clown') + bayWhere('polarBear') + bayWhere('turtle'), 'pondsealandsea'); assert.equal(bayVisit(fresh({})).length, 0);`);
+// 15) 雜貨舖包裹:份數上限、材料當場放進包裹、多賺兩成、連點不重複、換日重算、舊存檔補欄位、喜好一次記住一次
+run(`
+  assert.equal(Object.keys(WR_LIKE).sort().join(), Object.keys(TM_RES).sort().join()); assert(Object.values(WR_LIKE).every(l => WR_PAPER[l.p] && WR_RIB[l.r] && WR_TILE[l.p]));
+  const T = fresh({ shop: { own: { sh_bear: 1 } } }); tmRoll(T); const mk = (id, who, n) => ({ id, who, need: [{ t: 'item', k: '蔥', n }], why: 0, coin: 20, pts: 11, wood: 1 });
+  T.ord = [mk(101, 'rabbit', 2), mk(102, 'otter', 2), mk(103, 'blackBear', 1), mk(104, 'owl', 1)]; S.inv = { 蔥: 1 };
+  assert.equal(wrWrap(101, 0, 0), false, '材料不夠不能包'); assert.equal(S.inv.蔥, 1); S.inv.蔥 = 2; assert.equal(wrWrap(101, 9, 0), false); assert.equal(wrWrap(101, 0, 9), false); assert(wrWrap(101, 0, 1)); assert.equal(S.inv.蔥, undefined, '材料要放進包裹'); assert.equal(wrWrap(101, 0, 0), false, '包了兩次'); assert.equal(S.shop.wn, 1); assert.equal(S.shop.own.sh_bear, 1);
+  assert(tmReady(T.ord[0])); assert(!tmReady(T.ord[1]), '同一份材料不能用兩次'); assert.equal(JSON.stringify(farmNeeds(k => k === '蔥')), '{"蔥":' + (4 + (T.vis.w.k === '蔥' ? T.vis.w.n : 0)) + '}');
+  const w0 = wallet().twd, r = tmDeliver(101); assert.equal(r.coin, 24); assert.equal(wallet().twd, w0 + 24); assert.equal(r.th.hit, 1); assert.equal(r.th.nw, 1); assert.equal(S.shop.like.rabbit, 1); assert.equal(tmDeliver(101), null); assert(!S.inv.蔥);
+  S.inv.蔥 = 9; assert(wrWrap(102, 0, 0)); assert(wrWrap(103, 2, 1)); assert.equal(wrLeft(T), 0); assert.equal(wrWrap(104, 4, 2), false, '1 級一天只能包 3 份'); T.b.shop.lv = 2; assert.equal(wrLeft(T), 2); T.b.shop.lv = 3; assert.equal(wrLeft(T), 4); T.b.shop.lv = 1;
+  const p = tmDeliver(104); assert.equal(p.coin, 20); assert.equal(p.th, null, '沒包的訂單照舊'); assert.equal(tmDeliver(102).th.hit, 0); assert.equal(S.shop.like.otter, undefined); const q = tmDeliver(103); assert.equal(q.th.nw, 3);
+  T.ord = [mk(105, 'blackBear', 1), mk(106, 'rabbit', 1)]; nextDay(); assert.equal(wrLeft(T), 3); assert(wrWrap(105, 2, 1)); assert(wrWrap(106, 1, 0)); nextDay(); tmRoll(T); assert(T.ord.some(o => o.id === 105 && o.wr), '包好的隔天還在'); assert.equal(tmDeliver(105).th.nw, 0); assert.equal(tmDeliver(106).th.nw, 2); assert.equal(S.shop.like.rabbit, 3);
+  const o = fresh({}); assert.equal(S.shop, null); assert.equal(wrLeft(o), 3); assert.equal(JSON.stringify(S.shop.own), '{}');
+  // 小鰻做的料理也能包
+  S.dishes = { 烤魷魚: 1 }; o.ord = [{ id: 9, who: 'owl', need: [{ t: 'dish', k: '烤魷魚', n: 1 }], why: 0, coin: 30, pts: 9, wood: 2 }]; assert(wrWrap(9, 4, 2)); assert.equal(S.dishes.烤魷魚, 0); assert.equal(tmDeliver(9).th.hit, 3);`);
 
 console.log('小鎮規則測試 ✓');

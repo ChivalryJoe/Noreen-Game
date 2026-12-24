@@ -16,7 +16,7 @@ function farmNeeds(want = k => KIND[k] === 'plant') {
     const raw = t === 'dish' ? r && RECIPES[r].need : (FACTORY[k] || {}).need, one = t === 'dish' ? 1 : FACTORY_YIELD;
     if (raw && lack > 0) Object.entries(raw).forEach(([x, q]) => go('item', x, q * Math.ceil(lack / one)));
   };
-  T.ord.forEach(o => o.need.forEach(q => go(q.t, q.k, q.n)));
+  T.ord.forEach(o => { if (!o.wr) o.need.forEach(q => go(q.t, q.k, q.n)); });      // 包好的訂單材料已經夠了
   if (T.vis && !T.vis.ok) go(T.vis.w.t, T.vis.w.k, T.vis.w.n);
   return N;
 }

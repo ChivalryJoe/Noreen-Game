@@ -8,7 +8,7 @@ SEAFOOD.forEach(k => { KIND[k] = 'sea';[PLANTS, ANIMALS].forEach(a => { const i 
 
 /* ---------- 小鎮頁籤 ---------- */
 const TOWN_TABS = [['farm', '🌾 農場'], ['ranch', '🐄 牧場'], ['factory', '🏭 工廠'], ['shop', '🏪 雜貨舖'], ['bank', '🏦 銀行']];
-const TOWN_FN = { farm: () => farm2(), ranch: () => ranch(), factory: () => factory(), shop: () => shopScreen(), bank: () => bankScreen() };
+const TOWN_FN = { farm: () => farm2(), ranch: () => ranch(), factory: () => factory(), bank: () => bankScreen() };
 // 頁籤列:第二排一排(flex),右上角留給「返回」、下面是「說明」;開注音變寬就縮字到一排放得下。底框圖(ui-pill-badge)載入成功才換上
 let PILL_OK = 0;
 town = function (tab = 'farm') {
@@ -49,7 +49,7 @@ setTimeout(() => PRELOAD().forEach(p => upg(p, () => { })), 1500);
 // 第一次打開(或剛改版)時,接手前載過的圖沒進離線快取:service worker 接手後用 fetch 再要一次(用 new Image() 會直接拿記憶體裡的,不經過它)
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => new Set(PRELOAD().map(p => new URL('img/' + p, location.href).href).concat(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.includes('/img/')))).forEach(u => fetch(u).catch(() => { })), { once: true });
 
-/* ---------- 雜貨舖:賣清潔用品、衛浴用品、玩具、家具與裝飾,也收多出來的食材;買前先想「需要還是想要」 ---------- */
+/* ---------- 雜貨舖:賣清潔用品、衛浴用品、玩具、家具與裝飾,也收多出來的食材;買前先想「需要還是想要」(店面和包裹櫃台在 grocer.js) ---------- */
 const SHOP = [
   { id: 'sh_bear', ic: '🧸', n: '玩具熊', cat: '玩具', p: 25, w: 'in', k: '毛絨玩具軟軟的,抱著很舒服。' },
   { id: 'sh_ball', ic: '⚽', n: '皮球', cat: '玩具', p: 20, w: 'in', k: '球會滾動,是因為圓形的沒有角。' },
@@ -75,17 +75,6 @@ const SELL_P = { plant: 2, animal: 3, sea: 3, made: 5 }, SELL_NAME = {};   // SE
 const sellPrice = k => SELL_NAME[k] || SELL_P[KIND[k]] || 0;
 const NEED_WANT = '想一想:這是「需要」還是「想要」?口袋的錢要慢慢存,買了就不能退喔。';
 
-function shopScreen() {
-  const key = S.active === 'a' ? 'eelA' : 'eelB';
-  const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#ffe9b8,#fff4d6 60%,#e6c98a)"></div>
-    <div class="say" style="left:20px;top:92px;font-size:22px;padding:0 16px;width:830px;box-sizing:border-box">${zh('歡迎光臨雜貨舖!想買東西,或賣掉多出來的食材?')}</div>
-    <div style="position:absolute;left:60px;top:200px;font-size:230px;line-height:1">🏪</div>
-    <div id="shw" style="position:absolute;left:380px;top:230px;font-size:34px;color:#6b4a1a">${zh('口袋裡有')} ${money(wallet().twd, 'twd')}</div>`);
-  put(sc, btn('🛒 買東西', 380, 320, () => shopBuy(), 'go', 260));
-  put(sc, btn('💰 賣食材', 380, 420, () => shopSell(), '', 260));
-  backBtn(sc, () => town());
-  say('歡迎光臨雜貨舖!', key);
-}
 function shopWallet() { const w = document.getElementById('shw'); if (w) w.innerHTML = zh('口袋裡有') + ' ' + money(wallet().twd, 'twd'); }
 function shopBuy(cat = '全部') {
   const LIST = SHOP.filter(i => DIRT_ON || i.cat !== '清潔');   // 打掃關閉時,清潔用品先下架(已買的照樣保留)
