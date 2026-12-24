@@ -3,6 +3,7 @@
 //   node tools/gd_campaign.js 1        第 1 章的普通 6 關 + 困難 6 關(一章大約 1 分鐘;各章可以同時跑)
 //   node tools/gd_campaign.js n3 h5    只看普通第 3 關、困難第 5 關
 //   node tools/gd_campaign.js seq      只打普通模式,從第 1 關打到最後一關:科技樹只用真的拿到的星星點、塔位照過關數,帶那一關的奇效組合
+//   node tools/gd_campaign.js card     補給箱每次都選第一張:72 關的奇效組合照樣過得了(card 後面可以再加 1~6 只看那一章)
 //   node tools/gd_campaign.js adv      出門冒險的短關:14 種害蟲都輪到(不蓋塔一定輸、起手塔至少一半過得了、第 3 顆星做得到)
 //   加 -v 多印每一組塔的結果
 // 每一關要(任何一項不符就 ✗):
@@ -60,6 +61,13 @@ if (args.includes('seq')) {
     const s = 1 + (r.hearts > r.W.maxHearts / 2) + (r.J.ok3 ? 1 : 0); pts += s; pass++; out.push(s + (n > 1 ? '*' : ''));
   });
   console.log(`${bad ? '✗' : '✓'} 只打普通模式:過 ${pass}/${GD.LV.length} 關,拿到 ${pts} 點(滿分 ${GD.LV.length * 3});每關星星 ${out.join(' ')}(* = 第 2 組才過)`);
+} else if (args.includes('card')) {
+  let n = 0, more = 0, less = 0; const only = args.filter(a => /^[1-6]$/.test(a)).map(Number);
+  [false, true].forEach(hard => (hard ? GD.LVH : GD.LV).forEach((L, i) => {
+    if (only.length && !only.includes(L.ch)) return; const { tk } = before(hard, i); n++;
+    L.combo.forEach(c => { const a = run(L, c.t, tk), b = run(L, c.t, tk, { card: 'first' }); const lost = r => r.W.maxHearts - r.hearts; more += lost(b) > lost(a); less += lost(b) < lost(a); if (!b.won) { bad++; console.log(`✗ ${hard ? '困難' : '普通'}第 ${i + 1} 關 ${nm(c.t)}:選了 ${b.W.cards.map(id => GD.card(id).n).join('、')} 就過不了`); } });
+  }));
+  console.log(`${bad ? '✗' : '✓'} 補給箱每次選第一張:${n} 關;漏掉的心比不選多 ${more} 次、比不選少 ${less} 次(「分一顆心」自己付掉的不算)`);
 } else if (args.includes('adv')) {
   const T = PESTS.filter(p => p.td), some = starts.filter((_, i) => i % 2 === 0);      // 起手塔抽一半
   T.forEach((p, i) => {

@@ -306,7 +306,7 @@ GD.overK = (m, n) => m.over ? 1 - Math.min(m.over[2], m.over[1] * Math.max(0, n 
 GD.stackK = (m, n) => m.stack ? 1 + m.stack[0] * Math.min(n, m.stack[1]) : 1;
 GD.ON.tower.push((W, t) => {
   const m = W.mod; t.dm *= m.base;
-  if (m.herd) { if (t._hdK !== W._lkK) { t._hdK = W._lkK; t.herdN = W.towers.filter(o => o !== t && !o.D.pol && Math.hypot(o.x - t.x, o.y - t.y) <= GD.HERD_R).length; } t.dm *= GD.herdK(m, t.herdN); }
+  if (m.herd) { if (t._hdK !== W._lkK) { t._hdK = W._lkK; t.herdN = W.towers.filter(o => o !== t && !o.D.pol && Math.hypot(o.x - t.x, o.y - t.y) <= (W.herdR || GD.HERD_R)).length; } t.dm *= GD.herdK(m, t.herdN); }
   if (m.focus) { const k = GD.focusK(m, GD.seatsUsed(W)); t.dm *= k; t.sk *= k; }
   if (m.over) t.dm *= GD.overK(m, GD.physN(W));
 });

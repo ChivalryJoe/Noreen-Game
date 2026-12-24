@@ -790,3 +790,53 @@ GD.LVCOMBO = {
 };
 /** 這一關全部的奇效組合(關卡自己的 + 補充的) */
 GD.lvCombos = L => { const L0 = L.src || L, i = (GD.LV || []).indexOf(L0), j = (GD.LVH || []).indexOf(L0), x = GD.LVCOMBO[i >= 0 ? 'n' + (i + 1) : j >= 0 ? 'h' + (j + 1) : ''] || []; return (L.combo || []).concat(x.map(t => ({ t, x: 1 }))); };
+
+/* ---------- 補給箱 ----------
+ * 每波攻勢打完(後面還有)抽 3 張,選 1 張,也可以都不要;只有這一關有效,不進存檔。圖在 img/guard/cards/<id>.webp(tools/card_art.js 畫的)。
+ * { id, n 名稱, em 圖示(圖還沒載好時用), t 類型, d 效果, tip? 選了以後怎麼用, can?(W) 現在抽得到嗎, fn(W) 選了 }
+ * W.hand = 現在能選的 3 張(null = 選過了或沒有);W.cards = 這一關選過的(不會再抽到);W.nx = 下一波才有的變化,開打時套用、打完還原。
+ * 亂數另開一條 W.rnd2,照關卡算:同一關重來抽到的一樣,而且不會動到 W.rnd 的結果。 */
+GD.CARD_T = { tool: ['🧰', '工具', '#e6f7e0'], swap: ['⚖️', '交換', '#fff3d0'], dare: ['🚩', '挑戰', '#ffe3d6'], sc: ['🏫', '流派', '#efe6ff'] };
+/** 這一關的塔、機關加成(借用科技樹的鍵);場上的塔馬上重算 */
+const gcTk = (W, o) => { W.tk = Object.assign({}, W.tk); Object.entries(o).forEach(([k, v]) => { W.tk[k] = (W.tk[k] || 0) + v; }); W.towers.forEach(t => { t.stat = GD.tstat(t, W); }); W._lkK = null; };
+const gcNx = (W, o) => { W.nx = Object.assign(W.nx || {}, o); };
+GD.DRAFT = [
+  { id: 'bench', n: '臨時工作台', em: '🔨', t: 'tool', d: '下一座塔直接從第 2 級開始', fn: W => { W.bench = 1; } },
+  { id: 'van', n: '搬家車', em: '🚚', t: 'tool', d: '免費搬一座塔', tip: '點一座塔,按「🚚 搬家」', can: W => W.towers.length > 0, fn: W => { W.van = 1; } },
+  { id: 'battery', n: '機關充電', em: '🔋', t: 'tool', d: '路上的機關馬上充好,這一關充電快 25%', can: W => W.fields.length > 0, fn: W => { gcTk(W, { fieldCd: .25 }); W.fields.forEach(f => { f.st = 'ready'; f.t = 0; }); } },
+  { id: 'ticket', n: '升級券', em: '🎟️', t: 'tool', d: '下一次升級半價', can: W => W.towers.some(t => t.lv < GD.maxLv(t)), fn: W => { W.ticket = 1; } },
+  { id: 'scope', n: '望遠鏡', em: '🔭', t: 'tool', d: '這一關全部的塔看得遠 5%', fn: W => gcTk(W, { 'rng.all': .05 }) },
+  { id: 'snack', n: '點心時間', em: '🍙', t: 'tool', d: '英雄力氣回滿,大絕招能量 +30', can: W => W.heroes.some(h => h.rest > 0 || h.hp < h.D.hp || h.en < 100), fn: W => W.heroes.forEach(h => { h.rest = 0; h.hp = h.D.hp; h.en = Math.min(100, h.en + 30); }) },
+  { id: 'recycle', n: '回收站', em: '♻️', t: 'tool', d: '到下一波開始前,賣塔拿回全部的錢', can: W => W.towers.length > 0, fn: W => { W.recycle = 1; } },
+  { id: 'shovel', n: '多挖一格', em: '🕳️', t: 'tool', d: '這一關路上的機關多放 1 個', tip: '點路就可以放機關', fn: W => { W.mod.field++; } },
+  { id: 'loan', n: '先借後還', em: '💳', t: 'swap', d: '現在拿 🏅120;下一波的獎勵少一半', fn: W => { W.gold += 120; gcNx(W, { gold: .5 }); } },
+  { id: 'heart', n: '分一顆心', em: '💗', t: 'swap', d: '現在拿 🏅150;家少 1 顆心', can: W => W.hearts >= 3, fn: W => { W.gold += 150; W.hearts--; W.maxHearts--; } },
+  { id: 'slow', n: '慢工出細活', em: '🐌', t: 'swap', d: '這一關塔的攻擊 +20%;攻擊變慢 10%', fn: W => gcTk(W, { 'dmg.all': .2, 'rate.all': -.1 }) },
+  { id: 'near', n: '專心看近的', em: '🎯', t: 'swap', d: '這一關塔的攻擊 +12%;看得到的範圍少 10%', fn: W => gcTk(W, { 'dmg.all': .12, 'rng.all': -.1 }) },
+  { id: 'swarm', n: '害蟲大軍', em: '🐜', t: 'dare', d: '下一波多 25% 隻,獎勵多 50%', fn: W => gcNx(W, { more: .25, gold: 1.5 }) },
+  { id: 'strong', n: '吃飽的害蟲', em: '💪', t: 'dare', d: '下一波害蟲的前進力多 20%,獎勵多 40%', fn: W => gcNx(W, { hp: 1.2, gold: 1.4 }) },
+  { id: 'rush', n: '趕路的害蟲', em: '👟', t: 'dare', d: '下一波害蟲走快 15%,獎勵多 40%', fn: W => gcNx(W, { rush: 1.15, gold: 1.4 }) },
+  { id: 'holiday', n: '英雄放假', em: '🏖️', t: 'dare', d: '下一波英雄在家休息,獎勵多 50%', can: W => W.heroes.length > 0, fn: W => gcNx(W, { holi: 1, gold: 1.5 }) },
+  { id: 'mix', n: '混合實驗', em: '🧪', t: 'sc', d: '理化派:換元素的加成從 20% 變 30%', can: W => W.mod.swap > 0, fn: W => { W.mod.swap += .1; } },
+  { id: 'carpet', n: '野花地毯', em: '🌼', t: 'sc', d: '生態派:離遠一點的塔也算「旁邊的塔」', can: W => !!W.mod.herd, fn: W => { W.herdR = GD.HERD_R + 30; W.towers.forEach(t => { t._hdK = null; }); } },
+  { id: 'chair', n: '加一張椅子', em: '🪑', t: 'sc', d: '奇幻派:座位多 1 個;空位加成少 2%', can: W => W.mod.focus > 0, fn: W => { W.mod.seats++; W.mod.focus -= .02; } },
+  { id: 'notebook', n: '觀察筆記', em: '📒', t: 'sc', d: '防治派:每一種狀態的加成從 8% 變 11%', can: W => !!W.mod.stack, fn: W => { W.mod.stack = [W.mod.stack[0] + .03, W.mod.stack[1]]; } }
+];
+GD.card = id => GD.DRAFT.find(c => c.id === id);
+/** 照關卡算種子(同一關永遠一樣) */
+const gcSeed = L => { let h = 0x5bd1e995; for (const c of L.map + '|' + (L.hard ? 1 : 0) + JSON.stringify(L.waves)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+/** 選手上的一張;不能選回傳 false */
+GD.pickCard = (W, id) => { if (!W.hand || !W.hand.includes(id)) return false; W.hand = null; (W.cards = W.cards || []).push(id); GD.card(id).fn(W); return true; };
+GD.ON.brk.push(W => {
+  const o = W.now; if (o) {      // 上一波的變化還原
+    if (o.gold) W.mod.gold /= o.gold; if (o.hp) W.hpK /= o.hp; if (o.rush) W.rushK = 1; if (o.holi) W.heroes.forEach(h => { h.rest = 0; h.off = 0; h.hp = h.D.hp; }); W.now = null;
+  }
+  W.rnd2 = W.rnd2 || GD.rnd(gcSeed(W.L)); const l = GD.DRAFT.map(c => [W.rnd2(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);      // 每次都抽同樣多次亂數:選不選、選哪張,不影響後面的順序
+  W.hand = l.filter(c => !(W.cards || []).includes(c.id) && (!c.can || c.can(W))).slice(0, 3).map(c => c.id);
+});
+GD.ON.atk.push(W => {
+  W.hand = null; W.recycle = 0; const o = W.now = W.nx || null; W.nx = null; if (!o) return;
+  if (o.gold) W.mod.gold *= o.gold; if (o.rush) W.rushK = o.rush; if (o.holi) W.heroes.forEach(h => { h.rest = 1e6; h.off = 1; W.pests.forEach(p => { if (p.eng === h) p.eng = null; }); });
+  if (o.hp) W.hpK *= o.hp;
+  if (o.more) { const g = W.queue.filter(q => !q.boss), n = Math.ceil(g.length * o.more); for (let i = 0; i < n; i++) { const q = g[Math.floor((i + .5) * g.length / n)]; W.queue.push(Object.assign({}, q, { at: q.at + .4 })); } W.queue.sort((a, b) => a.at - b.at); }
+});

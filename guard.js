@@ -625,6 +625,7 @@ GD.init = (L, o = {}) => {
 /** 蓋(lv 1)或升到第 lv 級的價錢;raw = 不算升級優惠、開工優惠(畫面用來標 🏷️、搬家用來算價錢) */
 GD.cost = (W, k, lv, raw, pick) => {
   const T = GD.TOWERS[k] || GD.MERGE[k].D, tk = W.tk || {}, N = pick && (GD.SPEC[k] || {})[pick]; let c = GD.lvCost(T, lv) * ((N && N.cm) || 1) * (lv === 9 ? 1 - (tk['evoCost.' + T.sc] || 0) : 1) * W.mod.cost * (lv === 1 ? W.mod.build : W.mod.up) * (1 - (tk['cost.' + T.sc] || 0) - (tk['cost.all'] || 0));
+  if (!raw && lv > 1 && W.ticket) c *= .5;      // 補給箱「升級券」
   if (!raw && lv > 1 && lv % 3 === 0) c *= 1 - (tk.upDisc || 0);      // 升級優惠:升到選特化的那一級
   if (!raw && lv === 1 && W.fb) c *= 1 - (tk.firstBuild || 0);      // 開工優惠:這波攻勢開始後的第一座塔(W.fb 由 guard_tech.js 設)
   if (!raw && lv === 1 && W.mkDisc) c *= .9;      // 監測站「數蟲」
@@ -643,31 +644,32 @@ GD.canBuild = (W, x, y, k, rot) => !!GD.fit(W, k ? GD.TOWERS[k] : null, x, y, ro
 GD.build = (W, x, y, k, rot) => {
   const at = W.allow.includes(k) && !GD.full(W, k) && GD.fit(W, GD.TOWERS[k], x, y, rot); if (!at) return null;
   const c = GD.cost(W, k, 1); if (W.gold < c) return null;
-  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, hp: D.hp || 0, hpM: D.hp || 0, lv: 1, p1: null, p2: null, p3: null, specPath: [], x: at.x, y: at.y, fp: at.fp, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
-  t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); W.fb = 0; W.mkDisc = 0; return t;
+  W.gold -= c; const D = GD.TOWERS[k], t = { id: ++W.uid, k, D, hp: D.hp || 0, hpM: D.hp || 0, lv: W.bench && !D.pol ? 2 : 1, p1: null, p2: null, p3: null, specPath: [], x: at.x, y: at.y, fp: at.fp, cd: 0, paid: c, pause: 0, am: 1, uses: D.uses ? D.uses + ((W.tk || {}).pol || 0) : 0 };
+  t.stat = GD.tstat(t, W); W.towers.push(t); W.built++; W.maxTowers = Math.max(W.maxTowers, W.towers.length); if (t.lv > 1) W.bench--; W.fb = 0; W.mkDisc = 0; return t;
 };
 /** 升一級;升到第 3、6、9 級(或自訂特化等級)要給 pick(GD.picks 裡的一個;要電的特化要先有電) */
 GD.upgrade = (W, t, pick) => {
   if (t.lv >= GD.maxLv(t)) return false;
   const P = GD.picks(t); if (P && (!P.includes(pick) || !GD.canPick(W, t, pick))) return false;
   const c = GD.cost(W, t.k, t.lv + 1, 0, P ? pick : null); if (W.gold < c) return false;
-  W.gold -= c; t.paid += c; t.lv++;
+  W.gold -= c; t.paid += c; t.lv++; if (W.ticket) W.ticket--;
   if (P) {
     t.specPath = t.specPath || []; t.specPath.push(pick);
     if (t.lv === 3 || !t.p1) t.p1 = pick; else if (t.lv === 6 || !t.p2) t.p2 = pick; else t.p3 = pick;
   }
   t.stat = GD.tstat(t, W); gdObjSync(W, t); return true;
 };
-GD.sellVal = (W, t) => Math.floor(t.paid * (GD.SELL + ((W.tk || {}).sell || 0)));
+GD.sellVal = (W, t) => W.recycle ? t.paid : Math.floor(t.paid * (GD.SELL + ((W.tk || {}).sell || 0)));
 /** 這座塔現在是不是轉了 90 度放 */
 GD.isRot = t => !!t.fp && t.fp[2] !== GD.fpOf(t.D)[0];
 /** 搬家(科技樹 move):每波攻勢第一次免費(W.mvN 是這波搬了幾次,guard_tech.js 歸零),之後花蓋塔價錢的 move 倍 */
-GD.moveCost = (W, t) => W.mvN ? Math.max(1, Math.round(GD.cost(W, t.k, 1, 1) * (W.tk.move || 0))) : 0;
+GD.canMove = W => !!(W.tk.move || W.van);      // W.van:補給箱「搬家車」還能免費搬幾次
+GD.moveCost = (W, t) => W.van ? 0 : W.mvN ? Math.max(1, Math.round(GD.cost(W, t.k, 1, 1) * (W.tk.move || 0))) : 0;
 /** 把塔 t 搬到 (x, y):那裡要放得下(不算自己現在佔的格子);籠子、網子收回再照新位置自動放 */
 GD.move = (W, t, x, y, rot = GD.isRot(t)) => {
-  if (!W.tk.move || !W.towers.includes(t)) return false;
+  if (!GD.canMove(W) || !W.towers.includes(t)) return false;
   const at = GD.fit(W, t.D, x, y, rot, [t]), c = GD.moveCost(W, t); if (!at || W.gold < c) return false;
-  W.gold -= c; W.mvN = (W.mvN || 0) + 1; t.x = at.x; t.y = at.y; t.fp = at.fp;
+  W.gold -= c; if (W.van) W.van--; else W.mvN = (W.mvN || 0) + 1; t.x = at.x; t.y = at.y; t.fp = at.fp;
   W.objs.filter(o => o.tid === t.id).forEach(o => gdObjDel(W, o)); gdObjSync(W, t); W.ev.push({ k: 'move', id: t.id, c }); return true;
 };
 /** 塔被害蟲打壞:消失,退回 GD.WRECK 成買價(位置馬上可以重蓋) */
@@ -1221,7 +1223,7 @@ GD.step = W => {
       return;
     }
     if (held) return;
-    let v = P.spd * W.spd;
+    let v = P.spd * W.spd * (W.rushK || 1);      // rushK:補給箱「趕路的害蟲」
     if (p.off) { gdReturn(W, p, P.spd * W.spd * (s.cold > 0 ? .6 : 1) * (s.sticky > 0 ? .65 : 1) * (s.slow > 0 ? 1 - s.slowV : 1), dt); return; }      // 被推離道路:先走回最近的路上,這時候不會往家裡前進
     if (s.slip > 0) v = -1.2 * P.spd; else if (s.lure > 0) v = s.lureD != null ? Math.max(-40, Math.min(40, (s.lureD - p.d) / dt)) : 0; else if (s.lost > 0) v = -.6 * P.spd;
     else if (s.bait > 0) v = 0;
@@ -1287,9 +1289,9 @@ GD.heroAt = (W, at) => Object.entries(at).forEach(([id, k]) => {
   const h = W.heroes.find(q => q.id === id), t = h && !h._at && W.towers.find(q => q.k === k); if (!t) return;
   const n = W.routes.map(R => GD.near(R, t.x, t.y)).sort((a, b) => a.dist - b.dist)[0]; GD.moveHero(W, h, n.x, n.y); h._at = 1;
 });
-/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時);auto:英雄自動戰鬥(都要載入 guard_auto.js);core:元素核心怎麼選,'one' 全給一種、'two' 分給兩種,沒寫就不選 */
+/** 跑完一整關(驗證用):回傳 { won, hearts, J, W }。heroAt:英雄站哪種塔旁邊(奇效組合要英雄幫忙時);auto:英雄自動戰鬥(都要載入 guard_auto.js);core:元素核心怎麼選,'one' 全給一種、'two' 分給兩種,沒寫就不選;card:補給箱,'first' 每次選第一張、卡片代號 = 第一次停下來就拿那一張,沒寫就不選 */
 GD.sim = (L, o = {}) => {
-  const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT; W._core = o.core; W.auto = !!o.auto;
+  const W = GD.init(L, o), kinds = o.idle ? [] : o.towers || [], heroes = (o.heroes || []).length; if (o.spd) GD.setSpeed(W, o.spd); W._maxT = o.maxT; W._core = o.core; W._card = o.card; W.auto = !!o.auto;
   for (let i = 0; i < 60 * 60 * 15 && !W.won && !W.lost; i++) { if (kinds.length) GD.bot(W, kinds, o.spec); GD.botBrk(W, kinds, o.spec); if (o.heroAt) GD.heroAt(W, o.heroAt); GD.step(W); }
   return { won: W.won, hearts: W.hearts, J: GD.judge(W, heroes), W };
 };

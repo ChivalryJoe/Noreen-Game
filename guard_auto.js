@@ -300,5 +300,7 @@ GD.bot = (W, kinds, spec, now) => {
 GD.botCore = W => {
   while (W.coreN > 0) { const v = e => W.towers.reduce((n, t) => n + (GD.elOf(t.D) === e ? t.lv : 0), 0), o = GD.coreOpts(W).sort((a, b) => v(b) - v(a)), c = W.core || {}; if (!GD.pickCore(W, W._core === 'two' && (c[o[0]] || 0) > (c[o[1]] || 0) ? o[1] : o[0])) return; }
 };
+/** 自動玩家選補給箱:每次選第一張,或第一次停下來就拿指定的那一張(測一張卡用) */
+GD.botCard = W => { if (!W.hand) return; if (W._card !== 'first') { if (W.cards || !GD.DRAFT.find(c => c.id === W._card)) return; W.hand[0] = W._card; } GD.pickCard(W, W.hand[0]); };
 /** 「要調整嗎?」停下來的時候:自動玩家把錢用完(蓋、升級),再開下一波攻勢 */
-GD.botBrk = (W, kinds, spec) => { if (!W.brk) return; if (W._core) GD.botCore(W); if (kinds.length) while (GD.bot(W, kinds, spec, 1)); GD.callWave(W); };
+GD.botBrk = (W, kinds, spec) => { if (!W.brk) return; if (W._core) GD.botCore(W); if (W._card) GD.botCard(W); if (kinds.length) while (GD.bot(W, kinds, spec, 1)); GD.callWave(W); };

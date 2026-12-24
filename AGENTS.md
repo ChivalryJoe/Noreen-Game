@@ -279,6 +279,8 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/gd_campaign.js n3 h5` | 只看普通第 3 關、困難第 5 關 |
 | `node tools/gd_campaign.js seq` | 只打普通模式，一路打到最後 |
 | `node tools/gd_campaign.js adv` | 出門冒險的短關 |
+| `node tools/gd_campaign.js card` | 補給箱每次都選第一張，72 關照樣過得了（後面加 1～6 只看那一章）。改了 `GD.DRAFT` 就跑 |
+| `node tools/card_art.js [代號]` | 重畫補給箱卡片的圖（`img/guard/cards/`），要有 playwright 和 Pillow |
 | `node tools/gd_bal.js [塔的代號]` | 每一條進化路線的性價比都要在 ±15% 內，不是只看平均 |
 | `node tools/gd_base.js > x.json` | 改 `guard.js` 前後各跑一次再 diff，看結果有沒有變 |
 | `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。改了 `townmap.js`、`farm.js`、田地分類或食材、料理資料就跑 |

@@ -59,3 +59,7 @@ Object.assign(Zmap, { 棍: 'ㄍㄨㄣˋ', 胺: 'ㄢ', 揭: 'ㄐㄧㄝ' });
 // 小鎮骨架補的字(2026-12-24)
 Object.assign(Zmap, { 昨: 'ㄗㄨㄛˊ', 煥: 'ㄏㄨㄢˋ' });
 ZP.push(['你種的', [null, 'ㄓㄨㄥˋ', null]], ['先還銀行', [null, 'ㄏㄨㄢˊ', null, null]], ['會再長', [null, null, 'ㄓㄤˇ']], ['兩撮', [null, 'ㄘㄨㄛˋ']], ['回去和', [null, null, 'ㄏㄢˋ']], ['當謝禮', ['ㄉㄤˋ', null, null]]);
+
+// 守護家園補給箱補的字(2026-12-24)
+Object.assign(Zmap, { 券: 'ㄑㄩㄢˋ' });
+ZP.push(['先借後還', [null, null, null, 'ㄏㄨㄢˊ']], ['空位', ['ㄎㄨㄥˋ', null]]);
