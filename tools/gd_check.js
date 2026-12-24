@@ -615,6 +615,7 @@ unitMode(1);
   delete GD.TRAIT._probe;
   // 關卡裡的反制特性:只在困難模式第 3 章起、不在大王關;一波最多一種;真的傳到害蟲身上;遊戲裡每種都用到
   const used = new Set(); GD.LV.concat(GD.LVH).forEach((L, i) => L.waves.forEach((w, j) => { const a = [...new Set(w.g.map(q => q[6]).filter(Boolean))], nm = '第 ' + (i + 1) + ' 個關卡第 ' + (j + 1) + ' 波'; a.forEach(k => used.add(k)); if (!a.length) return; if (a.length > 1 || w.g.some(q => !q[6])) flags.push(nm + '不是整波同一種特性'); if (!L.hard || L.ch < 3 || L.big) flags.push(nm + '不該有特性'); }));
+  [19, 33].forEach(i => { const a = GD.LVH[i].waves.map(w => GD.waveAfx(w) || ''); if (a.some((k, j) => k !== (j < 2 ? '' : 'insul'))) flags.push('困難第 ' + (i + 1) + ' 關的絕緣要從第 3 波到最後一波:' + a); });
   ks.filter(k => GD.TRAIT[k].n && !used.has(k)).forEach(k => flags.push(k + ' 沒有關卡用到'));
   { const L = GD.LVH[13], W = GD.init(L, { pests: ctx.PESTS }); W.wave = L.waves.length - 2; GD.callWave(W); go(W, 60 * 4); if (!W.pests.length || W.pests.some(p => p.afx !== 'thick' || !p.tr.includes(GD.TRAIT.thick))) flags.push('波次的特性沒有傳到害蟲身上'); }
   console.log(`${flags.length ? '✗' : '✓'} 特性鉤子:${ks.length} 種特性的單元測試;假特性 7 個鉤子都接上` + (flags.length ? '\n    ' + flags.join('\n    ') : ''));

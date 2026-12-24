@@ -358,10 +358,12 @@ GD.LV = [
   })
 ];
 
-/** 困難關 = 普通關的隻數 ×1.25、第 3 波多一隻小王,再接上 x 的波次。o:[開場獎勵, hpK, 多出來的波次, { t、key、combo、star3 }] */
+/** 困難關 = 普通關的隻數 ×1.25、第 3 波多一隻小王,再接上 x 的波次。o:[開場獎勵, hpK, 多出來的波次, { t、key、combo、star3、afx }]。
+    afx:[害蟲特性, 從第幾波起(從 1 算)]:前面普通關接過來的波次也要有特性時用;只要最後幾波有的,寫在波次字串的 *特性 就好 */
 GD.hard = (L, [gold, hpK, x, o]) => {
   const waves = L.waves.map((w, i) => Object.assign({}, w, { g: w.g.map(([id, n, gap, d, r, b, x]) => [id, b ? 1 : Math.ceil(n * 1.25), gap * .85, d, r, b, x]).concat(i === 2 ? [[w.g[0][0], 1, 1, 8, w.g[0][4], 1]] : []) }));
-  return Object.assign({}, L, { hard: 1, gold, hpK, waves: waves.concat(gdWaves(x)) }, o);
+  const all = waves.concat(gdWaves(x)), A = o.afx; if (A) all.slice(A[1] - 1).forEach(w => { w.g = w.g.map(q => [...q.slice(0, 6), A[0]]); });
+  return Object.assign({}, L, { hard: 1, gold, hpK, waves: all }, o);
 };
 GD.LVH = [
   /* ---------- 第 1 章 困難 ---------- */
@@ -482,7 +484,7 @@ GD.LVH = [
     combo: [{ t: ['water', 'cold', 'sonar'] }, { t: ['elec', 'dark', 'rock'] }],
     star3: [{ k: 'react', n: 40 }, { k: 'towers', max: 7 }, { k: 'nohero' }]
   }],
-  [630, 2.8, 'a24/0*insul m24/1*insul | a!/0*insul l!/1+6*insul m20/0+10*insul', {
+  [630, 2.8, 'a24/0 m24/1 | a!/0 l!/1+6 m20/0+10', { afx: ['insul', 3],
     t: '困難第 20 關:晚上的果園好熱鬧!',
     key: '夜盜蟲小王怕天敵塔,荔枝椿象小王也怕天敵塔。',
     combo: [{ t: ['thorn', 'natural', 'heat'] }, { t: ['elec', 'natural', 'water', 'medic'] }],
@@ -568,7 +570,7 @@ GD.LVH = [
     combo: [{ t: ['light', 'sonar', 'rock'] }, { t: ['elec', 'thorn', 'natural'] }],
     star3: [{ k: 'full' }, { k: 'towers', max: 8 }, { k: 'nohero' }]
   }],
-  [900, 1.78, 'f50/0*insul r8/1*insul | r!/1*insul h!/0+8*insul k!/0+2*insul', {
+  [900, 1.78, 'f50/0 r8/1 | r!/1 h!/0+8 k!/0+2', { afx: ['insul', 3],
     t: '困難第 34 關:城下町三小王!',
     key: '三隻小王快慢不一樣,會合處前面放變慢的塔,後面放力氣大的塔。',
     combo: [{ t: ['natural', 'thorn', 'elec'] }, { t: ['heat', 'wind', 'cold'] }],
