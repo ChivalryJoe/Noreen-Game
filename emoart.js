@@ -110,5 +110,5 @@ function emTags(o) {
 function emTagAll() {
   if (typeof CHAINS !== 'undefined') emTags([CHAINS, CHAINS4]); if (typeof ECO !== 'undefined') emTags(ECO.HAB.map(h => h.ok)); if (typeof ECODB !== 'undefined') emTags(ECODB.ANI);
   if (typeof _fa !== 'undefined') emTags(_fa); if (typeof AH !== 'undefined') emTags(AH.AN); if (typeof MK !== 'undefined') emTags(MK.IT);
-  if (typeof RH !== 'undefined') emTags(RH.AN); if (typeof CZ !== 'undefined') emTags(CZ.PLANT); if (typeof PESTS !== 'undefined') emTags(PESTS); if (typeof DECOR !== 'undefined') emTags(DECOR);
+  if (typeof RH !== 'undefined') emTags(RH.AN); if (typeof CZ !== 'undefined') emTags(CZ.PLANT); if (typeof PESTS !== 'undefined') emTags(PESTS); if (typeof DECOR !== 'undefined') emTags(DECOR); if (typeof FARM_T !== 'undefined') emTags(FARM_T); if (typeof SHOP !== 'undefined') emTags(SHOP);
 }

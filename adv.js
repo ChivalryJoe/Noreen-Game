@@ -121,7 +121,7 @@ function rareShow(f, cb) {
   dialog([['✨', '稀有事件', `咦?草叢裡有動靜……是${F.rar}的「${F.n}」現身了!`, null], [F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => {
     S.rare[f] = Date.now();
     if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); Object.values(S.eels).forEach(e => e.love += 3); }
-    save(); overlay('✨ 稀有事件!', `<div style="text-align:center;font-size:90px">${F.e}</div><div class="row">${zh('和' + F.rar + '的「' + F.n + '」成為朋友了!已登錄到圖鑑')}</div>`, cb, '太棒了');
+    save(); overlay('✨ 稀有事件!', `<div style="text-align:center;font-size:90px">${face(f, 110)}</div><div class="row">${zh('和' + F.rar + '的「' + F.n + '」成為朋友了!已登錄到圖鑑')}</div>`, cb, '太棒了');
   });
 }
 
