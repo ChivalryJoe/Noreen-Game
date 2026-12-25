@@ -1,6 +1,6 @@
 # 景點知識來源
 
-「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 105 個景點，全部應該是 189 個。
+「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 120 個景點，全部應該是 189 個。
 
 - 🟢：至少 2 個不同機構的網頁支持（維基百科不管哪一種語言，都只算 1 個）。🟡：只有 1 個來源，或只有間接依據。
 - 「來源」只列真的用 `tools/web.mjs` 打開讀過的頁，沒有只看搜尋摘要就列進來的。
@@ -1498,6 +1498,225 @@
 - 🟡 釋迦沒軟就冷藏會變黑變硬;台東產量最多（第 6 題）：[維基百科 番荔枝](https://zh.wikipedia.org/zh-tw/%E7%95%AA%E8%8D%94%E6%9E%9D)
 - 🟡 知本和北投溫泉的地質不同（第 1 題）：[維基百科 台灣溫泉](https://zh.wikipedia.org/zh-tw/%E5%8F%B0%E7%81%A3%E6%BA%AB%E6%B3%89)
 
+### 三仙台（`sanxiantai`）
+
+特殊條件「跨海拱橋」：數出橋有幾個拱，走到對面的小島
+
+- 橋的樣子:紅色的跨海步橋,一共八個拱,一個接一個像波浪,一頭是台灣本島的海邊,另一頭是三仙台小島。答案是 8 個拱。
+- 數法:從岸邊往小島,一個一個點亮拱,數完才走過橋。
+- 走到小島以後看得到:三塊巨大的岩石、壺穴、海蝕溝、海蝕洞(合歡洞)、林投。
+- 注意:觀光署公告八拱橋正在整修、暫時封閉,預計民國 116 年 12 月完工。遊戲裡可以照走,但不要寫「現在就可以走過去」;要提醒的話可以寫「出發前先查橋有沒有開放」。
+
+來源：
+
+- 🟢 原本是岬角,海水侵蝕後變成離岸島;八拱跨海步橋像龍;三塊巨石和八仙傳說（介紹、第 2 題、特殊條件）：[臺灣地景保育網 三仙台](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=266)、[觀光署 三仙台](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=745)、[維基百科 三仙台](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E4%BB%99%E5%8F%B0)
+- 🟡 以前趁退潮涉水過去,1987 年八拱橋完工（第 1 題）：[臺灣地景保育網 三仙台](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=266)
+- 🟢 火山角礫岩(火山集塊岩)（第 3 題）：[臺灣地景保育網 三仙台](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=266)、[臺東農場 三仙台](https://www.taitungfarm.gov.tw/sp/travel_view?id=1)
+- 🟡 壺穴由打轉的石頭磨成;三仙台最大的直徑 5 公尺（第 4 題）：[維基百科 壺穴](https://zh.wikipedia.org/zh-tw/%E5%A3%BA%E7%A9%B4)、[維基百科 三仙台](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E4%BB%99%E5%8F%B0)
+- 🟡 比西里岸是牧羊之地;阿美族海龍傳說（第 5 題）：[維基百科 三仙台](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E4%BB%99%E5%8F%B0)
+- 🟢 三仙台島區是自然保護區,不採集動植物;林投、台灣海棗、白水木（第 6 題）：[臺東農場 三仙台](https://www.taitungfarm.gov.tw/sp/travel_view?id=1)、[維基百科 三仙台](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E4%BB%99%E5%8F%B0)
+- 🟡 八拱橋整修封閉,預計 116 年 12 月完工（特殊條件）：[觀光署 三仙台](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=745)
+
+### 綠島（`ludao`）
+
+特殊條件「浮潛記錄員」：認出 5 種珊瑚礁的魚，只看不碰
+
+- 5 種綠島看得到的魚(樣子):①蝴蝶魚:身體扁扁像盤子,嘴巴小小尖尖,很多種的眼睛上有一條黑色直帶;②鸚哥魚:嘴巴像鳥嘴,身體大、顏色鮮豔;③小丑魚(海葵魚):躲在海葵的觸手中間;④雀鯛:身體小小的、蛋形,常常一大群;⑤刺尾鯛:身體扁扁的橢圓形,尾巴根部有硬棘。
+- 其他可以當背景的:花園鰻(在比較深的沙地上,一根一根從洞裡探出來;石朗外海的沙地就有,正好是遊戲主角的同類)。
+- 怎麼認:看嘴巴、身體形狀和躲的地方,不要只看顏色。
+- 地點:石朗、柴口是有名的浮潛區。只看不碰:不踩珊瑚、不餵魚、不追魚。
+
+來源：
+
+- 🟢 海底火山噴發形成,四周是裙狀珊瑚礁;浮潛很盛行（介紹）：[東部海岸國家風景區 探索綠島](https://www.eastcoast-nsa.gov.tw/greenisland/zh-tw/experience/explore)、[法務部矯正署綠島監獄 名稱之由來](https://www.gip.moj.gov.tw/289577/289578/289580/289581/539699/post)、[東部海岸國家風景區 石朗](https://www.eastcoast-nsa.gov.tw/greenisland/zh-tw/attractions/detail/66)
+- 🟢 火燒島的由來:火山集塊岩如燻墨、草木焦黃;1949 年改名（第 1 題）：[法務部矯正署綠島監獄 名稱之由來](https://www.gip.moj.gov.tw/289577/289578/289580/289581/539699/post)、[維基百科 綠島鄉](https://zh.wikipedia.org/zh-tw/%E7%B6%A0%E5%B3%B6%E9%84%89)、[東部海岸國家風景區 探索綠島](https://www.eastcoast-nsa.gov.tw/greenisland/zh-tw/experience/explore)
+- 🟢 朝日溫泉是海水滲入地下受地熱加熱再湧出（第 2 題）：[東部海岸國家風景區 朝日溫泉](https://www.eastcoast-nsa.gov.tw/greenisland/zh-tw/attractions/detail/95)、[臺灣地景保育網 朝日溫泉](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=238)、[維基百科 朝日溫泉](https://zh.wikipedia.org/zh-tw/%E6%9C%9D%E6%97%A5%E6%BA%AB%E6%B3%89)
+- 🟢 珊瑚是珊瑚蟲組成的動物;大香菇約千年、2016 年颱風倒塌（第 3 題）：[維基百科 珊瑚](https://zh.wikipedia.org/zh-tw/%E7%8F%8A%E7%91%9A)、[東部海岸國家風景區 暢海洋](https://www.eastcoast-nsa.gov.tw/greenisland/zh-tw/experience/sea)、[東部海岸國家風景區 石朗](https://www.eastcoast-nsa.gov.tw/greenisland/zh-tw/attractions/detail/66)
+- 🟡 鸚哥魚啃食藻類並排出沙子;綠島有鸚哥魚（第 4 題）：[維基百科 鸚嘴魚](https://zh.wikipedia.org/zh-tw/%E9%B8%9A%E5%98%B4%E9%AD%9A)、[臺灣魚類資料庫 綠島潛點](https://fishdb.sinica.edu.tw/chi/culture/a10.php)
+- 🟡 胡佛總統號觸礁,美國人捐款蓋燈塔（第 5 題）：[維基百科 綠島燈塔](https://zh.wikipedia.org/zh-tw/%E7%B6%A0%E5%B3%B6%E7%87%88%E5%A1%94)
+- 🟡 紀念園區以前關押政治犯（第 6 題）：[維基百科 白色恐怖綠島紀念園區](https://zh.wikipedia.org/zh-tw/%E7%99%BD%E8%89%B2%E6%81%90%E6%80%96%E7%B6%A0%E5%B3%B6%E7%B4%80%E5%BF%B5%E5%9C%92%E5%8D%80)
+- 🟢 綠島常見魚類:蝴蝶魚、鸚哥魚、海葵魚、雀鯛、刺尾鯛;花園鰻（特殊條件）：[臺灣魚類資料庫 綠島潛點](https://fishdb.sinica.edu.tw/chi/culture/a10.php)、[東部海岸國家風景區 暢海洋](https://www.eastcoast-nsa.gov.tw/greenisland/zh-tw/experience/sea)、[維基百科 蝴蝶魚科](https://zh.wikipedia.org/zh-tw/%E8%9D%B4%E8%9D%B6%E9%AD%9A%E7%A7%91)、[維基百科 刺尾魚科](https://zh.wikipedia.org/zh-tw/%E5%88%BA%E5%B0%BE%E9%AD%9A%E7%A7%91)、[維基百科 雀鯛科](https://zh.wikipedia.org/zh-tw/%E9%9B%80%E9%AF%9B%E7%A7%91)、[維基百科 小丑魚](https://zh.wikipedia.org/zh-tw/%E5%B0%8F%E4%B8%91%E9%AD%9A)
+
+### 蘭嶼（`lanyu`）
+
+特殊條件「拼板舟學徒」：把一片一片木板，拼成一艘拼板舟
+
+- 排的順序:①先放船底的龍骨(硬木,從船頭到船尾,大船用 3 塊);②兩側的船板由下往上,一層一層往上拼,左右一樣多;③每一層都用木釘接起來,不用鐵釘;④縫隙塞進蘭嶼花椒根部的纖維,防止滲水;⑤刻花紋,塗上白、黑、紅三色;⑥船頭、船尾畫上船眼(像太陽放射光芒的圓形)。
+- 數量:小船大約 21 塊木板,大船大約 27 塊(史前館展出的十人大船是 21 塊:龍骨 3 塊、兩側各 9 塊)。遊戲可以簡化成 7~9 塊。
+- 船的樣子:細細長長,頭尾尖尖地高高翹起。
+- 尊重文化:拼板舟是達悟族重要的船。文字用「學習怎麼拼」的語氣,並提醒到蘭嶼時,沒有主人同意不要碰船、不要坐上去。族名可以寫「達悟族(雅美族)」。
+
+來源：
+
+- 🟢 拼板舟的木板、木釘、填縫、三色和船眼（介紹、第 2 題、特殊條件）：[國立臺灣史前文化博物館 拼板舟](https://m.nmp.gov.tw/accessibility/AH_15.html)、[國立臺灣歷史博物館 單人拼板舟](https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2003.012.0074.0001)
+- 🟢 達悟族是海洋民族,春夏捕飛魚（介紹）：[維基百科 達悟族](https://zh.wikipedia.org/zh-tw/%E9%81%94%E6%82%9F%E6%97%8F)、[維基百科 蘭嶼](https://zh.wikipedia.org/zh-tw/%E8%98%AD%E5%B6%BC)、[臺灣世界遺產潛力點 蘭嶼](https://twh.boch.gov.tw/taiwan/intro.aspx?id=11&lang=zh_tw)
+- 🟡 船眼有避邪作用,人形紋代表家族英雄（第 1 題）：[臺灣世界遺產潛力點 蘭嶼](https://twh.boch.gov.tw/taiwan/intro.aspx?id=11&lang=zh_tw)、[國立臺灣史前文化博物館 拼板舟](https://m.nmp.gov.tw/accessibility/AH_15.html)
+- 🟢 半地下的主屋防颱風和強風,涼台通風（第 3 題）：[臺灣世界遺產潛力點 蘭嶼](https://twh.boch.gov.tw/taiwan/intro.aspx?id=11&lang=zh_tw)、[國立臺灣藝術教育館 蘭嶼傳統住屋](https://web.arte.gov.tw/publicart/unit1/U1_2_2_1_.html)、[維基百科 蘭嶼雅美族野銀部落傳統建築](https://zh.wikipedia.org/zh-tw/%E8%98%AD%E5%B6%BC%E9%9B%85%E7%BE%8E%E6%97%8F%E9%87%8E%E9%8A%80%E9%83%A8%E8%90%BD%E5%82%B3%E7%B5%B1%E5%BB%BA%E7%AF%89)
+- 🟡 飛魚為了躲避鮪魚、鬼頭刀而滑翔（第 4 題）：[維基百科 飛魚](https://zh.wikipedia.org/zh-tw/%E9%A3%9B%E9%AD%9A)
+- 🟢 飛魚隨黑潮來到蘭嶼;招魚祭（第 5 題）：[臺灣世界遺產潛力點 蘭嶼](https://twh.boch.gov.tw/taiwan/intro.aspx?id=11&lang=zh_tw)、[維基百科 飛魚季](https://zh.wikipedia.org/zh-tw/%E9%A3%9B%E9%AD%9A%E5%AD%A3)
+- 🟡 蘭嶼角鴞用自然腐朽的樹洞,公母叫聲不同（第 6 題）：[維基百科 蘭嶼角鴞](https://zh.wikipedia.org/zh-tw/%E8%98%AD%E5%B6%BC%E8%A7%92%E9%B4%9E)
+
+### 鹿野高台（`luye`）
+
+特殊條件「熱氣球駕駛員」：升高或降低找到順風，飛到終點
+
+- 玩法根據:熱氣球不能自己轉彎,只能升高或降低。加熱(開燃燒器)會升高,停止加熱、空氣變冷會慢慢下降。
+- 風的安排:把天空分成 3~4 層,每一層的風向不同(例如低空往左、中間往右、高空往前),玩家換高度找到往終點的風。實際上高度越高,風向大多會慢慢順時針改變。
+- 動作要慢:加熱以後過一下才會上升,不會馬上停。
+- 適合飛的天氣:清晨或傍晚、風小、不下雨、不太熱(32 度以下)。
+- 風景:草坡、茶園、棋盤一樣的龍田村、卑南溪。飄過頭就再換一層風,沒有失敗。
+
+來源：
+
+- 🟢 草坡和縱谷、卑南溪谷的視野;夏天的熱氣球嘉年華;清晨傍晚（介紹）：[觀光署 鹿野高台](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=A12-00330)、[觀光亮點獎 鹿野高台](https://spotlightaward.taiwan.net.tw/tourpage.php?tag=4&id=bed39a8e-fe4e-4bb0-ab19-2cd59ff0b356)、[維基百科 臺灣國際熱氣球嘉年華](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E7%81%A3%E5%9C%8B%E9%9A%9B%E7%86%B1%E6%B0%A3%E7%90%83%E5%98%89%E5%B9%B4%E8%8F%AF)、[臺灣國際熱氣球嘉年華 常見問題](https://balloontaiwan.taitung.gov.tw/zh-tw/faq/experience)
+- 🟢 加熱空氣、密度變小而上升（第 1 題、特殊條件）：[臺灣國際熱氣球嘉年華 熱氣球原理](https://balloontaiwan.taitung.gov.tw/zh-tw/about/flying-theory)、[維基百科 熱氣球](https://zh.wikipedia.org/zh-tw/%E7%86%B1%E6%B0%A3%E7%90%83)
+- 🟡 隨風飛行,改變高度找不同風向（第 2 題、特殊條件）：[臺灣國際熱氣球嘉年華 熱氣球原理](https://balloontaiwan.taitung.gov.tw/zh-tw/about/flying-theory)
+- 🟡 清晨傍晚氣流穩定;風大、下雨、太熱不適合（第 3 題、特殊條件）：[臺灣國際熱氣球嘉年華 常見問題](https://balloontaiwan.taitung.gov.tw/zh-tw/faq/experience)、[臺灣國際熱氣球嘉年華 熱氣球原理](https://balloontaiwan.taitung.gov.tw/zh-tw/about/flying-theory)
+- 🟡 最早的乘客是羊、鴨、公雞（第 4 題）：[維基百科 熱氣球](https://zh.wikipedia.org/zh-tw/%E7%86%B1%E6%B0%A3%E7%90%83)
+- 🟡 鹿野地名的兩種說法（第 5 題）：[維基百科 鹿野鄉](https://zh.wikipedia.org/zh-tw/%E9%B9%BF%E9%87%8E%E9%84%89)
+- 🟡 紅烏龍的製法和由來;當地產紅烏龍（第 6 題）：[維基百科 紅烏龍](https://zh.wikipedia.org/zh-tw/%E7%B4%85%E7%83%8F%E9%BE%8D)、[農村水保署臺東分署 龍田社區](https://taitung.ardswc.gov.tw/Topic/show_detail?id=299d7dac5b3742ce8632b8e657a5c363)
+- 🟢 龍田村棋盤式道路（特殊條件）：[農村水保署臺東分署 龍田社區](https://taitung.ardswc.gov.tw/Topic/show_detail?id=299d7dac5b3742ce8632b8e657a5c363)、[花東縱谷自行車網 鹿野龍田](https://theme.erv-nsa.gov.tw/bike/zh-tw/themes/luye)
+
+### 七美雙心石滬（`penghu_qimei`）
+
+特殊條件「雙心石滬修復師」：用石頭把石滬的缺口補好
+
+- 拼的順序:①最底層放又大又重的玄武岩;②上一層的石頭放在下層兩塊石頭的中間,交錯疊(像疊磚,不要一直線對齊);③大的縫隙塞進小塊的玄武岩或咾咕石;④越往上牆越窄;⑤最上面一層的石頭斜斜地插緊。
+- 不用水泥,要留小縫讓海水流過。
+- 時間:一定是退潮的時候修,漲潮就收工。可以做成「漲潮以前補好,補不完下次退潮再來」,沒有失敗。
+- 樣子:兩個心形的滬房連在一起,旁邊有長長彎彎的石牆(伸腳)。玄武岩是黑褐色,咾咕石是灰白色、有很多小洞。
+- 真的石滬只能由師傅修理,提醒大家遠遠看就好,不要踩石牆、搬石頭。
+
+來源：
+
+- 🟢 兩個心形滬房、潮間帶的捕魚陷阱,退潮後魚被困住（介紹、第 1 題、特殊條件）：[維基百科 七美雙心石滬](https://zh.wikipedia.org/zh-tw/%E4%B8%83%E7%BE%8E%E9%9B%99%E5%BF%83%E7%9F%B3%E6%BB%AC)、[維基百科 澎湖石滬](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E7%9F%B3%E6%BB%AC)、[觀光署兒童網 雙心石滬](https://child.taiwan.net.tw/0000000175.htm)、[馬祖日報 雙心石滬修復](https://www.matsu-news.gov.tw/news/article/210970)
+- 🟢 兩側彎曲的伸腳讓魚游不出去（第 1 題）：[農業易遊網 吉貝石滬文化館](https://ezgo.ardswc.gov.tw/zh-tw/spot/735/)、[維基百科 澎湖石滬](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E7%9F%B3%E6%BB%AC)
+- 🟢 玄武岩和咾咕石(珊瑚礁石灰岩)（第 2 題、特殊條件）：[觀光署兒童網 雙心石滬](https://child.taiwan.net.tw/0000000175.htm)、[維基百科 七美雙心石滬](https://zh.wikipedia.org/zh-tw/%E4%B8%83%E7%BE%8E%E9%9B%99%E5%BF%83%E7%9F%B3%E6%BB%AC)、[馬祖日報 雙心石滬修復](https://www.matsu-news.gov.tw/news/article/210970)
+- 🟡 不用凝固劑,石頭交錯疊、小石塞縫（第 3 題、特殊條件）：[維基百科 澎湖石滬](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E7%9F%B3%E6%BB%AC)
+- 🟡 颱風吹倒後重建,1937 年完成,多一個滬房（第 4 題）：[維基百科 七美雙心石滬](https://zh.wikipedia.org/zh-tw/%E4%B8%83%E7%BE%8E%E9%9B%99%E5%BF%83%E7%9F%B3%E6%BB%AC)、[澎湖縣文化資產手冊 雙心石滬](https://www.penghu.gov.tw/ebook/07/files/basic-html/page168.html)
+- 🟢 秋冬東北季風讓漁獲較多;風浪也會打壞石牆（第 5 題）：[維基百科 澎湖石滬](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E7%9F%B3%E6%BB%AC)、[馬祖日報 雙心石滬修復](https://www.matsu-news.gov.tw/news/article/210970)、[中山大學 搶救雙心石滬](https://www.nsysu.edu.tw/p/404-1000-40999.php?Lang=zh-tw)
+- 🟡 趁退潮修理,漲潮收工（第 6 題、特殊條件）：[馬祖日報 雙心石滬修復](https://www.matsu-news.gov.tw/news/article/210970)
+
+### 吉貝（`jibei`）
+
+特殊條件「沙灘清潔隊」：把沙灘上的垃圾撿乾淨，分類放好
+
+- 可回收:寶特瓶、鋁罐、鐵罐、玻璃瓶(空的)。
+- 漁業垃圾:破漁網、浮球、繩子、保麗龍塊(漁網會纏住海裡的動物,要另外放、請大人處理)。
+- 一般垃圾:吸管、塑膠袋、菸蒂、破掉的塑膠碎片。
+- 留在沙灘上(不是垃圾):貝殼、珊瑚碎屑、海草、漂流木、活的螃蟹和寄居蟹。這一組是重點:沙灘就是貝殼和珊瑚碎片堆成的,不要帶走。
+- 提醒:戴手套;尖的、碎的玻璃和針請大人撿。遊戲裡不要直接用手抓。
+
+來源：
+
+- 🟢 金黃色沙嘴,由珊瑚碎屑和貝殼砂堆積（介紹、第 1 題、特殊條件）：[澎湖國家風景區 吉貝沙尾](https://www.penghu-nsa.gov.tw/TravelInformationAccommodationDetailC001200.aspx?Cond=6c0cd820-bc9e-4f26-a7f7-1d06f3c8ebec&SortType=1&SearchAdvanced=False&Language=1028)、[臺灣地景保育網 吉貝嶼](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=13)、[觀光署 吉貝嶼](https://taiwan.net.tw/m1.aspx?id=663&sNo=0001125)
+- 🟡 沿岸流隨季節風向改變,沙尾形狀跟著變（第 2 題）：[澎湖國家風景區 吉貝沙尾](https://www.penghu-nsa.gov.tw/TravelInformationAccommodationDetailC001200.aspx?Cond=6c0cd820-bc9e-4f26-a7f7-1d06f3c8ebec&SortType=1&SearchAdvanced=False&Language=1028)
+- 🟡 島形像螺貝,舊名嘉貝嶼（第 3 題）：[維基百科 吉貝嶼](https://zh.wikipedia.org/zh-tw/%E5%90%89%E8%B2%9D%E5%B6%BC)
+- 🟡 天人菊細毛防止水分散失;縣花、菊島、耐旱耐鹽（第 4 題）：[維基百科 澎湖特色植物](https://zh.wikipedia.org/zh-hant/%E6%BE%8E%E6%B9%96%E7%89%B9%E8%89%B2%E6%A4%8D%E7%89%A9)、[農業知識入口網 天人菊](https://kmweb.moa.gov.tw/theme_data.php?theme=plant_illustration&id=10)
+- 🟡 仙人掌果肉紫紅色、葉變針刺;仙人掌冰（第 5 題）：[維基百科 澎湖特色植物](https://zh.wikipedia.org/zh-hant/%E6%BE%8E%E6%B9%96%E7%89%B9%E8%89%B2%E6%A4%8D%E7%89%A9)
+- 🟢 吉貝有八十多座石滬,最密集;退潮困住魚（第 6 題）：[維基百科 吉貝嶼](https://zh.wikipedia.org/zh-tw/%E5%90%89%E8%B2%9D%E5%B6%BC)、[觀光署 吉貝嶼](https://taiwan.net.tw/m1.aspx?id=663&sNo=0001125)、[維基百科 澎湖石滬](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E7%9F%B3%E6%BB%AC)
+- 🟢 海邊常見垃圾種類:瓶蓋、吸管、塑膠袋、寶特瓶、漁網;漂流木是自然的（特殊條件）：[新北市環保局 海廢調查](https://www.epd.ntpc.gov.tw/StaticPage/marine-debris-results)、[維基百科 海洋垃圾](https://zh.wikipedia.org/zh-tw/%E6%B5%B7%E6%B4%8B%E5%9E%83%E5%9C%BE)
+
+### 澎湖跨海大橋（`penghubridge`）
+
+特殊條件「跨海大橋駕駛」：過橋時吹來強風，穩穩開到對岸
+
+- 橋的樣子:白沙和西嶼兩頭各有一座半圓形拱門(寫著「澎湖跨海大橋」),橋長 2,494 公尺,雙線道,一來一往。
+- 風:冬天吹東北季風,風從北邊來。從白沙開往西嶼(大約往西)時,風大多從右手邊吹來,車子會被往左推,要輕輕往右修正。
+- 玩法建議:陣風來以前先有提示(旗子飄、海浪變大),玩家慢慢開、輕輕修正方向。偏了就慢下來回到車道,不會掉下去。
+- 終點:穿過西嶼那一頭的拱門。
+- 真的風太大時要慢慢開,或等風小一點再過;在橋上不要停車拍照。
+
+來源：
+
+- 🟢 連接白沙和西嶼、兩端拱門、吼門水道水流湍急、冬天難行船（介紹、第 1 題、特殊條件）：[觀光署 澎湖跨海大橋](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=658)、[澎湖國家風景區 跨海大橋](https://www.penghu-nsa.gov.tw/TravelInformationSceneryDetailC001200.aspx?Cond=bcd530cb-32e6-4b7a-ae23-9c30a6877edd&Language=1028)、[維基百科 澎湖跨海大橋](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E8%B7%A8%E6%B5%B7%E5%A4%A7%E6%A9%8B)
+- 🟢 第一代橋因鹽害鋼筋鏽蝕,1996 年第二代通車（第 2 題）：[維基百科 澎湖跨海大橋](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E8%B7%A8%E6%B5%B7%E5%A4%A7%E6%A9%8B)、[澎湖國家風景區 跨海大橋](https://www.penghu-nsa.gov.tw/TravelInformationSceneryDetailC001200.aspx?Cond=bcd530cb-32e6-4b7a-ae23-9c30a6877edd&Language=1028)
+- 🟢 建橋以前靠船往來（第 3 題）：[維基百科 澎湖跨海大橋](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E8%B7%A8%E6%B5%B7%E5%A4%A7%E6%A9%8B)、[澎湖國家風景區 跨海大橋](https://www.penghu-nsa.gov.tw/TravelInformationSceneryDetailC001200.aspx?Cond=bcd530cb-32e6-4b7a-ae23-9c30a6877edd&Language=1028)
+- 🟢 黑糖糕和沖繩糕餅師傅的關係;原本是供品（第 4 題）：[觀光署 地方特產](https://www.taiwan.net.tw/m1.aspx?sNo=0027003)、[維基百科 澎湖黑糖糕](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E9%BB%91%E7%B3%96%E7%B3%95)
+- 🟡 通梁古榕近百條氣根、三百多歲（第 5 題）：[維基百科 通梁古榕](https://zh.wikipedia.org/zh-tw/%E9%80%9A%E6%A2%81%E5%8F%A4%E6%A6%95)
+- 🟡 澎湖是平坦的玄武岩熔岩台地（第 6 題）：[維基百科 澎湖群島](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E7%BE%A4%E5%B3%B6)
+- 🟡 風從右邊來:依東北季風和橋的方向推算（特殊條件）：[維基百科 澎湖跨海大橋](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E8%B7%A8%E6%B5%B7%E5%A4%A7%E6%A9%8B)、[澎湖國家風景區 跨海大橋](https://www.penghu-nsa.gov.tw/TravelInformationSceneryDetailC001200.aspx?Cond=bcd530cb-32e6-4b7a-ae23-9c30a6877edd&Language=1028)
+
+### 澎湖天后宮（`mazu`）
+
+特殊條件「古廟雕刻尋寶」：在廟的樑柱上找到 5 種雕刻
+
+- 5 種樑柱上的雕刻:①獅子(獅座):蹲在樑上,幫忙撐住屋頂;②兔子:小小的,在柱子上方;③人物故事:「趙子龍單騎救主」,一位騎馬的將軍;④花鳥:前殿走廊上方的木雕,樹枝在裡面、葉子在外面,一層一層的;⑤吊筒:從樑上垂下來的短柱,尾端刻成大大的花。
+- 加分可以找:廟名匾額上的三條龍、正殿門板上的四季花鳥(燕子、白鶴、鴛鴦、百舌鳥和蜻蜓)。這兩個不在樑柱上,不要算進 5 種。
+- 怎麼找:抬頭看屋簷下、樑和柱子連接的地方。
+- 參觀禮貌:小聲說話,不摸木雕,不擋到正在拜拜的人。顏色是深木頭色,年代久了有點褪色。
+
+來源：
+
+- 🟢 全台歷史最久的媽祖廟、四百多年;木雕藝術（介紹）：[臺灣宗教文化地圖 澎湖天后宮(宗教百景)](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=62)、[澎湖國家風景區 澎湖天后宮](https://www.penghu-nsa.gov.tw/scenicspotdetail.aspx?Cond=73eae1ff-0b2f-4bfd-b1b3-b37f0c611a31)、[維基百科 澎湖天后宮](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E5%A4%A9%E5%90%8E%E5%AE%AE)
+- 🟢 馬公地名來自媽宮（第 1 題）：[澎湖國家風景區 澎湖天后宮](https://www.penghu-nsa.gov.tw/scenicspotdetail.aspx?Cond=73eae1ff-0b2f-4bfd-b1b3-b37f0c611a31)、[維基百科 馬公市](https://zh.wikipedia.org/zh-tw/%E9%A6%AC%E5%85%AC%E5%B8%82)
+- 🟢 金面媽祖,三尊（第 2 題）：[臺灣宗教文化地圖 澎湖天后宮(文化資產)](https://taiwangods.moi.gov.tw/html/cultural/3_0011.aspx?i=22)、[維基百科 澎湖天后宮](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E5%A4%A9%E5%90%8E%E5%AE%AE)
+- 🟢 沈有容諭退荷蘭人的石碑,整修時挖到（第 3 題）：[臺灣宗教文化地圖 澎湖天后宮(宗教百景)](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=62)、[維基百科 澎湖天后宮](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E5%A4%A9%E5%90%8E%E5%AE%AE)、[臺灣記憶 沈有容](https://tm.ncl.edu.tw/article?u=016_001_0000008560)
+- 🟡 三川殿和護龍相接,防風沙（第 4 題）：[臺灣宗教文化地圖 澎湖天后宮(宗教百景)](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=62)
+- 🟡 屏門為了擋颱風雨水而裝,刻四季花鳥（第 5 題）：[臺灣宗教文化地圖 澎湖天后宮(宗教百景)](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=62)、[維基百科 澎湖天后宮](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E5%A4%A9%E5%90%8E%E5%AE%AE)
+- 🟢 內枝外葉的刻法、樟木（第 6 題）：[臺灣宗教文化地圖 澎湖天后宮(宗教百景)](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=62)、[維基百科 澎湖天后宮](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E5%A4%A9%E5%90%8E%E5%AE%AE)
+- 🟢 樑柱上的獅子、兔子、趙子龍、花鳥、吊筒（特殊條件）：[澎湖國家風景區 澎湖天后宮](https://www.penghu-nsa.gov.tw/scenicspotdetail.aspx?Cond=73eae1ff-0b2f-4bfd-b1b3-b37f0c611a31)、[澎湖國家風景區(日文) 天后宮](https://www.penghu-nsa.gov.tw/japan/InDepthExperience/ThematicToursjpn/CultureTourjpn/CultureTour02jpn.htm)、[臺灣宗教文化地圖 澎湖天后宮(宗教百景)](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=62)、[維基百科 澎湖天后宮](https://zh.wikipedia.org/zh-tw/%E6%BE%8E%E6%B9%96%E5%A4%A9%E5%90%8E%E5%AE%AE)
+
+### 金門莒光樓（`juguang`）
+
+特殊條件「蜂虎好鄰居」：遠遠數出土坡上有幾個栗喉蜂虎的洞
+
+- 地點:栗喉蜂虎的土坡不在莒光樓旁邊,在金門的慈湖三角堡和青年農莊。畫面請做成「從莒光樓出發去賞鳥」,不要畫在莒光樓下。
+- 土坡的樣子:幾乎沒有草的陡土坡,沙黃色或紅土色,上面有很多圓圓的小洞。真的數量每年不同,遊戲可以放 6~10 個洞。
+- 容易數錯的東西:小石頭、草叢、影子。數洞,不要數鳥。
+- 鳥的樣子:頭和背綠色,喉嚨栗子色,眼睛有黑色的過眼線,尾巴藍色、中間兩根特別長。嘴黑黑細細的,有點彎。
+- 季節:大約四月到九月在金門,其他時候只看得到空的洞。
+- 遠遠看:站在賞鳥平台的迷彩布後面,用望遠鏡,不靠近、不大聲說話、不把手伸進洞裡。
+
+來源：
+
+- 🟢 三層仿古城樓,1950 年代初興建,表彰軍人;登樓可看市區和海（介紹）：[觀光署 莒光樓](https://www.taiwan.net.tw/m1.aspx?sNo=0001126&id=C100_224)、[維基百科 莒光樓](https://zh.wikipedia.org/zh-tw/%E8%8E%92%E5%85%89%E6%A8%93)、[金門縣文化局 莒光樓講座](https://cabkc.kinmen.gov.tw/information?uid=37&pid=5281)
+- 🟢 印在郵票上（介紹、第 3 題）：[觀光署兒童網 莒光樓](https://child.taiwan.net.tw/0000000168.htm)、[維基百科 莒光樓](https://zh.wikipedia.org/zh-tw/%E8%8E%92%E5%85%89%E6%A8%93)
+- 🟡 仿紫禁城角樓的十字脊屋頂（第 1 題）：[維基百科 莒光樓](https://zh.wikipedia.org/zh-tw/%E8%8E%92%E5%85%89%E6%A8%93)
+- 🟢 莒是古代齊國的城;田單復國的故事（第 2 題）：[金門日報 莒光樓五十年](https://www.kmdn.gov.tw/1117/1271/1274/32742)、[維基百科 毋忘在莒](https://zh.wikipedia.org/zh-tw/%E6%AF%8B%E5%BF%98%E5%9C%A8%E8%8E%92)
+- 🟢 栗喉蜂虎在土坡挖洞、群聚、棋盤鳥（第 4 題、特殊條件）：[金門日報 栗喉蜂虎掘穴營巢](https://www.kmdn.gov.tw/1117/1271/1272/576671/)、[維基百科 栗喉蜂虎](https://zh.wikipedia.org/zh-tw/%E6%A0%97%E5%96%89%E8%9C%82%E8%99%8E)
+- 🟡 用細長的嘴尖對付蜜蜂（第 5 題）：[金門日報 曠野中的彩色精靈](https://www.kmdn.gov.tw/1117/1271/1274/41018)
+- 🟢 貢糖和捶打的關係（第 6 題）：[教育部臺灣台語常用詞辭典 貢糖](https://sutian.moe.edu.tw/zh-hant/su/14245/)、[金門日報 金門貢糖](https://www.kmdn.gov.tw/1117/1271/1277/338276)
+- 🟡 賞鳥地點是慈湖三角堡和青年農莊（特殊條件）：[金門日報 栗喉蜂虎掘穴營巢](https://www.kmdn.gov.tw/1117/1271/1272/576671/)
+
+### 翟山坑道（`zhaishan`）
+
+特殊條件「坑道搖槳人」：用燈照路，把小船從坑道划出來
+
+- 水道的樣子:A 字形,長 357 公尺、寬 11.5 公尺、高 8 公尺,和大海相通(細部走法沒有查到,遊戲可以自己安排)。旁邊有給人走的步道和停船碼頭。
+- 洞裡的樣子:灰白色和深色的粗糙石壁,有些地方有黑色的條紋(玄武岩脈);很暗、很涼,石頭會滴水,聲音有回音。
+- 玩法建議:燈照到哪裡才看得到哪裡,繞開石壁和碼頭,找到有亮光的出口。碰到石壁只是輕輕彈開。
+- 注意:現在遊客是走步道參觀,平常沒有開放搭船(音樂節時,音樂家會在船上演奏)。遊戲可以寫成「想像自己是以前的小船船員」,不要寫成遊客可以去划船。現在介紹裡的「坐小船從洞裡進去」不對。
+
+來源：
+
+- 🟢 A 字形水道和步道、停小艇、花崗岩裡開鑿（介紹、第 1 題、特殊條件）：[觀光署 翟山坑道](https://www.taiwan.net.tw/m1.aspx?sNo=0001126&id=C100_230)、[維基百科 翟山坑道](https://zh.wikipedia.org/zh-tw/%E7%BF%9F%E5%B1%B1%E5%9D%91%E9%81%93)、[臺灣地景保育網 翟山坑道](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=63)
+- 🟢 花崗片麻岩堅硬,開鑿費時;日夜輪班（第 2 題）：[馬祖日報 坑道中的歷史塵埃](https://www.matsu-news.gov.tw/news/article/108374)、[維基百科 翟山坑道](https://zh.wikipedia.org/zh-tw/%E7%BF%9F%E5%B1%B1%E5%9D%91%E9%81%93)、[金門日報 翟山坑道](https://www.kmdn.gov.tw/1117/1271/1277/313035)
+- 🟢 音樂節和天然音箱（第 3 題、特殊條件）：[金門縣政府 坑道音樂節](https://www.kinmen.gov.tw/News_Content2.aspx?n=98E3CA7358C89100&sms=BF7D6D478B935644&s=8D7A21BBD9A2CFF8)、[觀光署 金門坑道音樂節](https://taiwan.net.tw/m1.aspx?lid=081873&sNo=0001019)、[金門日報 坑道裡的風聲](https://www.kmdn.gov.tw/1117/1271/1274/585001/)
+- 🟡 水道通海,漲潮時利用水位運物資（第 4 題、特殊條件）：[馬祖日報 坑道中的歷史塵埃](https://www.matsu-news.gov.tw/news/article/108374)
+- 🟡 泥沙淤積而廢棄;1998 年開放（第 5 題）：[維基百科 翟山坑道](https://zh.wikipedia.org/zh-tw/%E7%BF%9F%E5%B1%B1%E5%9D%91%E9%81%93)、[觀光署 翟山坑道](https://www.taiwan.net.tw/m1.aspx?sNo=0001126&id=C100_230)
+- 🟡 金門石蚵用花崗岩石條養（第 6 題）：[金門日報 古寧師生探索石蚵](https://www.kmdn.gov.tw/1117/1271/1272/305392/)、[金門日報 金門石蚵的海洋史詩](https://www.kmdn.gov.tw/1117/1271/1274/586031/)
+
+### 水頭聚落（`shuitou`）
+
+特殊條件「紅磚古厝師」：用石頭、紅磚和紅瓦，拼好一間古厝的牆和屋頂（查證後改過：紅瓦是鋪在屋頂上的，古厝的牆下面用石頭打底、上面才砌紅磚。原本寫「用紅磚和紅瓦拼一面牆」，少了石頭，瓦的位置也不對。）
+
+- 拼的順序(由下往上):①牆腳:白色或灰色的長條花崗石,排成一層一層;②牆身:紅磚,一層一層交錯疊;③窗戶:小小的窗戶(古厝牆厚、窗小,可以擋風和防盜);④屋頂:一排一排的紅瓦,由屋簷往屋脊鋪;⑤屋脊兩端:放上燕尾(翹起來分兩叉)或馬背(圓圓鼓起來)。
+- 另一種金門特別的牆叫「出磚入石」:把用剩的石頭、紅磚和瓦片混在一起砌。可以當隱藏圖案或小知識。
+- 顏色:紅磚是橘紅色,花崗石是灰白色。
+- 水頭也有洋樓和得月樓,這一關只拼閩南古厝,不要混進西式的拱門。
+
+來源：
+
+- 🟢 閩南古厝和西式洋樓並存;出洋經商回鄉蓋屋（介紹）：[維基百科 水頭聚落](https://zh.wikipedia.org/zh-tw/%E6%B0%B4%E9%A0%AD%E8%81%9A%E8%90%BD)、[教育部數位走讀 水頭聚落得月樓](https://proj.moe.edu.tw/vr360nccu/cl.aspx?n=4618)、[金門日報 得月樓整修竣工](https://www.kmdn.gov.tw/1117/1271/287081/581169/)
+- 🟢 得月樓的防禦用途、名字由來、當時最高（第 1 題）：[維基百科 前水頭得月樓及黃輝煌洋樓](https://zh.wikipedia.org/zh-tw/%E5%89%8D%E6%B0%B4%E9%A0%AD%E5%BE%97%E6%9C%88%E6%A8%93%E5%8F%8A%E9%BB%83%E8%BC%9D%E7%85%8C%E6%B4%8B%E6%A8%93)、[金門日報 得月樓整修竣工](https://www.kmdn.gov.tw/1117/1271/287081/581169/)
+- 🟡 得月樓用可收起的木梯（第 2 題）：[金門日報 得月樓整修竣工](https://www.kmdn.gov.tw/1117/1271/287081/581169/)
+- 🟢 有水頭富,無水頭厝（第 3 題）：[維基百科 水頭聚落](https://zh.wikipedia.org/zh-tw/%E6%B0%B4%E9%A0%AD%E8%81%9A%E8%90%BD)、[教育部數位走讀 水頭聚落得月樓](https://proj.moe.edu.tw/vr360nccu/cl.aspx?n=4618)
+- 🟢 黃輝煌在印尼經商,洋樓中西合璧的裝飾（第 4 題）：[金門日報 得月樓整修竣工](https://www.kmdn.gov.tw/1117/1271/287081/581169/)、[維基百科 前水頭得月樓及黃輝煌洋樓](https://zh.wikipedia.org/zh-tw/%E5%89%8D%E6%B0%B4%E9%A0%AD%E5%BE%97%E6%9C%88%E6%A8%93%E5%8F%8A%E9%BB%83%E8%BC%9D%E7%85%8C%E6%B4%8B%E6%A8%93)
+- 🟢 燕尾和馬背（第 5 題、特殊條件）：[金門日報 古厝](https://www.kmdn.gov.tw/1117/1271/1277/560166/)、[維基百科 燕尾脊](https://zh.wikipedia.org/zh-tw/%E7%87%95%E5%B0%BE%E8%84%8A)、[維基百科 馬背](https://zh.wikipedia.org/zh-tw/%E9%A6%AC%E8%83%8C)
+- 🟢 水獺夜間活動,台灣只剩金門（第 6 題）：[金門日報 水獺](https://www.kmdn.gov.tw/1117/1271/1272/126835/)、[金門日報 世界水獺日](https://www.kmdn.gov.tw/1117/1271/1272/555277)、[維基百科 歐亞水獺](https://zh.wikipedia.org/zh-tw/%E6%AD%90%E4%BA%9E%E6%B0%B4%E7%8D%BA)
+- 🟡 白石牆基、紅磚砌牆;出磚入石;厚牆窄窗（特殊條件）：[金門日報 紅磚古厝翔金一脈](https://www.kmdn.gov.tw/1117/1271/1274/39363/)、[金門日報 走讀金門古厝](https://www.kmdn.gov.tw/1117/1271/1274/540257)
+
 ### 彰化扇形車庫（`fanshed`）
 
 特殊條件「轉車台調度員」：轉動轉車台，把 4 輛火車頭送進車庫
@@ -1956,6 +2175,37 @@
 - 🟢 內外都塗黑漆、貼金箔;寶相華螺鈿花紋（特殊條件）：[日本文化廳 文化遺產線上 中尊寺金色堂](https://online.bunka.go.jp/heritages/detail/199039)、[維基百科 中尊寺金色堂](https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%B0%8A%E5%AF%BA%E9%87%91%E8%89%B2%E5%A0%82)
 - 🟡 一一二四年建成;現在在鋼筋混凝土的覆堂裡,用玻璃隔開（特殊條件）：[維基百科 中尊寺金色堂](https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%B0%8A%E5%AF%BA%E9%87%91%E8%89%B2%E5%A0%82)、[維基百科 中尊寺](https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%B0%8A%E5%AF%BA)
 
+### 會津鶴城（`aizu`）
+
+特殊條件「紅瓦師傅」：把紅色的瓦片，鋪滿鶴城的屋頂
+
+- 顏色:瓦片是紅褐色(偏深的磚紅色),牆是白色。遠看像鶴:白色的羽毛、紅色的頭頂。
+- 屋頂有五層,從最下面的大屋頂往上,越高越小。每一層由屋簷往上鋪,上面一片壓住下面一片的邊緣,雨水才不會流進去。
+- 為什麼用紅瓦:瓦的表面有一層含鐵的釉藥,燒好就變成紅色;會津冬天很冷、雪很多,這種瓦不容易凍裂。
+- 時間:以前的城在明治時代拆掉,現在的天守閣是 1965 年重建的;那時用灰黑色的瓦,2011 年才換回江戶時代末期的紅瓦。可以做成「把灰黑色的瓦換成紅瓦」。
+
+來源：
+
+- 🟢 白牆紅瓦像鶴;1965 年重建、2011 年由灰(黑)瓦換成紅瓦（特殊條件）：[日本觀光廳 多語解說 鶴城(英文)](https://www.mlit.go.jp/tagengo-db/en/R4-00497.html)、[維基百科 若松城](https://ja.wikipedia.org/wiki/%E8%8B%A5%E6%9D%BE%E5%9F%8E)
+- 🟡 紅瓦在會津的寒冷氣候也不易裂（特殊條件）：[福島縣 鶴ヶ城篇](https://www.pref.fukushima.lg.jp/site/movie-now/ch-shitte-tsurugajyo.html)
+
+### 水戶偕樂園（`kairakuen`）
+
+特殊條件「賞梅專家」：看花瓣和花梗，分清楚梅花和櫻花
+
+- 分成兩組:梅花、櫻花。先看花瓣,再看花梗。
+- 梅花:①花瓣前端圓圓的,沒有缺口;②花梗很短,花好像直接貼在樹枝上;③香味很濃;④比較早開(大約一月底到四月)。
+- 櫻花:①花瓣前端有一個小缺口(像愛心);②花梗長長的,花會從樹枝垂下來;③一個地方常常長出好幾朵;④香味很淡;⑤比較晚開(大約三月中到四月)。
+- 不要用顏色分:梅花和櫻花都有白色和粉紅色。
+- 這是「一般的品種」,有些重瓣品種不容易分,圖請畫單瓣的五片花瓣。
+- 偕樂園最有名的是梅林,開場可以放梅林,再混進幾張櫻花的卡片。現在的介紹沒有錯。
+
+來源：
+
+- 🟢 花瓣前端:梅圓、櫻有缺口;花梗:梅短、櫻長（特殊條件）：[北海道 ウメ](https://www.pref.hokkaido.lg.jp/kn/tkn/hana/flower/hk003.html)、[日本兒童教育專門學校 桜と梅と桃の違い](https://jje.ac.jp/news/23727/)、[維基百科 サクラ](https://ja.wikipedia.org/wiki/%E3%82%B5%E3%82%AF%E3%83%A9)
+- 🟡 香味和開花時間（特殊條件）：[日本農林水產省 日本の桜の歴史](https://www.maff.go.jp/j/pr/aff/2303/spe1_02.html)
+- 🟡 偕樂園是日本三名園之一,以梅林聞名（特殊條件）：[維基百科 偕楽園](https://ja.wikipedia.org/wiki/%E5%81%95%E6%A5%BD%E5%9C%92)
+
 ### 草津溫泉湯畑（`kusatsu`）
 
 特殊條件「攪溫泉好手」：跟著節奏，用長木板攪動熱水，讓它變涼
@@ -1968,7 +2218,39 @@
 
 - 🟢 用木板攪溫泉降溫(湯もみ);自然湧出量日本第一（特殊條件）：[日本國土交通省 草津溫泉](https://www.mlit.go.jp/tagengo-db/H30-00374.html)、[維基百科 草津温泉](https://ja.wikipedia.org/wiki/%E8%8D%89%E6%B4%A5%E6%B8%A9%E6%B3%89)
 
-## 🟡 清單（261 條，沒有把握的先看這裡）
+### 川越小江戶（`kawagoe`）
+
+特殊條件「時之鐘報時員」：看懂時鐘，幫時之鐘敲對 3 次時間
+
+- 真的報時時間,一天四次:早上 6 點、中午 12 點、下午 3 點、傍晚 6 點。遊戲從這四個裡選三個,時鐘的指針要對。
+- 指針:6 點 = 時針指 6、分針指 12;12 點 = 兩根都指 12;3 點 = 時針指 3、分針指 12。四個時間分針都指 12,所以重點是看時針;想難一點,可以混進 2 點半、5 點半這種還沒到的時間。
+- 早上 6 點和傍晚 6 點的時針一樣,要用天空的顏色分辨(日出、夕陽)。
+- 鐘塔的樣子:木頭做的三層塔,高 16 公尺,下面可以走過去,鐘掛在最上面,深褐色。鐘塔上沒有時鐘面,時鐘請畫在旁邊的卡片上。
+- 以前是有人看時間敲鐘,現在是機器自動敲。敲幾下沒有查到,不要寫「幾點就敲幾下」是真的規矩。
+- 現在的鐘塔是第四代,大火以後在 1894 年重建;「約四百年前開始報時」是指最早那一座,介紹沒有錯。
+
+來源：
+
+- 🟡 一天四次的時間;三層、16 公尺;以前人敲、現在自動（特殊條件）：[維基百科 時の鐘_(川越市)](https://ja.wikipedia.org/wiki/%E6%99%82%E3%81%AE%E9%90%98_%28%E5%B7%9D%E8%B6%8A%E5%B8%82%29)、[Wikipedia Time Bell Tower](https://en.wikipedia.org/wiki/Time_Bell_Tower)
+
+### 成田山新勝寺（`narita`）
+
+特殊條件「參道尋店人」：照線索，在老店街找到 4 家店
+
+- 參道:從車站到新勝寺大約 800 公尺,兩旁是江戶時代風格的木造老店。下面 4 種店都是真的常見的店,不要寫真實店名。
+- ①鰻魚飯店。線索:「門口聞得到甜甜的醬油香,師傅正在烤長長的魚」。原因:以前的人走好幾天來拜拜,店家用附近河裡和沼澤的鰻魚,幫客人補充體力。
+- ②羊羹店。線索:「用紅豆做的,一條一條,切成厚片,甜甜的」。
+- ③醬菜店(鐵砲漬)。線索:「把瓜的中間挖空,像一根大砲管,裡面塞進用紫蘇葉包的青辣椒」。
+- ④藥店。線索:「以前走路來拜拜的人,會在這裡買藥帶在路上」。
+- 容易混的店(當錯的選項):茶葉店、木頭玩具店(這兩種是遊戲自己加的,沒有查證)。
+- 街上還找得到十二生肖的石像,可以當路標。現在的介紹沒有錯。
+
+來源：
+
+- 🟢 800 公尺的參道、餐廳、點心店、藥店、土產店;生肖像（特殊條件）：[日本觀光廳 成田山表參道](https://www.mlit.go.jp/tagengo-db/H30-00442.html)、[日本觀光廳 成田山表參道(全體)](https://www.mlit.go.jp/tagengo-db/H30-00422.html)、[維基百科 成田市](https://ja.wikipedia.org/wiki/%E6%88%90%E7%94%B0%E5%B8%82)
+- 🟢 鰻魚、羊羹、鐵砲漬是名產;鰻魚給走路來的人補體力（特殊條件）：[日本觀光廳 Local Narita Cuisine](https://www.mlit.go.jp/tagengo-db/en/H30-00444.html)、[維基百科 川豊](https://ja.wikipedia.org/wiki/%E5%B7%9D%E8%B1%8A)、[維基百科 成田市](https://ja.wikipedia.org/wiki/%E6%88%90%E7%94%B0%E5%B8%82)
+
+## 🟡 清單（300 條，沒有把握的先看這裡）
 
 - 淡水老街:阿給的名字和做法
 - 淡水老街:魚酥:漁獲太多、冰庫不夠才研發(另一個說法是不小心炸了第二次)
@@ -2199,6 +2481,41 @@
 - 知本溫泉:知本來自卑南語卡大地布,團結、在一起
 - 知本溫泉:釋迦沒軟就冷藏會變黑變硬;台東產量最多
 - 知本溫泉:知本和北投溫泉的地質不同
+- 三仙台:以前趁退潮涉水過去,1987 年八拱橋完工
+- 三仙台:壺穴由打轉的石頭磨成;三仙台最大的直徑 5 公尺
+- 三仙台:比西里岸是牧羊之地;阿美族海龍傳說
+- 三仙台:八拱橋整修封閉,預計 116 年 12 月完工
+- 綠島:鸚哥魚啃食藻類並排出沙子;綠島有鸚哥魚
+- 綠島:胡佛總統號觸礁,美國人捐款蓋燈塔
+- 綠島:紀念園區以前關押政治犯
+- 蘭嶼:船眼有避邪作用,人形紋代表家族英雄
+- 蘭嶼:飛魚為了躲避鮪魚、鬼頭刀而滑翔
+- 蘭嶼:蘭嶼角鴞用自然腐朽的樹洞,公母叫聲不同
+- 鹿野高台:隨風飛行,改變高度找不同風向
+- 鹿野高台:清晨傍晚氣流穩定;風大、下雨、太熱不適合
+- 鹿野高台:最早的乘客是羊、鴨、公雞
+- 鹿野高台:鹿野地名的兩種說法
+- 鹿野高台:紅烏龍的製法和由來;當地產紅烏龍
+- 七美雙心石滬:不用凝固劑,石頭交錯疊、小石塞縫
+- 七美雙心石滬:颱風吹倒後重建,1937 年完成,多一個滬房
+- 七美雙心石滬:趁退潮修理,漲潮收工
+- 吉貝:沿岸流隨季節風向改變,沙尾形狀跟著變
+- 吉貝:島形像螺貝,舊名嘉貝嶼
+- 吉貝:天人菊細毛防止水分散失;縣花、菊島、耐旱耐鹽
+- 吉貝:仙人掌果肉紫紅色、葉變針刺;仙人掌冰
+- 澎湖跨海大橋:通梁古榕近百條氣根、三百多歲
+- 澎湖跨海大橋:澎湖是平坦的玄武岩熔岩台地
+- 澎湖跨海大橋:風從右邊來:依東北季風和橋的方向推算
+- 澎湖天后宮:三川殿和護龍相接,防風沙
+- 澎湖天后宮:屏門為了擋颱風雨水而裝,刻四季花鳥
+- 金門莒光樓:仿紫禁城角樓的十字脊屋頂
+- 金門莒光樓:用細長的嘴尖對付蜜蜂
+- 金門莒光樓:賞鳥地點是慈湖三角堡和青年農莊
+- 翟山坑道:水道通海,漲潮時利用水位運物資
+- 翟山坑道:泥沙淤積而廢棄;1998 年開放
+- 翟山坑道:金門石蚵用花崗岩石條養
+- 水頭聚落:得月樓用可收起的木梯
+- 水頭聚落:白石牆基、紅磚砌牆;出磚入石;厚牆窄窗
 - 彰化扇形車庫:蒸汽火車頭要靠轉車台調頭
 - 王功漁港:漲潮退潮的週期
 - 西螺大橋:從南北兩端往中間架設;橋的顏色(灰綠、灰、一九八六年起紅色)
@@ -2231,3 +2548,7 @@
 - 奈良公園:大佛高約十四點七公尺,七五二年開眼
 - 奈良公園:秋天的切鹿角;鹿角每年重長
 - 平泉中尊寺:一一二四年建成;現在在鋼筋混凝土的覆堂裡,用玻璃隔開
+- 會津鶴城:紅瓦在會津的寒冷氣候也不易裂
+- 水戶偕樂園:香味和開花時間
+- 水戶偕樂園:偕樂園是日本三名園之一,以梅林聞名
+- 川越小江戶:一天四次的時間;三層、16 公尺;以前人敲、現在自動
