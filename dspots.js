@@ -31,7 +31,8 @@ const _cookParse = s => s.split('#').map(x => { const [t, y, tm] = x.split('|');
 // 景點的額外明信片 key;一個景點最多 3 張(本身 + 2 個地標)
 const cardKeys = l => ['scene_' + l.id].concat((l.cards || []).map((c, i) => 'scene_' + l.id + '~' + (i + 1)));
 const cardsDone = l => cardKeys(l).every(k => !!(S.cards || {})[k]);
-// 下一張還沒上色的明信片(回傳「像景點的物件」給 scenePostcard 用);都畫完了回 null
+const cardLoc = key => { const id = key.replace(/^(scene|mine)_/, ''); return LOCS.find(l => l.id === id) || CARD_LOCS[id]; };      // 明信片的 key → 景點(或額外地標)
+// 下一張還沒拿到的明信片(回傳「像景點的物件」);都拿到了回 null
 function nextCardLoc(l) {
   if (!(S.cards || {})['scene_' + l.id]) return l.scene ? l : null;
   const i = (l.cards || []).findIndex((c, i) => !(S.cards || {})['scene_' + l.id + '~' + (i + 1)]);

@@ -144,9 +144,9 @@ function collection() {
       const fr = friendGrid(q);
       if (fr) h += sec('朋友', `<div id="fg">${fr}</div>`, '點一下聽自我介紹');
     } else if (tab === '明信片') {
-      const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !k.startsWith('scene_') || ((LOCS.find(l => l.id === k.slice(6)) || (typeof CARD_LOCS !== 'undefined' && CARD_LOCS[k.slice(6)]) || {}).country || 'tw') === CTRY));
-      if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh(S.cards[k].t)}</div></div>`).join(''), '點一下放大');
-      else if (!q) h += sec('明信片', zh('完成明信片上色,就會收藏在這裡!'));
+      const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !/^(scene|mine)_/.test(k) || ((cardLoc(k) || {}).country || 'tw') === CTRY));
+      if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh((k.startsWith('mine_') ? '🎨 ' : '') + S.cards[k].t)}</div></div>`).join(''), '點一下放大');
+      else if (!q) h += sec('明信片', zh('旅行拿到的明信片,會收藏在這裡!'));
     } else if (tab === '貼紙') {
       const sks = Object.keys(S.stickers || {}).filter(k => FRIENDS[k] && has(FRIENDS[k].n));
       if (sks.length) h += sec('貼紙', sks.map(k => `<span style="display:inline-block;text-align:center;margin-right:10px"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="110" height="105">${stkSvg(S.stickers[k])}</svg><br>${zh(FRIENDS[k].n)}</span>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去');
@@ -167,7 +167,7 @@ function collection() {
     body.innerHTML = h || `<div style="margin-top:14px">${zh('找不到喔,換個字試試看!')}</div>`;
     body.querySelectorAll('.stp').forEach(el => el.onclick = () => {
       const l = LOCS.find(x => x.id === el.dataset.id); if (!l) return;
-      if (!S.stamps.includes(l.id)) { SND.soft(); toast('在' + l.n + '玩過 3 種不同的小遊戲,就能得到這個紀念章喔!', 2600); return; }
+      if (!S.stamps.includes(l.id)) { SND.soft(); toast('在' + l.n + '做過 3 件不同的事,就能得到這個紀念章喔!', 2600); return; }
       const fr = (l.friends || []).filter(f => FRIENDS[f]).map(f => face(f, 40) + zh(FRIENDS[f].n)).join('  ');
       overlay(LOC_IMG.has(l.id) ? l.n : l.e + ' ' + l.n, `${LOC_IMG.has(l.id) ? `<div style="float:right;margin:0 0 8px 16px">${locIcon(l, 170)}</div>` : ''}<div style="font-size:26px;line-height:1.8">${zh(l.blurb || '')}</div>${fr ? `<div style="margin-top:12px;font-size:26px">${zh('在這裡認識的朋友')}:${fr}</div>` : ''}`, stopVoice).style.zIndex = 50;
       say(l.blurb || l.n);
@@ -183,7 +183,8 @@ function collection() {
       v.innerHTML = `<svg viewBox="0 0 600 400" width="900" height="600" class="frame" style="position:absolute;left:62px;top:70px">${c.svg}</svg><div class="say" style="left:62px;top:8px;font-size:30px;padding:0 24px">${zh(c.t)}</div>`;
       v.appendChild(btn('關閉', 800, 690, () => v.remove(), 'go'));
       const key = el.dataset.k;
-      if (key.startsWith('card_') || key.startsWith('scene_')) v.appendChild(btn('✏️ 繼續編輯', 520, 690, () => editCard(key), 'ok'));
+      if (c.pre) v.appendChild(btn('🎨 自己設計一張', 460, 690, () => { const back = () => { home(); collection(); }; designCard(cardLoc(key), back); }, 'ok'));
+      else if (/^(card|scene|mine)_/.test(key)) v.appendChild(btn('✏️ 繼續編輯', 520, 690, () => editCard(key), 'ok'));
       stage.appendChild(v);
     });
   }

@@ -1,13 +1,17 @@
 'use strict';
 /* ===== 出門冒險流程改版(C 階段,計畫書第 39、40 項)=====
-   抵達動畫(搭船或火車、明信片翻開、旁白一句)→ 旅遊書頁樣式的景點頁(明信片+4 盞星燈;頁籤:玩遊戲、當地朋友、在地料理)
+   抵達動畫(搭船或火車、明信片翻開、旁白一句)→ 旅遊書頁樣式的景點頁(明信片+4 盞星燈;頁籤:走走看看(tripdir.js)、小遊戲、朋友、料理)
    → 遊戲格子標「推薦」→ 同行朋友預設上次那位、點頭像可換 → 結算動畫(獎品飛進背包、經驗條增加)。
    第 40 項(已過關卡較少出現、優先出下一關、冒險打過的最高關同步算進遊戲廳進度)在 A 階段已經做好(levels.js advSpecs、adv.js advSync)。 */
 const ETIQ = ['進屋要先脫鞋,把外面的灰塵與髒污留在門口。', '搭電車要小聲說話,不吵到別人。', '垃圾要帶回家,日本街上的垃圾桶很少,大家習慣自己帶走。', '排隊要排整齊,一個接一個,不插隊。'];
-const isIsland = l => /澎湖|金門|馬祖|蘭嶼|綠島|小琉球|沖繩|漁港|碼頭|港|島|海邊|灣/.test(l.n + (l.city || ''));
+const ISLES = new Set(['xiaoliuqiu', 'guishan', 'ludao', 'lanyu', 'hiroshima', 'yakushima', 'amami', 'sado']);      // 縣市在本島、景點在島上(hiroshima 是宮島)
+const isIsland = l => /澎湖|金門|連江|沖繩/.test(l.cn || '') || ISLES.has(l.id);      // 要坐船去的地方:看縣市,不看地名(內灣、鹿港、北港不是海島)
 const shortBlurb = l => { const p = (l.blurb || '').split('。').filter(Boolean); return (p.length > 1 ? p[1] : p[0] || l.n) + '。'; };
 
-function arrival(loc, cb) {
+function arrival(loc, cb) {      // 同一天再來同一個景點:不重播,直接進景點頁
+  const A = S.arrive && S.arrive.d === gDay() ? S.arrive : (S.arrive = { d: gDay(), ids: [] });
+  if (A.ids.includes(loc.id)) return cb();
+  A.ids.push(loc.id); save();
   const jp = isJapanLoc(loc), isl = isIsland(loc), veh = isl ? '⛴️' : jp ? '🚄' : '🚆', line = shortBlurb(loc) + (jp ? '小禮儀:' + ETIQ[LOCS.indexOf(loc) % ETIQ.length] : '');
   const sc = screen('bg-map', `<div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(#9ad4ff,#dff3ff 55%,${isl ? '#4aa0d8' : '#9ad07a'} 55%,${isl ? '#2a78b0' : '#6aa84a'})"></div>
     <style>@keyframes arv{from{transform:translateX(-260px)}to{transform:translateX(330px)}}@keyframes arf{0%{transform:rotateY(180deg)}100%{transform:rotateY(0)}}</style>
@@ -25,7 +29,7 @@ function arrival(loc, cb) {
 const _rl = runLevel;
 runLevel = function (loc) {
   if (S.resume && S.resume.loc === loc.id) return _rl(loc);   // 接著上次玩到一半的,不重播抵達
-  arrival(loc, () => dialog(locPre(loc), () => advMenu(loc)));
+  arrival(loc, () => dirOpen(loc, () => advMenu(loc)));      // 真正用的是 pests.js 那一層(先演害蟲)
 };
 
 /* ---------- 景點頁:旅遊書頁樣式 ---------- */
@@ -67,11 +71,12 @@ function advBook(loc, tab) {
   const cmp = sc.querySelector('#cmp'), tabsEl = sc.querySelector('#tabs'), tc = sc.querySelector('#tc');
   const drawCmp = () => { const n = compName(); cmp.innerHTML = (n ? face(S.comp, 44) : '<span style="font-size:36px">🚶</span>') + `<div style="flex:1;font-size:20px">${zh(n ? '同行:' + n : '沒有同行夥伴')}<br><small style="color:#8a6a2a">${zh('點我換')}</small></div>`; };
   cmp.onclick = () => { SND.pop(); pickAnyComp(drawCmp); }; drawCmp();
-  const TABS = [['play', '🎮 玩遊戲'], ['friends', '🧑‍🤝‍🧑 當地朋友'], ['food', '🍱 在地料理']];
+  const TABS = [['now', '🧳 走走看看'], ['play', '🎮 小遊戲'], ['friends', '🧑‍🤝‍🧑 朋友'], ['food', '🍱 料理']];
   function draw() {
-    tabsEl.innerHTML = TABS.map(([k, l]) => `<button class="btn" data-t="${k}" style="position:static;margin-right:6px;font-size:20px;padding:2px 10px;${k === tab ? 'background:#ffd54f' : ''}">${zh(l)}</button>`).join('');
+    tabsEl.innerHTML = TABS.map(([k, l]) => `<button class="btn" data-t="${k}" style="position:static;margin-right:6px;font-size:19px;padding:2px 7px;${k === tab ? 'background:#ffd54f' : ''}">${zh(l)}</button>`).join('');
     tabsEl.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; SND.pop(); draw(); });
-    if (tab === 'play') {
+    if (tab === 'now') dirTab(loc, tc, sc);      // tripdir.js
+    else if (tab === 'play') {
       const rec = advRecommend(loc), pl = (S.played || {})[loc.id] || [], lack = lackHere(loc);
       const ord = ADV_GAMES.slice().sort((a, b) => rec.includes(b[0]) - rec.includes(a[0]));
       tc.innerHTML = (lack.length ? `<div class="row" style="background:#e6f7e0;font-size:20px;display:block">🥕 ${zh('這裡拿得到你缺的食材:' + lack.slice(0, 5).join('、'))}</div>` : '') + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">` + ord.map(([k, em, n]) => {
@@ -80,8 +85,8 @@ function advBook(loc, tab) {
       }).join('') + '</div>';
       tc.querySelectorAll('[data-g]').forEach(c => c.onclick = () => advGo(loc, c.dataset.g));
     } else if (tab === 'friends') {
-      tc.innerHTML = (loc.friends || []).length ? loc.friends.filter(f => FRIENDS[f]).map(f => { const k = S.friends.includes(f); return `<div class="row" data-f="${f}" style="gap:12px;cursor:pointer">${k ? face(f, 52) : '<span style="font-size:44px;width:52px;text-align:center">❓</span>'}<div style="flex:1">${zh(k ? FRIENDS[f].n : '還沒認識')}<br><small style="color:#8a6a2a">${zh(k ? (FRIENDS[f].rar || '') : '玩小遊戲有機會遇到')}</small></div></div>`; }).join('') : `<div class="row">${zh('這裡沒有特別的朋友')}</div>`;
-      tc.querySelectorAll('[data-f]').forEach(r => r.onclick = () => { if (S.friends.includes(r.dataset.f)) introduce(r.dataset.f); else { SND.soft(); say('在這裡玩小遊戲,有機會遇到新朋友', 'guide'); } });
+      tc.innerHTML = (loc.friends || []).length ? loc.friends.filter(f => FRIENDS[f]).map(f => { const k = S.friends.includes(f); return `<div class="row" data-f="${f}" style="gap:12px;cursor:pointer">${k ? face(f, 52) : '<span style="font-size:44px;width:52px;text-align:center">❓</span>'}<div style="flex:1">${zh(k ? FRIENDS[f].n : '還沒認識')}<br><small style="color:#8a6a2a">${zh(k ? (FRIENDS[f].rar || '') : '在這裡走走看看,有機會遇到')}</small></div></div>`; }).join('') : `<div class="row">${zh('這裡沒有特別的朋友')}</div>`;
+      tc.querySelectorAll('[data-f]').forEach(r => r.onclick = () => { if (S.friends.includes(r.dataset.f)) introduce(r.dataset.f); else { SND.soft(); say('在這裡走走看看,有機會遇到新朋友', 'guide'); } });
     } else {
       tc.innerHTML = (loc.recipes || []).filter(r => RECIPES[r]).map(r => {
         const R = RECIPES[r], has = S.recipes.includes(r), made = madeDish(r);
@@ -89,14 +94,32 @@ function advBook(loc, tab) {
       }).join('') || `<div class="row">${zh('這裡還沒有在地料理')}</div>`;
     }
   }
-  draw(); put(sc, btn('🧭 回地圖', 24, 700, () => map(), 'go'));
-  say('想玩哪一個小遊戲?', 'guide');
+  draw();
+  const bar = document.createElement('div'); bar.className = 'advbar'; sc.appendChild(bar);      // 下面一排按鈕:用版面自動排,開注音變寬也不會疊在一起
+  bar.appendChild(btn('🧭 回地圖', 0, 0, () => map(), 'go')); pestLogBtn(bar, loc); panoBtn(bar, loc);
+  say(tab === 'now' ? dirSay() : '想玩哪一個小遊戲?', 'guide');
 }
-advMenu = function (loc) { advBook(loc, 'play'); };
+advMenu = function (loc) { advBook(loc, 'now'); };
+
+/* ---------- 過關以後回景點頁(以前會送回主畫面) ----------
+   只有「從景點頁進去的那一關」才算:runGame 記下景點,遊戲廳、玩耍、小鎮訂單不走 runGame(ADV.mg 是 true),照原本的路回去。
+   meet() 裡有好幾個地方最後呼叫 home(),所以在 meet 開始時記下要回哪裡,下一次 home() 改成打開景點頁;中途去地圖或進別的遊戲就作廢。 */
+let advAt = '', advRet = '';
+const _rg = runGame, _mt = meet, _hmA = home, _mpA = map, _pgA = playGame;
+runGame = function (loc, g) { advAt = loc.id; _rg(loc, g); };
+playGame = function (loc, g, done, opt) { advRet = ''; if (ADV.mg) advAt = ''; _pgA(loc, g, done, opt); };
+map = function () { advAt = advRet = ''; _mpA(); };
+meet = function (loc) { advRet = !ADV.mg && advAt === loc.id ? loc.id : ''; _mt(loc); };
+home = function (fresh, swap) {
+  const l = advRet && !ADV.mg && LOCS.find(x => x.id === advRet); advRet = '';
+  if (l) return advMenu(l);
+  advAt = ''; return _hmA(fresh, swap);
+};
 
 /* ---------- 結算:獎品飛進背包、經驗條增加 ---------- */
 const _rw = reward;
 reward = function (loc, first, ex) {
+  PEST_NEW = '';      // 害蟲的收尾旁白只說一次(pests.js)
   const x0 = xpToday().n; _rw(loc, first, ex);
   const o = [...stage.querySelectorAll('.overlay')].pop(); if (!o) return;
   const pb = o.querySelector('.pb'), x1 = xpToday().n, f0 = x0 / XP_CAP, f1 = Math.min(1, x1 / XP_CAP);

@@ -1,7 +1,7 @@
 'use strict';
-/* B-3 書櫃補完:旅遊書 4 盞星燈(去過、朋友全認識、明信片全上色、做過在地料理)+全亮金框與紀念品、時光隧道、今日一頁。計畫書第 24 項。
+/* B-3 書櫃補完:旅遊書 4 盞星燈(去過、朋友全認識、明信片全收集、做過在地料理)+全亮金框與紀念品、時光隧道、今日一頁。計畫書第 24 項。
    還沒做:每景點一句「歷史小故事」旁白、動植物圖鑑等其他 5 本書的共通功能(翻面小檔案、棲地篩選、翻書動畫…)。 */
-const LAMPS = ['去過', '朋友全認識', '明信片全上色', '做過在地料理'];
+const LAMPS = ['去過', '朋友全認識', '明信片全收集', '做過在地料理'];
 const madeDish = r => { const R = RECIPES[r]; return !!(R && ((S.made || {})[R.n] || (S.xpOnce || {})['dish:' + r] || (S.dishes[R.n] || 0) > 0)); };
 const lamps = l => [S.stamps.includes(l.id), (l.friends || []).length > 0 && l.friends.every(f => S.friends.includes(f)), cardsDone(l), (l.recipes || []).some(madeDish)];
 const lampsLit = l => lamps(l).filter(Boolean).length;
@@ -63,7 +63,7 @@ function travelBook() {
 /* ---------- 今日一頁:每天從去過的景點抽一頁複習,答對得少量經驗(每天一次) ---------- */
 function todayPage() {
   const pool = LOCS.filter(l => S.stamps.includes(l.id) && l.quiz && l.quiz.length);
-  if (!pool.length) { SND.soft(); toast('先出門冒險,去過的景點才會出現在今日一頁!', 2400); return; }
+  if (!pool.length) { SND.soft(); toast('先去旅行,去過的景點才會出現在今日一頁!', 2400); return; }
   const k = dayNum(gDay()), l = pool[k % pool.length], q = l.quiz[k % l.quiz.length], opts = q.o.map((t, i) => [t, i]).sort(() => Math.random() - .5);
   const o = overlay('今日一頁', `<div class="row" style="display:block;font-size:26px;line-height:1.8"><span style="font-size:50px">${l.e}</span> ${zh(l.n)}<br>${zh(l.blurb || '')}</div>
     <div class="row" style="display:block;font-size:26px;background:#e6f4ff">${zh('考考你:' + q.q)}</div>` + opts.map(([t, i]) => `<div class="row" data-i="${i}" style="font-size:26px;cursor:pointer">${zh(t)}</div>`).join(''), stopVoice);

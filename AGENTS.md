@@ -182,7 +182,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 
 - iPad 用的繁體中文網頁遊戲（靜態 PWA），主要玩家 12 歲。照顧花園鰻、到台灣和日本冒險、玩小遊戲學自然知識。
 - **純 Web**：HTML、CSS、JavaScript，沒有框架、沒有打包、沒有編譯。`index.html` 用 `<script>` 依序載入，改完重新整理就看得到。唯一的執行期套件是 `vendor/planck.min.js`（物理引擎）。
-- **JS 有 119 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 118 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
+- **JS 有 124 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 123 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
 - **全域腳本**：檔案共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。改函式前先搜尋整個專案有沒有別的檔也在改它。
 - 預計未來用 **Capacitor** 打包成 App（還沒開始，見第 18 節）。
 
@@ -191,7 +191,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 | 核心、存檔、成長 | `game.js`、`savedb.js`、`growth.js`、`life*.js`、`levels.js`、`kidui.js` |
 | 語音、注音、伴讀 | `voice.js`、`zhuyin*.js`、`read.js` |
 | 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`townbay.js`（海灣新區：遊戲場、公寓、健身房，稱號和城市規劃總覽；`townMap('bay')`）、`town2.js`（頁籤、田地分類、雜貨舖的買和賣）、`grocer.js`（雜貨舖店面和包裹櫃台：包裝訂單、居民喜好）、`sceneart.js`（繪本風：把場景裡的 Emoji 和向量圖換成畫好的圖；圖用 `tools/scene_art.js` 和 `tools/scene_paint.js` 產生，**改了場景的向量圖要重跑 `scene_paint.js`**，看 `docs/scene-art.md`）、`sceneart_map.js`（自動產生的對照表，不要手改）、`scenekit.js`（場景共用底座：四季、10 級、任務，之後的場景都接它）、`farmdata.js`（農場資料和規則）、`farm.js`（農場畫面）和 `farmplay.js`（農場的手勢和視窗）、`farmcare.js`（護田：稻草人換裝、抓害蟲、防旱、小本子；規格 `docs/farm-spec.md`）、`ranch*.js`（規則）和 `pasture.js`（牧場畫面、帶去吃草、收成手勢）、`port.js`（規則）和 `harbor.js`（漁港畫面、照顧手勢、一起出海）、`works.js`（加工坊；資料在 `ranch.js`、`wool.js`、`japan2.js`）、`wool.js`（毛線工坊）、`cook*.js`、`outfits.js` |
-| 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js` |
+| 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js`（害蟲只在 `PEST_AT` 列的景點出現，第一次才演，之後看「觀察紀錄」；加景點要附出處）、`advfit.js`（動物和景點的對照：`FIT_DEL`、`FIT_ADD`，標準是當地常見或有名，附出處；原始資料檔不動）、`advmeet.js`（再遇到老朋友：句子在 `MEET`、景點專屬的在 `MEET_AT`；新朋友要補一句）、`tripdir.js`（旅行導演：每次抵達的開場 `DIR_OPEN`、景點頁的「走走看看」、認識朋友的方法 `MEET_ACT`、明信片三種拿法和寄信、紀念章的 `S.did`；最近用過的不連續重複，稀有、傳說的朋友要看小遊戲星數。加新朋友時照習性加進 `MEET_CALL`、`MEET_QUIET`、`MEET_NIGHT`、`MEET_TRACK`、`MEET_HELP`、`MEET_POSE`，線索不清楚就寫進 `CLUE`；**不做餵食、觸摸、追逐野生動物的互動**）、`tripspot.js`（景點招牌玩法 `SIG`：猴硐、野柳、七股、武陵、奈良；重算野柳全景要重看 `ROCK_ASK` 的取景）、`pano.js`（360 度環顧，原生 WebGL；資料在 `PANO`，圖在 `img/pano/`，用 `tools/pano/yehliu.py` 算。現在只有野柳；畫風已選定**繪本感**，之後的景點都照這個做）。玩家看到的名稱是「去旅行」，程式代號還是 `adv` |
 | 小遊戲 | `emini.js`（名稱和順序）、`minigames.js`、`games2.js`、`foodweb.js`、`photo.js`、`ecodata.js`（共用自然資料：誰吃誰、腳印、叫聲）、`parking*.js`、`sokoban.js`、`ferry.js`、`rhythm.js` 等；求解器走 `solverw.js` |
 | Emoji 換成圖 | `emoart.js`（顯示時才換）、`emolist.js`（自動產生的對照表），圖在 `img/emo/` |
 | 虎頭蜂來了！ | `hornet*.js` |
@@ -288,7 +288,9 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。也驗海灣新區的三棟建築和雜貨舖包裹，以及場景底座和農場的季節、任務、地力、星星、機器、市集、收成祭、護田。改了 `townmap.js`、`townbay.js`、`grocer.js`、`scenekit.js`、`farm.js`、`farmdata.js`、`farmplay.js`、`farmcare.js`、田地分類或食材、料理資料就跑 |
 | `node tools/try_test.js [頁]` | 小鎮試玩頁 `try/`（牧場、農場、打工、診所；網址加 `?try`，說明在 `docs/try-pages.md`）：存檔保護、規則、每個玩法、注音、字型、四頁互通。改了 `try/` 就跑，要有 playwright |
 | `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
-| `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
+| `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、全景圖看過一次離線也能開、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
+| `node tools/adv_test.js [data\|flow\|meet\|dir\|save\|pano\|fps]` | 去旅行：189 個景點、375 位朋友、14 種害蟲都在而且遇得到；日本的害蟲規則、交通工具；動物和景點的對照表；進景點 → 過關 → 回景點頁；再遇到老朋友的每一種；`dir` 是旅行導演（開場不連續重複、每種認識方法、明信片和寄信、紀念章、5 個招牌玩法，約 1 分半）；舊存檔數量不變；野柳全景能拖、換站、點介紹、退回平面圖；新文字的注音和字型。`fps` 只量全景每秒張數。要有 playwright。改了 `pests.js`、`adv*.js`、`trip*.js`、`pano.js`、景點或朋友資料就跑 |
+| `python tools/pano/yehliu.py --out img/pano` | 重算野柳全景（繪本感 3 站），要有 Python 3.13 和 `bpy`、`numpy`、`pillow`；`--quick` 先出小圖，參數看檔頭。全部重算約 15 分鐘（4 核心 CPU，不需要顯示卡） |
 | `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
 | `node tools/gd_art_test.js` | 每座塔、合體塔、害蟲、機關、地上區域、圖示、地圖裝飾都有圖，也沒有多出來的。加了新塔、害蟲、地圖就跑 |
 | `node tools/guard_art.js [類別/代號]` | 重畫守護家園的場景、塔、害蟲、朋友英雄、圖示（`--sheet x.png` 另外排總表），要有 playwright 和 Pillow。共用的畫法在 `tools/art_kit.js`，改了補給箱卡片也會變 |
@@ -341,7 +343,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 | 要不要進 App | 檔案 |
 |---|---|
-| 要 | `index.html`、`style.css`、`index.html` 載入的 118 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
+| 要 | `index.html`、`style.css`、`index.html` 載入的 123 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
 | 不要 | `tools/`（含編輯器、試看板）、`guard_bal.js`、`docs/`、`handoff_for_friend/`、所有 `*.md`、`.env`、`.scratch/`、`.github/`、`node_modules/`、`package*.json`、`serve.ps1` |
 | 待決定 | `eel_adventure/`（闖關篇，目前停用）；`audio/`、`img/` 合計約 320 MB，全部放進去還是分批下載；`img/` 裡遊戲還沒用到的圖 |
 

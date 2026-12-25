@@ -169,8 +169,8 @@ function introduce(f) {
   const F = FRIENDS[f];
   if (SND[F.snd]) SND[F.snd]();
   const txt = flavor(F.n, INTRO[f]);
-  const o = overlay(F.n, `<div style="text-align:center">${face(f, 90)}</div><div class="ztext" style="font-size:26px;line-height:1.9">${zh(txt)}</div>`, stopVoice);
-  o.style.zIndex = 40;
+  const o = overlay(F.n, `<div style="text-align:center">${face(f, 90)}</div><div class="ztext" style="font-size:26px;line-height:1.9">${zh(txt)}</div>${metRow(f)}`, stopVoice);
+  o.style.zIndex = 40; stickerBtn(o, f);
   setTimeout(() => { if (o.isConnected && !o.classList.contains('out')) { const sp = () => say(txt, f); typeof RA !== 'undefined' ? RA.read(o.querySelector('.ztext'), sp, { who: f }) : sp(); } }, 900);   // 叫聲之後再念;已經關掉就不念
 }
 const RECIPES = {
@@ -199,7 +199,10 @@ const ICON = {
 const ico = n => (typeof iconSVG === 'function' && iconSVG(n)) || (ICON[n] && emFor(ICON[n], n)) || '🍽️';
 // 衣服的種類在 outfits.js(OUTFIT),共 51 件
 // 升級學到的生活技能(2 級、3 級);魔法要用魔法碎片兌換
-const STAMP_NEED = 3;   // 在同一個景點玩過 3 種不同的小遊戲,就得到紀念章
+const STAMP_NEED = 3;   // 在同一個景點做過 3 件不同的事(每種小遊戲算一件;認識朋友、拿明信片、招牌玩法也各算一件,記在 S.did),就得到紀念章
+const didN = id => ((S.played || {})[id] || []).length + ((S.did || {})[id] || []).length;
+/** 做滿 3 件就蓋紀念章;回傳要顯示的話(沒有就是空字串)。不存檔,由呼叫的人存 */
+function stampTry(loc) { if (didN(loc.id) < STAMP_NEED || S.stamps.includes(loc.id)) return ''; S.stamps.push(loc.id); return '🏅得到' + loc.n + '紀念章!'; }
 const SKILLS = ['點心達人', '牧場達人', '農場達人', '工廠達人'];   // 拍照達人已隱藏(資料保留,不再出現也不再有效果)
 const SKILL_INFO = { 點心達人: '做料理時,一次多做出 1 份(每升一級,多一份)', 拍照達人: '過關時,多拍到魔法碎片(已隱藏)', 牧場達人: '牧場裡的動物長得更快(每升一級,等待時間少 15%)', 農場達人: '農場裡的植物長得更快(每升一級,等待時間少 15%)', 工廠達人: '工廠做東西更快(每升一級,等待時間少 15%)', 雷魔法: '畫線保護時,讓蜜蜂暈暈的停下來', 醫療魔法: '在家裡一按,所有狀態都變好' };
 const MAGICS = [{ n: '雷魔法', cost: 5, e: '⚡' }, { n: '醫療魔法', cost: 5, e: '✨' }];
@@ -688,7 +691,7 @@ function home(fresh, swap) {
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
     ['🏡 我的家', () => myHome(), ''], ['🏘️ 小鎮', () => town(), ''], ['🎮 遊戲廳', miniGames, ''],
-    ['🧭 出門冒險', map, 'go']
+    ['🧳 去旅行', map, 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', style: 'top:650px' }));   // 主畫面:讓出沙坑下「LV 名字」的位置
   bs.forEach(([l, f, c]) => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); });
@@ -713,7 +716,7 @@ function eelInfo() {
   overlay('成長紀錄', `<div class="row" style="font-size:24px;background:#fff7d6">${zh('等級 ' + gLv() + ',經驗 ' + (S.xp || 0) + ' / ' + need + '(再 ' + (need - (S.xp || 0)) + ' 點升級)')}</div>
     <div class="row" style="font-size:22px">☀️ ${zh('今天的成長能量:還剩 ' + xpLeft() + ' / ' + XP_CAP)}</div>
     <div class="row" style="font-size:20px;background:#e8f6ff">${zh('升到 ' + (gLv() + 1) + ' 級會得到:' + lvUnlockText(gLv() + 1).join('、'))}</div>${src}
-    <div style="font-size:18px;line-height:1.6">${zh('經驗來源:出門冒險過關(最多)、小遊戲第一次拿到某顆星、第一次做出一道料理、結交新朋友、每天第一次餵食與哄睡、今日一頁。同一關重複玩不會再給經驗;每天最多 60 點,用完了照樣可以玩。')}</div>`);
+    <div style="font-size:18px;line-height:1.6">${zh('經驗來源:旅行過關(最多)、小遊戲第一次拿到某顆星、第一次做出一道料理、結交新朋友、每天第一次餵食與哄睡、今日一頁。同一關重複玩不會再給經驗;每天最多 60 點,用完了照樣可以玩。')}</div>`);
 }
 // 餵食:可以一直點,吃飽了會說「我吃飽了」;按「回主畫面」才離開
 function feedMenu() {
@@ -821,7 +824,7 @@ function cookMenu() {
     o.querySelector('#rrows').innerHTML = list.map(r => {
       const R = RECIPES[r], can = canMake(R);
       return `<div class="row"><span style="font-size:40px">${ico(R.n)}</span><div style="flex:1;min-width:0">${zh(R.n)} <small style="color:#8a6a2a">${zh('來源:' + recipeSrc(r) + (typeof COMMON_FOOD !== 'undefined' && COMMON_FOOD.includes(R.n) ? '(常見美食)' : ''))}</small><br><small>${Object.keys(R.need).map(k => { const lack = (S.inv[k] || 0) < R.need[k]; return `<span style="${lack ? 'color:#c0392b' : ''}">${ico(k)}${zh(k)}${S.inv[k] || 0}/${R.need[k]}${lack && typeof KIND !== 'undefined' && KIND[k] === 'made' ? '🏭' : ''}</span>`; }).join(' ')}</small></div><button class="btn" data-r="${r}" ${can ? '' : 'disabled style="opacity:.4"'}>${zh('做')}</button></div>`;
-    }).join('') || `<div>${zh(S.recipes.length ? '這裡沒有食譜喔,換個篩選或搜尋看看!' : '還沒有食譜,出門冒險就會得到!')}</div>`;
+    }).join('') || `<div>${zh(S.recipes.length ? '這裡沒有食譜喔,換個篩選或搜尋看看!' : '還沒有食譜,去旅行就會得到!')}</div>`;
     { const cb = o.querySelector('#cbar'); cb.innerHTML = ctryBar(); bindCtryBar(cb, draw); }
     o.querySelector('#rbar').innerHTML = F.map(([k, t]) => `<button class="btn" data-f="${k}" style="position:static;padding:0 12px;margin-right:8px;font-size:20px;${cookFilter === k ? 'background:#ffd54f' : 'opacity:.8'}">${zh(t)}</button>`).join('') + (typeof KIND !== 'undefined' ? `<small style="margin-left:6px">🏭 ${zh('= 要到工廠做')}</small>` : '');
     o.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cookFilter = b.dataset.f; draw(); });
@@ -849,7 +852,7 @@ function magicMenu() {
     return `<div class="row"><span style="font-size:40px">${{ 點心達人: '🍰', 牧場達人: '🐄', 農場達人: '🌱', 工廠達人: '🏭' }[k]}</span><div style="flex:1">${zh(k)} <span style="color:#e08a00">${'★'.repeat(L)}${'☆'.repeat(MAX_SK - L)}</span><br><small>${zh(SKILL_INFO[k])}</small></div>` +
       (full ? `<span>${zh('滿級了')}</span>` : `<button class="btn" data-k="${k}" ${pts > 0 ? '' : 'disabled style="opacity:.4"'}>${zh(L ? '升級' : '學會')}</button>`) + '</div>';
   }).join('');
-  const o = overlay('技能', `<div class="row" style="background:#fff7d6">${zh(e.name)} ${zh('等級')} ${lv(e)}　⭐ ${zh('技能點數')} ${pts}</div>${rows}<div style="font-size:20px;margin-top:8px">${zh('鰻每升一級,就得到一點技能點數!出門冒險過關,就能讓鰻升級。')}</div>`);
+  const o = overlay('技能', `<div class="row" style="background:#fff7d6">${zh(e.name)} ${zh('等級')} ${lv(e)}　⭐ ${zh('技能點數')} ${pts}</div>${rows}<div style="font-size:20px;margin-top:8px">${zh('鰻每升一級,就得到一點技能點數!去旅行過關,就能讓鰻升級。')}</div>`);
   o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k; if (skPts(e) <= 0 || skLv(k, e) >= MAX_SK) return;
     e.sklv[k] = skLv(k, e) + 1; if (!e.skills.includes(k)) e.skills.push(k);
@@ -982,8 +985,7 @@ function rewardSettle(loc, first, ex) {
     ups.push('升到' + n + '級了!得到:' + lvUnlockText(n).join('、'));
     const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push('學會做' + RECIPES[r].n + '!'); }
   });
-  let stampMsg = '';
-  if ((S.played[loc.id] || []).length >= STAMP_NEED && !S.stamps.includes(loc.id)) { S.stamps.push(loc.id); stampMsg = '🏅得到' + loc.n + '紀念章!'; }
+  const stampMsg = stampTry(loc);
   save();
   return { got, notes: [stampMsg, ...ups].filter(Boolean) };
 }
@@ -993,19 +995,24 @@ function reward(loc, first, ex = {}) {
   SND.ok(); say('過關了!' + got.join(','));
 }
 function meet(loc) {
-  if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, () => meet(loc)); return; }
+  if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, () => { metAt(rf, loc); save(); meet(loc); }); return; }
   const nf = loc.friends.filter(f => !S.friends.includes(f));
   if (!nf.length) {
-    // 沒有新朋友時,第一次來這個景點會送一張景點明信片讓小朋友上色
-    const pc = nextCardLoc(loc); if (pc) dialog([['🧭', '小嚮導', '我們來幫' + pc.n + '畫一張明信片吧!', null]], () => scenePostcard(pc, () => home()));
-    else home();
+    // 沒有新朋友時:有時候先遇到老朋友(advmeet.js);還有沒拿到的明信片就送一張(tripdir.js)
+    reunionOr(loc, () => {
+      nextCardLoc(loc) ? giveCard(loc, () => home()) : home();
+    });
     return;
   }
-  const f = nf[0], F = FRIENDS[f];
+  befriend(loc, meetPick(loc, nf), () => home());   // 一次通關只認識一位新朋友
+}
+/** 認識一位新朋友:自我介紹 → 上色變貼紙 → 明信片。過關(meet)和旅行導演(tripdir.js)共用 */
+function befriend(loc, f, next) {
+  const F = FRIENDS[f];
   if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
-    if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); save();
-    toast('和' + F.n + '成為朋友了!'); setTimeout(() => home(), 1200);   // 一次通關只認識一位新朋友
+    if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); metAt(f, loc); save();
+    toast('和' + F.n + '成為朋友了!'); setTimeout(next, 1200);
   })));
 }
 
