@@ -1,16 +1,17 @@
-/* 小鎮試玩頁測試(要有 playwright)。用法:node tools/try_test.js [safe|entry|font|base|ranch|farm|craft|town|clinic ...] [--shot 資料夾]
+/* 小鎮試玩頁測試(要有 playwright)。用法:node tools/try_test.js [safe|entry|font|base|ranch|farm|craft|town|clinic|link ...] [--shot 資料夾]
    每一頁的測試在 tools/try_test/<頁>.js:module.exports = async (page, ok, H) => {}。
-   ok(條件, 說明);H 是下面的小工具。測試時 KIT.fast = 20(等待時間縮短)。 */
+   ok(條件, 說明);H 是下面的小工具。測試時 KIT.fast = 20(等待時間縮短)。
+   慢的可以拆開同時跑:ZY=0 或 ZY=1 只跑關/開注音;RANCH=、TOWN=、CLINIC= 只跑某幾段(段名看各檔開頭)。 */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json' };
-const A = process.argv.slice(2), si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'ranch', 'farm', 'craft', 'town', 'clinic'], want = A.length ? A : all;
+const A = process.argv.slice(2), si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'ranch', 'farm', 'craft', 'town', 'clinic', 'link'], want = A.length ? A : all;
 const OVER = {}, LONE = ['safe', 'entry', 'font'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
 const serve = () => new Promise(res => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); } fs.readFile(f.endsWith('/') ? f + 'index.html' : f, (e, b) => { const o = OVER[path.relative(root, f)]; if (o) b = o; r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'text/html' }); r.end(b); }); }).listen(0, () => res(s)); });
 (async () => {
   const s = await serve(), url = `http://localhost:${s.address().port}/`, b = await chromium.launch(); let bad = 0, n = 0;
   for (const name of want) {
     const file = path.join(__dirname, 'try_test', name + '.js'); if (!fs.existsSync(file)) { console.log(`- ${name}:還沒有測試檔`); continue; }
-    for (const zy of LONE.includes(name) ? [0] : [0, 1]) {      // 關、開注音各跑一次
+    for (const zy of LONE.includes(name) ? [0] : process.env.ZY ? [+process.env.ZY] : [0, 1]) {      // 關、開注音各跑一次
       const cx = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true }), page = await cx.newPage(), errs = []; let cnt = 0;
       page.on('console', m => { if (m.type() === 'error') errs.push(m.text() + ' ' + (m.location().url || '')); }); page.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
       const ok = (c, msg) => { n++; cnt++; if (!c) { bad++; console.log(`  ✗ ${name}${zy ? '(注音)' : ''}:${msg}`); } };

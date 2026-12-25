@@ -1,6 +1,7 @@
 /* 試玩頁共用樣式(1024×768 舞台)。各頁自己的樣式寫在 <頁>.css */
 @font-face{font-family:"NoreenRound";src:url("../fonts/NoreenRound.woff2") format("woff2");font-display:block}
 @font-face{font-family:"NoreenRound";src:url("../fonts/NoreenRoundExtra.ttf") format("truetype");font-display:block;unicode-range:U+87F3,U+7736,U+83A7,U+68CD,U+80FA,U+6628,U+7165,U+5238,U+5BE1,U+55AC,U+8D99,U+77BB,U+77DA,U+64A5,U+8019,U+7DDE,U+7A08}
+@font-face{font-family:"NoreenRound";src:url("NoreenTry.ttf") format("truetype");font-display:block;unicode-range:U+5C3F,U+9477,U+6756,U+5598,U+95CC,U+8E1D,U+7600,U+624E,U+8541,U+75B9,U+766C,U+75D8,U+7AED,U+8CA7,U+819D,U+5680,U+75C7,U+6D95,U+75F0,U+75B2,U+5026,U+83F8,U+64E4,U+9152,U+56A5,U+814E,U+9176,U+916A,U+81CD,U+7591,U+62D0,U+6276,U+7D17,U+8896,U+8E22,U+77B3,U+93B3,U+5768,U+896A,U+75A4,U+809D,U+57A2,U+6410,U+80F0,U+9774,U+6273,U+5146,U+640F,U+7C3D,U+8DDB,U+6982,U+7787,U+7169,U+8AC7,U+6F70,U+760D,U+737B,U+4E43,U+4EA5,U+80AF,U+892A,U+831C,U+8CAA,U+8299,U+8E6D,U+6AE5}/* 試玩頁才用到的字,用 tools/font_extra.mjs 產生後搬過來 */
 :root{--ink:#5a4730;--line:#4a3826;--cream:#fffbe8;--edge:#f1e1b0;--edge2:#e2cf9a;--leaf:#7fcf8c;--leaf2:#5fb872;--sun:#ffd966;--sun2:#eab13a}
 *{box-sizing:border-box;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input{-webkit-user-select:text;user-select:text}
