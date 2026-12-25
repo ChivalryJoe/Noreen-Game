@@ -47,7 +47,12 @@
 
 | 題目 | 決定 |
 |---|---|
-| 旅行護照怎麼蓋章？ | 去過就蓋章，舊的「做滿 3 件事」規則取消。每個景點另外有自己的特殊條件，完成得到特殊獎章；189 個條件在 [`trip-medals.md`](trip-medals.md)（草稿，等使用者看過） |
+| 旅行護照怎麼蓋章？ | 去過就蓋章，舊的「做滿 3 件事」規則取消。每個景點另外有自己的特殊條件，完成得到景點成就；189 個條件在 [`trip-feats.md`](trip-feats.md) |
+| 特殊條件的獎勵會不會和紀念章搞混？ | 改名「景點成就」：獎盃加稱號，放收藏頁自己的頁籤，不放進護照。43 件衣服改成拿到景點成就才送 |
+| 每個景點都要有小遊戲嗎？ | 知識問答固定有；其他適合的都放，不限幾款；都不適合的每天隨機 2 款。小遊戲不拿掉，同行夥伴的技能不變 |
+| 小遊戲改名怎麼辦？ | 資料只記代號，名稱一律從 `emini.js` 讀，自動跟著變 |
+| 重複的介紹和題目？ | 138 個景點的介紹全部重寫，共用的 6 種問法全部換新（約 828 題），開工前查好出處 |
+| 第 7 批做什麼？ | 改成「升級」：孩子玩過第 5 批以後，挑最喜歡的約 10～20 個景點，把共用玩法升級成專屬玩法 |
 
 ## 第一步：拷問 ✅ 已完成（2026-12-26）
 
@@ -96,7 +101,7 @@ npx skills@latest add mattpocock/skills --skill=grill-with-docs --skill=grilling
 再開一個新對話，貼上：
 
 ```text
-請先讀 AGENTS.md 第 11 節起、docs/trip-spec.md、docs/trip-grill.md、docs/trip-prices.md、docs/trip-medals.md、GLOSSARY.md 和 docs/adr/，再看 tripfare.js、tripride.js 兩支草稿。照規格做「旅行去！」第 5 批，可以用子代理，分工照規格的「子代理分工」。先用 Plan 模式列出檔案、存檔格式和函式介面給我核准，再動手。版本號從 eel-v232 開始。不改 SAVE_VER、不刪舊 MP3、不動 main、不開 PR。推之前先抓 claude/content-overhaul 最新版合併，規格的「驗證」全部通過才推。做完推工作分支就停，等使用者說「上線」。
+請先讀 AGENTS.md 第 11 節起、docs/trip-spec.md、docs/trip-grill.md、docs/trip-prices.md、docs/trip-feats.md、docs/trip-sources.md、GLOSSARY.md 和 docs/adr/，再看 tripfare.js、tripride.js、triptext.js 三支草稿。照規格做「旅行去！」第 5 批，可以用子代理，分工照規格的「子代理分工」。先用 Plan 模式列出檔案、存檔格式和函式介面給我核准，再動手。版本號從 eel-v232 開始。不改 SAVE_VER、不刪舊 MP3、不動 main、不開 PR。推之前先抓 claude/content-overhaul 最新版合併，規格的「驗證」全部通過才推。做完推工作分支就停，等使用者說「上線」。
 ```
 
 一次只讓一個對話改這個資料夾，免得互相蓋到。
