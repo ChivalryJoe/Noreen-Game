@@ -1,7 +1,7 @@
 'use strict';
-/* B-3 書櫃補完:旅遊書 4 盞星燈(去過、朋友全認識、明信片全上色、做過在地料理)+全亮金框與紀念品、時光隧道、今日一頁。計畫書第 24 項。
+/* B-3 書櫃補完:旅遊書 4 盞星燈(去過、朋友全認識、明信片全收集、做過在地料理)+全亮金框與紀念品、時光隧道、今日一頁。計畫書第 24 項。
    還沒做:每景點一句「歷史小故事」旁白、動植物圖鑑等其他 5 本書的共通功能(翻面小檔案、棲地篩選、翻書動畫…)。 */
-const LAMPS = ['去過', '朋友全認識', '明信片全上色', '做過在地料理'];
+const LAMPS = ['去過', '朋友全認識', '明信片全收集', '做過在地料理'];
 const madeDish = r => { const R = RECIPES[r]; return !!(R && ((S.made || {})[R.n] || (S.xpOnce || {})['dish:' + r] || (S.dishes[R.n] || 0) > 0)); };
 const lamps = l => [S.stamps.includes(l.id), (l.friends || []).length > 0 && l.friends.every(f => S.friends.includes(f)), cardsDone(l), (l.recipes || []).some(madeDish)];
 const lampsLit = l => lamps(l).filter(Boolean).length;

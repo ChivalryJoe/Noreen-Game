@@ -509,8 +509,9 @@ const metOf = f => { const M = S.met = S.met || {}; return M[f] = M[f] || { a: [
 /** 記下在哪個景點遇過這位朋友 */
 const metAt = (f, loc) => { const m = metOf(f); if (loc && !m.a.includes(loc.id)) m.a.push(loc.id); return m; };
 const meetLine = (f, loc) => MEET_AT[loc.id + ':' + f] || MEET[f] || (l => l[hashStr(f) % l.length])(MEET_PET[/^cat/.test(f) ? 'cat' : 'dog']);
-/** 這次認識哪一位新朋友:老朋友說過的那一位優先,再來是當地的生物,最後才是品種貓狗;同一類裡隨機 */
+/** 這次認識哪一位新朋友:正在幫忙的、老朋友說過的優先,再來是當地的生物,最後才是品種貓狗;同一類裡隨機 */
 function meetPick(loc, nf) {
+  const W = S.dir && S.dir.want; if (W && W.l === loc.id && nf.includes(W.f)) return W.f;      // 旅行導演說「有朋友需要幫忙」的那一位
   if (S.metTip && S.metTip.l === loc.id && nf.includes(S.metTip.f)) return S.metTip.f;
   const w = nf.filter(f => !isPet(f)); return rand(w.length ? w : nf);
 }

@@ -214,21 +214,23 @@ function editCard(key) {
   if (ART.missing.has('c:' + key)) { toast('這張明信片的圖要先從備份還原'); return; }
   const st = Object.assign({}, c.st || stateFromSvg(c.svg), { legacy: !c.v }), back = () => { home(); collection(); };
   if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
-  else if (key.startsWith('scene_')) { const l = LOCS.find(x => x.id === key.slice(6)) || (typeof CARD_LOCS !== 'undefined' && CARD_LOCS[key.slice(6)]); if (l) scenePostcard(l, back, st, back); }
+  else if (/^(scene|mine)_/.test(key)) { const l = cardLoc(key); if (l) scenePostcard(l, back, st, back, key); }
 }
 
 /* ===== 景點明信片:每個景點一張精緻的插圖(scenes.js),完成後收藏 ===== */
-function scenePostcard(loc, done, init, onLeave) {
+const sceneFrame = loc => `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
+    <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
+    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${loc.e}</text></g>
+    <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
+// key:'scene_' 是旅行拿到的(以前是自己上色的),'mine_' 是自己設計的(tripdir.js)
+function scenePostcard(loc, done, init, onLeave, key = 'scene_' + loc.id) {
   const make = SCENES[loc.scene]; if (!make) { done && done(); return; }
   const art = make();
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;
   const play = sc.querySelector('#play'); midTitle(sc.querySelector('.title'));
-  const frame = `<rect x="7" y="7" width="586" height="386" rx="16" stroke="#ef8a8a" stroke-width="10" stroke-dasharray="30 18"/>
-    <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
-    <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${loc.e}</text></g>
-    <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
-  colorGame(play, (svg, st) => { saveCard('scene_' + loc.id, loc.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, art.regs, art.extra + frame, init);
+  const frame = sceneFrame(loc);
+  colorGame(play, (svg, st) => { saveCard(key, loc.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, art.regs, art.extra + frame, init);
 }
 
 /* ===== 明信片:朋友插圖 + 景點背景 + 郵票郵戳,完成後收藏 ===== */

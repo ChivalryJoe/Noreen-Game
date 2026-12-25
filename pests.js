@@ -196,7 +196,8 @@ function pestPre(l, cb) {   // ① 旁白說發生什麼事 → ② 朋友閃爍
 }
 runLevel = function (loc) {
   if (S.resume && S.resume.loc === loc.id) return _rl(loc);
-  arrival(loc, () => pestPre(loc, () => advMenu(loc)));
+  const nw = !(S.pestSeen || {})[loc.id] && pestFor(loc);
+  arrival(loc, () => pestPre(loc, () => dirOpen(loc, () => advMenu(loc), nw)));      // 剛說完害蟲,就不再接開場(tripdir.js)
 };
 
 /* ---------- 景點頁的「📋 觀察紀錄」:看過這裡的害蟲以後才有,想看再點 ---------- */

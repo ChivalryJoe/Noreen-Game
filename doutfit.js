@@ -149,7 +149,7 @@ const spotName = id => { const x = LOCS.find(q => q.id === id); return x ? x.n :
 const outfitHint = n => {
   const i = OUTFIT_INFO[n]; if (i && i.hint) return i.hint;
   const u = unlockOf[n]; if (!u) return '冒險過關,就有機會得到這件衣服!';
-  if (u[0] === SP) return '在「' + spotName(u[1]) + '」玩過 ' + STAMP_NEED + ' 種不同的小遊戲,就能得到!';
+  if (u[0] === SP) return '在「' + spotName(u[1]) + '」做過 ' + STAMP_NEED + ' 件不同的事,就能得到!';
   if (u[0] === FE) return '在「' + (FESTIVALS.find(f => f.id === u[1]) || { n: u[1] }).n + '」完成三件事,拿到徽章,就能得到!';
   return '集滿 ' + u[1] + ' 個紀念章,就能得到!';
 };
