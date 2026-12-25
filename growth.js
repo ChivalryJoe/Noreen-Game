@@ -19,7 +19,7 @@ const numDay = n => { const d = new Date(n * DAY_MS); return `${d.getUTCFullYear
 /* ---------- 共用等級與經驗(28–30) ---------- */
 const XP_CAP = 60;                       // 每天最多(兩隻合計),午夜重置
 const xpNeed = n => 10 * n;              // 第 n 級升到 n+1 級需要的經驗
-const XP_SRC = { adv: '出門冒險過關', star: '小遊戲第一次拿到星星', dish: '第一次做出新料理', friend: '結交新朋友', care: '每日照顧', page: '今日一頁' };
+const XP_SRC = { adv: '旅行過關', star: '小遊戲第一次拿到星星', dish: '第一次做出新料理', friend: '結交新朋友', care: '每日照顧', page: '今日一頁' };
 const XP_VAL = { advFirst: 10, star: 3, dish: 5, friend: 5, feed: 3, sleep: 3, page: 2 };
 const gLv = () => (S && S.lv) || 1;
 function xpToday() {

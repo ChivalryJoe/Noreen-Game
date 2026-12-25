@@ -51,8 +51,8 @@ const gdTk = () => {      // 科技樹加上同行夥伴(只在出門冒險)的�
   if (typeof buff === 'function') ['hspd', 'gold0p', 'hearts'].forEach(k => { const v = buff(k, 0); if (v) o[k] = (o[k] || 0) + v; });
   return o;
 };
-const gdAdvLv = loc => {      // 出門冒險的短關:這個景點會出現、守護家園也做好了的害蟲;一種都沒有就用第一章那兩種
-  const hs = locHabs(loc), jp = isJapanLoc(loc), ok = PESTS.filter(p => p.td && (!p.jp || jp) && p.hab.some(h => hs.includes(h)));
+const gdAdvLv = loc => {      // 去旅行的短關:這個地方找得到(pests.js pestOk)、環境也符合、守護家園做好了的害蟲;一種都沒有就用第一章那兩種
+  const hs = locHabs(loc), ok = PESTS.filter(p => p.td && pestOk(p, loc) && p.hab.some(h => hs.includes(h)));
   return GD.advLevel(ok.length ? ok : PESTS.filter(p => p.id === 'armyworm' || p.id === 'giantsnail'), Math.max(0, LOCS.indexOf(loc)));
 };
 const GD_HERO_EM = { mochi: '🐦', biscuit: '🩷', dot: '🦀' };      // 圖還沒載好時用
@@ -218,7 +218,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + (free(k) ? '🎁' : '') + gdTT(k) + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : '').insertAdjacentHTML('beforeend', gdFoot(T)); });
       if (gdInvN('辣椒') > 0 || chiliPaid) pbtn(r2, '🌶️ 用辣椒做火焰塔' + (chiliPaid ? '(這次已經用了)' : '(還有 ' + gdInvN('辣椒') + ' 個)'), () => { toggleChili(); render(); }, LO.chili ? 'ok' : '');
       pbtn(r2, '🎁 隱藏獎勵', hideTable);
-      pb.insertAdjacentHTML('beforeend', gdRow('🦸 ' + zh('英雄:這一派最多帶 ' + SC.heroes + ' 位,點一下帶或不帶' + (av.length < 5 ? '。在出門冒險交到麻糬、餅乾、點點,牠們也能來幫忙' : ''))));
+      pb.insertAdjacentHTML('beforeend', gdRow('🦸 ' + zh('英雄:這一派最多帶 ' + SC.heroes + ' 位,點一下帶或不帶' + (av.length < 5 ? '。去旅行交到麻糬、餅乾、點點,牠們也能來幫忙' : ''))));
       const r3 = line(); av.forEach(id => { const R = G.heroes[id] || {}; pbtn(r3, gdHeroName(id) + ' Lv' + GD.heroLv(R.xp || 0) + (GD.heroDue(id, R) ? ' ❗' : '') + (gdCare(id) ? ' 💖' : ''), () => { toggleHero(id); render(); }, LO.team.includes(id) ? 'ok' : ''); });
       pbtn(r3, '🌟 天賦', () => talents(render));
       if (av.some(gdCare)) pb.insertAdjacentHTML('beforeend', gdRow('💖 ' + zh('小鰻的心情和飽足都在 70 以上:大絕招充得快一點'), 'font-size:19px'));

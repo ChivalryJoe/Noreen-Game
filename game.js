@@ -688,7 +688,7 @@ function home(fresh, swap) {
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
     ['🏡 我的家', () => myHome(), ''], ['🏘️ 小鎮', () => town(), ''], ['🎮 遊戲廳', miniGames, ''],
-    ['🧭 出門冒險', map, 'go']
+    ['🧳 去旅行', map, 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', style: 'top:650px' }));   // 主畫面:讓出沙坑下「LV 名字」的位置
   bs.forEach(([l, f, c]) => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); });
@@ -713,7 +713,7 @@ function eelInfo() {
   overlay('成長紀錄', `<div class="row" style="font-size:24px;background:#fff7d6">${zh('等級 ' + gLv() + ',經驗 ' + (S.xp || 0) + ' / ' + need + '(再 ' + (need - (S.xp || 0)) + ' 點升級)')}</div>
     <div class="row" style="font-size:22px">☀️ ${zh('今天的成長能量:還剩 ' + xpLeft() + ' / ' + XP_CAP)}</div>
     <div class="row" style="font-size:20px;background:#e8f6ff">${zh('升到 ' + (gLv() + 1) + ' 級會得到:' + lvUnlockText(gLv() + 1).join('、'))}</div>${src}
-    <div style="font-size:18px;line-height:1.6">${zh('經驗來源:出門冒險過關(最多)、小遊戲第一次拿到某顆星、第一次做出一道料理、結交新朋友、每天第一次餵食與哄睡、今日一頁。同一關重複玩不會再給經驗;每天最多 60 點,用完了照樣可以玩。')}</div>`);
+    <div style="font-size:18px;line-height:1.6">${zh('經驗來源:旅行過關(最多)、小遊戲第一次拿到某顆星、第一次做出一道料理、結交新朋友、每天第一次餵食與哄睡、今日一頁。同一關重複玩不會再給經驗;每天最多 60 點,用完了照樣可以玩。')}</div>`);
 }
 // 餵食:可以一直點,吃飽了會說「我吃飽了」;按「回主畫面」才離開
 function feedMenu() {
@@ -821,7 +821,7 @@ function cookMenu() {
     o.querySelector('#rrows').innerHTML = list.map(r => {
       const R = RECIPES[r], can = canMake(R);
       return `<div class="row"><span style="font-size:40px">${ico(R.n)}</span><div style="flex:1;min-width:0">${zh(R.n)} <small style="color:#8a6a2a">${zh('來源:' + recipeSrc(r) + (typeof COMMON_FOOD !== 'undefined' && COMMON_FOOD.includes(R.n) ? '(常見美食)' : ''))}</small><br><small>${Object.keys(R.need).map(k => { const lack = (S.inv[k] || 0) < R.need[k]; return `<span style="${lack ? 'color:#c0392b' : ''}">${ico(k)}${zh(k)}${S.inv[k] || 0}/${R.need[k]}${lack && typeof KIND !== 'undefined' && KIND[k] === 'made' ? '🏭' : ''}</span>`; }).join(' ')}</small></div><button class="btn" data-r="${r}" ${can ? '' : 'disabled style="opacity:.4"'}>${zh('做')}</button></div>`;
-    }).join('') || `<div>${zh(S.recipes.length ? '這裡沒有食譜喔,換個篩選或搜尋看看!' : '還沒有食譜,出門冒險就會得到!')}</div>`;
+    }).join('') || `<div>${zh(S.recipes.length ? '這裡沒有食譜喔,換個篩選或搜尋看看!' : '還沒有食譜,去旅行就會得到!')}</div>`;
     { const cb = o.querySelector('#cbar'); cb.innerHTML = ctryBar(); bindCtryBar(cb, draw); }
     o.querySelector('#rbar').innerHTML = F.map(([k, t]) => `<button class="btn" data-f="${k}" style="position:static;padding:0 12px;margin-right:8px;font-size:20px;${cookFilter === k ? 'background:#ffd54f' : 'opacity:.8'}">${zh(t)}</button>`).join('') + (typeof KIND !== 'undefined' ? `<small style="margin-left:6px">🏭 ${zh('= 要到工廠做')}</small>` : '');
     o.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cookFilter = b.dataset.f; draw(); });
@@ -849,7 +849,7 @@ function magicMenu() {
     return `<div class="row"><span style="font-size:40px">${{ 點心達人: '🍰', 牧場達人: '🐄', 農場達人: '🌱', 工廠達人: '🏭' }[k]}</span><div style="flex:1">${zh(k)} <span style="color:#e08a00">${'★'.repeat(L)}${'☆'.repeat(MAX_SK - L)}</span><br><small>${zh(SKILL_INFO[k])}</small></div>` +
       (full ? `<span>${zh('滿級了')}</span>` : `<button class="btn" data-k="${k}" ${pts > 0 ? '' : 'disabled style="opacity:.4"'}>${zh(L ? '升級' : '學會')}</button>`) + '</div>';
   }).join('');
-  const o = overlay('技能', `<div class="row" style="background:#fff7d6">${zh(e.name)} ${zh('等級')} ${lv(e)}　⭐ ${zh('技能點數')} ${pts}</div>${rows}<div style="font-size:20px;margin-top:8px">${zh('鰻每升一級,就得到一點技能點數!出門冒險過關,就能讓鰻升級。')}</div>`);
+  const o = overlay('技能', `<div class="row" style="background:#fff7d6">${zh(e.name)} ${zh('等級')} ${lv(e)}　⭐ ${zh('技能點數')} ${pts}</div>${rows}<div style="font-size:20px;margin-top:8px">${zh('鰻每升一級,就得到一點技能點數!去旅行過關,就能讓鰻升級。')}</div>`);
   o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k; if (skPts(e) <= 0 || skLv(k, e) >= MAX_SK) return;
     e.sklv[k] = skLv(k, e) + 1; if (!e.skills.includes(k)) e.skills.push(k);

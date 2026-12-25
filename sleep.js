@@ -107,7 +107,7 @@ function sleepHomeFx() {
 
 /* ---------- 夢見今天:說晚安後,把今天做過的事回顧一遍 ---------- */
 function dreamRecap(done) {
-  const T = { adv: '出門冒險,看到好多新地方', star: '玩了好玩的小遊戲', dish: '做了好吃的料理', friend: '交到新朋友', care: '被好好照顧', page: '翻開一頁書' };
+  const T = { adv: '去旅行,看到好多新地方', star: '玩了好玩的小遊戲', dish: '做了好吃的料理', friend: '交到新朋友', care: '被好好照顧', page: '翻開一頁書' };
   const by = xpToday().by || {}, got = Object.keys(by).filter(k => T[k]).map(k => T[k]), lines = got.length ? got : ['藍藍的海和閃亮亮的沙灘'];
   const o = document.createElement('div'); o.className = 'overlay'; o.style.zIndex = 40; o.style.background = 'rgba(20,24,70,.95)';
   o.innerHTML = `<div class="title" style="top:30px;font-size:46px;color:#ffe8a0">🌙 ${zh('夢見今天')}</div>` + lines.map((l, i) => `<div class="say" style="left:162px;top:${160 + i * 80}px;width:700px;box-sizing:border-box;font-size:32px;text-align:center;opacity:0;transition:opacity 1s ${i * .9}s">⭐ ${zh(l)}</div>`).join('');

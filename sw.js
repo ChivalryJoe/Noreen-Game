@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v226';
+const VERSION = 'eel-v227';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'emolist.js', 'emoart.js', 'growth.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'bath.js', 'sleep.js',
@@ -8,7 +8,7 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'japan2.js', 'dspots.js', 'jp3.js', 'tw3.js', 'tw4.js', 'dfriends.js', 'dsea.js', 'dzoo.js', 'doutfit.js', 'dfood.js',
   'dbento.js', 'dlunar.js', 'dfest.js', 'diffeco.js', 'vendor/planck.min.js', 'hornet.js', 'hornet_ex.js', 'hornet_lv.js', 'hornet_ui.js', 'hornet_edit.js', 'ferry.js', 'animalhome.js', 'turtle.js',
   'solverw.js', 'parking.js', 'parking_lv.js', 'veg.js', 'market.js', 'cookgame.js', 'mystery.js', 'rhythm.js', 'guard.js', 'guard_trait.js', 'guard_tech.js', 'guard_fx.js', 'guard_content.js', 'guard_auto.js', 'guard_lv.js', 'guard_art.js', 'guard_ui.js', 'guard_data.js', 'guard_bal.js', 'tools/guard_view.js', 'tools/guard_dashboard.html', 'emini.js', 'town2.js', 'sceneart_map.js', 'sceneart.js', 'scenekit.js', 'farmdata.js', 'farm.js', 'farmplay.js', 'farmcare.js', 'ranch2.js', 'port.js', 'wool.js',
-  'adv2.js', 'townmap.js', 'townbay.js', 'pasture.js', 'harbor.js', 'works.js', 'grocer.js', 'pests.js', 'festival2.js', 'outfits.js', 'festival.js', 'manifest.json', 'read.js', 'kidui.js', 'artindex.js', 'fonts/NoreenRound.woff2', 'fonts/NoreenRoundExtra.ttf',
+  'adv2.js', 'townmap.js', 'townbay.js', 'pasture.js', 'harbor.js', 'works.js', 'grocer.js', 'pests.js', 'pano.js', 'festival2.js', 'outfits.js', 'festival.js', 'manifest.json', 'read.js', 'kidui.js', 'artindex.js', 'fonts/NoreenRound.woff2', 'fonts/NoreenRoundExtra.ttf',
   'img/ui/back.svg', 'img/ui/water.svg', 'img/ui/play.svg', 'img/ui/retry.svg', 'img/ui/edit.svg', 'img/ui/done.svg', 'img/ui/skip.svg', 'img/ui/help.svg', 'img/ui/unlock.svg', 'img/ui/trash.svg',
   'img/ui/save.svg', 'img/ui/load.svg', 'img/ui/list.svg', 'img/ui/globe.svg', 'img/ui/taiwan.svg', 'img/ui/japan.svg', 'img/ui/tag.svg', 'img/ui/ball.svg', 'img/ui/book.svg', 'img/ui/bowl.svg',
   'img/ui/chest.svg', 'img/ui/compass.svg', 'img/ui/energy.svg', 'img/ui/friends.svg', 'img/ui/games.svg', 'img/ui/gear.svg', 'img/ui/heart.svg', 'img/ui/hint.svg', 'img/ui/home.svg', 'img/ui/lock.svg',
@@ -47,8 +47,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('eel-audio').then(ca => ca.match(e.request, { ignoreVary: true })).catch(() => null).then(m => m && m.ok ? m : audioFull(e)).then(r => cutRange(r, range)));
     return;
   }
-  // 朋友、明信片、景點、節慶、鰻、家具、農場、背景、Emoji 換的圖(大又多,用到才下載):存在 eel-art,改版時不會被清掉;存過的直接顯示(不用等網路),背景再抓新的,下次看到就是新圖
-  const art = /\/img\/(friends|postcards|places|fest|eels|home|town|backgrounds|guard|emo)\//.test(e.request.url) ? 'eel-art' : null;
+  // 朋友、明信片、景點、節慶、鰻、家具、農場、背景、Emoji 換的圖、360 全景(大又多,用到才下載):存在 eel-art,改版時不會被清掉;存過的直接顯示(不用等網路),背景再抓新的,下次看到就是新圖
+  const art = /\/img\/(friends|postcards|places|fest|eels|home|town|backgrounds|guard|emo|pano)\//.test(e.request.url) ? 'eel-art' : null;
   const net = () => fetch(e.request, { cache: 'no-cache' }).then(r => { const c = r.clone(); if (r.ok) e.waitUntil(caches.open(art || VERSION).then(ch => ch.put(e.request, c)).catch(() => { })); return r; });
   if (!art) {      // 逾時而且有快取才用快取;沒有快取就繼續等。晚到的新檔照樣存起來,下次用
     const n = net(); let tm; e.waitUntil(n.catch(() => { }));

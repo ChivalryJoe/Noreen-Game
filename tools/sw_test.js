@@ -55,6 +55,11 @@ const T = {
   },
   async '逾時沒有快取就等到下載完'() { assert.equal((await boot(() => new Promise(r => setTimeout(() => r(new Response('新')), 300))).get('game.js')).body, '新'); },
   async '沒網路用快取'() { const s = boot(() => { throw new TypeError('沒網路'); }); await s.cache('v').put({ url: 'https://x/game.js' }, new Response('舊')); assert.equal((await s.get('game.js')).body, '舊'); },
+  async '360 全景:不預載,看過一次離線也能開'() {
+    let on = true; const s = boot(() => { if (!on) throw new TypeError('沒網路'); return new Response('全景'); }), u = 'img/pano/yehliu_1_book.webp';
+    assert.ok(!s.FILES.some(f => f.startsWith('img/pano/')), '不放進 FILES'); assert.ok(s.FILES.includes('pano.js'));
+    await (await s.get(u)).saved(); await new Promise(r => setTimeout(r, 20)); assert.ok(s.store.get('eel-art').has('https://x/' + u)); on = false; assert.equal((await s.get(u)).body, '全景');
+  },
   async 'FILES 每一個都在,大小寫也一樣'() {      // Windows 不分大小寫、線上分,所以逐層比對檔名;少一個就整個裝不起來
     const F = boot(() => { }).FILES, bad = F.filter(f => f !== './' && !f.split('/').reduce((d, n) => d && fs.readdirSync(d).includes(n) && path.join(d, n), root));
     assert.deepEqual([...bad], []); assert.equal(new Set(F).size, F.length, '有重複');

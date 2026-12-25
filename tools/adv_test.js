@@ -1,0 +1,163 @@
+// 去旅行(程式代號 adv)測試,無頭瀏覽器、不截圖。要有 playwright。
+//   node tools/adv_test.js            全部(約 1 分鐘)
+//   node tools/adv_test.js data|flow|pano|save   只跑一部分
+//   node tools/adv_test.js fps        只量野柳全景的每秒張數(無頭瀏覽器通常是軟體算圖,數字比真的電腦低)
+// data:景點、朋友、害蟲都在而且遇得到,日本的害蟲規則,交通工具,環境判斷,新文字的注音和字型
+// flow:地圖 → 景點頁 → 過關 → 回景點頁;害蟲只演一次;遊戲廳過關不會跳進景點頁;開注音不破版
+// save:舊存檔載入後,朋友、紀念章、明信片、紀念品數量不變
+// pano:野柳全景可以拖、換站、點圈圈、換畫風;圖壞掉或沒有 WebGL 時退回平面風景圖
+const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+let pw; try { pw = require('playwright'); } catch (e) { console.log('沒有 playwright,這支測試跑不了'); process.exit(1); }
+const TY = { js: 'text/javascript', html: 'text/html', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', ttf: 'font/ttf', mp3: 'audio/mpeg' };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TY[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+const only = process.argv[2]; let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
+const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, br = await pw.chromium.launch({ args: GLARG });
+  /** 開遊戲、放一份新存檔;zy 開注音。er 收集所有錯誤 */
+  const open = async (o = {}) => {
+    const cx = await br.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' }), pg = await cx.newPage(), er = [];
+    pg.on('pageerror', e => er.push('pageerror ' + e.message)); pg.on('console', m => { if (m.type() === 'error' && !(o.quiet && /Failed to load resource/.test(m.text()))) er.push(m.text().slice(0, 200)); });
+    if (o.init) await pg.addInitScript(o.init); if (o.route) await o.route(pg);
+    await pg.goto(base + '/index.html', { waitUntil: 'load' }); await pg.waitForTimeout(300);
+    await pg.evaluate(zy => { S = migrateSave({ name: 'advtest', active: 'a', eels: { a: mkEel('橘橘'), b: mkEel('白白') }, ver: SAVE_VER, t: Date.now() }); S.settings = Object.assign(S.settings || {}, { mute: true, zy }); setMute(true); ZY_ON = !!zy; }, !!o.zy);
+    return [pg, er, cx];
+  };
+  const wait = (pg, f, a, ms = 9000) => pg.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+  /** 一直點對話框和視窗的「關閉」,直到 stop 成立 */
+  const clickOn = (pg, stop, ms = 12000) => pg.evaluate(async ([s, ms]) => {
+    const f = eval('(' + s + ')'), t0 = Date.now(); while (Date.now() - t0 < ms) { if (f()) return true; const gift = [...document.querySelectorAll('.scr > .btn')].find(b => b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '').includes('領取獎勵')); if (gift && !document.querySelector('.overlay')) { gift.click(); await new Promise(r => setTimeout(r, 60)); } const o = [...document.querySelectorAll('.overlay:not(.out)')].pop(); if (o) { const b = o.querySelector('.pf .btn.go'); if (b) b.click(); else { const d = o.querySelector('.dlg'); if (d) d.click(); } } await new Promise(r => setTimeout(r, 60)); } return false;
+  }, [stop.toString(), ms]);
+  const PLACE = () => !!document.querySelector('#tabs') && !!document.querySelector('#cmp') && !document.querySelector('.overlay');
+
+  const T = {
+    async data() {
+      const [pg, er, cx] = await open();
+      const r = await pg.evaluate(() => {
+        const at = {}, dup = []; PESTS.forEach(p => (PEST_AT[p.id] || []).forEach(id => { if (at[id]) dup.push(id); at[id] = p.id; }));
+        const ids = new Set(LOCS.map(l => l.id)), jp = LOCS.filter(isJapanLoc), at2 = id => PEST_AT[id], isJ = id => isJapanLoc(LOCS.find(l => l.id === id));
+        const met = new Set(LOCS.flatMap(l => l.friends)), text = [];
+        PESTS.forEach(p => { text.push(p.a, p.b, p.c, p.n, p.kind, p.td.know, p.td.tip); }); Object.values(PEST_NOTE).forEach(a => text.push(...a)); Object.values(PEST_NOTE_JP).forEach(a => text.push(...a.filter(Boolean)));
+        Object.values(PANO).forEach(P => { text.push(P.name, ...P.eelSay, ...Object.values(P.st).map(s => '去看' + s.t)); P.hot.forEach(h => text.push(h.t, h.d)); });
+        text.push('去旅行', '觀察紀錄', '環顧四周', '回景點', '樣板畫風:繪本感真實感', '怎麼認', '看到怎麼辦', '平常做什麼', '為什麼會來到這裡', '不一定每次都看得到。', '用手指拖一拖,看看四周。發亮的圈圈,點一下有小知識喔!', '風景正在下載,等一下下喔!', '太厲害了!野柳的小秘密全部找到了!', '找到', '走,去看', '旅行過關', '或去旅行找找看', '被海水和風慢慢侵蝕');
+        const old = ZY_ON; ZY_ON = true; const noZy = new Set(), chars = [...new Set(text.join('').match(/[一-鿿㐀-䶿]/g))];
+        chars.forEach(c => { if (!/[ㄅ-ㄩ]/.test(zh(c))) noZy.add(c); }); ZY_ON = old;
+        return {
+          n: LOCS.length, uniq: ids.size, fr: Object.keys(FRIENDS).filter(f => !met.has(f)), dup, nf: Object.keys(FRIENDS).length, noAt: PESTS.filter(p => !(PEST_AT[p.id] || []).some(id => ids.has(id))).map(p => p.id), badId: Object.keys(at).filter(id => !ids.has(id)), np: PESTS.length,
+          ext: LOCS.filter(l => !!pestFor(l) !== !!at[l.id] || (pestFor(l) && pestFor(l).id !== at[l.id])).map(l => l.id), none: LOCS.filter(l => !pestFor(l)).length,
+          jpBad: ['melonfly', 'litchibug', 'ibis', 'mikania'].flatMap(k => at2(k).filter(isJ)), snail: at2('giantsnail').filter(id => isJ(id) && LOCS.find(l => l.id === id).cn !== '沖繩縣' && id !== 'amami'), ant: at2('fireant').filter(isJ), twBad: PESTS.filter(p => p.jp).flatMap(p => at2(p.id).filter(id => !isJ(id))),
+          advJ: jp.flatMap(l => PESTS.filter(p => ['melonfly', 'litchibug', 'ibis', 'mikania'].includes(p.id) && pestOk(p, l)).map(p => l.id + p.id)), advErr: LOCS.filter(l => { try { const L = gdAdvLv(l); return !L.waves.length; } catch (e) { return true; } }).map(l => l.id),
+          notes: PESTS.filter(p => !PEST_NOTE[p.id] || PEST_NOTE[p.id].length !== 4 || PEST_NOTE[p.id].some(t => !t)).map(p => p.id), place: LOCS.filter(l => pestFor(l) && pestIntro(l).includes(l.n)).map(l => l.id),
+          boat: ['penghu_qimei', 'jibei', 'wangan', 'mazu', 'xitai', 'penghubridge', 'juguang', 'zhaishan', 'shuitou', 'guningtou', 'beigan', 'nangan', 'dongyin', 'xiaoliuqiu', 'guishan', 'ludao', 'lanyu', 'hiroshima', 'sado', 'yakushima', 'amami', 'iriomote', 'churaumi'].filter(id => !isIsland(LOCS.find(l => l.id === id))),
+          rail: ['neiwan', 'lukang', 'beigang', 'nanliao', 'wharf', 'dongshi', 'wanggong', 'budai', 'heping', 'kobe', 'nagasaki', 'shiretoko', 'taipei101'].filter(id => isIsland(LOCS.find(l => l.id === id))),
+          sea: ['taipei101', 'neiwan', 'lukang', 'beigang', 'alishan', 'yushan', 'sunmoonlake'].filter(id => locHabs(LOCS.find(l => l.id === id)).includes('sea')), hab: Object.keys(LOC_HAB).filter(id => !ids.has(id)), noZy: [...noZy].join(''), chars: chars.join('')
+        };
+      });
+      ok(r.n === 189 && r.uniq === 189, '189 個景點都在(' + r.n + ')'); ok(r.nf === 375 && !r.fr.filter(f => f).length, `375 位朋友(${r.nf})都有景點可以認識 ` + r.fr.join());
+      ok(r.np === 14 && !r.noAt.length, '14 種害蟲都至少有一個景點遇得到 ' + r.noAt); ok(!r.badId.length && !r.dup.length && !r.hab.length, '分布表的景點代號都對、沒有重複 ' + r.badId + r.dup + r.hab);
+      ok(!r.ext.length && r.none === 189 - 62, `沒列到的 ${r.none} 個景點沒有害蟲 ` + r.ext); ok(!r.jpBad.length && !r.twBad.length, '日本沒有瓜實蠅、荔枝椿象、埃及聖䴉、小花蔓澤蘭;日本限定的不在台灣 ' + r.jpBad + r.twBad);
+      ok(!r.snail.length, '非洲大蝸牛在日本只有沖繩、奄美 ' + r.snail); ok(r.ant.sort().join() === 'kaiyukan,kobe', '紅火蟻在日本只有港口:' + r.ant); ok(!r.advJ.length && !r.advErr.length, '守護家園的景點短關都產生得出來,日本不出現那 4 種 ' + r.advJ + r.advErr);
+      ok(!r.notes.length && !r.place.length, '14 種害蟲的旁白和觀察紀錄都有,旁白不寫地名 ' + r.notes + r.place); ok(!r.boat.length, '離島都坐船 ' + r.boat); ok(!r.rail.length, '內灣、鹿港、北港等不坐船 ' + r.rail); ok(!r.sea.length, '台北101、內灣、阿里山等不是海邊 ' + r.sea);
+      ok(!r.noZy, '新文字都有注音 ' + r.noZy);
+      const f = await pg.evaluate(async cs => { const M = async (fam, s) => { await document.fonts.load(`40px ${fam}`, s); return document.fonts.check(`40px ${fam}`, s); }; const cv = document.createElement('canvas'); cv.width = cv.height = 48; const g = cv.getContext('2d', { willReadFrequently: true }), fam = getComputedStyle(document.body).fontFamily.split(',')[0]; await M(fam, cs); const px = (c, fm) => { g.clearRect(0, 0, 48, 48); g.font = '40px ' + fm; g.fillText(c, 2, 40); return g.getImageData(0, 0, 48, 48).data.join(); }; return { fam, miss: [...cs].filter(c => px(c, fam + ',monospace') === px(c, 'monospace') && px(c, fam + ',serif') === px(c, 'serif')).join('') }; }, r.chars);
+      ok(!f.miss, `新文字字型(${f.fam})都有 ` + f.miss); ok(!er.length, '資料檢查沒有 console error ' + er.slice(0, 3)); await cx.close();
+    },
+
+    async flow() {
+      const run = async zy => {
+        const N = zy ? '注音' : '一般', [pg, er, cx] = await open({ zy });
+        await pg.evaluate(() => home()); await pg.waitForTimeout(200);
+        ok(await pg.evaluate(() => { const b = [...document.querySelectorAll('.btn')].filter(b => cleanSpeech(b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '')).includes('去旅行')); if (b.length !== 1 || !b[0].querySelector('img,svg,em-i')) return false; b[0].click(); return true; }), N + ':主畫面有「去旅行」,有圖示'); await pg.waitForTimeout(500);
+        ok(await pg.evaluate(() => !!document.querySelector('#mapv')), N + ':按下去是地圖');
+        // 有害蟲的景點:第一次演、之後不演、看得到觀察紀錄
+        await pg.evaluate(() => { window.__dlg = []; const d = dialog; dialog = function (l, cb) { __dlg.push(...l.map(x => x[2])); return d(l, cb); }; window.__arr = 0; const a = arrival; arrival = function (l, cb) { const n = (S.arrive || { ids: [] }).ids.length; a(l, cb); if (S.arrive.ids.length > n) __arr++; }; runLevel(LOCS.find(l => l.id === 'chishang')); });
+        const skip = () => pg.evaluate(() => { const b = [...document.querySelectorAll('.btn')].find(b => b.textContent.includes('下') && b.textContent.includes('車')); if (b) b.click(); });
+        await skip(); ok(await clickOn(pg, PLACE), N + ':池上第一次進去,看完旁白到景點頁');
+        let d = await pg.evaluate(() => ({ d: __dlg.splice(0), seen: S.pestSeen, b: S.pests, log: !!document.querySelector('[data-k=pestlog]') })); ok(d.d.length === 2 && /福壽螺/.test(d.d[0]) && d.seen.chishang === 1 && d.b.applesnail === 1 && d.log, N + ':第一次演害蟲,記下來,有「觀察紀錄」 ' + JSON.stringify(d).slice(0, 300));
+        await pg.evaluate(() => document.querySelector('[data-k=pestlog]').click()); await pg.waitForTimeout(250);
+        ok(await pg.evaluate(() => { const o = document.querySelector('.overlay .pb'); return o && o.querySelectorAll('.row').length === 4 && o.scrollWidth <= o.clientWidth + 1; }), N + ':觀察紀錄打得開、不超出'); await clickOn(pg, PLACE);
+        // 過關:回景點頁(把小遊戲換成一開始就過關)
+        await pg.evaluate(() => { window.__g = GAMES.quiz; GAMES.quiz = (box, done) => { setTimeout(() => done({ stars: 3 }), 30); return { stop() { } }; }; S.compSet = 1; S.comp = ''; window.__home = 0; });
+        const clear = async (id, g) => { await pg.evaluate(([id, g]) => advGo(LOCS.find(l => l.id === id), g), [id, g]); await pg.waitForTimeout(150); return clickOn(pg, PLACE, 20000); };
+        await pg.evaluate(() => { S.friends = Object.keys(FRIENDS); LOCS.forEach(l => { S.cards = S.cards || {}; }); window.__sp = scenePostcard; scenePostcard = (l, cb) => { window.__pc = l.id; cb(); }; });
+        ok(await clear('chishang', 'quiz'), N + ':過關後回到景點頁'); d = await pg.evaluate(() => ({ t: document.querySelector('.title').textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, ''), d: __dlg.splice(0), p: (S.played.chishang || []).length })); ok(/池上/.test(d.t) && d.p === 1, N + ':是同一個景點(' + d.t.trim() + ')'); ok(d.d.some(x => /福壽螺的卵塊/.test(x)), N + ':第一次過關,害蟲有收尾');
+        // 認識新朋友的那條路(著色頁換成直接完成)
+        await pg.evaluate(() => { const l = LOCS.find(l => l.id === 'chishang'); S.friends = S.friends.filter(f => f !== l.friends[0]); window.__sc = stickerColor; stickerColor = (f, cb) => { screen('bg-game', ''); cb(); }; window.__po = postcard; postcard = (f, cb) => cb(); });
+        ok(await clear('chishang', 'quiz') && await pg.evaluate(() => S.friends.includes(LOCS.find(l => l.id === 'chishang').friends[0])), N + ':認識新朋友以後也回到景點頁'); d = await pg.evaluate(() => __dlg.splice(0)); ok(!d.some(x => /卵塊告訴大人/.test(x)), N + ':第二次過關不重複害蟲的收尾');
+        await pg.evaluate(() => { __arr = 0; runLevel(LOCS.find(l => l.id === 'chishang')); }); await pg.waitForTimeout(250); d = await pg.evaluate(P => ({ a: __arr, d: __dlg.splice(0), ok: eval('(' + P + ')')() }), PLACE.toString()); ok(!d.a && !d.d.length && d.ok, N + ':同一天再進去,不重播抵達、不再跳害蟲');
+        // 沒有害蟲的景點
+        await pg.evaluate(() => runLevel(LOCS.find(l => l.id === 'taipei101'))); await skip(); await wait(pg, PLACE); d = await pg.evaluate(() => ({ d: __dlg.splice(0), log: !!document.querySelector('[data-k=pestlog]'), n: !!document.querySelector('#tabs') })); ok(d.n && !d.d.length && !d.log, N + ':台北101 沒有害蟲,直接到景點頁'); ok(await clear('taipei101', 'quiz'), N + ':沒有害蟲的景點過關也正常 ' + (await pg.evaluate(() => (document.querySelector('.overlay') || stage).textContent.replace(/\s+/g, '').slice(0, 60) + '|' + advAt + '|' + advRet)));
+        // 日本的紅火蟻
+        await pg.evaluate(() => runLevel(LOCS.find(l => l.id === 'kobe'))); await skip(); await clickOn(pg, PLACE); d = await pg.evaluate(() => __dlg.splice(0)); ok(d.some(x => /港口/.test(x) && /被發現過/.test(x)), N + ':神戶的紅火蟻寫成在港口被發現過');
+        // 遊戲廳:剛從景點頁出來也不會誤回景點頁
+        await pg.evaluate(() => { map(); }); await pg.waitForTimeout(200); d = await pg.evaluate(async () => { mgPlay('quiz', 1); await new Promise(r => setTimeout(r, 200)); return { mg: ADV.mg, at: advAt, ret: advRet }; }); ok(d.mg && !d.at && !d.ret, N + ':進遊戲廳時清掉景點');
+        await clickOn(pg, () => !document.querySelector('#play') || [...document.querySelectorAll('.overlay .btn')].length > 1, 9000); await pg.waitForTimeout(300); ok(await pg.evaluate(() => !document.querySelector('#cmp')), N + ':遊戲廳過關不會跳進景點頁'); await pg.evaluate(() => home()); await pg.waitForTimeout(150); ok(await pg.evaluate(() => !document.querySelector('#cmp') && !document.querySelector('#play')), N + ':從遊戲廳回主畫面還是主畫面');
+        // 景點頁版面:野柳(按鈕最多)、池上
+        for (const id of ['yehliu', 'chishang']) { await pg.evaluate(id => advMenu(LOCS.find(l => l.id === id)), id); await pg.waitForTimeout(250); const o = await pg.evaluate(() => { const s = document.querySelector('#stage') || stage, B = s.getBoundingClientRect(), bs = [...s.querySelectorAll('.scr > .btn, .advbar > .btn')].map(b => b.getBoundingClientRect()), out = []; bs.forEach((r, i) => { if (r.right > B.right + 1 || r.bottom > B.bottom + 1 || r.left < B.left - 1) out.push('超出' + i); bs.forEach((q, j) => { if (j > i && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) out.push('重疊' + i + j); }); }); return out; }); ok(!o.length, N + ':景點頁按鈕不超出、不重疊 ' + id + ' ' + o); }
+        ok(!er.length, N + ':整條路沒有 console error ' + er.slice(0, 3).join('|')); await cx.close();
+      };
+      await Promise.all([run(false), run(true)]);
+    },
+
+    async save() {
+      const [pg, er, cx] = await open();
+      const r = await pg.evaluate(() => {
+        const o = migrateSave({ name: 'old', active: 'a', eels: { a: mkEel('橘橘'), b: mkEel('白白') }, ver: SAVE_VER, t: Date.now() }); delete o.pestSeen; delete o.arrive; delete o.pano; delete o.panoStyle;
+        o.friends = Object.keys(FRIENDS).slice(0, 40); o.stamps = LOCS.slice(0, 25).map(l => l.id); o.pests = { hornet: 1, ibis: 1 }; o.played = { oldst: ['quiz'] }; o.cards = LOCS.slice(0, 12).map(l => ({ k: 'scene_' + l.id, n: l.n, svg: '<svg></svg>' }));
+        if (o.home) o.home.souv = ['a', 'b', 'c']; const cnt = s => JSON.stringify([s.friends, s.stamps, s.cards, s.home && s.home.souv, s.pests, s.played]);
+        const raw = JSON.stringify(o), a = cnt(o); S = migrateSave(JSON.parse(raw)); const b = cnt(S); let e = ''; try { home(); map(); advMenu(LOCS[0]); advMenu(LOCS.find(l => l.id === 'yehliu')); pestBook(); home(); } catch (x) { e = x.message; }
+        return { same: a === b && cnt(S) === a, e, n: [S.friends.length, S.stamps.length, S.cards.length], ver: S.ver };
+      });
+      ok(r.same && !r.e, `舊存檔:朋友 ${r.n[0]}、紀念章 ${r.n[1]}、明信片 ${r.n[2]}、紀念品都沒變 ` + r.e); ok(!er.length, '舊存檔沒有 console error ' + er.slice(0, 3)); await cx.close();
+    },
+
+    async pano() {
+      const run = async zy => {
+        const N = zy ? '全景(注音)' : '全景', [pg, er, cx] = await open({ zy });
+        await pg.evaluate(() => advMenu(LOCS.find(l => l.id === 'yehliu'))); await pg.waitForTimeout(150);
+        ok(await pg.evaluate(() => { const b = document.querySelector('[data-k=panostyle]'), t = () => b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, ''), a = t(); b.click(); const c = t(); b.click(); return a.includes('繪本感') && c.includes('真實感') && t().includes('繪本感'); }), N + ':景點頁可以一鍵換畫風');
+        await pg.evaluate(() => document.querySelector('[data-k=pano]').click()); ok(await wait(pg, () => PANO_V && PANO_V.ready && !PANO_V.flat && PANO_V.frames > 0), N + ':打得開');
+        const get = () => pg.evaluate(() => ({ y: PANO_V.yaw, p: PANO_V.pitch, s: PANO_V.s, st: PANO_V.st })), px = () => pg.evaluate(async () => { const c = document.querySelector('#pcv'), g = c.getContext('webgl'); PANO_V.wake(); return new Promise(ok => { const f = () => { PANO_V.turn(0, 0); requestAnimationFrame(() => { const b = new Uint8Array(4 * 64); let s = ''; for (let i = 1; i < 6; i++) { g.readPixels(Math.floor(c.width * i / 6), Math.floor(c.height / 3), 4, 4, g.RGBA, g.UNSIGNED_BYTE, b); s += [b[0], b[1], b[2]].join() + ' '; } ok(s); }); }; f(); }); });
+        const a = await get(); await pg.mouse.move(700, 250); await pg.mouse.down(); await pg.mouse.move(500, 300, { steps: 6 }); await pg.waitForTimeout(120); await pg.mouse.up(); await pg.waitForTimeout(100); const b = await get(); ok(b.y > a.y + 8 && b.p > a.p + 2, `${N}:拖曳可以環顧(${a.y.toFixed(0)}° → ${b.y.toFixed(0)}°)`);
+        const p1 = await px(); ok(p1.split(' ').filter(Boolean).some(x => x !== '0,0,0'), N + ':真的有畫出來');
+        const turned = await pg.evaluate(async () => { const y = []; for (let i = 0; i < 12; i++) { PANO_V.turn(30, 0); await new Promise(r => setTimeout(r, 20)); y.push(Math.round(PANO_V.yaw)); } return new Set(y).size; }); ok(turned === 12, N + ':可以轉完一整圈');
+        // 每一站的圈圈都點得到、不破版
+        const hot = await pg.evaluate(async zy => {
+          const out = [], w = ms => new Promise(r => setTimeout(r, ms)), P = PANO.yehliu;
+          for (const s of [1, 2, 3]) {
+            if (PANO_V.s !== s) { const b = document.querySelector(`#psp [data-go="${s}"]`); if (!b) { out.push('沒有往 ' + s + ' 的箭頭'); break; } b.click(); for (let i = 0; i < 150 && !(PANO_V.s === s && PANO_V.a && !PANO_V.b && document.querySelector(`#psp [data-hot="${P.hot.find(h => h.s === s).id}"]`)); i++) await w(40); }
+            for (const h of P.hot.filter(h => h.s === s)) {
+              const b = document.querySelector(`[data-hot="${h.id}"]`); if (!b) { out.push('沒有 ' + h.id); continue; } const it = PANO_V.items().find(i => i.el === b); PANO_V.yaw = it.yw; PANO_V.pitch = it.pt; PANO_V.turn(0, 0); const f0 = PANO_V.frames; for (let i = 0; i < 60 && PANO_V.frames <= f0; i++) await w(20);
+              const r = b.getBoundingClientRect(), S0 = stage.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (Math.hypot(cx - S0.left - S0.width / 2, cy - S0.top - S0.height / 2) > 30) out.push(h.id + ' 位置不對');
+              if (!b.contains(document.elementFromPoint(cx, cy))) { const e = document.elementFromPoint(cx, cy); out.push(h.id + ' 被擋住 ' + (e && (e.className.baseVal || e.className || e.tagName))); }
+              b.click(); await w(60); const o = document.querySelector('.overlay .pb'); if (!o) { out.push(h.id + ' 點不開'); continue; } if (o.scrollWidth > o.clientWidth + 1) out.push(h.id + ' 超出'); document.querySelector('.overlay .pf .btn.go').click(); await w(200);
+            }
+          }
+          return { out, seen: S.pano.yehliu.length, n: P.hot.length };
+        }, zy); ok(!hot.out.length && hot.seen === hot.n, `${N}:三站都走得到,${hot.seen} / ${hot.n} 個圈圈都點得開 ` + hot.out.join('|'));
+        const c0 = await px(); await pg.evaluate(() => document.querySelector('[data-k=panostyle]').click()); await wait(pg, () => PANO_V.st === 'real' && PANO_V.tex['3real'] && !PANO_V.b); await pg.waitForTimeout(100); const c1 = await px(); ok(c0 !== c1 && (await get()).st === 'real', N + ':在全景裡也能換成真實感,畫面真的不同');
+        await pg.evaluate(async () => { const b = document.querySelector('[data-k=panostyle]'); b.click(); await new Promise(r => setTimeout(r, 200)); b.click(); }); await wait(pg, () => !PANO_V.b); await pg.waitForTimeout(700);
+        ok(await pg.evaluate(() => PANO_V.st === 'real' && !PANO_V.b && PANO_V.a === PANO_V.tex['3real'] && Object.keys(PANO_V.tex).length <= 3), N + ':連按切換鈕,畫面和按鈕寫的一樣;顯示卡最多留 3 張圖');
+        await pg.evaluate(() => [...document.querySelectorAll('.btn')].find(b => b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '').includes('回景點')).click()); await pg.waitForTimeout(200); ok(await pg.evaluate(() => !!document.querySelector('#cmp') && !PANO_V), N + ':回得到景點頁,全景有關掉');
+        ok(!er.length, N + ':沒有 console error ' + er.slice(0, 3).join('|')); await cx.close();
+      };
+      const back = async (N, o) => {
+        const [pg, er, cx] = await open({ quiet: 1, ...o }); await pg.evaluate(() => panoView(LOCS.find(l => l.id === 'yehliu'))); const f = await wait(pg, () => PANO_V && PANO_V.flat);
+        const r = await pg.evaluate(async () => { const b = document.querySelectorAll('[data-hot]'); b[0].click(); await new Promise(r => setTimeout(r, 100)); return { n: b.length, o: !!document.querySelector('.overlay .pb'), im: !!document.querySelector('#pv img') }; }); ok(f && r.n === 10 && r.o && r.im && !er.length, N + ':退回平面風景圖,介紹還點得到 ' + er.slice(0, 2)); await cx.close();
+      };
+      await Promise.all([run(false), run(true), back('沒有 WebGL', { init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; } }), back('全景圖載不到', { route: pg => pg.route('**/img/pano/**', r => r.abort()) })]);
+      const F = fs.readdirSync(path.join(root, 'img/pano')).filter(f => /^yehliu_\d_(book|real)\.webp$/.test(f)); const kb = F.map(f => fs.statSync(path.join(root, 'img/pano', f)).size / 1024);
+      ok(F.length === 6 && kb.every(k => k >= 400 && k <= 1024), '全景圖 6 張,每張 0.4~1 MB:' + F.map((f, i) => f.slice(7, -5) + ' ' + kb[i].toFixed(0) + 'KB').join('、'));
+    },
+
+    async fps() {
+      const [pg, , cx] = await open();
+      const r = await pg.evaluate(async () => { panoView(LOCS.find(l => l.id === 'yehliu')); while (!(PANO_V && PANO_V.ready && PANO_V.frames)) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 800)); const g = document.querySelector('#pcv').getContext('webgl'), x = g.getExtension('WEBGL_debug_renderer_info'); PANO_V.spin = .03; PANO_V.wake(); const n = PANO_V.frames, t = performance.now(); await new Promise(r => setTimeout(r, 5000)); const f = (PANO_V.frames - n) / (performance.now() - t) * 1000; PANO_V.spin = 0; return { f, gpu: x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?', w: document.querySelector('#pcv').width }; });
+      console.log(`全景轉動時 ${r.f.toFixed(1)} FPS(畫布寬 ${r.w};${r.gpu})`); await cx.close();
+    }
+  };
+  try { if (only) await T[only](); else { await Promise.all([T.data(), T.save(), T.flow()]); await T.pano(); await T.fps(); } }
+  catch (e) { ok(false, '測試中斷:' + (e.stack || e).toString().slice(0, 600)); }
+  await br.close(); srv.close(); console.log(bad ? `有問題 ${bad} 項` : 'ALL OK'); process.exit(bad ? 1 : 0);
+})();
