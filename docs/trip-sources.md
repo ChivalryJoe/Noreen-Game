@@ -1,11 +1,164 @@
 # 景點知識來源
 
-「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 10 個景點，全部應該是 189 個。
+「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 61 個景點，全部應該是 189 個。
 
 - 🟢：至少 2 個不同機構的網頁支持（維基百科不管哪一種語言，都只算 1 個）。🟡：只有 1 個來源，或只有間接依據。
 - 「來源」只列真的用 `tools/web.mjs` 打開讀過的頁，沒有只看搜尋摘要就列進來的。
 - 每個景點先列做特殊條件要用的內容（步驟的順序、答案、要注意的事），開工時直接用，不用再查一次。
 - 這是程式查資料核對的，不是專家審的。
+
+### 淡水老街（`oldst`）
+
+特殊條件「河岸點心通」：把阿給、魚酥、鐵蛋、酸梅湯和它們的樣子配對
+
+- 阿給:方形的油豆腐,中間塞冬粉,開口用白白的魚漿封住,上面淋紅紅的醬。
+- 魚酥:金黃色、細長酥脆的炸魚點心,用魚肉和地瓜粉做的,一包一包賣。
+- 鐵蛋:比一般滷蛋小,黑得發亮、又硬又有嚼勁;大顆的用雞蛋,小顆的用鳥蛋。
+- 酸梅湯:深紅褐色的冰飲料,用梅子加洛神花等材料煮的,裝在杯子裡。
+- 分法提示可以用材料:豆腐→阿給、魚肉→魚酥、蛋→鐵蛋、梅子→酸梅湯。
+
+來源：
+
+- 🟢 淡水舊名滬尾,開港後是台灣最大的貿易港,出口茶、糖、樟腦;河岸和夕陽（介紹）：[維基百科 淡水區](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E5%8D%80)、[淡江大學 淡水維基館 淡水老街](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%B7%A1%E6%B0%B4%E8%80%81%E8%A1%97)
+- 🟡 阿給的名字和做法（第 1 題、特殊條件）：[移民署 新住民數位資訊e網 阿給](https://nit.immigration.gov.tw/Multicultural/Detail/78f36ded-427a-47aa-a4d6-d8a5613cbed1)、[維基百科 阿給](https://zh.wikipedia.org/zh-tw/%E9%98%BF%E7%B5%A6)
+- 🟢 鐵蛋反覆滷和風乾一星期;回鍋滷蛋的傳說（第 2 題、特殊條件）：[淡江大學 淡水維基館 鐵蛋](https://tamsui.dils.tku.edu.tw/index.php?title=%E9%90%B5%E8%9B%8B)、[新北市經濟發展局 商圈逍遙遊](https://www.economic.ntpc.gov.tw/Api/ShoppingDistrict/Index?townid=24)、[維基百科 鐵蛋](https://zh.wikipedia.org/zh-tw/%E9%90%B5%E8%9B%8B)
+- 🟡 魚酥:漁獲太多、冰庫不夠才研發(另一個說法是不小心炸了第二次)（第 3 題、特殊條件）：[維基百科 魚酥](https://zh.wikipedia.org/zh-tw/%E9%AD%9A%E9%85%A5)、[新北市經濟發展局 商圈逍遙遊](https://www.economic.ntpc.gov.tw/Api/ShoppingDistrict/Index?townid=24)
+- 🟡 滬是圍石捕魚;另有原住民語的說法（第 4 題）：[淡江大學 淡水維基館 滬尾](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%BB%AC%E5%B0%BE)、[維基百科 淡水區](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E5%8D%80)
+- 🟡 淡水河道淤積,大型船舶出入不便（第 5 題）：[維基百科 淡水區](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E5%8D%80)
+- 🟢 福佑宮拜海上守護神媽祖、望高樓石碑和點燈引船（第 6 題）：[淡江大學 淡水維基館 淡水福佑宮](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%B7%A1%E6%B0%B4%E7%A6%8F%E4%BD%91%E5%AE%AE)、[維基百科 淡水福佑宮](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E7%A6%8F%E4%BD%91%E5%AE%AE)
+- 🟢 酸梅湯用梅子加洛神花等材料（特殊條件）：[新北市經濟發展局 商圈逍遙遊](https://www.economic.ntpc.gov.tw/Api/ShoppingDistrict/Index?townid=24)、[淡江大學 淡水維基館 阿媽酸梅湯](https://tamsui.dils.tku.edu.tw/index.php?title=%E9%98%BF%E5%AA%BD%E9%85%B8%E6%A2%85%E6%B9%AF)
+
+### 紅毛城（`fort`）
+
+特殊條件「紅毛城時光師」：把西班牙人建城、荷蘭人重建、英國領事館排成對的順序
+
+- 順序:一、西班牙人蓋聖多明哥城(一六二八年)→ 二、荷蘭人在旁邊重建更堅固的城堡(一六四四年)→ 三、英國人租來當領事館,把外牆漆成紅色(一八六七年以後)。
+- 想多加一張時:清朝在一七二四年整修,蓋了四座城門,排在荷蘭和英國中間。
+- 畫法:西班牙的城一開始是木頭和泥土的簡單城堡;荷蘭的城是灰白色、尖屋頂;英國領事館時期是紅色、平屋頂。
+- 荷蘭重建的年份,有的資料寫一六四二年,有的寫一六四四年;遊戲只排順序,不用寫年份。
+
+來源：
+
+- 🟢 荷蘭人重建、名字由來、河口小山上的要塞（介紹、第 2 題、特殊條件）：[維基百科 淡水紅毛城](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E7%B4%85%E6%AF%9B%E5%9F%8E)、[淡水古蹟博物館 淡水紅毛城及其周邊歷史建築群](https://www.tshs.ntpc.gov.tw/xmdoc/cont?xsmsid=0L274404650410110816&sid=0L274409673512651539)
+- 🟢 英國人把灰白色外牆漆成紅色、尖頂改平台（介紹、第 1 題、特殊條件）：[淡水古蹟博物館 淡水紅毛城及其周邊歷史建築群](https://www.tshs.ntpc.gov.tw/xmdoc/cont?xsmsid=0L274404650410110816&sid=0L274409673512651539)、[淡江大學 淡水維基館 淡水紅毛城](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%B7%A1%E6%B0%B4%E7%B4%85%E6%AF%9B%E5%9F%8E)
+- 🟡 方形、牆厚、外石內磚、穹窿互相垂直（第 3 題）：[淡水古蹟博物館 淡水紅毛城及其周邊歷史建築群](https://www.tshs.ntpc.gov.tw/xmdoc/cont?xsmsid=0L274404650410110816&sid=0L274409673512651539)
+- 🟢 底樓四間牢房關英國犯人,門上有送食口（第 4 題）：[淡水古蹟博物館 淡水紅毛城及其周邊歷史建築群](https://www.tshs.ntpc.gov.tw/xmdoc/cont?xsmsid=0L274404650410110816&sid=0L274409673512651539)、[淡江大學 淡水維基館 淡水紅毛城](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%B7%A1%E6%B0%B4%E7%B4%85%E6%AF%9B%E5%9F%8E)
+- 🟢 四座城門只剩南門,石條砌成,唯一中國式建築（第 5 題、特殊條件）：[維基百科 淡水紅毛城](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E7%B4%85%E6%AF%9B%E5%9F%8E)、[淡江大學 淡水維基館 淡水紅毛城](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%B7%A1%E6%B0%B4%E7%B4%85%E6%AF%9B%E5%9F%8E)
+- 🟢 主堡東側的兩層洋樓是領事官邸（第 6 題）：[維基百科 淡水紅毛城](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E7%B4%85%E6%AF%9B%E5%9F%8E)、[淡水古蹟博物館 淡水紅毛城及其周邊歷史建築群](https://www.tshs.ntpc.gov.tw/xmdoc/cont?xsmsid=0L274404650410110816&sid=0L274409673512651539)、[淡江大學 淡水維基館 淡水紅毛城](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%B7%A1%E6%B0%B4%E7%B4%85%E6%AF%9B%E5%9F%8E)
+
+### 漁人碼頭（`wharf`）
+
+特殊條件「情人橋夕陽」：等太陽碰到海面的那一刻按快門，把情人橋一起拍進去
+
+- 畫面:太陽在西邊的海平面上,情人橋在同一個畫面裡;橋是白色、單面的斜張橋,像一張船帆,大約一百六十五公尺長(也有資料寫一百九十六公尺)。
+- 按快門的時機:太陽下緣剛碰到海面。太早太晚都可以再等一次,太陽重新慢慢落下。
+- 顏色變化:黃色 → 橘色 → 紅色;太陽越低越紅。
+- 提醒:不要用眼睛一直盯著太陽看。
+- 淡江大橋二〇二六年五月通車,從這一帶也看得到,背景可以畫一座很高的單塔斜張橋。
+
+來源：
+
+- 🟢 漁港轉型、木棧道、情人橋白色風帆造型、夕陽（介紹、特殊條件）：[農業部 淡水第二漁港](https://www.moa.gov.tw/ws.php?id=2446812)、[淡江大學 淡水維基館 漁人碼頭](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%BC%81%E4%BA%BA%E7%A2%BC%E9%A0%AD)、[維基百科 淡水漁人碼頭](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E6%BC%81%E4%BA%BA%E7%A2%BC%E9%A0%AD)
+- 🟢 情人節啟用;步行約三分鐘（第 1 題）：[農業部 淡水第二漁港](https://www.moa.gov.tw/ws.php?id=2446812)、[淡江大學 淡水維基館 漁人碼頭](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%BC%81%E4%BA%BA%E7%A2%BC%E9%A0%AD)、[維基百科 淡水漁人碼頭](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E6%BC%81%E4%BA%BA%E7%A2%BC%E9%A0%AD)
+- 🟡 斜張橋靠橋塔和鋼纜拉起橋面（第 2 題、特殊條件）：[維基百科 斜張橋](https://zh.wikipedia.org/zh-tw/%E6%96%9C%E5%BC%B5%E6%A9%8B)、[維基百科 淡水漁人碼頭](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E6%BC%81%E4%BA%BA%E7%A2%BC%E9%A0%AD)
+- 🟡 浮動碼頭隨潮水上下;取代淤塞的舊漁港;一八八七年海底電報線（第 3 題、第 4 題、第 6 題）：[淡江大學 淡水維基館 漁人碼頭](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%BC%81%E4%BA%BA%E7%A2%BC%E9%A0%AD)
+- 🟡 日落時藍光被散射,剩紅橙色（第 5 題、特殊條件）：[維基百科 瑞利散射](https://zh.wikipedia.org/zh-tw/%E7%91%9E%E5%88%A9%E6%95%A3%E5%B0%84)、[維基百科 日落](https://zh.wikipedia.org/zh-tw/%E6%97%A5%E8%90%BD)
+- 🟡 淡江大橋二〇二六年五月十二日通車（特殊條件）：[維基百科 淡江大橋](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B1%9F%E5%A4%A7%E6%A9%8B)
+
+### 紅樹林（`mangrove`）
+
+特殊條件「水筆仔接班人」：看水筆仔的胎生苗怎麼長大，把 4 張圖排好
+
+- 第一張:樹上開白色的小花(大約夏天)。
+- 第二張:花謝了結成果實,種子留在樹上發芽,綠色的小苗從果實裡伸出來。
+- 第三張:小苗長成像筆一樣細細長長的樣子,一枝一枝垂掛在樹上;長熟後掉下來。
+- 第四張:小苗插進軟泥(或先隨潮水漂走再停下來),長出根和葉子,變成小樹。
+- 要注意:小苗是從媽媽樹拿養分的;不要畫成人去摘,請玩家只看不摘。
+
+來源：
+
+- 🟢 淡水河的水筆仔純林是全台面積最大;漲潮淹沒、退潮露出泥灘;招潮蟹、彈塗魚、水鳥;固土防潮（介紹、第 6 題）：[林業保育署宜蘭分署 淡水河紅樹林自然保留區](https://yilan.forest.gov.tw/0001088)、[維基百科 淡水河紅樹林自然保留區](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E6%B2%B3%E7%B4%85%E6%A8%B9%E6%9E%97%E8%87%AA%E7%84%B6%E4%BF%9D%E7%95%99%E5%8D%80)
+- 🟢 水筆仔胎生苗:種子在母樹上發芽,掉落插進泥裡或隨潮水漂走（介紹、第 2 題、特殊條件）：[臺大 科學Online 台灣常見的紅樹林植物](https://case.ntu.edu.tw/highscope/%E5%8F%B0%E7%81%A3%E5%B8%B8%E8%A6%8B%E7%9A%84%E7%B4%85%E6%A8%B9%E6%9E%97%E6%A4%8D%E7%89%A9mangrove-%E4%B8%8A-%E5%9C%8B%E7%AB%8B%E5%8F%B0%E7%81%A3%E5%B8%AB%E7%AF%84%E5%A4%A7%E5%AD%B8%E7%94%9F/index.html)、[維基百科 紅樹林](https://zh.wikipedia.org/zh-tw/%E7%B4%85%E6%A8%B9%E6%9E%97)、[林業保育署宜蘭分署 淡水河紅樹林自然保留區](https://yilan.forest.gov.tw/0001088)
+- 🟡 單寧氧化變紅褐色,樹皮做染料;鹽度高、土質鬆軟適合胎生（第 1 題、第 2 題）：[維基百科 紅樹林](https://zh.wikipedia.org/zh-tw/%E7%B4%85%E6%A8%B9%E6%9E%97)
+- 🟡 根過濾鹽分,老葉脫落排鹽（第 3 題）：[維基百科 水筆仔](https://zh.wikipedia.org/zh-tw/%E6%B0%B4%E7%AD%86%E4%BB%94)、[維基百科 紅樹林](https://zh.wikipedia.org/zh-tw/%E7%B4%85%E6%A8%B9%E6%9E%97)
+- 🟡 雄招潮蟹一大一小的螯,揮螯得名（第 4 題）：[維基百科 招潮蟹](https://zh.wikipedia.org/zh-tw/%E6%8B%9B%E6%BD%AE%E8%9F%B9)
+- 🟢 彈塗魚用皮膚呼吸,胸鰭像枴杖（第 5 題）：[新北市永續環境教育中心 八里左岸嬉遊記](https://sdec.ntpc.edu.tw/p/405-1000-1927,c258.php?Lang=zh-tw)、[維基百科 彈塗魚](https://zh.wikipedia.org/zh-tw/%E5%BD%88%E5%A1%97%E9%AD%9A)
+- 🟡 白花、名字來自像筆的幼苗（特殊條件）：[淡江大學 淡水維基館 水筆仔](https://tamsui.dils.tku.edu.tw/index.php?title=%E6%B0%B4%E7%AD%86%E4%BB%94)
+
+### 八里渡船頭（`bali`）
+
+特殊條件「渡輪小船長」：把渡輪從八里開到淡水，靠岸停好
+
+- 路線:八里渡船頭 → 橫過淡水河 → 淡水渡船頭(淡水老街旁),真實航程大約十分鐘。
+- 沿途看得到:八里這邊的觀音山、淡水那邊的老街和大屯山。
+- 開法:先慢慢離岸,過河時讓開別的船,看到淡水碼頭就放慢,對準停好再讓大家下船。
+- 上船的人要坐好、排隊,不亂丟垃圾。
+
+來源：
+
+- 🟢 渡輪大約十分鐘到淡水;老街小吃雙胞胎（介紹、特殊條件）：[新北市高灘地工程管理處 八里渡船頭](https://www.hrcm.ntpc.gov.tw/Zone/Assets/%E5%85%AB%E9%87%8C%E5%B7%A6%E5%B2%B8/%E5%85%AB%E9%87%8C%E6%B8%A1%E8%88%B9%E9%A0%AD)、[新北市政府 從八里老街玩到下罟子漁港](https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202308030051)、[桃園觀光導覽網 青春山海線](https://travel.tycg.gov.tw/zh-tw/travel/tour/263)
+- 🟢 清代乾隆年間是官方港口(正口),後來淤積,由淡水取代（介紹）：[維基百科 八里區](https://zh.wikipedia.org/zh-tw/%E5%85%AB%E9%87%8C%E5%8D%80)、[淡江大學 淡水維基館 八里](https://tamsui.dils.tku.edu.tw/index.php?title=%E5%85%AB%E9%87%8C)
+- 🟢 渡船頭聚集成市集,賣漁獲（第 1 題）：[新北市永續環境教育中心 八里左岸嬉遊記](https://sdec.ntpc.edu.tw/p/405-1000-1927,c258.php?Lang=zh-tw)、[淡江大學 淡水維基館 八里老街](https://tamsui.dils.tku.edu.tw/index.php?title=%E5%85%AB%E9%87%8C%E8%80%81%E8%A1%97)、[桃園觀光導覽網 青春山海線](https://travel.tycg.gov.tw/zh-tw/travel/tour/263)
+- 🟡 觀音山是火山、安山岩、名字的兩種說法;福佑宮用觀音山石砌成（第 2 題、第 3 題）：[維基百科 觀音山_(新北市)](https://zh.wikipedia.org/zh-tw/%E8%A7%80%E9%9F%B3%E5%B1%B1_%28%E6%96%B0%E5%8C%97%E5%B8%82%29)、[維基百科 淡水福佑宮](https://zh.wikipedia.org/zh-tw/%E6%B7%A1%E6%B0%B4%E7%A6%8F%E4%BD%91%E5%AE%AE)
+- 🟢 十三行文化是鐵器時代的代表;飛機羅盤異常而發現（第 4 題）：[維基百科 八里區](https://zh.wikipedia.org/zh-tw/%E5%85%AB%E9%87%8C%E5%8D%80)、[桃園觀光導覽網 青春山海線](https://travel.tycg.gov.tw/zh-tw/travel/tour/263)
+- 🟡 孔雀蛤吃浮游生物、養殖不用飼料（第 5 題）：[維基百科 孔雀蛤](https://zh.wikipedia.org/zh-tw/%E5%AD%94%E9%9B%80%E8%9B%A4)
+- 🟢 挖子尾漲退潮帶來有機質,有招潮蟹、彈塗魚、水鳥（第 6 題）：[新北市永續環境教育中心 八里左岸嬉遊記](https://sdec.ntpc.edu.tw/p/405-1000-1927,c258.php?Lang=zh-tw)、[維基百科 挖子尾自然保留區](https://zh.wikipedia.org/zh-tw/%E6%8C%96%E5%AD%90%E5%B0%BE%E8%87%AA%E7%84%B6%E4%BF%9D%E7%95%99%E5%8D%80)
+
+### 台北101（`taipei101`）
+
+特殊條件「風阻尼球守護員」：強風來的時候，讓風阻尼球往反方向擺，穩住大樓 3 次
+
+- 位置:大鋼球掛在八十七到九十二樓的中間,重六百六十公噸,直徑大約五點五公尺,外形像用一層一層圓鋼板疊成的球(顏色和細節畫圖前請對照照片)。
+- 道理:風把大樓往一邊推,重重的球會慢半拍,往反方向拉,大樓就晃得比較小。
+- 玩法:風從左邊來、大樓往右偏時,讓球往左擺;三次風的方向可以左右交換,最後一次風大一點。
+- 真實紀錄:二〇一五年蘇迪勒颱風,左右各擺一百公分;二〇二〇年十二月的地震,左右各擺大約十五公分。
+
+來源：
+
+- 🟢 竹子的外形（介紹、第 1 題）：[觀光署英文網 Taipei 101](https://eng.taiwan.net.tw/m1.aspx?id=3469&sNo=0002090)、[維基百科 臺北101](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97101)
+- 🟢 六百六十公噸阻尼器掛在八十七到九十二樓,用反作用力抵銷晃動（介紹、特殊條件）：[地質調查及礦業管理中心 地質新聞 101阻尼器](https://twgeoref.gsmma.gov.tw/GipOpenWeb/wSite/ct?xItem=236153&ctNode=1407&mp=6)、[觀光署英文網 Taipei 101](https://eng.taiwan.net.tw/m1.aspx?id=3469&sNo=0002090)、[維基百科 臺北101](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97101)
+- 🟡 颱風的擺幅容易大於地震;蘇迪勒一百公分（第 2 題、特殊條件）：[地質調查及礦業管理中心 地質新聞 101阻尼器](https://twgeoref.gsmma.gov.tw/GipOpenWeb/wSite/ct?xItem=236153&ctNode=1407&mp=6)
+- 🟡 八層一節、八代表好運;外圓內方的銅錢（第 3 題、第 4 題）：[維基百科 臺北101](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97101)
+- 🟡 三百八十根基樁打進岩盤;台北盆地以前是湖,積了沉積物（第 5 題）：[維基百科 臺北101](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97101)、[維基百科 臺北盆地](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97%E7%9B%86%E5%9C%B0)
+- 🟡 雙層玻璃擋住一半的熱;LEED 綠建築（第 6 題）：[維基百科 臺北101](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97101)
+
+### 中正紀念堂（`chiang`）
+
+特殊條件「八角屋頂拼圖師」：把藍色的八角屋頂和白色大門拼回去
+
+- 紀念堂:白色的牆、方方的底座;屋頂是深藍色琉璃瓦,有八個角,分上下兩層,最上面有一顆尖尖的寶頂。
+- 「白色大門」是廣場入口的牌樓:白色柱子、藍色屋瓦,六根柱子、五個門洞,中間最高,高三十公尺、寬八十公尺,上面寫「自由廣場」。
+- 拼圖可以分成:寶頂、上層八角屋頂、下層八角屋簷、白色的牆和大門、正面的長樓梯。
+- 兩旁黃色屋頂、紅色柱子的是國家戲劇院和國家音樂廳,不要拼到紀念堂上。
+
+來源：
+
+- 🟢 白牆藍瓦、廣場成為民主運動集會場、兩廳院（介紹、第 1 題、特殊條件）：[觀光署 國立中正紀念堂](https://www.taiwan.net.tw/m1.aspx?id=73&sno=0001090)、[維基百科 國立中正紀念堂](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E7%AB%8B%E4%B8%AD%E6%AD%A3%E7%B4%80%E5%BF%B5%E5%A0%82)、[國立中正紀念堂 園區介紹](https://www.cksmh.gov.tw/cp.aspx?n=5882)
+- 🟢 紀念蔣中正;自由廣場改名;一九九〇年學生靜坐（介紹、第 6 題、特殊條件）：[維基百科 國立中正紀念堂](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E7%AB%8B%E4%B8%AD%E6%AD%A3%E7%B4%80%E5%BF%B5%E5%A0%82)、[國立中正紀念堂 園區介紹](https://www.cksmh.gov.tw/cp.aspx?n=5882)、[觀光署 國立中正紀念堂](https://www.taiwan.net.tw/m1.aspx?id=73&sno=0001090)
+- 🟡 八十四階加五階,代表八十九歲（第 2 題）：[維基百科 國立中正紀念堂](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E7%AB%8B%E4%B8%AD%E6%AD%A3%E7%B4%80%E5%BF%B5%E5%A0%82)
+- 🟡 戲劇院廡殿頂、音樂廳歇山頂和山牆（第 3 題）：[維基百科 國家戲劇院](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E5%AE%B6%E6%88%B2%E5%8A%87%E9%99%A2)、[維基百科 國家音樂廳](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E5%AE%B6%E9%9F%B3%E6%A8%82%E5%BB%B3)、[維基百科 國家兩廳院](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E5%AE%B6%E5%85%A9%E5%BB%B3%E9%99%A2)
+- 🟡 荷蘭手工製管風琴,四千一百七十二根管子（第 4 題）：[維基百科 國家音樂廳](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E5%AE%B6%E9%9F%B3%E6%A8%82%E5%BB%B3)、[維基百科 國家兩廳院](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E5%AE%B6%E5%85%A9%E5%BB%B3%E9%99%A2)
+- 🟢 園區有黑冠麻鷺;吃蚯蚓、受驚時不動（第 5 題）：[國立中正紀念堂 公園簡介](https://www.cksmh.gov.tw/cp.aspx?n=6166)、[維基百科 黑冠麻鷺](https://zh.wikipedia.org/zh-tw/%E9%BB%91%E5%86%A0%E9%BA%BB%E9%B7%BA)
+
+### 艋舺龍山寺（`longshan`）
+
+特殊條件「屋頂尋龍人」：在廟的屋頂上找到 5 條龍
+
+- 要找的龍:身體又長又彎,有四隻腳、鬍鬚和角,身上一片一片亮亮的彩色瓷片。
+- 可以放的位置:前殿屋頂的屋脊、正殿最上面的屋脊兩端、翹起來的屋角。
+- 會混淆的東西:鳳(有翅膀和長尾羽)、麒麟(像鹿,有四隻蹄)、鯉魚、騎馬的人物。
+- 門口的銅龍柱也有龍,但是在柱子上,不在屋頂,不算在五條裡。
+- 真的屋頂上不只五條龍;查不到確實的總數,遊戲裡不要說「總共只有五條」。
+
+來源：
+
+- 🟢 一七三八年泉州移民合資興建,拜觀世音菩薩,也是議事的地方（介紹）：[內政部 臺灣宗教百景 艋舺龍山寺](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=15)、[內政部 臺灣宗教文化資產 艋舺龍山寺](https://taiwangods.moi.gov.tw/html/cultural/3_0011.aspx?i=13)、[教育部 數位走讀VR360 艋舺龍山寺](https://proj.moe.edu.tw/vr360nccu/cl.aspx?n=5874)、[維基百科 艋舺龍山寺](https://zh.wikipedia.org/zh-tw/%E8%89%8B%E8%88%BA%E9%BE%8D%E5%B1%B1%E5%AF%BA)
+- 🟢 屋頂的龍鳳、麒麟,用剪黏和交趾陶裝飾（介紹、第 1 題、特殊條件）：[教育部 數位走讀VR360 艋舺龍山寺](https://proj.moe.edu.tw/vr360nccu/cl.aspx?n=5874)、[維基百科 艋舺龍山寺](https://zh.wikipedia.org/zh-tw/%E8%89%8B%E8%88%BA%E9%BE%8D%E5%B1%B1%E5%AF%BA)、[維基百科 剪黏](https://zh.wikipedia.org/zh-tw/%E5%89%AA%E9%BB%8F)
+- 🟢 全台唯一銅鑄龍柱,先做泥胚再鑄造,柱底有海浪、鯉魚（介紹、第 2 題、特殊條件）：[內政部 臺灣宗教百景 艋舺龍山寺](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=15)、[觀光署 臺北龍山寺](https://www.taiwan.net.tw/m1.aspx?sNo=0001090&id=93)
+- 🟡 廣場石板以前用來壓船艙（第 3 題）：[觀光署 臺北龍山寺](https://www.taiwan.net.tw/m1.aspx?sNo=0001090&id=93)
+- 🟢 螺旋藻井三十二組斗栱,不用釘子（第 4 題）：[教育部 數位走讀VR360 艋舺龍山寺](https://proj.moe.edu.tw/vr360nccu/cl.aspx?n=5874)、[內政部 臺灣宗教百景 艋舺龍山寺](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=15)
+- 🟡 艋舺是平埔族語的獨木舟（第 5 題）：[維基百科 艋舺](https://zh.wikipedia.org/zh-tw/%E8%89%8B%E8%88%BA)、[維基百科 萬華區](https://zh.wikipedia.org/zh-tw/%E8%90%AC%E8%8F%AF%E5%8D%80)
+- 🟢 轎頂式鐘鼓樓,蓋在護室上方,台灣首次出現（第 6 題）：[內政部 臺灣宗教百景 艋舺龍山寺](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=15)、[維基百科 艋舺龍山寺](https://zh.wikipedia.org/zh-tw/%E8%89%8B%E8%88%BA%E9%BE%8D%E5%B1%B1%E5%AF%BA)
 
 ### 故宮博物院（`npm`）
 
@@ -36,6 +189,420 @@
 - 🟡 大餅包小餅的做法（第 3 題、特殊條件）：[維基百科 大餅包小餅](https://zh.wikipedia.org/zh-hant/%E5%A4%A7%E9%A4%85%E5%8C%85%E5%B0%8F%E9%A4%85)、[觀光署 士林夜市](https://www.taiwan.net.tw/m1.aspx?id=154&sno=0001016)
 - 🟡 竹籤丟進垃圾桶(生活常識)（第 6 題）：[觀光署 士林夜市](https://www.taiwan.net.tw/m1.aspx?id=154&sno=0001016)
 
+### 北投溫泉（`beitou`）
+
+特殊條件「溫泉蛋計時員」：在旅館廚房看著鍋子的溫度計，等溫泉蛋剛剛好再撈起來（查證後改過：地熱谷因為發生過燙傷、也要保護環境，已經不能煮蛋；泉水又含有重金屬，主管單位不建議拿來煮。改成在旅館廚房用乾淨的熱水做溫泉蛋，玩法不變。）
+
+- 地點:北投旅館的廚房,一鍋乾淨的熱水,旁邊有溫度計;不要畫成在地熱谷的池子裡煮。
+- 溫度:六十八到七十度的熱水,大約煮二十到三十分鐘(遊戲裡時間加快)。
+- 剛剛好的樣子:蛋白像軟軟的豆花,蛋黃半熟;太早撈蛋白還是水水的,太晚就變成一般的水煮蛋。
+- 水太燙就把火關小,不到六十五度就把火開大一點。
+- 煮好放進冷水一下再剝殼。每一種結果都可以吃,想再煮一次也可以。
+
+來源：
+
+- 🟢 大屯火山群、地下水加熱後沿裂隙湧出、水溫九十度以上（介紹）：[林業保育署 臺灣地景保育網 北投地熱谷](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=336)、[國立自然科學博物館 北投石](https://libknowledge.nmns.edu.tw/nmns/lib/PDF/88/141/10.htm)、[維基百科 地熱谷](https://zh.wikipedia.org/zh-tw/%E5%9C%B0%E7%86%B1%E8%B0%B7)
+- 🟢 池水微綠似玉、終年蒸氣（介紹）：[維基百科 地熱谷](https://zh.wikipedia.org/zh-tw/%E5%9C%B0%E7%86%B1%E8%B0%B7)、[林業保育署 臺灣地景保育網 北投地熱谷](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=336)
+- 🟡 北投的意思是女巫（第 1 題）：[維基百科 北投區](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%8A%95%E5%8D%80)
+- 🟢 北投石由溫泉沉澱結晶,只有台灣和日本有,有保護（第 2 題）：[國立自然科學博物館 北投石](https://libknowledge.nmns.edu.tw/nmns/lib/PDF/88/141/10.htm)、[林業保育署 臺灣地景保育網 北投地熱谷](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=336)、[維基百科 北投石](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%8A%95%E7%9F%B3)
+- 🟢 地熱谷因燙傷和環保不能再煮蛋;含重金屬（第 3 題、特殊條件）：[地質調查及礦業管理中心 地質新聞 地熱谷](https://twgeoref.gsmma.gov.tw/GipOpenWeb/wSite/ct?xItem=291106&ctNode=1407&mp=6)、[維基百科 地熱谷](https://zh.wikipedia.org/zh-tw/%E5%9C%B0%E7%86%B1%E8%B0%B7)
+- 🟡 圖書館用木材抵抗硫磺氣,台灣首座綠建築圖書館（第 4 題）：[維基百科 臺北市立圖書館北投分館](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97%E5%B8%82%E7%AB%8B%E5%9C%96%E6%9B%B8%E9%A4%A8%E5%8C%97%E6%8A%95%E5%88%86%E9%A4%A8)、[經濟部能源署 北投人文薈萃](https://ea01.moeaea.gov.tw/e0408/energy-smartcity/page/stronghold/show.aspx?num=5)
+- 🟢 溫泉博物館以前是公共浴場;北投國小師生陳情（第 5 題）：[維基百科 北投溫泉博物館](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%8A%95%E6%BA%AB%E6%B3%89%E5%8D%9A%E7%89%A9%E9%A4%A8)、[經濟部能源署 北投人文薈萃](https://ea01.moeaea.gov.tw/e0408/energy-smartcity/page/stronghold/show.aspx?num=5)
+- 🟢 青磺酸性強、有腐蝕性、不宜久泡（第 6 題）：[國科會 科技大觀園 北投地熱能](https://scitechvista.nat.gov.tw/Article/C000008/detail?ID=5a10d747-25d1-4ec1-8f54-f96bc4261c80)、[維基百科 地熱谷](https://zh.wikipedia.org/zh-tw/%E5%9C%B0%E7%86%B1%E8%B0%B7)
+- 🟡 溫泉蛋的溫度、時間和樣子（特殊條件）：[維基百科 溫泉蛋](https://zh.wikipedia.org/zh-tw/%E6%BA%AB%E6%B3%89%E8%9B%8B)
+
+### 台北市立動物園（`zoo`）
+
+特殊條件「動物搬家隊」：把 6 種動物送到適合牠們的展示區
+
+- 單峰駱駝 → 沙漠動物區:老家又乾又熱,有很多沙子。
+- 長頸鹿 → 非洲動物區:老家是有樹的大草原,吃高高的樹葉。
+- 紅毛猩猩 → 熱帶雨林區:老家是東南亞的雨林,喜歡在樹上活動。
+- 國王企鵝 → 企鵝館:需要涼涼的房間和可以游泳的水池。
+- 無尾熊 → 無尾熊館:來自澳洲,要吃尤加利葉。
+- 台灣黑熊 → 臺灣動物區:老家在台灣的山上,胸前有白色的 V 字。
+- 送錯時就說明那隻動物需要什麼,再試一次;搬家時不要畫關在小籠子裡。動物會更換,開工時可以再對一次動物園官網。
+
+來源：
+
+- 🟢 分區和地理生態展示法,有大貓熊、企鵝、長頸鹿、穿山甲（介紹、特殊條件）：[維基百科 臺北市立動物園](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97%E5%B8%82%E7%AB%8B%E5%8B%95%E7%89%A9%E5%9C%92)、[觀光署 臺北市立動物園](https://www.taiwan.net.tw/m1.aspx?sNo=0001090&id=230)
+- 🟡 圓山不能擴建,一九八六年遷到木柵;林旺和車隊（第 1 題）：[維基百科 臺北市立動物園](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97%E5%B8%82%E7%AB%8B%E5%8B%95%E7%89%A9%E5%9C%92)、[觀光署 臺北市立動物園](https://www.taiwan.net.tw/m1.aspx?sNo=0001090&id=230)
+- 🟢 無尾熊能分解尤加利葉的毒、很少喝水（第 2 題、特殊條件）：[臺大 CASE 報科學 無尾熊](https://case.ntu.edu.tw/blog/?p=32806)、[維基百科 無尾熊](https://zh.wikipedia.org/zh-tw/%E7%84%A1%E5%B0%BE%E7%86%8A)
+- 🟡 黑腳企鵝住在南部非洲海岸,叫聲像驢（第 3 題）：[維基百科 黑腳企鵝](https://zh.wikipedia.org/zh-tw/%E9%BB%91%E8%85%B3%E4%BC%81%E9%B5%9D)
+- 🟢 穿山甲無齒、長舌、胃裡有石頭、捲成球（第 4 題）：[新北市政府 遇到穿山甲三不原則](https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202302160044)、[維基百科 穿山甲](https://zh.wikipedia.org/zh-tw/%E7%A9%BF%E5%B1%B1%E7%94%B2)
+- 🟡 大貓熊的拇指、一半以上時間吃竹子（第 5 題）：[維基百科 大貓熊](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E8%B2%93%E7%86%8A)
+- 🟡 長頸鹿七塊頸椎,每一塊很長;舌頭四十五公分（第 6 題）：[維基百科 長頸鹿](https://zh.wikipedia.org/zh-tw/%E9%95%B7%E9%A0%B8%E9%B9%BF)
+- 🟡 各種動物在哪一區(台灣黑熊的展區依「台灣原生動物」推定)（特殊條件）：[維基百科 臺北市立動物園](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E5%8C%97%E5%B8%82%E7%AB%8B%E5%8B%95%E7%89%A9%E5%9C%92)、[臺灣師大學生網頁 動物園介紹](https://web.ntnu.edu.tw/~499002267/01065.html)、[維基百科 臺灣黑熊](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E7%81%A3%E9%BB%91%E7%86%8A)
+
+### 貓空（`maokong`）
+
+特殊條件「纜車賞茶人」：坐纜車上山，數出沿路有幾塊茶園
+
+- 路線:動物園站 → 動物園南站 → 指南宮站 → 貓空站,路線像一個 L,大約二十五分鐘。
+- 茶園的樣子:山坡上一排一排、整整齊齊的矮樹叢,高度到人的膝蓋或腰,綠綠的,像梳子梳過。
+- 會混淆的東西:樹林、竹林、菜園、屋頂,都不算茶園。
+- 前半段多半是樹林和台北市的風景,越靠近貓空站,茶園越多。
+- 真的沿路有幾塊茶園沒有公開的數字,由遊戲自己決定張數(建議五到八塊);數錯可以重新坐一次。
+
+來源：
+
+- 🟢 溪床壺穴和地名由來(最常見的說法;另有「果子狸出沒的山谷」一說)（介紹、第 1 題）：[林業保育署 臺灣地景保育網 貓空壺穴](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=90)、[觀光署 貓空纜車](https://www.taiwan.net.tw/m1.aspx?sNo=0001090&id=A12-00078)、[維基百科 貓空](https://zh.wikipedia.org/zh-tw/%E8%B2%93%E7%A9%BA)
+- 🟢 山坡茶園、茶館,纜車從動物園站上山（介紹、特殊條件）：[農業易遊網 三貓一日慢旅](https://ezgo.ardswc.gov.tw/zh-tw/column/5075/)、[維基百科 貓空](https://zh.wikipedia.org/zh-tw/%E8%B2%93%E7%A9%BA)、[維基百科 貓空纜車](https://zh.wikipedia.org/zh-tw/%E8%B2%93%E7%A9%BA%E7%BA%9C%E8%BB%8A)
+- 🟡 鐵觀音是半發酵的烏龍茶;在台灣是一種製法（第 2 題）：[維基百科 鐵觀音](https://zh.wikipedia.org/zh-tw/%E9%90%B5%E8%A7%80%E9%9F%B3)
+- 🟡 包種茶因為用紙包起來得名（第 3 題）：[維基百科 包種茶](https://zh.wikipedia.org/zh-tw/%E5%8C%85%E7%A8%AE%E8%8C%B6)
+- 🟢 貓纜之眼是玻璃地板,限坐的人比較少（第 4 題）：[農業易遊網 三貓一日慢旅](https://ezgo.ardswc.gov.tw/zh-tw/column/5075/)、[維基百科 貓空纜車](https://zh.wikipedia.org/zh-tw/%E8%B2%93%E7%A9%BA%E7%BA%9C%E8%BB%8A)
+- 🟡 茶區的古道是為了運茶葉而建（第 5 題）：[維基百科 貓空](https://zh.wikipedia.org/zh-tw/%E8%B2%93%E7%A9%BA)
+- 🟢 茶樹靠修剪維持一公尺左右,不修剪可以長很高;茶園裡是及膝的矮樹（第 6 題、特殊條件）：[維基百科 茶樹](https://zh.wikipedia.org/zh-tw/%E8%8C%B6%E6%A8%B9)、[政治大學 貓空封茶體驗](https://oic.nccu.edu.tw/Post/13870)
+
+### 大稻埕（`dadaocheng`）
+
+特殊條件「年貨採買王」：照家人的清單，在老街找齊 6 樣年貨
+
+- 六樣年貨(都是迪化街年貨大街真的在賣的):香菇(乾的,咖啡色,傘面有裂紋)、烏魚子(橘黃色,兩片連在一起的扁長塊,是烏魚的卵用鹽醃過再曬乾)、瓜子(小小扁扁的)、蜜餞(醃甜的水果)、糖果、春聯(紅紙寫字)。
+- 可以混在旁邊讓玩家分辨的東西(老街也有,但不是清單上的):茶葉、布料、中藥材、蝦米、木耳、干貝。
+- 店家分類:南北貨店找香菇、烏魚子;零食攤找瓜子、蜜餞、糖果;年節攤找春聯。
+- 年貨大街在農曆春節前大約半個月舉辦;平常日子老街的南北貨店也都有開,所以任何一天都可以做。
+
+來源：
+
+- 🟢 地名來自曬稻穀的空地,平常當農產品交易場所（介紹、第 1 題）：[維基百科 大稻埕](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E7%A8%BB%E5%9F%95)、[淡蘭國家綠道 大稻埕](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3427&l=1&cat=3408&listid=3256&fromCnt=0)
+- 🟢 迪化街是南北貨、茶葉、中藥、布匹的集散地;過年前有年貨大街（介紹、特殊條件）：[觀光署 迪化街](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=R108)、[維基百科 迪化街](https://zh.wikipedia.org/zh-tw/%E8%BF%AA%E5%8C%96%E8%A1%97)、[社會創新平台 年貨大街散步](https://si.taiwan.gov.tw/Home/CitizensSay/View/2562)
+- 🟢 店屋門面窄、屋身長,兼顧做生意和居住;樓井吊貨（第 2 題）：[觀光署 迪化街](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=R108)、[維基百科 迪化街](https://zh.wikipedia.org/zh-tw/%E8%BF%AA%E5%8C%96%E8%A1%97)、[維基百科 大稻埕](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E7%A8%BB%E5%9F%95)
+- 🟢 洋行把台灣茶賣到紐約,帶動大稻埕繁榮（第 3 題）：[維基百科 大稻埕](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E7%A8%BB%E5%9F%95)、[永樂國小 大稻埕商業](https://dadaochen.ylps.tp.edu.tw/content.php?titlename=commerce)
+- 🟢 淡水河的河港,後來淤淺;碼頭現在是看夕陽的地方（第 4 題）：[維基百科 大稻埕](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E7%A8%BB%E5%9F%95)、[淡蘭國家綠道 大稻埕](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3427&l=1&cat=3408&listid=3256&fromCnt=0)
+- 🟡 南北貨的意思,名稱和「郊」有關是其中一種說法（第 5 題）：[維基百科 南北貨](https://zh.wikipedia.org/zh-tw/%E5%8D%97%E5%8C%97%E8%B2%A8)、[維基百科 迪化街](https://zh.wikipedia.org/zh-tw/%E8%BF%AA%E5%8C%96%E8%A1%97)
+- 🟢 霞海城隍廟的雞母穴傳說、廟小不擴建、月下老人（第 6 題）：[永樂國小 霞海城隍廟](https://dadaochen.ylps.tp.edu.tw/content.php?titlename=temple&output_menu=true)、[維基百科 台北霞海城隍廟](https://zh.wikipedia.org/zh-tw/%E5%8F%B0%E5%8C%97%E9%9C%9E%E6%B5%B7%E5%9F%8E%E9%9A%8D%E5%BB%9F)
+- 🟢 年貨有瓜子、烏魚子、蜜餞、春聯、香菇、糖果（特殊條件）：[維基百科 迪化街](https://zh.wikipedia.org/zh-tw/%E8%BF%AA%E5%8C%96%E8%A1%97)、[社會創新平台 年貨大街散步](https://si.taiwan.gov.tw/Home/CitizensSay/View/2562)
+
+### 陽明山擎天崗（`yangming`）
+
+特殊條件「火山觀察員」：在草原和山谷找到 3 個證據，說明陽明山是火山
+
+- 證據一(山谷):噴氣孔。小油坑的山壁有裂縫,一年到頭冒白煙,發出嘶嘶的聲音。說明:地底還有熱,把地下水加熱變成蒸氣噴出來。
+- 證據二(山谷):硫磺結晶。噴氣孔旁邊鮮黃色的小結晶,是熱氣帶出來的硫磺結成的。
+- 證據三(草原):平坦的熔岩平台。擎天崗的草原是竹篙山的岩漿往北流,冷掉以後變成的平台,所以這麼平。
+- 備用證據:灰色的安山岩(岩漿冷掉變成的石頭)、溫泉(地底的熱把水加熱)。
+- 不是證據、可以混在旁邊的東西:水牛、類地毯草、芒草、遊客步道。
+- 注意:小油坑和擎天崗是兩個地方,坐遊園公車可以到。噴氣孔很燙,只能站在步道上看,不能碰;水牛也要遠遠地看。
+
+來源：
+
+- 🟢 擎天崗是竹篙山熔岩流形成的平台;牛長期吃草形成草原（介紹、第 1 題、特殊條件）：[氣象署 擎天崗](https://etour.cwa.gov.tw/scenery_inpage.php?stn_id=20&scn_id=75)、[維基百科 擎天崗](https://zh.wikipedia.org/zh-tw/%E6%93%8E%E5%A4%A9%E5%B4%97)
+- 🟢 大屯火山群是活火山,用 S 波找到岩漿庫（介紹、第 2 題、特殊條件）：[中央研究院 大屯火山群](https://research.sinica.edu.tw/lin-cheng-horng-tatun-volcano-seismic-wave/)、[維基百科 大屯火山群](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E5%B1%AF%E7%81%AB%E5%B1%B1%E7%BE%A4)
+- 🟢 小油坑的噴氣孔和鮮黃色硫磺結晶（介紹、第 3 題、特殊條件）：[臺灣地景保育網 小油坑](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=335)、[維基百科 小油坑](https://zh.wikipedia.org/zh-tw/%E5%B0%8F%E6%B2%B9%E5%9D%91)
+- 🟢 魚路古道是挑魚到士林、大稻埕的路（第 4 題）：[維基百科 魚路古道](https://zh.wikipedia.org/zh-tw/%E9%AD%9A%E8%B7%AF%E5%8F%A4%E9%81%93)、[桃園觀光導覽網 魚路古道](https://travel.tycg.gov.tw/zh-tw/travel/tour/262)
+- 🟡 水牛已經野化,防衛心強,靠近可能攻擊(維基寫成農民寄養的牛,以氣象署引用國家公園的說法為準)（第 5 題）：[氣象署 擎天崗](https://etour.cwa.gov.tw/scenery_inpage.php?stn_id=20&scn_id=75)
+- 🟢 大屯火山群多是安山岩;安山岩是火山岩,三峽祖師廟的石柱也用它（第 6 題、特殊條件）：[維基百科 大屯火山群](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E5%B1%AF%E7%81%AB%E5%B1%B1%E7%BE%A4)、[維基百科 安山岩](https://zh.wikipedia.org/zh-tw/%E5%AE%89%E5%B1%B1%E5%B2%A9)、[內政部 臺灣宗教百景 三峽祖師廟](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=17)
+
+### 九份老街（`jiufen`）
+
+特殊條件「紅燈籠點燈人」：從石階最下面走到最上面，把紅燈籠一盞一盞點亮
+
+- 路線就是豎崎路:三百多階的石階,從山下往上走,遊戲可以縮短成一段一段。
+- 從下到上的三個路口:汽車路(最下面)→ 輕便路(路口有昇平戲院,還能看到五番坑的指標)→ 基山街(最熱鬧的小吃街,有觀景台可以看海)→ 石階最上面。每到一段就點亮那一段的紅燈籠。
+- 真實的樣子:石頭砌的陡石階,兩旁是茶樓和掛成一排的紅燈籠,房子順著山坡一層一層往上。
+- 注意:雨天石階很滑,慢慢走、靠邊走。燈籠是店家的,遊戲裡用「開燈」的方式點亮,不要用火。
+
+來源：
+
+- 🟢 山城、石階、紅燈籠、看海（介紹、特殊條件）：[新北市協拍中心 九份老街](https://www.filmassist.ntpc.gov.tw/scene/70)、[維基百科 九份老街](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD%E8%80%81%E8%A1%97)、[維基百科 九份](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD)
+- 🟢 因為金礦興盛,一九七一年停止開採,電影讓它再出名（介紹）：[維基百科 九份](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD)、[淡蘭國家綠道 九份](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3259&l=1&cat=2862&listid=3256&fromCnt=0)
+- 🟢 九份地名:九十個腦灶說、九戶說（第 1 題）：[維基百科 九份](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD)、[淡蘭國家綠道 九份](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3259&l=1&cat=2862&listid=3256&fromCnt=0)、[土城國中 九份名稱由來](https://www.tcjh.ntpc.edu.tw/p/406-1000-4897,r132.php)
+- 🟡 豎崎路是陡坡的意思,三百多階（第 2 題、特殊條件）：[維基百科 九份](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD)、[維基百科 九份老街](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD%E8%80%81%E8%A1%97)
+- 🟡 輕便路以前跑台車,通到五番坑（第 3 題）：[維基百科 九份](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD)
+- 🟡 「番」是號,九份有十個坑;坑口吹涼風、有青蛙（第 4 題、第 6 題）：[新北市立黃金博物館 九份坑道傳說](https://www.gep.ntpc.gov.tw/xmdoc/cont?xsmsid=0K259558079306285510&sid=0K261586226755949741)
+- 🟡 從基隆河的砂金往上游找到金礦（第 5 題）：[維基百科 九份](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E4%BB%BD)、[維基百科 金瓜石](https://zh.wikipedia.org/zh-tw/%E9%87%91%E7%93%9C%E7%9F%B3)
+
+### 平溪天燈（`pingxi`）
+
+特殊條件「許願天燈師」：設計一盞天燈，選一個願望放上天
+
+- 天燈的構造:竹條圍成圓圈當框架(平溪用當地的桂竹),外面貼四片或五片宣紙,燈的上面大、下面小,底下有鐵絲,用來掛浸過油的紙。
+- 製作步驟:選紙的顏色 → 在四面寫字或畫圖 → 檢查有沒有破洞 → 綁上燃料 → 大人點火,把上面四個角拉平 → 等熱氣裝滿,燈變得鼓鼓的 → 放手。
+- 可以選的願望:平安健康、學業進步、好朋友、全家一起出去玩;傳統的字有「五穀豐收」。
+- 真實的規定(可以用旁白說一次):只有平溪的規定區域可以放,晚上十點到早上六點不能放,旁邊不能有容易著火的東西,未滿十四歲要有大人陪。遊戲裡點火的動作請交給大人角色。
+- 天燈不能掛鞭炮或煙火。放完的天燈會掉下來,當地有人回收;結尾可以加一句「把天燈撿回來」。
+
+來源：
+
+- 🟢 天燈報平安的由來(流傳的說法);燈上寫願望（介紹）：[內政部 臺灣宗教百景 平溪天燈節](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=6)、[平溪區公所 天燈故鄉](https://www.pingxi.ntpc.gov.tw/home.jsp?id=69aaea7a71818a80)、[維基百科 平溪天燈節](https://zh.wikipedia.org/zh-tw/%E5%B9%B3%E6%BA%AA%E5%A4%A9%E7%87%88%E7%AF%80)
+- 🟢 熱空氣比冷空氣輕,和熱氣球一樣;構造和施放步驟（第 1 題、第 4 題、特殊條件）：[維基百科 天燈](https://zh.wikipedia.org/zh-tw/%E5%A4%A9%E7%87%88)、[內政部 臺灣宗教百景 平溪天燈節](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=6)、[淡江大學 淡水維基館 平溪老街](https://tamsui.dils.tku.edu.tw/index.php?title=%E5%B9%B3%E6%BA%AA%E8%80%81%E8%A1%97)
+- 🟢 孔明燈的兩種由來（第 2 題）：[平溪區公所 天燈故鄉](https://www.pingxi.ntpc.gov.tw/home.jsp?id=69aaea7a71818a80)、[內政部 臺灣宗教百景 平溪天燈節](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=6)
+- 🟢 平溪線為了運煤興建,後來靠居民爭取保留（第 3 題）：[維基百科 平溪線](https://zh.wikipedia.org/zh-tw/%E5%B9%B3%E6%BA%AA%E7%B7%9A)、[淡江大學 淡水維基館 平溪老街](https://tamsui.dils.tku.edu.tw/index.php?title=%E5%B9%B3%E6%BA%AA%E8%80%81%E8%A1%97)
+- 🟡 十分瀑布的水氣和彩虹,又叫彩虹淵（第 5 題）：[維基百科 十分瀑布](https://zh.wikipedia.org/zh-tw/%E5%8D%81%E5%88%86%E7%80%91%E5%B8%83)
+- 🟢 只能在規定區域施放、晚上十點後禁止、未滿十四歲要大人陪;天燈有人回收（第 6 題、特殊條件）：[新北市 天燈施放管理辦法](https://web.law.ntpc.gov.tw/Scripts/FLAWDAT0202.aspx?fcode=C0260006)、[內政部 臺灣宗教百景 平溪天燈節](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=6)
+
+### 野柳地質公園（`yehliu`）
+
+特殊條件「奇岩想像家」：完成招牌玩法「奇岩想像」
+
+- 招牌玩法已經做好(tripspot.js 的 sigRocks),四種石頭和名字都查證過,是對的。
+- 女王頭:香菇石(蕈狀岩)的一種,上面硬、下面軟,脖子越磨越細;一九六二年前後頭頂裂掉一塊,才變成像女王的樣子。
+- 燭台石:中間的「燭火」是硬的圓球(結核),外面有一圈海水磨出來的溝,整體上細下粗。
+- 薑石:表面有很多縱橫的裂縫,又粗又皺,像老薑。
+- 豆腐岩:兩組裂縫把岩石切成一塊一塊。
+- 每塊石頭像什麼沒有標準答案;結尾提醒不能摸、不能爬。
+
+來源：
+
+- 🟢 香菇石上硬下軟,海浪和風磨出細脖子（介紹、特殊條件）：[維基百科 女王頭](https://zh.wikipedia.org/zh-tw/%E5%A5%B3%E7%8E%8B%E9%A0%AD)、[淡江大學 淡水維基館 野柳](https://tamsui.dils.tku.edu.tw/index.php?title=%E9%87%8E%E6%9F%B3%E5%9C%B0%E8%B3%AA%E5%85%AC%E5%9C%92)、[世新大學 小世界 女王頭](https://shuj.shu.edu.tw/blog/2023/04/30/%E5%A4%A7%E8%87%AA%E7%84%B6%E9%AC%BC%E6%96%A7%E7%A5%9E%E5%B7%A5-%E5%A5%B3%E7%8E%8B%E9%A0%AD%E6%96%B7%E9%A0%B8%E5%8D%B1%E6%A9%9F/)
+- 🟢 燭台石的圓球是硬的結核,海水繞著磨出溝（第 1 題、特殊條件）：[觀光署 野柳地質公園](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=2890)、[臺灣地景保育網 地景保育通訊](https://landscape.forest.gov.tw/Front/LandscapeNews/communication/Periodicals.aspx?id=7KShBTi6PLM%253D&Cn=53&Sn=427)、[臺灣地景保育網 野柳](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=114)
+- 🟡 豆腐岩來自兩組垂直的裂縫;薑石的樣子（第 2 題、特殊條件）：[臺灣地景保育網 地景保育通訊](https://landscape.forest.gov.tw/Front/LandscapeNews/communication/Periodicals.aspx?id=7KShBTi6PLM%253D&Cn=53&Sn=427)
+- 🟢 岩層有海膽化石,兩千多萬年前在海底沉積,後來抬升（第 3 題）：[臺灣地景保育網 野柳](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=114)、[維基百科 女王頭](https://zh.wikipedia.org/zh-tw/%E5%A5%B3%E7%8E%8B%E9%A0%AD)、[世新大學 小世界 女王頭](https://shuj.shu.edu.tw/blog/2023/04/30/%E5%A4%A7%E8%87%AA%E7%84%B6%E9%AC%BC%E6%96%A7%E7%A5%9E%E5%B7%A5-%E5%A5%B3%E7%8E%8B%E9%A0%AD%E6%96%B7%E9%A0%B8%E5%8D%B1%E6%A9%9F/)
+- 🟡 地名來自西班牙文「魔鬼」的說法（第 4 題）：[維基百科 野柳風景特定區](https://zh.wikipedia.org/zh-tw/%E9%87%8E%E6%9F%B3%E9%A2%A8%E6%99%AF%E7%89%B9%E5%AE%9A%E5%8D%80)
+- 🟢 像海龜的岬角,又叫野柳龜（第 5 題）：[觀光署 野柳地質公園](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=2890)、[淡江大學 淡水維基館 野柳](https://tamsui.dils.tku.edu.tw/index.php?title=%E9%87%8E%E6%9F%B3%E5%9C%B0%E8%B3%AA%E5%85%AC%E5%9C%92)
+- 🟢 女王頭脖子變細,觸摸會加快;園區禁止觸摸（第 6 題）：[世新大學 小世界 女王頭](https://shuj.shu.edu.tw/blog/2023/04/30/%E5%A4%A7%E8%87%AA%E7%84%B6%E9%AC%BC%E6%96%A7%E7%A5%9E%E5%B7%A5-%E5%A5%B3%E7%8E%8B%E9%A0%AD%E6%96%B7%E9%A0%B8%E5%8D%B1%E6%A9%9F/)、[觀光署 野柳地質公園](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=2890)、[淡江大學 淡水維基館 野柳](https://tamsui.dils.tku.edu.tw/index.php?title=%E9%87%8E%E6%9F%B3%E5%9C%B0%E8%B3%AA%E5%85%AC%E5%9C%92)
+
+### 烏來瀑布（`wulai`）
+
+特殊條件「台車小司機」：開台車到瀑布，路上找到 3 個風景（查證後改過：真的烏來台車只有「烏來」和「瀑布」兩站,全長大約一點五公里,中間沒有可以停的車站,所以「停 3 站」改成在車上看風景。）
+
+- 路線:烏來台車站(溫泉路口,在覽勝大橋旁邊)→ 沿著山壁和溪谷往上 → 瀑布站,全長大約一點五公里。
+- 風景一:南勢溪的峽谷,溪水在下面,兩邊是陡陡的山壁。
+- 風景二:烏來瀑布,大約八十公尺高,白白長長的一條。
+- 風景三:瀑布站前面的掉頭隧道(一九八七年挖好),台車進去繞一圈就能掉頭。
+- 車子的樣子:小小的、有棚子的開放式車廂,在很窄的鐵軌上跑;以前靠人推,一九七四年改成有引擎的車。
+- 安全:手和頭不能伸出車外。遇到颱風或大雨會停駛,遊戲不用做。
+
+來源：
+
+- 🟢 瀑布大約八十公尺高;台車通到瀑布（介紹、第 4 題、特殊條件）：[觀光署 烏來](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=8561)、[維基百科 烏來瀑布](https://zh.wikipedia.org/zh-tw/%E7%83%8F%E4%BE%86%E7%80%91%E5%B8%83)、[台灣山林悠遊網 烏來台車](https://recreation.forest.gov.tw/Forestry/FR?typ_id=0200041)
+- 🟢 烏來是泰雅族語,和溫泉有關;獵人發現熱水的傳說（介紹）：[觀光署 烏來](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=8561)、[烏來泰雅民族博物館 環境與生態](https://www.atayal.ntpc.gov.tw/information.php?p_id=31)、[維基百科 烏來區](https://zh.wikipedia.org/zh-tw/%E7%83%8F%E4%BE%86%E5%8D%80)
+- 🟢 台車原本運木材,靠人推;只有兩站,約一點五公里（第 1 題、特殊條件）：[台灣山林悠遊網 烏來台車](https://recreation.forest.gov.tw/Forestry/FR?typ_id=0200041)、[維基百科 烏來台車](https://zh.wikipedia.org/zh-tw/%E7%83%8F%E4%BE%86%E5%8F%B0%E8%BB%8A)、[觀光署 烏來](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=8561)
+- 🟢 一九八七年開掉頭隧道,取代轉盤（第 2 題、特殊條件）：[台灣山林悠遊網 烏來台車](https://recreation.forest.gov.tw/Forestry/FR?typ_id=0200041)、[維基百科 烏來台車](https://zh.wikipedia.org/zh-tw/%E7%83%8F%E4%BE%86%E5%8F%B0%E8%BB%8A)
+- 🟢 溫泉是碳酸泉,清澈透明（第 3 題）：[觀光署 烏來](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=8561)、[維基百科 烏來溫泉](https://zh.wikipedia.org/zh-tw/%E7%83%8F%E4%BE%86%E6%BA%AB%E6%B3%89)
+- 🟡 溪水下切力量強,形成河谷、斷崖、瀑布（第 4 題）：[烏來泰雅民族博物館 環境與生態](https://www.atayal.ntpc.gov.tw/information.php?p_id=31)
+- 🟡 烏來杜鵑的原生地被翡翠水庫淹沒（第 5 題）：[維基百科 烏來杜鵑](https://zh.wikipedia.org/zh-tw/%E7%83%8F%E4%BE%86%E6%9D%9C%E9%B5%91)
+- 🟢 泰雅族用苧麻織布,女子擅長織布（第 6 題）：[維基百科 泰雅族](https://zh.wikipedia.org/zh-tw/%E6%B3%B0%E9%9B%85%E6%97%8F)、[烏來泰雅民族博物館 環境與生態](https://www.atayal.ntpc.gov.tw/information.php?p_id=31)
+
+### 金山老街（`jinshan`）
+
+特殊條件「挖地瓜好手」：看葉子和藤蔓，找到土裡的 5 顆地瓜
+
+- 要找的東西:5 顆紅皮地瓜(金山最有名的是紅皮的台農 66 號),紡錘形,兩頭尖、中間胖,埋在土壟裡。
+- 地面線索:藤貼著地面爬,葉子是心形或寬卵形,葉柄長;地瓜長在藤的根部下面,所以順著藤找到「頭」再挖。
+- 可以放來混淆的東西:石頭、別種植物的葉子(不是心形、沒有爬藤)。
+- 挖的動作要輕:地瓜皮薄,很容易碰傷。剛挖出來折斷會流白色的汁,越新鮮越多。
+- 金山地瓜春天種,每年 7 到 11 月最好吃;畫面不用寫季節,任何一天都能玩。
+
+來源：
+
+- 🟢 鴨肉攤、烤紅心地瓜、三百多年老街;農產漁獲集散地（介紹、第 6 題）：[觀光署 金山老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=A12-00273)、[桃園觀光導覽網 金包里古道](https://travel.tycg.gov.tw/zh-tw/travel/tour/266)、[經濟部 品牌一條街 金山地瓜](https://serv.gcis.nat.gov.tw/mainstreetbranding/story/detail/152)
+- 🟢 大屯火山系的半砂質土,排水好,地瓜鬆綿;火山灰土壤適合地瓜（介紹、特殊條件）：[農業易遊網 金山汪汪地瓜園](https://ezgo.ardswc.gov.tw/zh-tw/column/4245/)、[經濟部 品牌一條街 金山地瓜](https://serv.gcis.nat.gov.tw/mainstreetbranding/story/detail/152)、[維基百科 番薯](https://zh.wikipedia.org/zh-tw/%E7%95%AA%E8%96%AF)
+- 🟡 地瓜是塊根,藤匍匐地面,葉心形（第 1 題、特殊條件）：[維基百科 番薯](https://zh.wikipedia.org/zh-tw/%E7%95%AA%E8%96%AF)
+- 🟢 魚路古道:漁民運魚到士林、大稻埕,也運茶葉、硫磺（第 2 題）：[桃園觀光導覽網 金包里古道](https://travel.tycg.gov.tw/zh-tw/travel/tour/266)、[維基百科 魚路古道](https://zh.wikipedia.org/zh-tw/%E9%AD%9A%E8%B7%AF%E5%8F%A4%E9%81%93)
+- 🟢 燭臺雙嶼:海蝕洞→海拱→拱頂崩塌→兩根海蝕柱（第 3 題）：[北海岸風景區 燭臺雙嶼](https://www.northguan-nsa.gov.tw/user/article.aspx?Lang=1&SNo=04002744)、[臺灣地景保育網 金山岬](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=86)、[維基百科 燭臺雙嶼](https://zh.wikipedia.org/zh-tw/%E7%87%AD%E8%87%BA%E9%9B%99%E5%B6%BC)
+- 🟡 金山溫泉屬於大屯火山群（第 4 題）：[維基百科 金山溫泉](https://zh.wikipedia.org/zh-tw/%E9%87%91%E5%B1%B1%E6%BA%AB%E6%B3%89)、[維基百科 金山區_(臺灣)](https://zh.wikipedia.org/zh-tw/%E9%87%91%E5%B1%B1%E5%8D%80_%28%E8%87%BA%E7%81%A3%29)
+- 🟡 鴨肉攤自助端菜（第 5 題）：[桃園觀光導覽網 金包里古道](https://travel.tycg.gov.tw/zh-tw/travel/tour/266)
+
+### 基隆廟口夜市（`keelung`）
+
+特殊條件「雨港美食家」：在下雨的晚上，照線索找到 5 個攤位
+
+- 5 個攤位可以用這些真的有的小吃:鼎邊趖(大鍋、白白的米片湯)、天婦羅(炸過的魚漿)、泡泡冰(碗裡綿密的冰)、蝦仁羹(湯)、營養三明治。也有蚵仔煎、豆簽羹。
+- 真實的樣子:仁三路是固定攤位,每一攤都有編號和同樣格式的招牌,晚上招牌都亮著;奠濟宮就在攤位中間。
+- 線索寫法:一條講味道或材料、一條講號碼或位置(例如「在廟的旁邊」)。不要用真的店名和真的攤號。
+- 下雨是這一關自己的畫面效果(地上有倒影、撐傘的人),不要等真的天氣,這樣任何一天都能玩。
+- 三明治和羹湯的樣子沒有查到官方來源,畫圖前再看照片。
+
+來源：
+
+- 🟢 夜市從奠濟宮廟埕的攤販發展出來;攤位有編號和統一招牌;仁三路小吃名單（介紹、第 1 題、特殊條件）：[臺師大學生網站 基隆廟口](https://web.ntnu.edu.tw/~497061415/main.html)、[維基百科 基隆廟口](https://zh.wikipedia.org/zh-tw/%E5%9F%BA%E9%9A%86%E5%BB%9F%E5%8F%A3)、[維基百科 奠濟宮](https://zh.wikipedia.org/zh-tw/%E5%A5%A0%E6%BF%9F%E5%AE%AE)
+- 🟢 奠濟宮拜開漳聖王,漳州移民;慶安宮、城隍廟是另外的廟（第 1 題）：[臺師大學生網站 基隆廟口](https://web.ntnu.edu.tw/~497061415/main.html)、[維基百科 奠濟宮](https://zh.wikipedia.org/zh-tw/%E5%A5%A0%E6%BF%9F%E5%AE%AE)
+- 🟢 冬天東北季風加上地形,多雨,叫雨港（第 2 題）：[觀光署 基隆市](https://www.taiwan.net.tw/m1.aspx?sNo=0001105)、[維基百科 基隆市](https://zh.wikipedia.org/zh-tw/%E5%9F%BA%E9%9A%86%E5%B8%82)
+- 🟡 鼎邊趖的做法和「趖」的意思（第 3 題）：[維基百科 鼎邊銼](https://zh.wikipedia.org/zh-tw/%E9%BC%8E%E9%82%8A%E9%8A%BC)
+- 🟡 甜不辣是魚漿做的,和日本天婦羅不同;廟口有 3 家天婦羅（第 4 題）：[維基百科 甜不辣](https://zh.wikipedia.org/zh-tw/%E7%94%9C%E4%B8%8D%E8%BE%A3)、[維基百科 基隆廟口](https://zh.wikipedia.org/zh-tw/%E5%9F%BA%E9%9A%86%E5%BB%9F%E5%8F%A3)
+- 🟡 泡泡冰的做法和口感（第 5 題）：[維基百科 泡泡冰](https://zh.wikipedia.org/zh-tw/%E6%B3%A1%E6%B3%A1%E5%86%B0)
+- 🟡 雞籠改名基隆,取「基地昌隆」;舊名的兩種說法（第 6 題）：[維基百科 基隆市](https://zh.wikipedia.org/zh-tw/%E5%9F%BA%E9%9A%86%E5%B8%82)
+
+### 石門水庫（`shimen`）
+
+特殊條件「水庫管理員」：看水位決定什麼時候開水門，讓水量剛剛好
+
+- 玩法:水位慢慢上升,到標示的範圍就開水門,降到範圍內就關上;雨大時水位升得快,要開比較多座。
+- 真實數字:滿水位是海拔 245 公尺;溢洪道有六座弧形閘門(可以一座一座開)。2024 年 10 月 31 日康芮颱風時,水位 244.85 公尺、存水 99%,所以開溢洪道放水。
+- 為什麼要剛好:放太少,水漫過土石做的大壩會很危險;放太多,之後灌溉、喝水、發電的水就不夠。
+- 放水的畫面:水沿著斜斜的滑道衝下去,在底部往前飛起來,落進後池。
+- 安全:放水時不能進入下游的河道。可以加一個「先廣播,再開門」的步驟。
+- 沒做好就讓水位重新來一次,不要畫淹水。
+
+來源：
+
+- 🟢 大壩是土石壩,裡面有黏土心層,不用鋼筋混凝土,土石採自附近台地和河床（介紹、第 1 題）：[水利署 石門水庫環境教育網 土石壩](https://web.wra.gov.tw/eeis/cp.aspx?n=8173)、[維基百科 石門水庫_(臺灣)](https://zh.wikipedia.org/zh-tw/%E7%9F%B3%E9%96%80%E6%B0%B4%E5%BA%AB_%28%E8%87%BA%E7%81%A3%29)、[維基百科 土石壩](https://zh.wikipedia.org/zh-tw/%E5%9C%9F%E7%9F%B3%E5%A3%A9)
+- 🟢 石門名稱:溪口雙峰對峙像石門（第 2 題）：[教育部辭典 石門水庫](https://pedia.cloud.edu.tw/Entry/Detail/?title=%E7%9F%B3%E9%96%80%E6%B0%B4%E5%BA%AB&search=%E7%9F%B3%E9%96%80%E6%B0%B4%E5%BA%AB)、[維基百科 石門水庫_(臺灣)](https://zh.wikipedia.org/zh-tw/%E7%9F%B3%E9%96%80%E6%B0%B4%E5%BA%AB_%28%E8%87%BA%E7%81%A3%29)
+- 🟢 溢洪道六座閘門,避免水漫過壩頂;底部像戽斗,保護後池（第 3 題、特殊條件）：[水利署 石門水庫環境教育網 溢洪道](https://web.wra.gov.tw/eeis/cp.aspx?n=8174)、[維基百科 石門水庫_(臺灣)](https://zh.wikipedia.org/zh-tw/%E7%9F%B3%E9%96%80%E6%B0%B4%E5%BA%AB_%28%E8%87%BA%E7%81%A3%29)
+- 🟡 戽斗形底部、後池消能（第 4 題、特殊條件）：[水利署 石門水庫環境教育網 溢洪道](https://web.wra.gov.tw/eeis/cp.aspx?n=8174)、[水利署 石門水庫環境教育網 後池](https://web.wra.gov.tw/eeis/cp.aspx?n=8175)
+- 🟡 颱風時水位和放水的實際例子;水庫功能（特殊條件）：[水利署北區分署 溢洪道洩洪](https://www.wra.gov.tw/wranb/News_Content.aspx?n=36753&s=221403)、[水利署北區分署 石門水庫](https://www.wra.gov.tw/wranb/News_Content.aspx?n=36731&s=191665)
+- 🟡 大漢溪三萬年前被襲奪,在石門轉彎（第 5 題）：[維基百科 大漢溪](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BC%A2%E6%BA%AA)、[維基百科 桃園台地](https://zh.wikipedia.org/zh-tw/%E6%A1%83%E5%9C%92%E5%8F%B0%E5%9C%B0)
+- 🟡 桃園埤塘最多 8,846 個（第 6 題）：[維基百科 桃園台地](https://zh.wikipedia.org/zh-tw/%E6%A1%83%E5%9C%92%E5%8F%B0%E5%9C%B0)、[維基百科 石門水庫_(臺灣)](https://zh.wikipedia.org/zh-tw/%E7%9F%B3%E9%96%80%E6%B0%B4%E5%BA%AB_%28%E8%87%BA%E7%81%A3%29)
+
+### 拉拉山（`lalashan`）
+
+特殊條件「神木年輪師」：放大看，數出一段年輪有幾圈
+
+- 數法:一圈淺色(春天,比較寬)加一圈深色(秋冬,比較窄)合起來是一年,只要數深色的線就好。
+- 建議一段 12~20 圈,用放大鏡看;圈有寬有窄:天氣好的年份寬,天氣差的年份窄,看起來才像真的。
+- 樹皮在最外面,最靠近樹皮的是最新的一圈。
+- 畫面用倒下的木頭、展示用的圓木片,不要畫成把活的神木切開來看。
+- 紅檜的心材帶一點淡紅色。
+
+來源：
+
+- 🟢 巨木紅檜、扁柏,霧林帶;1 號巨木要 5 個成人環抱,樹齡 500 年以上（介紹、第 2 題、第 5 題）：[台灣山林悠遊網 拉拉山](https://recreation.forest.gov.tw/forest/RA?typ_id=0200005)、[農業易遊網 水蜜桃](https://ezgo.ardswc.gov.tw/zh-tw/column/3858/)、[林業保育署 拉拉山](https://www.forest.gov.tw/0004401)、[維基百科 拉拉山](https://zh.wikipedia.org/zh-tw/%E6%8B%89%E6%8B%89%E5%B1%B1)
+- 🟢 檜木只分布在北美、日本、台灣的雲霧帶;台灣檜木以前大量砍伐（第 2 題）：[台灣山林悠遊網 拉拉山](https://recreation.forest.gov.tw/forest/RA?typ_id=0200005)、[維基百科 紅檜](https://zh.wikipedia.org/zh-tw/%E7%B4%85%E6%AA%9C)
+- 🟢 年輪一淺一深是一年;寬窄和氣候有關（第 1 題、特殊條件）：[科技大觀園 年輪](https://scitechvista.nat.gov.tw/Article/C000009/detail?ID=9151b1a5-d5d3-4480-9f98-836ebf490b1c)、[農業知識入口網 年輪](https://kmweb.moa.gov.tw/knowledge_view.php?id=3819)、[維基百科 年輪](https://zh.wikipedia.org/zh-tw/%E5%B9%B4%E8%BC%AA)
+- 🟢 巴陵 Balung、拉拉 R’ra 的意思（第 3 題）：[台灣山林悠遊網 拉拉山](https://recreation.forest.gov.tw/forest/RA?typ_id=0200005)、[觀光署 拉拉山](https://www.taiwan.net.tw/m1.aspx?id=A12-00457&sNo=0001016)、[維基百科 拉拉山](https://zh.wikipedia.org/zh-tw/%E6%8B%89%E6%8B%89%E5%B1%B1)
+- 🟢 水蜜桃要冬天低溫才會正常開花;拉拉山是產地（第 4 題）：[桃園農業改良場 水蜜桃開花](https://www.tydares.gov.tw/theme_data.php?theme=activity&id=6703)、[農業知識入口網 拉拉山水蜜桃](https://kmweb.moa.gov.tw/subject/subject.php?id=32402)
+- 🟡 霧林帶水氣凝結成霧（第 5 題）：[台灣山林悠遊網 拉拉山](https://recreation.forest.gov.tw/forest/RA?typ_id=0200005)、[林業保育署 拉拉山](https://www.forest.gov.tw/0004401)
+- 🟡 福巴越嶺步道原是泰雅族社路（第 6 題）：[台灣山林悠遊網 拉拉山](https://recreation.forest.gov.tw/forest/RA?typ_id=0200005)
+
+### 大溪老街（`daxi`）
+
+特殊條件「巴洛克花紋師」：把老房子正面的花紋拼回去
+
+- 一片門面從上到下:最上面是山牆(三角形、半圓形或波浪形,頂端常有裝飾),中間是寫店名的匾額,兩邊是柱子,下面是一樓的拱門和騎樓。左右大致對稱,可以拿來當拼的線索。
+- 可以用的花紋(都是真的有的):鯉躍龍門、兩隻獅子啣著彩帶或彩球、葫蘆(福祿)、牡丹、菊花、麒麟、蝙蝠、鳳凰、勳章、幾何四葉花。
+- 材料:紅磚、洗石子(灰白色、有小石粒)、剪黏(用碎玻璃、碎瓷片拼成)、彩色磁磚。
+- 真實的例子:松茂茶棧是三角形牌樓,頂端是彩球,兩隻獅子啣著彩帶,中間是鯉躍龍門。匾額上的字用遊戲自己的店名,不要用真的店名。
+
+來源：
+
+- 🟢 牌樓融合巴洛克和閩南吉祥圖案;商家用門面比美（介紹、第 1 題、特殊條件）：[桃園在地化課程 大溪](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E5%A4%A7%E6%BA%AA%E5%8D%80%EF%BC%9A%E5%B0%8B%E8%A8%AA%E5%A4%A7%E6%BA%AA%E9%80%97%E9%99%A3%E4%BE%86/)、[觀光署 大溪區](https://www.taiwan.net.tw/m1.aspx?sNo=0042291&uid=32)、[觀光署 大溪老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=2488)、[維基百科 大溪老街](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BA%AA%E8%80%81%E8%A1%97)
+- 🟢 大漢溪船運,運出茶葉、樟腦、木材（介紹）：[桃園在地化課程 大溪](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E5%A4%A7%E6%BA%AA%E5%8D%80%EF%BC%9A%E5%B0%8B%E8%A8%AA%E5%A4%A7%E6%BA%AA%E9%80%97%E9%99%A3%E4%BE%86/)、[觀光署 大溪區](https://www.taiwan.net.tw/m1.aspx?sNo=0042291&uid=32)、[維基百科 大溪區](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BA%AA%E5%8D%80)
+- 🟡 鯉躍龍門、葫蘆、牡丹的意思;門面材料（第 2 題、特殊條件）：[維基百科 大溪老街](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BA%AA%E8%80%81%E8%A1%97)
+- 🟡 桃園大圳引水後水位下降,大船上不來（第 3 題）：[維基百科 大溪區](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BA%AA%E5%8D%80)
+- 🟢 黑豆干用紅糖做的焦糖上色,保存較久（第 4 題）：[桃園在地化課程 大溪](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E5%A4%A7%E6%BA%AA%E5%8D%80%EF%BC%9A%E5%B0%8B%E8%A8%AA%E5%A4%A7%E6%BA%AA%E9%80%97%E9%99%A3%E4%BE%86/)、[維基百科 大溪豆干](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BA%AA%E8%B1%86%E5%B9%B2)
+- 🟢 靠近山區木材多,木器業興盛;木工、鑿花、漆工（第 5 題）：[桃園在地化課程 大溪](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E5%A4%A7%E6%BA%AA%E5%8D%80%EF%BC%9A%E5%B0%8B%E8%A8%AA%E5%A4%A7%E6%BA%AA%E9%80%97%E9%99%A3%E4%BE%86/)、[維基百科 大溪區](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BA%AA%E5%8D%80)
+- 🟢 大溪在河階上;大漢溪下切形成河階群（第 6 題）：[桃園在地化課程 大溪](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E5%A4%A7%E6%BA%AA%E5%8D%80%EF%BC%9A%E5%B0%8B%E8%A8%AA%E5%A4%A7%E6%BA%AA%E9%80%97%E9%99%A3%E4%BE%86/)、[維基百科 大漢溪](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%BC%A2%E6%BA%AA)
+
+### 北埔老街（`beipu`）
+
+特殊條件「擂茶小師傅」：照順序放材料、磨細、沖熱水，做好一碗擂茶
+
+- 順序:1. 把綠茶茶葉放進有溝紋的陶碗(擂缽)磨碎 → 2. 加芝麻繼續磨成糊 → 3. 加炒熟的花生,磨到出油、看起來濕濕的 → 4. 加擂茶粉和米香 → 5. 沖熱水攪勻。
+- 「磨細」的畫面:先是碎片,再變成粉,最後花生和芝麻的油跑出來,變成濕濕的糊,這時才可以沖水。
+- 工具:擂缽是陶做的,裡面有一條一條的溝紋;擂棍大約 40 公分以上,常用芭樂樹或油茶樹。
+- 有的會加南瓜子;傳統是鹹的,也可以加糖喝甜的。每家順序有一點不同,遊戲選上面這一種就好。
+- 擂茶是 1998 年左右才在北埔開店推廣的,台灣原本的客家人並沒有普遍喝擂茶,不要寫成「幾百年前就在北埔流行」。
+
+來源：
+
+- 🟢 短短 200 公尺有 7 座古蹟,密度全台最高（介紹）：[觀光署 北埔老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001108&id=A12-00275)、[參山風景區 北埔老街](https://www.trimt-nsa.gov.tw/zh-tw/attraction/48/)
+- 🟢 擂是研磨;茶葉、芝麻、花生磨碎沖水（介紹、特殊條件）：[教育部數位機會中心 北埔老街](https://itaiwan.moe.gov.tw/sup/local_info.php?team=2&id=738)、[中央大學客家學院 擂茶](https://hakka.ncu.edu.tw/hakka_epaper/paper/paper108/05_21.html)、[臺師大 品嘗客家擂茶](https://pr.ntnu.edu.tw/ntnunews/index.php?mode=data&id=6678)、[維基百科 擂茶](https://zh.wikipedia.org/zh-tw/%E6%93%82%E8%8C%B6)
+- 🟢 擂茶的順序、磨到出油、擂棍用可以吃的樹（第 1 題、特殊條件）：[教育部教育大市集 擂茶的製作方法](https://market.cloud.edu.tw/resources/web/171203)、[中央大學客家學院 擂茶](https://hakka.ncu.edu.tw/hakka_epaper/paper/paper108/05_21.html)、[臺師大 品嘗客家擂茶](https://pr.ntnu.edu.tw/ntnunews/index.php?mode=data&id=6678)
+- 🟢 北埔擂茶 1998 年開始推廣（特殊條件）：[教育部數位機會中心 北埔擂茶](https://itaiwan.moe.gov.tw/doc/local_info.php?doc=279&id=345)、[維基百科 擂茶](https://zh.wikipedia.org/zh-tw/%E6%93%82%E8%8C%B6)
+- 🟡 金廣福:廣東、福建合股;原是賽夏族地區（第 2 題）：[維基百科 金廣福公館](https://zh.wikipedia.org/zh-tw/%E9%87%91%E5%BB%A3%E7%A6%8F%E5%85%AC%E9%A4%A8)、[維基百科 北埔老街](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E5%9F%94%E8%80%81%E8%A1%97)
+- 🟢 小綠葉蟬造成蜜香;膨風的由來;北埔是產地（第 3 題、第 4 題）：[茶及飲料作物改良場 東方美人茶](https://www.tbrs.gov.tw/ws.php?id=3787)、[科技大觀園 東方美人茶與小綠葉蟬](https://scitechvista.nat.gov.tw/Article/C000003/detail?ID=ce252c11-1738-4469-bb1a-17d9c0dbe9d6)、[維基百科 東方美人茶](https://zh.wikipedia.org/zh-tw/%E6%9D%B1%E6%96%B9%E7%BE%8E%E4%BA%BA%E8%8C%B6)
+- 🟢 石柿餅靠九降風,畚箕形地形（第 5 題）：[教育部數位機會中心 北埔老街](https://itaiwan.moe.gov.tw/sup/local_info.php?team=2&id=738)、[觀光署 北埔鄉](https://www.taiwan.net.tw/m1.aspx?sNo=0042291&uid=30)、[維基百科 北埔老街](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E5%9F%94%E8%80%81%E8%A1%97)
+- 🟡 姜阿新洋樓招待外國茶商（第 6 題）：[維基百科 姜阿新洋樓](https://zh.wikipedia.org/zh-tw/%E5%A7%9C%E9%98%BF%E6%96%B0%E6%B4%8B%E6%A8%93)、[參山風景區 北埔老街](https://www.trimt-nsa.gov.tw/zh-tw/attraction/48/)
+
+### 內灣老街（`neiwan`）
+
+特殊條件「小火車站長」：照時刻表，讓小火車準時進站 3 次
+
+- 車站順序(往內灣方向):竹東 → 橫山 → 九讚頭 → 合興 → 富貴 → 內灣(終點)。時刻表可以用後面三站,剛好進站 3 次。
+- 火車的樣子:竹中到內灣這一段沒有電線,跑的是柴油客車(DR1000 型),不要畫高鐵或有集電弓的電車。
+- 合興車站是這條線唯一的木造車站。內灣是終點,火車到站後要換方向開回去。
+- 時刻用遊戲自己編的時間(例如 10:00、10:30),不要說是真的班次;真的時刻表會改。
+- 「準時」的判斷放寬一點,早或晚一點就讓火車慢慢倒回來再試一次。
+- 月台安全:乘客站在黃線後面,車停好、門開了才上車。
+
+來源：
+
+- 🟢 內灣線為了運木材、煤、石灰石而蓋,後來轉成觀光鐵路（介紹、第 6 題、特殊條件）：[檔案管理局 內灣線的興築](https://www.archives.gov.tw/tw/arctw/69-1898.html)、[客家文化資產數位網 內灣支線](https://hch.hakka.gov.tw/reportdetail.asp?MenuID=9&SubID=27&ArID=1187&pageNums=5)、[觀光署 內灣線](https://www.taiwan.net.tw/m1.aspx?sNo=0027027)、[維基百科 內灣線](https://zh.wikipedia.org/zh-tw/%E5%85%A7%E7%81%A3%E7%B7%9A)
+- 🟢 終點站、吊橋、油羅溪、野薑花粽（介紹、特殊條件）：[觀光署 內灣小鎮](https://www.taiwan.net.tw/m1.aspx?sNo=0001108&id=10387)、[觀光署 內灣線](https://www.taiwan.net.tw/m1.aspx?sNo=0027027)、[客家文化資產數位網 內灣支線](https://hch.hakka.gov.tw/reportdetail.asp?MenuID=9&SubID=27&ArID=1187&pageNums=5)、[觀光亮點獎 內灣老街](https://spotlightaward.taiwan.net.tw/tourpage.php?tag=1&id=955f987d-dd7c-4934-9208-aeba26d6bae7)
+- 🟡 內灣戲院是給伐木工、礦工的休閒場所;五百個座位（第 1 題）：[維基百科 內灣戲院](https://zh.wikipedia.org/zh-tw/%E5%85%A7%E7%81%A3%E6%88%B2%E9%99%A2)、[維基百科 內灣老街](https://zh.wikipedia.org/zh-tw/%E5%85%A7%E7%81%A3%E8%80%81%E8%A1%97)
+- 🟡 野薑花粽用葉子包、根磨粉;名字由來;像白蝴蝶（第 2 題）：[維基百科 野薑花](https://zh.wikipedia.org/zh-tw/%E9%87%8E%E8%96%91%E8%8A%B1)
+- 🟢 四、五月是內灣螢火蟲季（第 3 題）：[觀光署 內灣線](https://www.taiwan.net.tw/m1.aspx?sNo=0027027)、[新竹市海洋教育網站 內灣老街](https://ocean.hcc.edu.tw/p/406-1147-489197,r2585.php?Lang=zh-tw)、[觀光亮點獎 內灣老街](https://spotlightaward.taiwan.net.tw/tourpage.php?tag=1&id=955f987d-dd7c-4934-9208-aeba26d6bae7)
+- 🟡 螢火蟲發光求偶（第 3 題）：[維基百科 螢火蟲](https://zh.wikipedia.org/zh-tw/%E8%9E%A2%E7%81%AB%E8%9F%B2)
+- 🟡 蒸汽火車加水站,水源是東窩溪（第 4 題）：[客家文化資產數位網 內灣支線](https://hch.hakka.gov.tw/reportdetail.asp?MenuID=9&SubID=27&ArID=1187&pageNums=5)
+- 🟢 劉興欽漫畫帶動內灣觀光（第 5 題）：[觀光署 內灣小鎮](https://www.taiwan.net.tw/m1.aspx?sNo=0001108&id=10387)、[新竹市海洋教育網站 內灣老街](https://ocean.hcc.edu.tw/p/406-1147-489197,r2585.php?Lang=zh-tw)、[維基百科 內灣老街](https://zh.wikipedia.org/zh-tw/%E5%85%A7%E7%81%A3%E8%80%81%E8%A1%97)
+- 🟢 石灰石運到竹東水泥廠（第 6 題）：[檔案管理局 內灣線的興築](https://www.archives.gov.tw/tw/arctw/69-1898.html)、[客家文化資產數位網 內灣支線](https://hch.hakka.gov.tw/reportdetail.asp?MenuID=9&SubID=27&ArID=1187&pageNums=5)
+- 🟢 車站順序、合興是木造車站;柴油客車（特殊條件）：[觀光署 內灣線](https://www.taiwan.net.tw/m1.aspx?sNo=0027027)、[維基百科 內灣線](https://zh.wikipedia.org/zh-tw/%E5%85%A7%E7%81%A3%E7%B7%9A)
+
+### 新竹南寮漁港（`nanliao`）
+
+特殊條件「風箏飛行員」：設計一個風箏，看風向把它放到最高
+
+- 風箏的做法(菱形):兩根竹條,直的長、橫的短,交叉在直竹條上面三分之一的地方 → 貼上紙 → 下面貼長尾巴 → 綁線,線和風箏要有一個斜角。可以讓玩家選顏色、圖案、尾巴長短。
+- 尾巴的作用:太短會歪歪扭扭,夠長才穩。
+- 放的方法:人背對著風站,讓風箏的正面吹到風;風變強時放線,風變弱時收線。看風向可以用旗子、草往哪邊倒。
+- 安全:選大草地,遠離電線、馬路和人群;雷雨不放。
+- 南寮離新竹機場大約 1 公里,真的放風箏不能飛太高,高度規定沒有查到;遊戲的「最高」畫在草地上空就好,不要飛到飛機旁邊。
+- 背對風、放線收線、遠離電線是一般常識,沒有另外找到官方來源。
+
+來源：
+
+- 🟢 南寮大草坪是放風箏的地方;四季風都適合（介紹、特殊條件）：[新竹市稅務局 南寮漁港風箏](https://www.hcct.gov.tw/ch/home.jsp?id=19&parentpath=0,2&mcustomize=taxnews_view.jsp&dataserno=201910140001&mserno=201512120001)、[新竹市香山濕地生態網 魚鱗天梯](https://ssw.hccg.gov.tw/viewpoint/10)
+- 🟡 魚鱗天梯取代消波塊,消浪又能看海（介紹、第 1 題）：[新竹市香山濕地生態網 魚鱗天梯](https://ssw.hccg.gov.tw/viewpoint/10)
+- 🟢 九降風是農曆九月的強烈東北季風,用來吹乾米粉（介紹、第 2 題、第 3 題）：[教育部臺灣台語常用詞辭典 九降風](https://sutian.moe.edu.tw/zh-hant/su/27498/)、[維基百科 九降風](https://zh.wikipedia.org/zh-tw/%E4%B9%9D%E9%99%8D%E9%A2%A8)、[維基百科 新竹米粉](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E7%AB%B9%E7%B1%B3%E7%B2%89)
+- 🟡 風城的別名（介紹）：[維基百科 新竹市](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E7%AB%B9%E5%B8%82)、[新竹市稅務局 南寮漁港風箏](https://www.hcct.gov.tw/ch/home.jsp?id=19&parentpath=0,2&mcustomize=taxnews_view.jsp&dataserno=201910140001&mserno=201512120001)
+- 🟡 米粉十月到十二月風乾最好（第 2 題）：[維基百科 新竹米粉](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E7%AB%B9%E7%B1%B3%E7%B2%89)
+- 🟡 風箏的骨架、尾巴、線的角度（第 4 題、特殊條件）：[維基百科 風箏](https://zh.wikipedia.org/zh-tw/%E9%A2%A8%E7%AE%8F)
+- 🟡 舊港淤塞,南寮漁港也要候潮出港,後來另建新港;離機場 1 公里（第 5 題、第 6 題、特殊條件）：[維基百科 新竹漁港](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E7%AB%B9%E6%BC%81%E6%B8%AF)
+
+### 獅頭山（`shitoushan`）
+
+特殊條件「獅頭描線員」：在山的稜線上，描出獅子頭的樣子
+
+- 真實的樣子:山頂附近有巨大的岩石,形狀像獅子的頭,所以才叫獅頭山(山頂約 492 公尺)。所以描線的重點是山頂的大岩石,不是整條山脈。
+- 描的順序可以用:額頭 → 鼻子 → 嘴巴 → 下巴 → 後面的鬃毛(用樹林當鬃毛)。
+- 山的四周:前面是中港溪,對岸是象山,兩座山面對面,可以當小彩蛋。
+- 沒有查到「哪一個角度最像、哪裡是眼睛」的官方說明,畫圖前先找真的照片對照。
+- 山上有很多廟,畫面裡不要拿神像來開玩笑。
+
+來源：
+
+- 🟢 山頂巨岩像獅頭而得名;中港溪在這裡轉九十度;對面是象山（介紹、特殊條件）：[運動部 i運動 獅頭山](https://isports.sa.gov.tw/Apps/TIS/TIS05/TIS0550M_02V1.aspx?PKNO=29)、[國家圖書館臺灣記憶 獅頭山](https://tm.ncl.edu.tw/article?lang=chn&u=001_002_0000362428)
+- 🟢 古道 11 間寺廟,多依天然岩洞而建;獅頭在南庄、獅尾在峨眉（介紹、第 5 題）：[參山風景區 獅山古道](https://www.trimt-nsa.gov.tw/zh-tw/attraction/47/)、[參山風景區 萬佛庵](https://www.trimt-nsa.gov.tw/zh-tw/attraction/50/)、[維基百科 獅頭山_(苗栗縣)](https://zh.wikipedia.org/zh-tw/%E7%8D%85%E9%A0%AD%E5%B1%B1_%28%E8%8B%97%E6%A0%97%E7%B8%A3%29)
+- 🟡 水濂洞、梵音寺名稱;糯米橋 1918 年;石子溪有壺穴（第 1 題、第 2 題、第 3 題）：[參山風景區 水濂橋及水濂洞步道](https://www.trimt-nsa.gov.tw/zh-tw/trail/57/)
+- 🟡 壺穴的形成（第 3 題）：[維基百科 壺穴](https://zh.wikipedia.org/zh-tw/%E5%A3%BA%E7%A9%B4)
+- 🟢 四、五月桐花（第 4 題）：[參山風景區 獅山古道](https://www.trimt-nsa.gov.tw/zh-tw/attraction/47/)、[運動部 i運動 獅頭山](https://isports.sa.gov.tw/Apps/TIS/TIS05/TIS0550M_02V1.aspx?PKNO=29)
+- 🟡 油桐又叫五月雪,種子和各部分有毒（第 4 題）：[維基百科 油桐](https://zh.wikipedia.org/zh-tw/%E6%B2%B9%E6%A1%90)
+- 🟡 中港溪碰到獅頭山轉向西流（第 6 題）：[運動部 i運動 獅頭山](https://isports.sa.gov.tw/Apps/TIS/TIS05/TIS0550M_02V1.aspx?PKNO=29)
+
+### 南庄老街（`nanzhuang`）
+
+特殊條件「溪邊蝴蝶員」：不驚動牠們，數出溪邊停了幾隻蝴蝶
+
+- 為什麼會停在溪邊:雄蝶在潮濕的沙地、泥地吸水,補充鹽分;一隻停下來,其他的會跟著停,所以常常聚成一群。
+- 可以畫的蝴蝶(台灣真的有、會到水邊吸水):青帶鳳蝶(黑色翅膀,中間一條藍綠色的帶子)、黃蝶(小小的、黃色)。吸水時口器伸向地面。
+- 建議數量 6~9 隻,有的停、有的飛;只數停在地上的。慢慢看,太快移動畫面牠們就飛走,等一下又會停回來,沒有失敗。
+- 只看不碰:不撈、不抓、不靠太近。
+- 沒有查到南庄溪邊蝴蝶種類的官方資料,所以不要寫「南庄最有名的蝴蝶是…」。
+
+來源：
+
+- 🟢 桂花巷、桂花小吃、洗衫坑的石頭洗衣板（介紹）：[參山風景區 南庄老街](https://www.trimt-nsa.gov.tw/zh-tw/attraction/56/)、[客委會 客庄小旅行 桂花巷](https://romantichakka.hakka.gov.tw/attraction/Spot?a=928&id=642)、[維基百科 南庄老街](https://zh.wikipedia.org/zh-tw/%E5%8D%97%E5%BA%84%E8%80%81%E8%A1%97)
+- 🟡 巷寬約兩米（介紹）：[客委會 客庄小旅行 桂花巷](https://romantichakka.hakka.gov.tw/attraction/Spot?a=928&id=642)
+- 🟢 蝴蝶在溪邊吸水補充鹽分,多為雄蝶（第 1 題、特殊條件）：[國立自然科學博物館 蝴蝶趨泥的行為](https://www.nmns.edu.tw/ch/learn/museum-education/naturalist/scienceimages/detail/SciencePhotography-08041/)、[水利署南區分署 蝶類](https://web.wra.gov.tw/swreeis/cp.aspx?n=8199)
+- 🟢 蓬萊溪因濫捕而封溪護魚,禁止釣魚、抓魚（第 2 題）：[參山風景區 蓬萊溪自然生態園區](https://www.trimt-nsa.gov.tw/zh-tw/attraction/3/)、[參山風景區 蓬萊溪步道](https://www.trimt-nsa.gov.tw/zh-tw/trail/34/)、[水利署 蓬萊溪護魚步道](https://www.wra.gov.tw/epaper/Article_Detail.aspx?s=2265&n=30173)
+- 🟡 乃木崎名稱（第 3 題）：[參山風景區 南庄老街](https://www.trimt-nsa.gov.tw/zh-tw/attraction/56/)
+- 🟡 一九三五年地震後重建,兩層日式木造街屋（第 4 題）：[維基百科 南庄老街](https://zh.wikipedia.org/zh-tw/%E5%8D%97%E5%BA%84%E8%80%81%E8%A1%97)、[觀光署 南庄鄉](https://www.taiwan.net.tw/m1.aspx?sNo=0042291&uid=116)
+- 🟡 康濟吊橋看大東河、南河匯流成中港溪（第 5 題）：[參山風景區 南庄老街](https://www.trimt-nsa.gov.tw/zh-tw/attraction/56/)
+- 🟡 巴斯達隘在向天湖,芒草結驅邪,每兩年一次（第 6 題）：[維基百科 矮靈祭](https://zh.wikipedia.org/zh-tw/%E7%9F%AE%E9%9D%88%E7%A5%AD)、[維基百科 賽夏族](https://zh.wikipedia.org/zh-tw/%E8%B3%BD%E5%A4%8F%E6%97%8F)
+- 🟡 青帶鳳蝶吸水習性（特殊條件）：[維基百科 青帶鳳蝶](https://zh.wikipedia.org/zh-tw/%E9%9D%92%E5%B8%B6%E9%B3%B3%E8%9D%B6)
+
+### 三義木雕街（`sanyi`）
+
+特殊條件「木雕小師傅」：選一塊木頭，一步一步刻出一隻動物
+
+- 真實的順序:一、看照片,照比例畫出動物的樣子;二、選一塊大小適合的木頭,鋸出外形;三、修出粗粗的形狀(叫做「粗胚」);四、慢慢修細;五、刻羽毛或毛的紋路;六、塗白色打底,再一層一層上顏色。
+- 木頭可以選樟木:有香味、不怕蟲,是三義最早用的木頭。
+- 三義的老師傅吳羅松最拿手的動物是老虎;三義也做過很多賣到國外的木頭鴨子,這兩種很適合當選項。
+- 雕刻刀很利,畫面裡由老師傅拿刀,玩家選木頭、選順序、磨光、上色。
+
+來源：
+
+- 🟢 吳進寶撿枯木加工當擺飾,日本人喜歡,一九一八年開始生產（介紹）：[觀光署 三義木雕博物館](https://www.taiwan.net.tw/m1.aspx?sNo=0001110&id=2196)、[客家文化資產數位網 三義木雕](https://hch.hakka.gov.tw/reportdetail.asp?MenuID=9&SubID=27&ArID=1096&pageNums=3)
+- 🟢 街上木雕店林立;佛像、大型動物、人物雕刻（介紹）：[維基百科 三義鄉](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E7%BE%A9%E9%84%89_%28%E8%87%BA%E7%81%A3%29)、[三義木雕博物館 三義木雕源流](https://wood.mlc.gov.tw/video/Details.aspx?Parser=17,5,76,,,,102)
+- 🟡 用鐵棒戳地聞樟樹香味找樹頭;樟樹頭是煉樟腦留下的（第 1 題、第 2 題）：[客家文化資產數位網 三義木雕](https://hch.hakka.gov.tw/reportdetail.asp?MenuID=9&SubID=27&ArID=1096&pageNums=3)
+- 🟡 樟木芳香、抗蟲害、耐水溼,可以做家具、造船、雕刻;可提煉樟腦（第 2 題、第 3 題）：[維基百科 樟樹](https://zh.wikipedia.org/zh-tw/%E6%A8%9F%E6%A8%B9)
+- 🟡 館內屏風用甲蟲幼蟲咬過的木頭切片做成,蛹道變成凹槽（第 4 題）：[三義木雕博物館 三義木雕源流](https://wood.mlc.gov.tw/video/Details.aspx?Parser=17,5,76,,,,102)
+- 🟡 三義是冬天天氣的分界,冬季多霧稱霧鄉（第 5 題）：[維基百科 三義鄉](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E7%BE%A9%E9%84%89_%28%E8%87%BA%E7%81%A3%29)
+- 🟡 木雕順序:樣圖、鋸外形、粗胚、細修、刻羽毛、打底上色(野鳥木雕的做法)（第 6 題、特殊條件）：[國立自然科學博物館 好好玩的野鳥木雕](https://epub.nmns.edu.tw/d349-1/)
+- 🟡 吳羅松擅長刻老虎;樟樹頭是最早的材料;木鴨外銷（特殊條件）：[客家文化資產數位網 三義木雕](https://hch.hakka.gov.tw/reportdetail.asp?MenuID=9&SubID=27&ArID=1096&pageNums=3)、[三義木雕博物館 三義木雕源流](https://wood.mlc.gov.tw/video/Details.aspx?Parser=17,5,76,,,,102)
+
 ### 高美濕地（`gaomei`）
 
 特殊條件「風車與夕陽」：等太陽落到兩座風車中間，拍一張照
@@ -50,6 +617,78 @@
 - 🟢 燈塔紅白橫紋、八角形（第 4 題）：[觀光署 高美燈塔](https://www.taiwan.net.tw/m1.aspx?id=a12-00216&sno=0001016)、[童樂Q臺中 高美溼地](https://kidsfun.tc.edu.tw/export/sites/TCKids/themeArea/bilingualCity/route12/content04/index.html)
 - 🟢 招潮蟹、彈塗魚、風車和夕陽（介紹、第 6 題、特殊條件）：[童樂Q臺中 高美溼地](https://kidsfun.tc.edu.tw/export/sites/TCKids/themeArea/bilingualCity/route12/content04/index.html)、[水利署電子報 高美濕地](https://www.wra.gov.tw/epaper/Article_Detail.aspx?s=4884&n=30173)
 - 🟡 退潮時招潮蟹出來覓食(一般習性)（第 5 題）：[童樂Q臺中 高美溼地](https://kidsfun.tc.edu.tw/export/sites/TCKids/themeArea/bilingualCity/route12/content04/index.html)
+
+### 逢甲夜市（`fengchia`）
+
+特殊條件「雞排攤小幫手」：記住 5 位客人點的東西，全部送對
+
+- 五位客人的點單(由少到多,每張都不一樣):一、原味雞排;二、小辣雞排,要切;三、海苔粉雞排加珍珠奶茶;四、起司雞排,不要切,加珍珠奶茶;五、大辣雞排,要切,加冰紅茶。答案就是照客人說的送,一項都不能換。
+- 真實的選擇:辣粉分小辣、中辣、大辣;口味有五香粉、海苔粉、芥末粉、蜜汁、包起司;可以整片裝在防油紙袋裡,也可以先切開。
+- 做法:雞胸肉先醃,裹地瓜粉或麵包粉,下鍋油炸,最後灑胡椒鹽。炸的動作由老闆做,玩家負責記和送。
+- 送錯了就請客人再說一次,不扣分。
+
+來源：
+
+- 🟢 一九六三年逢甲大學搬來後發展成夜市;舊名文華夜市(文華路)（介紹、第 1 題、第 2 題）：[臺中市經濟發展局 逢甲觀光夜市](https://www.economic.taichung.gov.tw/1008239/post)、[維基百科 逢甲夜市](https://zh.wikipedia.org/zh-tw/%E9%80%A2%E7%94%B2%E5%A4%9C%E5%B8%82)
+- 🟢 以創意美食和流行服飾吸引年輕人（介紹、第 3 題）：[臺中市經濟發展局 逢甲觀光夜市](https://www.economic.taichung.gov.tw/1008239/post)、[維基百科 逢甲夜市](https://zh.wikipedia.org/zh-tw/%E9%80%A2%E7%94%B2%E5%A4%9C%E5%B8%82)
+- 🟡 雞排的做法、口味、辣度、切或不切（第 4 題、特殊條件）：[維基百科 香雞排](https://zh.wikipedia.org/zh-tw/%E9%A6%99%E9%9B%9E%E6%8E%92)
+- 🟡 珍珠用樹薯澱粉做;樹薯有長圓柱形的塊根（第 5 題、特殊條件）：[維基百科 木薯](https://zh.wikipedia.org/zh-tw/%E6%9C%A8%E8%96%AF)、[維基百科 粉圓](https://zh.wikipedia.org/zh-tw/%E7%B2%89%E5%9C%93)、[維基百科 珍珠奶茶](https://zh.wikipedia.org/zh-tw/%E7%8F%8D%E7%8F%A0%E5%A5%B6%E8%8C%B6)
+- 🟡 筏子溪的名字來自竹筏;平地河川,河床寬淺,流經西屯區（第 6 題）：[維基百科 筏子溪](https://zh.wikipedia.org/zh-tw/%E7%AD%8F%E5%AD%90%E6%BA%AA)
+
+### 彩虹眷村（`rainbow`）
+
+特殊條件「彩色牆畫家」：在一面空白的牆上，畫出自己設計的圖
+
+- 黃爺爺的畫法:不打草稿、想到什麼畫什麼;顏色很鮮豔;圖案多半是人物、動物(例如貓熊團團、圓圓)、卡通明星,臉上的表情很有趣。
+- 可以給玩家的圖章:圓圓的人臉、小鳥、貓、貓熊、花、星星、彩色條紋;文字圖章用真的標語:「出入平安」、「大家有福氣」、「感恩的心」。
+- 要說清楚:玩家畫的是另外準備的空白牆,不是在爺爺的畫上面畫。真實參觀時不可以在牆上塗寫。
+- 二〇二二年牆面曾經被人塗壞,整修後在二〇二三年重新開放,現在有些圖是後來的人一起畫的,所以不要寫「全部都是爺爺畫的」。黃爺爺在二〇二四年過世,介紹用過去的說法比較適合。
+
+來源：
+
+- 🟢 老房子因為都市重劃要拆,黃永阜在屋頂、牆面、地上作畫;師生發起搶救,市政府改成公園保留（介紹、第 2 題、第 5 題、特殊條件）：[退輔會榮光雙周刊 彩虹眷村](https://epaper.vac.gov.tw/zh-tw/C/2435%7C5/29579/1/Publish.htm)、[靜宜大學 南屯彩虹眷村](https://newsplus.pu.edu.tw/p/406-1120-67005,r11.php?Lang=zh-tw)、[維基百科 彩虹眷村](https://zh.wikipedia.org/zh-tw/%E5%BD%A9%E8%99%B9%E7%9C%B7%E6%9D%91)
+- 🟡 不打草稿、清晨四點起床、題材、牆上的標語（第 1 題、第 4 題、特殊條件）：[退輔會榮光雙周刊 彩虹眷村](https://epaper.vac.gov.tw/zh-tw/C/2435%7C5/29579/1/Publish.htm)
+- 🟢 眷村是給軍人和眷屬住的;彩虹眷村由九位老兵自己蓋（第 3 題）：[退輔會榮光雙周刊 彩虹眷村](https://epaper.vac.gov.tw/zh-tw/C/2435%7C5/29579/1/Publish.htm)、[維基百科 彩虹眷村](https://zh.wikipedia.org/zh-tw/%E5%BD%A9%E8%99%B9%E7%9C%B7%E6%9D%91)、[維基百科 眷村](https://zh.wikipedia.org/zh-tw/%E7%9C%B7%E6%9D%91)
+- 🟡 彩虹出現在背對太陽的方向（第 6 題）：[維基百科 彩虹](https://zh.wikipedia.org/zh-tw/%E5%BD%A9%E8%99%B9)
+- 🟢 二〇二二年整修,二〇二三年重新開放（特殊條件）：[靜宜大學 南屯彩虹眷村](https://newsplus.pu.edu.tw/p/406-1120-67005,r11.php?Lang=zh-tw)、[維基百科 彩虹眷村](https://zh.wikipedia.org/zh-tw/%E5%BD%A9%E8%99%B9%E7%9C%B7%E6%9D%91)
+
+### 武陵農場（`wuling`）
+
+特殊條件「鉤吻鮭領航員」：完成招牌玩法「櫻花鉤吻鮭往上游」
+
+- 遊戲裡三個選擇都查過,是對的:拆開的水壩(魚過得去)、樹蔭下的冷水(夏天不能超過攝氏十七度)、清清的水和小石頭(十月到十一月生蛋,用砂石蓋住)。
+- 路上吃的小蟲也對:牠主要吃水裡的昆蟲,也吃掉到水面的蟲。
+- 可以多加的一句話:生蛋的時候水要更冷,大約攝氏十二度以下。
+- 真實的地方不能下水,也不能釣魚或餵魚,只能在步道和觀景的地方看。
+
+來源：
+
+- 🟢 冰河時期來到台灣,河川改變後被留在大甲溪上游,成為陸封型（介紹、第 1 題）：[林業及自然保育署 臺灣櫻花鉤吻鮭野生動物保護區](https://www.forest.gov.tw/0007996)、[維基百科 櫻花鉤吻鮭](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E7%81%A3%E6%AB%BB%E8%8A%B1%E9%89%A4%E5%90%BB%E9%AE%AD)
+- 🟢 怕熱,夏天水溫上限約攝氏十七度,生蛋時十二度（第 2 題、特殊條件）：[科技大觀園 拆除攔沙壩](https://scitechvista.nat.gov.tw/Article/C000003/detail?ID=50da5639-fe68-402a-b681-ede7d90e714f)、[維基百科 櫻花鉤吻鮭](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E7%81%A3%E6%AB%BB%E8%8A%B1%E9%89%A4%E5%90%BB%E9%AE%AD)
+- 🟢 一九九九到二〇〇一年拆除武陵一帶四座攔砂壩,魚的數量增加（第 3 題、特殊條件）：[林業及自然保育署 臺灣櫻花鉤吻鮭野生動物保護區](https://www.forest.gov.tw/0007996)、[科技大觀園 拆除攔沙壩](https://scitechvista.nat.gov.tw/Article/C000003/detail?ID=50da5639-fe68-402a-b681-ede7d90e714f)
+- 🟡 十月到十一月生蛋,用砂石蓋住;泥沙多會讓卵死亡;吃水生昆蟲（第 4 題、特殊條件）：[科技大觀園 拆除攔沙壩](https://scitechvista.nat.gov.tw/Article/C000003/detail?ID=50da5639-fe68-402a-b681-ede7d90e714f)
+- 🟡 山谷地形、賞櫻、武陵和七家灣的名字（介紹、第 5 題）：[維基百科 武陵農場](https://zh.wikipedia.org/zh-tw/%E6%AD%A6%E9%99%B5%E8%BE%B2%E5%A0%B4)
+- 🟡 河烏、鉛色水鶇是水域乾淨度的指標（第 6 題）：[林業及自然保育署 臺灣櫻花鉤吻鮭野生動物保護區](https://www.forest.gov.tw/0007996)
+
+### 谷關溫泉（`guguan`）
+
+特殊條件「藍色小鳥在哪裡」：在樹林裡找到 4 隻黑枕藍鶲，不驚動牠們
+
+- 黑枕藍鶲的樣子:身長約十五公分。雄鳥上半身是亮麗的天藍色,後腦有一塊黑斑,脖子前面有一條細黑線,肚子灰白色。雌鳥頭是灰藍色,背是灰褐色,沒有黑斑和黑線。
+- 四隻可以這樣放:兩隻雄鳥(一隻停在樹枝上等蟲、一隻繞著樹幹飛)、一隻雌鳥在竹林裡、一隻雌鳥停在藤蔓後面。
+- 線索是叫聲:很大聲、很快的「回、回、回」。牠常常停在樹枝上不動,看到小蟲飛過才衝出去抓,再停回來。
+- 可以混進別的鳥當干擾:粉紅鸚嘴、小彎嘴、繡眼畫眉,真的會和牠一起找食物。
+- 不驚動:走慢一點、安靜看、不靠近巢。太吵時牠只是飛到另一根樹枝,可以再找。
+- 牠住在海拔一千五百公尺以下的樹林,谷關大約八百公尺,所以合理;但是沒有找到寫明「谷關有黑枕藍鶲」的公開網頁。
+
+來源：
+
+- 🟢 谷關在大甲溪畔的山谷,海拔約八百公尺,原是泰雅族居地;紅色的捎來吊橋接步道（介紹、第 4 題）：[觀光署 谷關風景特定區](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=2894)、[參山國家風景區 谷關公園](https://www.trimt-nsa.gov.tw/zh-tw/attraction/79/)、[維基百科 大甲溪](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E7%94%B2%E6%BA%AA)
+- 🟡 一九〇七年發現,舊名明治溫泉（第 1 題）：[維基百科 谷關溫泉](https://zh.wikipedia.org/zh-tw/%E8%B0%B7%E9%97%9C%E6%BA%AB%E6%B3%89)
+- 🟡 變質岩區溫泉,雨水滲入地底被地熱加溫,沿裂隙湧出（介紹、第 2 題）：[維基百科 谷關溫泉](https://zh.wikipedia.org/zh-tw/%E8%B0%B7%E9%97%9C%E6%BA%AB%E6%B3%89)、[維基百科 台灣溫泉](https://zh.wikipedia.org/zh-tw/%E5%8F%B0%E7%81%A3%E6%BA%AB%E6%B3%89)、[維基百科 溫泉](https://zh.wikipedia.org/zh-tw/%E6%BA%AB%E6%B3%89)
+- 🟡 大甲溪坡度陡、落差大,有多座水壩和電廠（第 3 題）：[維基百科 大甲溪](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E7%94%B2%E6%BA%AA)
+- 🟢 捎來是部落頭目的名字;泡腳前先洗腳（第 4 題、第 5 題）：[觀光署 捎來步道](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=A12-00399)、[參山國家風景區 捎來步道](https://www.trimt-nsa.gov.tw/zh-tw/trail/66/)、[參山國家風景區 谷關公園](https://www.trimt-nsa.gov.tw/zh-tw/attraction/79/)
+- 🟢 黑枕藍鶲的外形、叫聲、習性,分布在海拔一千五百公尺以下（第 6 題、特殊條件）：[國立海洋科技博物館 黑枕藍鶲](https://mscloud.nmmst.gov.tw/chhtml/opencontenttab.aspx?tdid=229)、[教育百科 黑枕藍鶲](https://pedia.cloud.edu.tw/Entry/Detail?title=%E9%BB%91%E6%9E%95%E8%97%8D%E9%B6%B2)、[維基百科 黑枕藍鶲](https://zh.wikipedia.org/zh-tw/%E9%BB%91%E6%9E%95%E8%97%8D%E9%B6%B2)
 
 ### 鹿港老街（`lukang`）
 
@@ -66,6 +705,123 @@
 - 🟢 一府二鹿三艋舺;港口泥沙淤積（第 3 題、第 4 題）：[維基百科 鹿港鎮](https://zh.wikipedia.org/zh-tw/%E9%B9%BF%E6%B8%AF%E9%8E%AE)、[彰化旅遊資訊網 鹿港老街](https://tourism.chcg.gov.tw/AttractionsContent.aspx?id=152&chk=a85eda86-370a-434e-b612-b04b3dc848ab)
 - 🟡 不見天街的棚子,一九三四年拓寬時拆除（第 5 題）：[維基百科 不見天街](https://zh.wikipedia.org/zh-tw/%E4%B8%8D%E8%A6%8B%E5%A4%A9%E8%A1%97)、[維基百科 鹿港鎮](https://zh.wikipedia.org/zh-tw/%E9%B9%BF%E6%B8%AF%E9%8E%AE)
 - 🟡 鳳眼糕的形狀和材料（第 6 題）：[維基百科 鳳眼糕](https://zh.wikipedia.org/zh-tw/%E9%B3%B3%E7%9C%BC%E7%B3%95)
+
+### 八卦山大佛（`baguashan`）
+
+特殊條件「鷹群計數員」：用望遠鏡，數出天空有幾隻灰面鵟鷹
+
+- 灰面鵟鷹的特徵:臉灰灰的、白色喉嚨中間有一條黑線、背是棕色、肚子有一條一條的棕色橫紋。飛起來翅膀張開、不太拍,一群一起繞圈往上升(叫做「起鷹」)。
+- 數量建議八到十二隻,分成兩三群。可以混進兩三隻赤腹鷹(也會在春天一起經過)當干擾。
+- 季節要寫成春天:最多是三月春分前後到四月。秋天也有灰面鵟鷹往南飛,但那是在恆春半島看(所以又叫國慶鳥),八卦山是看春天北返的鷹群。
+- 真實看鷹的地方:賞鷹平台、安溪寮等,早上看起飛,下午看落下來休息。用望遠鏡遠遠看,不追、不吵。
+- 現在的介紹有錯:寫「秋天灰面鵟鷹會在天空盤旋」,八卦山應該是春天。
+
+來源：
+
+- 🟢 大佛高約二十二、二十三公尺,坐在蓮花座上,可以遠眺彰化市區;鋼筋水泥,一九六一年完工;內部六層,展示佛陀的故事（介紹、第 3 題、第 4 題）：[參山國家風景區 八卦山大佛風景區](https://www.trimt-nsa.gov.tw/zh-tw/attraction/15/)、[內政部 臺灣宗教百景 彰化八卦山大佛](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=43)、[維基百科 大佛風景區](https://zh.wikipedia.org/zh-tw/%E5%85%AB%E5%8D%A6%E5%B1%B1%E5%A4%A7%E4%BD%9B)
+- 🟢 灰面鵟鷹每年三、四月北返時經過八卦山;清明鳥、南路鷹的名字（介紹、第 1 題、特殊條件）：[彰化旅遊資訊網 鷹揚八卦](https://tourism.chcg.gov.tw/AttractionsContent.aspx?id=83&chk=a080d71b-d7f4-483c-9abc-16e5bcc7b49d)、[林業及自然保育署 八卦山賞鷹](https://www.forest.gov.tw/forest-news/0069166)、[參山國家風景區 灰面鵟鷹](https://www.trimt-nsa.gov.tw/zh-tw/ecology/71/)
+- 🟡 利用上升氣流升高再滑翔;外形;十月從恆春半島南下（第 2 題、特殊條件）：[維基百科 灰面鵟鷹](https://zh.wikipedia.org/zh-tw/%E7%81%B0%E9%9D%A2%E9%B5%9F%E9%B7%B9)
+- 🟡 山上曾有定軍寨,地勢不高但視野好（第 5 題）：[維基百科 八卦山](https://zh.wikipedia.org/zh-tw/%E5%85%AB%E5%8D%A6%E5%B1%B1_%28%E5%BD%B0%E5%8C%96%29)
+- 🟡 彰化肉圓外皮用番薯粉,先蒸再炸（第 6 題）：[維基百科 肉圓](https://zh.wikipedia.org/zh-tw/%E5%BD%B0%E5%8C%96%E8%82%89%E5%9C%93)
+
+### 日月潭（`sunmoonlake`）
+
+特殊條件「環湖小騎士」：騎腳踏車沿著湖邊走，停 3 站看湖
+
+- 真實的路線(向山自行車道,約三點四公里,大多很平):水社碼頭出發 → 水社壩 → 永結橋、同心橋 → 水上自行車道 → 向山遊客中心。
+- 三個停下來看湖的站:一、水社壩(看整片湖水和遠遠的慈恩塔);二、同心橋(白色的橋,造型是邵族的四手網);三、向山的懸臂式觀景台(造型是邵族的杵,伸到湖面上)。中間會騎過四百公尺長、架在水面上的車道。
+- 真實的規則可以做成小提醒:水社壩是木頭路面,不能騎,要下車牽過去;兩座橋附近下坡和彎路多,要慢慢騎;全程戴安全帽。
+- 每停一站,看到的湖形狀不同:北邊比較圓(日),南邊比較彎(月),中間是拉魯島。
+- 現在的介紹寫「台灣最大的湖」:如果把水庫也算進去,曾文水庫比較大,所以新介紹不寫這句。
+
+來源：
+
+- 🟢 拉魯島在湖中央,北半部像日輪、南半部像月鉤,所以叫日月潭(也有書說是因為兩邊水的顏色不同)（介紹、特殊條件）：[觀光署 日月潭拉魯島](https://www.taiwan.net.tw/m1.aspx?sNo=0001114&id=R45)、[維基百科 日月潭](https://zh.wikipedia.org/zh-tw/%E6%97%A5%E6%9C%88%E6%BD%AD)
+- 🟢 拉魯島是邵族祖靈地,不開放登島（介紹、第 1 題）：[觀光署 日月潭拉魯島](https://www.taiwan.net.tw/m1.aspx?sNo=0001114&id=R45)、[南投旅遊網 拉魯島](https://travel.nantou.gov.tw/attractions/lalu-island/)
+- 🟢 追白鹿發現日月潭;族名的意思是人（第 2 題）：[日月潭國家風景區 部落旅遊](https://www.sunmoonlake.gov.tw/guides/ArticlesFull?a=44)、[維基百科 邵族](https://zh.wikipedia.org/zh-tw/%E9%82%B5%E6%97%8F)
+- 🟡 為了發電建壩,從濁水溪上游引水,湖面變大、拉魯島變小（第 3 題）：[維基百科 日月潭](https://zh.wikipedia.org/zh-tw/%E6%97%A5%E6%9C%88%E6%BD%AD)
+- 🟡 抽蓄發電:離峰時抽水回日月潭（第 4 題）：[維基百科 明潭發電廠](https://zh.wikipedia.org/zh-tw/%E6%98%8E%E6%BD%AD%E7%99%BC%E9%9B%BB%E5%BB%A0)、[維基百科 抽水蓄能電站](https://zh.wikipedia.org/zh-tw/%E6%8A%BD%E6%B0%B4%E8%93%84%E8%83%BD%E9%9B%BB%E7%AB%99)
+- 🟢 魚池盆地溫暖溼潤、常有雲霧;紅玉的香味（第 5 題）：[農業部 明潭紅茶情](https://www.moa.gov.tw/ws.php?id=2503461)、[維基百科 台茶18號](https://zh.wikipedia.org/zh-tw/%E5%8F%B0%E8%8C%B618%E8%99%9F)
+- 🟢 四手網的構造和用法;同心橋的造型（第 6 題）：[臺灣記憶 四手網與圓木船](https://tm.ncl.edu.tw/article?u=001_003_0000362568)、[日月潭自行車旅遊網 向山段](https://theme.sunmoonlake.gov.tw/ComeBikeDay/FullPage.aspx?a=324&l=1)
+- 🟢 向山段的路線、景點和注意事項（特殊條件）：[日月潭自行車旅遊網 向山段](https://theme.sunmoonlake.gov.tw/ComeBikeDay/FullPage.aspx?a=324&l=1)、[日月潭自行車旅遊網 環潭路線](https://theme.sunmoonlake.gov.tw/ComeBikeDay/Articles.aspx?a=323&l=1)、[觀光署 向山自行車道](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=A12-00369)
+
+### 清境農場（`qingjing`）
+
+特殊條件「牧羊小幫手」：吹哨子請牧羊犬幫忙，帶 8 隻綿羊回羊圈
+
+- 真實的做法:牧羊人用口令和哨聲指揮。狗繞到羊群的後面或旁邊,慢慢靠近,羊就會往反方向走。
+- 遊戲規則可以這樣做:狗在羊的左邊,羊就往右走;狗離太近,羊會散開;狗停下來,羊群就會自己聚在一起。帶頭的羊進羊圈,其他的羊會跟著進去。
+- 哨聲可以分成三種:去左邊、去右邊、停下來(這是遊戲簡化的,不是清境真正的哨音)。
+- 要注意:只慢慢走,不讓狗追落單的羊,也不咬羊、不嚇羊。曾經有民眾反映趕羊表演會讓羊害怕,農場也調整過表演方式。
+- 羊可以有一兩隻「黑鼻羊」:清境養了瑞士來的瓦萊黑鼻羊,臉和膝蓋附近是黑的,很好認(膝蓋顏色是一般知識,畫之前再看照片)。
+
+來源：
+
+- 🟢 一九六一年成立,安置退伍軍人開墾,種溫帶水果和蔬菜,後來變成觀光農場;草原和綿羊（介紹、第 6 題）：[檔案管理局 走過一甲子的清境農場](https://www.archives.gov.tw/tw/arctw/69-1920.html)、[維基百科 清境農場](https://zh.wikipedia.org/zh-tw/%E6%B8%85%E5%A2%83%E8%BE%B2%E5%A0%B4)
+- 🟢 原名見晴農場,一九六七年因空氣清新、境地優雅改名（第 1 題）：[檔案管理局 走過一甲子的清境農場](https://www.archives.gov.tw/tw/arctw/69-1920.html)、[維基百科 清境農場](https://zh.wikipedia.org/zh-tw/%E6%B8%85%E5%A2%83%E8%BE%B2%E5%A0%B4)
+- 🟢 滇緬地區來的軍人和家人住在這裡,帶來雲南菜和火把節（第 2 題）：[檔案管理局 走過一甲子的清境農場](https://www.archives.gov.tw/tw/arctw/69-1920.html)、[維基百科 清境農場](https://zh.wikipedia.org/zh-tw/%E6%B8%85%E5%A2%83%E8%BE%B2%E5%A0%B4)
+- 🟡 綿羊是群居、反芻動物,會跟隨帶頭的羊（第 3 題、第 5 題、特殊條件）：[維基百科 綿羊](https://zh.wikipedia.org/zh-tw/%E7%B6%BF%E7%BE%8A)
+- 🟡 牧羊犬用眼神和身體的壓迫感控制羊群（第 4 題、特殊條件）：[維基百科 邊境牧羊犬](https://zh.wikipedia.org/zh-tw/%E9%82%8A%E5%A2%83%E7%89%A7%E7%BE%8A%E7%8A%AC)
+- 🟢 清境有牧羊犬趕羊,用口令和哨聲;養瓦萊黑鼻羊;民眾的意見和農場的回應（特殊條件、第 4 題）：[文化部博物之島 清境綿羊秀](https://museums.moc.gov.tw/MocEntrance/Detail?activityId=beef6cfc-6cfa-4316-af13-4e131339dcbe)、[退輔會榮光雙周刊 清境農場](https://epaper.vac.gov.tw/zh-tw/C/3514%7C19/34355/1/Publish.htm)、[公共政策網路參與平臺 綿羊秀](https://join.gov.tw/idea/detail/a08c51a4-0ee9-401f-ae82-03bdd0dcee59)
+
+### 溪頭（`xitou`）
+
+特殊條件「竹林測量員」：比一比，找出竹林裡最高的 3 棵孟宗竹
+
+- 孟宗竹最高大約二十八公尺,差不多九層樓。畫面可以放十到十二根,最高的三根例如十九、十八、十七公尺,其他在十到十五公尺,差距要看得出來。
+- 比高度的方法:竹子的底部要對齊同一條地面線,再比頂端。站在斜坡高處的竹子看起來比較高,可以當作小陷阱,拉到同一條線上就知道了。
+- 也可以數節當線索,但是節數多不一定比較高,要以頂端為準。
+- 孟宗竹的樣子:又粗又直、一根一根分開長、每一節上面長兩根小枝。不能搖、不能在竹子上刻字。
+- 現在的介紹有錯:寫「紅檜神木」像是還站著,溪頭神木在二〇一六年九月已經倒下,現在看到的是躺著的樹。
+
+來源：
+
+- 🟢 溪頭是台灣大學實驗林的一部分;大學池名字的由來和竹橋（介紹、第 2 題）：[觀光署 溪頭自然教育園區](https://www.taiwan.net.tw/m1.aspx?sNo=0001114&id=2101)、[臺大實驗林 溪頭特色景點](https://www.exfo.ntu.edu.tw/xitou/page.php?id=23)、[維基百科 溪頭自然教育園區](https://zh.wikipedia.org/zh-tw/%E6%BA%AA%E9%A0%AD%E8%87%AA%E7%84%B6%E6%95%99%E8%82%B2%E5%9C%92%E5%8D%80)
+- 🟡 竹子是禾本科的草,沒有年輪,各節同時生長（第 1 題）：[維基百科 竹](https://zh.wikipedia.org/zh-tw/%E7%AB%B9)
+- 🟢 神木中空,經濟價值不高所以留下來;二〇一六年倒下（第 3 題、特殊條件）：[觀光署 溪頭自然教育園區](https://www.taiwan.net.tw/m1.aspx?sNo=0001114&id=2101)、[臺大實驗林 溪頭特色景點](https://www.exfo.ntu.edu.tw/xitou/page.php?id=23)、[維基百科 溪頭自然教育園區](https://zh.wikipedia.org/zh-tw/%E6%BA%AA%E9%A0%AD%E8%87%AA%E7%84%B6%E6%95%99%E8%82%B2%E5%9C%92%E5%8D%80)
+- 🟢 空中走廊架在樹冠層,有鳥、松鼠、蕨類和蘭科（第 4 題）：[觀光署 溪頭自然教育園區](https://www.taiwan.net.tw/m1.aspx?sNo=0001114&id=2101)、[臺大實驗林 溪頭特色景點](https://www.exfo.ntu.edu.tw/xitou/page.php?id=23)
+- 🟡 銀杏葉四季的變化（第 5 題）：[臺大實驗林 溪頭特色景點](https://www.exfo.ntu.edu.tw/xitou/page.php?id=23)
+- 🟡 孟宗竹的名字、冬筍、高度和樣子（第 6 題、特殊條件）：[維基百科 孟宗竹](https://zh.wikipedia.org/zh-tw/%E5%AD%9F%E5%AE%97%E7%AB%B9)
+
+### 合歡山（`hehuan`）
+
+特殊條件「高山四季師」：把合歡山四個季節的風景排好
+
+- 順序和答案:春 → 夏 → 秋 → 冬。
+- 春(四、五月):雪融了,粉紅、紅白相間的高山杜鵑開滿山坡。
+- 夏(六到八月):箭竹草原最綠,開很多小野花(玉山石竹、虎杖),晚上看銀河。
+- 秋(十、十一月):山坡變得黃黃的、有點安靜,巒大花楸的葉子變紅,山谷裡鋪滿雲海。
+- 冬(十二到二月):箭竹和冷杉蓋上白雪,整座山變白色。
+- 杜鵑有時候五、六月還在開,所以夏天的圖不要畫杜鵑,免得分不清楚。雪也不是每天都有,可以寫「有時候會下雪」。
+
+來源：
+
+- 🟢 玉山箭竹草原、冬天雪景、武嶺海拔三千二百七十五公尺是開車能到的最高點、可以看雲海（介紹、第 1 題）：[台灣山林悠遊網 合歡山國家森林遊樂區](https://recreation.forest.gov.tw/Forest/RA?typ_id=0300004)、[南投旅遊網 合歡山](https://travel.nantou.gov.tw/article/%E5%90%88%E6%AD%A1%E5%B1%B1%E6%AD%A5%E9%81%93/)、[維基百科 合歡山](https://zh.wikipedia.org/zh-tw/%E5%90%88%E6%AD%A1%E5%B1%B1)、[維基百科 武嶺](https://zh.wikipedia.org/zh-tw/%E6%AD%A6%E5%B6%BA)
+- 🟢 海拔越高氣溫越低,每上升一百公尺約降零點六度（第 2 題）：[玉山國家公園 高山生理](https://www.ysnp.gov.tw/StaticPage/MountainSickness)、[科技大觀園 高山森林的向上遷移](https://scitechvista.nat.gov.tw/Article/c000003/detail?ID=a0921a79-deac-4130-a5f6-b166f8520553)
+- 🟡 高山杜鵑葉片革質、有蠟、葉緣反捲,減少水分蒸發和禦寒;花苞要經過低溫（第 3 題）：[林業及自然保育署 高山杜鵑](https://www.forest.gov.tw/0000014/0071305)
+- 🟡 國際認證暗空公園,少有光害（第 4 題）：[南投旅遊網 合歡山](https://travel.nantou.gov.tw/article/%E5%90%88%E6%AD%A1%E5%B1%B1%E6%AD%A5%E9%81%93/)
+- 🟡 酒紅朱雀、岩鷚是冰河時期的孑遺物種;東峰東側曾有滑雪訓練場（第 5 題、第 6 題）：[台灣山林悠遊網 合歡東峰步道](https://recreation.forest.gov.tw/Trail/RT?tr_id=062)
+- 🟢 四季的景色（特殊條件）：[南投旅遊網 合歡山](https://travel.nantou.gov.tw/article/%E5%90%88%E6%AD%A1%E5%B1%B1%E6%AD%A5%E9%81%93/)、[台灣山林悠遊網 合歡東峰步道](https://recreation.forest.gov.tw/Trail/RT?tr_id=062)、[台灣山林悠遊網 合歡山國家森林遊樂區](https://recreation.forest.gov.tw/Forest/RA?typ_id=0300004)、[維基百科 合歡山](https://zh.wikipedia.org/zh-tw/%E5%90%88%E6%AD%A1%E5%B1%B1)
+
+### 玉山（`yushan`）
+
+特殊條件「玉山登頂隊員」：看天氣和體力安排休息，慢慢走到山頂
+
+- 真實的路線:塔塔加登山口(二千六百公尺左右)→ 走八點五公里 → 排雲山莊(三千四百公尺左右,住一晚)→ 走二點四公里 → 玉山主峰(三千九百五十二公尺)。
+- 要做的選擇,正確答案都是「慢慢來」:一、出發前先在山下住一晚,讓身體習慣;二、走一段就休息、喝水;三、頭痛或想吐,就停下來休息,沒有好就下山;四、下大雨、打雷或颱風,就留在山莊等天氣變好,改天再上去。
+- 越往上越冷,每一百公尺大約降零點六度,所以往上走要加衣服、戴帽子。
+- 快到山頂有一段叫「風口」,是碎石坡,風很大又滑,要扶著旁邊的登山鋼索慢慢走。
+- 下山不算失敗,可以說「懂得回頭,也是很厲害的登山隊員」。真實去爬玉山要先申請入園。
+
+來源：
+
+- 🟢 玉山是台灣最高的山,主峰三千九百五十二公尺,冬天冰雪期長,山頂強風（介紹）：[維基百科 玉山](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E5%B1%B1)、[科技大觀園 高山森林的向上遷移](https://scitechvista.nat.gov.tw/Article/c000003/detail?ID=a0921a79-deac-4130-a5f6-b166f8520553)、[嘉義縣教育網 玉山植物林帶](https://alishan.cyc.edu.tw/1996/yushan/html/ys_sport_1e.htm)
+- 🟡 布農族和鄒族的聖山;玉山名字的由來;板塊擠壓（介紹、第 1 題、第 6 題）：[維基百科 玉山](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E5%B1%B1)
+- 🟢 玉山圓柏在迎風處變成低矮灌木,在避風處可以長成大樹（第 2 題）：[科技大觀園 高山森林的向上遷移](https://scitechvista.nat.gov.tw/Article/c000003/detail?ID=a0921a79-deac-4130-a5f6-b166f8520553)、[嘉義縣教育網 玉山植物林帶](https://alishan.cyc.edu.tw/1996/yushan/html/ys_sport_1e.htm)
+- 🟡 高山症、氧氣量、慢慢上升是最重要的預防方法（第 3 題、特殊條件）：[玉山國家公園 高山症預防](https://www.ysnp.gov.tw/StaticPage/MountainSickness)
+- 🟢 植物隨高度分成五個林帶,由闊葉林變成針葉林（第 4 題）：[玉山國家公園 植物](https://www.ysnp.gov.tw/StaticPage/Plant)、[維基百科 玉山](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E5%B1%B1)、[科技大觀園 高山森林的向上遷移](https://scitechvista.nat.gov.tw/Article/c000003/detail?ID=a0921a79-deac-4130-a5f6-b166f8520553)
+- 🟡 布農族的大洪水故事（第 5 題）：[維基百科 布農族](https://zh.wikipedia.org/zh-tw/%E5%B8%83%E8%BE%B2%E6%97%8F)
+- 🟢 登山路線、排雲山莊、風口碎石坡（特殊條件）：[玉山國家公園 玉山群峰步道注意事項](https://www.ysnp.gov.tw/Trail/7fa5c242-df1a-4a8e-bcab-32dc55b1f7b6?Tab=5)、[維基百科 排雲山莊](https://zh.wikipedia.org/zh-tw/%E6%8E%92%E9%9B%B2%E5%B1%B1%E8%8E%8A)、[維基百科 玉山](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E5%B1%B1)
 
 ### 阿里山（`alishan`）
 
@@ -118,6 +874,234 @@
 - 🟡 海龜要靜靜觀賞,不驚擾（第 5 題、介紹）：[大鵬灣全球資訊網](https://www.dbnsa.gov.tw/)
 - 🟡 三年一科迎王、送王船（第 6 題）：[維基百科 琉球嶼](https://zh.wikipedia.org/zh-tw/%E7%90%89%E7%90%83%E5%B6%BC)
 
+### 彰化扇形車庫（`fanshed`）
+
+特殊條件「轉車台調度員」：轉動轉車台，把 4 輛火車頭送進車庫
+
+- 轉車台:在車庫正前方的圓形坑裡,中間有一段鐵軌,可以三百六十度慢慢轉。
+- 車庫有十二條軌道,像扇子的骨架一樣,全部對準轉車台的中心。
+- 玩法步驟:火車頭開上轉車台停好 → 轉動轉車台,讓上面的鐵軌對準空的車庫軌道 → 火車頭慢慢開進去 → 轉車台轉回來接下一輛。鐵軌沒對準就不能開。
+- 為什麼要轉:蒸汽火車頭只有一邊有駕駛的位置,適合往前開,要靠轉車台調頭;柴油和電力火車頭兩邊都可以開。
+- 車庫又叫「火車頭旅館」,火車頭跑完長路就進來休息、保養。
+- 四輛可以用:黑色蒸汽火車頭兩輛、柴油火車頭一輛、電力火車頭一輛。
+- 現在的介紹沒有錯(一九二二年啟用、台灣唯一保存下來)。
+
+來源：
+
+- 🟢 十二股道、三百六十度轉車盤、火車頭旅館、全台僅存（特殊條件）：[彰化旅遊資訊網 扇形車庫](https://tourism.chcg.gov.tw/AttractionsContent.aspx?id=29&chk=e51a4fad-7be7-43fd-9a61-56939757426f)、[觀光署 扇形車庫](https://www.taiwan.net.tw/m1.aspx?sNo=0001113&id=A12-00401)、[維基百科 彰化扇形車庫](https://zh.wikipedia.org/zh-tw/%E5%BD%B0%E5%8C%96%E6%89%87%E5%BD%A2%E8%BB%8A%E5%BA%AB)
+- 🟡 蒸汽火車頭要靠轉車台調頭（特殊條件）：[維基百科 彰化扇形車庫](https://zh.wikipedia.org/zh-tw/%E5%BD%B0%E5%8C%96%E6%89%87%E5%BD%A2%E8%BB%8A%E5%BA%AB)
+
+### 王功漁港（`wanggong`）
+
+特殊條件「採蚵鐵牛隊」：看潮汐表，趁退潮開鐵牛車去採蚵
+
+- 潮汐表:一天大約有兩次漲潮、兩次退潮,從最高到最低大約六個小時;每天的時間會往後延大約五十分鐘。
+- 畫法:用一條上下彎的線表示海水高低,線往下走就是退潮,走到最低點叫乾潮。
+- 出發時機:海水開始退、泥灘露出來時出發;海水快要漲回來以前就要回到堤防。最低點前後都可以採。
+- 路線:坐鐵牛車過堤防 → 沿著退潮才露出來的路開到蚵田 → 採蚵 → 漲潮前回來。
+- 蚵田的樣子:泥灘上插著一支支蚵架,橫著綁繩子,繩子上一串一串都是蚵殼,蚵仔長在上面(平掛式)。
+- 太早出發水還很深,就在堤防上再等一下;沒有失敗。沿路看到招潮蟹、和尚蟹,看就好,不要抓。
+- 現在的介紹沒有錯。
+
+來源：
+
+- 🟢 配合潮汐、退潮時坐鐵牛車到蚵田;平掛式蚵架（特殊條件）：[彰化旅遊資訊網 芳苑海牛採蚵](https://tourism.chcg.gov.tw/AttractionsContent.aspx?id=438&chk=328889f5-db47-495d-b93f-74dfb263a6c3&l=TW)、[農業易遊網 陽光水棧](https://ezgo.ardswc.gov.tw/zh-tw/spot/929/)、[教育部綠色學校 王功採蚵車之行](https://www.greenschool.moe.edu.tw/gs2/partner/item.aspx?k=1B6FBB9100D710E334DB0FD93699FEB9)、[農業部 王功漁港](https://www.moa.gov.tw/ws.php?id=2445781)
+- 🟡 漲潮退潮的週期（特殊條件）：[維基百科 潮汐](https://zh.wikipedia.org/zh-tw/%E6%BD%AE%E6%B1%90)
+
+### 西螺大橋（`xiluo`）
+
+特殊條件「大橋組裝師」：把鋼架一節一節接起來，讓大橋通到對岸
+
+- 鋼架:全橋有三十一節,每一節長六十多公尺,是用鋼條組成一個接一個的三角形(華倫式桁架),人和車從鋼架中間穿過去。
+- 真實的蓋法:水泥橋墩先蓋好(一九四一年),鋼架十多年後才從美國運來;一九五二年從北邊和南邊同時往中間接,最後在中間接起來。
+- 玩法順序:一、橋墩已經站在水裡 → 二、從兩岸把鋼架一節一節放到橋墩上 → 三、鋼架用鉚釘接牢 → 四、鋪上橋面 → 五、通車。遊戲可以縮成六到八節。
+- 為什麼用三角形:三角形不容易變形,用比較少的鋼就很堅固。
+- 以前橋上也有台糖小火車的鐵軌,汽車和火車一起走,一九七九年拆掉。
+- 顏色:剛通車時是灰綠色,一九六二年改灰色,一九八六年以後是紅色。
+- 二〇二五年起封閉整修,預計二〇二六年十二月完工,開工時再查一次是不是已經重新開放。
+- 現在的介紹有錯:「銀灰色的鋼鐵大橋」要改成「紅色的鋼鐵大橋」。長度、一九五三年通車、「遠東第一大橋」都對。
+
+來源：
+
+- 🟢 三十一節華倫式鋼桁架;一九四一年橋墩、一九五二年鋼架、一九五三年通車（特殊條件）：[檔案管理局 西螺大橋:遠東第一大橋在臺灣](https://www.archives.gov.tw/tw/arctw/69-1751.html)、[彰化縣政府 西螺大橋維修補強](https://www.chcg.gov.tw/ch2/newsdetail.aspx?bull_id=419145)、[維基百科 西螺大橋](https://zh.wikipedia.org/zh-tw/%E8%A5%BF%E8%9E%BA%E5%A4%A7%E6%A9%8B)
+- 🟡 從南北兩端往中間架設;橋的顏色(灰綠、灰、一九八六年起紅色)（特殊條件）：[維基百科 西螺大橋](https://zh.wikipedia.org/zh-tw/%E8%A5%BF%E8%9E%BA%E5%A4%A7%E6%A9%8B)
+- 🟢 現在是紅油漆（特殊條件）：[中央研究院 西螺大橋的故事](https://digiarch.sinica.edu.tw/content/subject/resource_content.jsp?id=4764)、[維基百科 西螺大橋](https://zh.wikipedia.org/zh-tw/%E8%A5%BF%E8%9E%BA%E5%A4%A7%E6%A9%8B)
+- 🟡 封閉整修,預計民國一一五年十二月完工（特殊條件）：[彰化縣政府 西螺大橋維修補強](https://www.chcg.gov.tw/ch2/newsdetail.aspx?bull_id=419145)
+
+### 檜意森活村（`hinoki`）
+
+特殊條件「日式木屋管理員」：在木屋裡找到 5 樣以前的東西
+
+- 一、玄關的鞋櫃:一進門先脫鞋,再踏上比較高的木地板。
+- 二、紙拉門(襖):木框兩面貼紙,不透光;拉開來,兩個小房間就變成一個大房間。
+- 三、押入:大約一張榻榻米大的壁櫥,用來收棉被。
+- 四、床之間:客廳角落凹進去的小空間,掛一幅畫軸、放一瓶花;名字有「床」,但不是睡覺的地方。
+- 五、棟札:藏在屋頂梁上的木牌,寫著房子蓋好的日期;整修時真的找到四塊。
+- 備用:榻榻米、木柱上烙印的「臺灣總督府營林局」字樣、屋脊上的鬼瓦、外牆一片片橫著的雨淋板。
+- 找到一樣就說明它的用途;看得到的東西用點的就好,不要讓玩家搬走或爬上屋頂。
+- 現在的介紹沒有錯(阿里山林業人員宿舍、一九一二年鐵路通車)。
+
+來源：
+
+- 🟢 玄關、押入、襖、座敷、雨淋板、鬼瓦的用途（特殊條件）：[林業保育署嘉義分署 日式建築介紹](https://chiayi.forest.gov.tw/0000715)、[林業及自然保育署阿里山林鐵處 檜意森活村特色館舍](https://afrch.forest.gov.tw/0000272)
+- 🟢 床之間掛畫軸、插花（特殊條件）：[維基百科 床之間](https://zh.wikipedia.org/zh-tw/%E5%BA%8A%E4%B9%8B%E9%96%93)、[林業及自然保育署阿里山林鐵處 檜意森活村特色館舍](https://afrch.forest.gov.tw/0000272)
+- 🟡 四塊棟札和營林局烙印（特殊條件）：[農業部 檜意森活村活化成果](https://www.moa.gov.tw/ws.php?id=2446105)
+- 🟢 林業宿舍、檜木建造;鐵路一九一二年通車（特殊條件）：[觀光署 檜意森活村](https://www.taiwan.net.tw/m1.aspx?sNo=0001117&id=A12-00445)、[維基百科 檜意森活村](https://zh.wikipedia.org/zh-tw/%E6%AA%9C%E6%84%8F%E6%A3%AE%E6%B4%BB%E6%9D%91)、[維基百科 阿里山林業鐵路](https://zh.wikipedia.org/zh-tw/%E9%98%BF%E9%87%8C%E5%B1%B1%E6%9E%97%E6%A5%AD%E9%90%B5%E8%B7%AF)
+
+### 鹿谷凍頂茶園（`donding`）
+
+特殊條件「製茶學徒」：照順序做茶，把茶葉揉成小球的樣子
+
+- 順序:1. 採下嫩葉 → 2. 日光萎凋(曬太陽,讓葉子變軟) → 3. 室內萎凋和攪拌(葉子邊緣互相摩擦,開始有香味) → 4. 殺菁(用高溫炒,讓發酵停下來) → 5. 初乾 → 6. 團揉(用布把茶葉包成一大球,一直滾、一直壓,再打開弄散,重複很多次) → 7. 乾燥 → 8. 烘焙。
+- 遊戲可以簡化成 5 步:採茶 → 曬太陽 → 攪拌 → 高溫炒 → 用布包起來揉成小球,最後烘乾。順序不能換。
+- 「揉成小球」的重點是布包:不是用手一顆一顆搓,是整包一起滾,茶葉才慢慢捲緊。
+- 做好的樣子:緊緊的小球,墨綠色、有光澤;泡出來的茶是金黃色,有烘焙的香味。
+- 「發酵」在這裡是茶葉和空氣作用(氧化),凍頂烏龍大約 25~30%。
+- 現在的介紹沒有錯;「揉捻」說得更準是「團揉」(用布包著揉)。
+
+來源：
+
+- 🟢 凍頂烏龍的製程和外觀（特殊條件）：[茶及飲料作物改良場 凍頂烏龍茶](https://www.tbrs.gov.tw/ws.php?id=3784&print=Y)、[農業知識入口網 凍頂烏龍茶](https://kmweb.moa.gov.tw/subject/subject.php?id=43237)、[維基百科 凍頂烏龍茶](https://zh.wikipedia.org/zh-tw/%E5%87%8D%E9%A0%82%E7%83%8F%E9%BE%8D%E8%8C%B6)
+- 🟡 萎凋、攪拌、殺菁的作用;發酵程度（特殊條件）：[茶及飲料作物改良場 臺灣特色茶製程](https://www.tbrs.gov.tw/ws.php?id=4748&print=Y)
+
+### 玉井芒果山（`yujing`）
+
+特殊條件「芒果套袋員」：幫芒果套上袋子，等熟了再採
+
+- 套袋時間:果實長到像雞蛋大小時就要套好。每一串只留 1~2 顆漂亮的,其他先拿掉。
+- 袋子要選對:愛文芒果(紅皮)用透光的白色紙袋,因為要照到光才會變紅;金煌芒果(黃皮)用不透光的牛皮紙袋。這可以當小知識或小挑戰。
+- 套的方法:果實放在袋子中間,袋口沿著果梗捲緊,不讓雨水和小蟲跑進去。
+- 為什麼要套:擋住東方果實蠅,也可以少噴農藥。
+- 什麼時候採:愛文要掛在樹上等熟了、變紅再採(叫「在欉紅」),農夫每天隔著袋子一顆一顆看。等待的畫面可以用袋子透出來的顏色:綠 → 橘紅 → 紅。
+- 愛文大約 6~7 月採收。太早採就讓玩家再等一下,沒有失敗。
+- 現在的介紹是對的:農業部寫玉井每年約 1 萬公噸,是全國第一,也叫「芒果之鄉」。
+
+來源：
+
+- 🟡 套袋時間、袋子種類、套法和目的（特殊條件）：[農業知識入口網 舒果、套袋](https://kmweb.moa.gov.tw/subject/subject.php?id=10859)
+- 🟡 愛文在樹上熟了才採,每天隔袋檢查;套袋保護（特殊條件）：[農業知識入口網 臺南玉井芒果](https://kmweb.moa.gov.tw/theme_data.php?theme=news&sub_theme=agri_life&id=55256)、[維基百科 愛文芒果](https://zh.wikipedia.org/zh-tw/%E6%84%9B%E6%96%87%E8%8A%92%E6%9E%9C)
+- 🟡 玉井產量全國第一、芒果之鄉（特殊條件）：[農業部 芒果夏鮮嚐](https://www.moa.gov.tw/ws.php?id=2503150)
+
+### 奇美博物館（`chimei`）
+
+特殊條件「提琴耳朵王」：聽聲音，分清楚小提琴和大提琴
+
+- 分辨方法:小提琴是提琴家族裡最小、聲音最高的,聽起來又亮又細;大提琴大很多,聲音低,聽起來厚厚的、很溫暖,常有人說它最像人的聲音。
+- 四條弦的音(從低到高),程式做聲音可以直接用:小提琴 G3、D4、A4、E5;大提琴 C2、G2、D3、A3。大提琴的音不要超過 A3 太多,不然會和小提琴混在一起。
+- 每題放一小段旋律(大約 4~6 個音),兩種琴各用自己的音域。第一題差很多,後面再放近一點。
+- 畫面提示:小提琴夾在肩膀和下巴中間拉;大提琴立在地上,用一根琴腳撐著,坐著拉。
+- 答錯就再放一次,一起出現兩種琴的聲音比比看。
+- 現在的介紹沒有錯:館裡的提琴目前超過 1,380 把,觀光署和臺師大都寫數量是世界第一。
+
+來源：
+
+- 🟡 小提琴最小、音最高,定弦 G D A E,夾在肩和下巴之間（特殊條件）：[維基百科 小提琴](https://zh.wikipedia.org/zh-tw/%E5%B0%8F%E6%8F%90%E7%90%B4)
+- 🟡 大提琴定弦 C2 G2 D3 A3,有琴腳,坐著演奏（特殊條件）：[維基百科 大提琴](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%8F%90%E7%90%B4)
+- 🟢 提琴收藏一千三百多把,世界第一（特殊條件）：[臺師大 絕色名琴](https://pr.ntnu.edu.tw/ntnunews/index.php?mode=data&id=5703&type_id=74)、[觀光署 奇美博物館](https://www.taiwan.net.tw/m1.aspx?id=2574&sNo=0001016)、[傳藝中心 傳藝online 奇美](https://magazine.ncfta.gov.tw/News_Content2.aspx?n=3135&s=103498&psn=103503)、[維基百科 奇美博物館](https://zh.wikipedia.org/zh-tw/%E5%A5%87%E7%BE%8E%E5%8D%9A%E7%89%A9%E9%A4%A8)
+
+### 美濃客家小鎮（`meinong`）
+
+特殊條件「油紙傘畫師」：畫一把自己設計的油紙傘
+
+- 畫的畫面:傘打開、從上往下看是一個大圓,有一根一根的竹傘骨從中間往外放射,可以當作分格的線。
+- 真的做法:竹子泡水一個月、曬乾 → 削成傘骨、穿線接起來 → 把棉紙浸柿子油,貼在傘骨上 → 等乾 → 在傘面上畫畫 → 塗桐油防水 → 裝上傘柄。所以是「先畫畫,再上油」。
+- 畫好後可以加一步「刷桐油」:傘面變得亮亮的、有一點透光,然後在雨裡撐開,雨滴會滑下來。
+- 常見的圖案:花、鳥、山水、人物。也可以讓玩家自己畫。
+- 有意思的小知識:「油紙」的聲音像「有子」,打開的傘又是圓圓的,所以客家人在成年和結婚時會送一對紙傘,當作祝福。
+- 現在的介紹大致沒有錯;「約一百年前傳到美濃」和搜尋到的「日治大正年間」相合,但是那份資料是 PDF,沒有打開讀過,標成比較沒把握。
+
+來源：
+
+- 🟢 做傘的順序:傘骨、柿子油貼紙、桐油防水（特殊條件）：[雲林科技大學 紙傘師傅訪談](https://teacher.yuntech.edu.tw/yangyf/csd/99y.html)、[教育部辭典 紙傘](https://pedia.cloud.edu.tw/Entry/Detail/?title=%E7%B4%99%E5%82%98&search=%E7%B4%99%E5%82%98)、[維基百科 油紙傘](https://zh.wikipedia.org/zh-tw/%E6%B2%B9%E7%B4%99%E5%82%98)
+- 🟢 在傘面手繪花鳥、人物;遊客可以自己畫傘（特殊條件）：[教育部辭典 紙傘](https://pedia.cloud.edu.tw/Entry/Detail/?title=%E7%B4%99%E5%82%98&search=%E7%B4%99%E5%82%98)、[客委會 客庄小旅行 美濃](https://romantichakka.hakka.gov.tw/hakkatours/TourExpert?a=1202&fromlist=1&id=1212)、[高雄畫刊 美濃印象](https://takao.kcg.gov.tw/article/2276)
+- 🟢 油紙和有子諧音,成年、結婚送一對紙傘（特殊條件）：[高雄畫刊 美濃印象](https://takao.kcg.gov.tw/article/2276)、[六堆客家文化園區 油紙傘](https://thcdc.hakka.gov.tw/8348/8349/8354/10298/)、[維基百科 油紙傘](https://zh.wikipedia.org/zh-tw/%E6%B2%B9%E7%B4%99%E5%82%98)
+
+### 旗山老街（`qishan`）
+
+特殊條件「香蕉列車裝貨員」：把香蕉一串一串，剛剛好裝滿車廂
+
+- 香蕉的樣子:一整棵採下來的一大串叫「果房」,上面一層一層的叫「果把」(像一隻手),一根叫「果指」。拼的時候用「果把」當一塊,有 3 根、4 根、5 根等不同大小,彎的方向也不同。
+- 顏色畫綠色到黃綠色比較合理(要運很遠),不過這一點沒有查到來源,先當作畫圖建議。
+- 車廂:旗山的鐵路是糖廠的「五分車」(軌道比較窄的小火車),叫旗尾線;車廂畫成小小的貨車,前面是蒸汽小火車頭。
+- 路線可以當故事:旗山車站 → 九曲堂 → 高雄港 → 坐船到日本。
+- 香蕉的皮很薄,裝的時候要輕輕放、不要壓,可以當成玩法提示(放好才算,不用用力塞)。
+- 現在的介紹沒有錯:旗山車站 1910 年蓋好,旗尾線運甘蔗和糖,也是香蕉運出去的路線;老街的拱廊叫「石拱圈亭仔腳」。
+- 真的運香蕉時會先分級、包裝(裝進籠子),遊戲簡化成直接放進車廂;想更像真的,可以把格子畫成竹籠。
+
+來源：
+
+- 🟢 旗山香蕉靠糖鐵旗尾線集中,再送到港口、日本;要分級和包裝（特殊條件）：[國史館臺灣文獻館 日治時期旗山香蕉的物流網絡(摘要)](https://www.th.gov.tw/News_Content/128/5814/)、[高雄畫刊 旗山](https://takao.kcg.gov.tw/article/524)、[農業知識入口網 旗山香蕉](https://kmweb.moa.gov.tw/theme_data.php?theme=news&sub_theme=agri_life&id=55264)
+- 🟢 旗尾線、五分車、旗山車站的歷史（特殊條件）：[高雄畫刊 旗山](https://takao.kcg.gov.tw/article/524)、[高雄畫刊 旗山糖鐵故事館](https://takao.kcg.gov.tw/article/2272)、[維基百科 旗山車站](https://zh.wikipedia.org/zh-tw/%E6%97%97%E5%B1%B1%E8%BB%8A%E7%AB%99)
+- 🟡 日治時期用火車裝載香蕉的照片(臺中)（特殊條件）：[國家圖書館臺灣記憶 香蕉火車](https://tm.ncl.edu.tw/article?u=001_004_0000363662)
+- 🟡 香蕉的果房、果把、果指（特殊條件）：[維基百科 香蕉](https://zh.wikipedia.org/zh-tw/%E9%A6%99%E8%95%89)
+- 🟢 石拱圈亭仔腳（特殊條件）：[高雄畫刊 旗山](https://takao.kcg.gov.tw/article/524)、[維基百科 旗山老街](https://zh.wikipedia.org/zh-tw/%E6%97%97%E5%B1%B1%E8%80%81%E8%A1%97)
+
+### 恆春古城（`hengchun`）
+
+特殊條件「四城門嚮導」：走一圈，找齊東、西、南、北四座城門
+
+- 四座城門都還在,是台灣現存的古城裡唯一四座城門都保留的。
+- 東門:可以走上城牆,有砲台和城垛,城外還看得到護城河(城壕)的痕跡。
+- 南門:也叫「明都門」,四座裡最完整,城門上有翹起來的屋頂(後來重建的),在鎮上最容易看到。
+- 西門:登上城牆的斜坡(踏道)保存得比較好,門上沒有城樓。
+- 北門:正對虎頭山,是以前的「官道」入口,有樓梯可以走上去,也沒有城樓。
+- 建議的走法:西門 → 南門 → 東門 → 北門,繞一圈。古城牆一圈大約二千六百公尺。
+- 分辨方法:有城樓的是南門和東門(東門的城樓後來壞過,畫圖前要再看近照);沒有城樓的是西門和北門。
+- 現在的介紹有錯:「厚厚的石頭城牆」不對,城牆是用石灰、泥土和磚砌成的,石頭是門上的題字石板。
+
+來源：
+
+- 🟢 一八七五年開工,一八七九年完工;四座城門和各門的特色（特殊條件）：[大鵬灣國家風景區 恆春古城門](https://www.dbnsa.gov.tw/attraction/AttractionPage?a=206)、[觀光署 恆春鎮](https://www.taiwan.net.tw/m1.aspx?sNo=0042291&uid=58)、[維基百科 恆春縣城](https://zh.wikipedia.org/zh-tw/%E6%81%86%E6%98%A5%E5%8F%A4%E5%9F%8E)
+- 🟢 城牆以磚、石灰土砌築;建議的徒步路線（特殊條件）：[國民健康署 東門城牆走道](https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=564&pid=9178)、[維基百科 恆春縣城](https://zh.wikipedia.org/zh-tw/%E6%81%86%E6%98%A5%E5%8F%A4%E5%9F%8E)
+
+### 霧台魯凱石板屋（`wutai`）
+
+特殊條件「石板屋工匠」：用一片一片的石板，疊好一間石板屋
+
+- 拼的順序:一、在緩坡上挖平一塊地;二、用石板一片一片疊出兩邊和後面的厚牆(不用水泥);三、立柱子、架上木頭橫樑;四、豎起大片石板當前面的牆,留門和窗;五、鋪屋頂:先鋪木板,再鋪石板;六、屋裡的地上也鋪石板。
+- 屋頂的石板要像百步蛇的鱗片一樣,上面一片壓住下面一片,雨水才會順著流下去,不會漏水。所以要從屋簷往上鋪。
+- 石板是當地的板岩和頁岩,本來就容易裂成一片一片。又黑又重、敲起來聲音清脆的比較硬,適合做屋頂、柱子和地板;顏色淺、比較輕的容易碎,用在不重要的地方。
+- 頭目和貴族的家,屋簷下面有雕刻的木板。遊戲裡只畫普通的家,不要讓玩家隨便雕頭目的圖案。
+- 硬石和軟石的說法來自排灣族老七佳部落的資料,魯凱族的做法很相近。現在的介紹沒有發現錯誤,可以補一句「屋頂的橫樑是木頭」。
+
+來源：
+
+- 🟢 石板屋的材料、蓋法、屋頂像百步蛇鱗片可以排雨水（特殊條件）：[維基百科 石板屋](https://zh.wikipedia.org/zh-tw/%E7%9F%B3%E6%9D%BF%E5%B1%8B)、[文化資產局 石板屋聚落](https://twh.boch.gov.tw/taiwan/intro.aspx?id=16&lang=zh_tw)
+- 🟡 魯凱族石板屋的部位:疊起來的石板、柱子、屋樑、木板、剷平的地基（特殊條件）：[臺東大學山海部落中心 石板屋回憶](https://outdoor.nttu.edu.tw/projects/chensslatehouse/)
+
+### 和平島公園（`heping`）
+
+特殊條件「海蝕觀察員」：照順序，看海浪和風怎麼做出蘑菇石
+
+- 五步的順序:一、很久以前,沙子在海底一層一層堆起來,變成砂岩,裡面藏著一顆一顆特別硬的部分(含比較多碳酸鈣);二、地殼往上抬,岩石露出海面;三、海浪、雨水和東北季風開始磨掉岩石;四、軟的地方先被磨掉,硬的地方留下來,石頭上面大、下面細;五、脖子越來越細,就變成蘑菇的樣子。
+- 重點一句話:「硬的留下來,軟的先不見」。
+- 可以順便說豆腐岩:岩石有直直和橫橫的裂縫,海水沿著裂縫挖出溝,就切成一塊一塊的。
+- 再磨下去,脖子會斷掉,所以不能爬、不能摸。
+- 現在的介紹是對的(海浪加上東北季風)。
+
+來源：
+
+- 🟢 和平島的蕈狀岩、豆腐岩來自東北季風侵蝕、地殼抬升和海蝕（特殊條件）：[臺灣地景保育網 和平島地質公園](https://landscape.forest.gov.tw/Front/LandscapeConservation/News.aspx?id=S9EKPDmVPKo%253D&page=8&Sn=7)、[鼻頭國小 鬼斧神工](https://www.pitoues.ntpc.edu.tw/p/412-1000-724.php)
+- 🟢 蕈狀岩頭部含較多碳酸鈣比較硬,頸部比較軟先被侵蝕（特殊條件）：[教育百科 蕈岩](https://pedia.cloud.edu.tw/Entry/Detail?title=%E8%95%88%E5%B2%A9)、[鼻頭國小 鬼斧神工](https://www.pitoues.ntpc.edu.tw/p/412-1000-724.php)、[維基百科 蕈狀岩](https://zh.wikipedia.org/zh-tw/%E8%95%88%E7%8B%80%E5%B2%A9)
+
+### 潮境公園與海科館（`chaojing`）
+
+特殊條件「潮間帶觀察員」：跟著解說員，在潮間帶找到 5 種生物，只看不帶走（查證後改過：潮境的潮間帶是保育區，真的去要先申請，而且一定要由合格的解說員帶領；每年 11 月到隔年 3 月不開放。條件加上「跟著解說員」，才不會讓人以為可以自己跑進去。）
+
+- 五種生物和可以找的地方:一、藤壺(像小火山,一群黏在比較高、比較乾的石頭上);二、寄居蟹(背著螺殼,在潮池裡走);三、陽隧足(五隻細細長長的手,躲在石頭下面,手斷了會再長);四、海參(像小黃瓜,在潮池底吃沙子裡的東西);五、石蓴等綠藻(春天像綠色地毯鋪在石頭上)。
+- 位置:高處常常露出水面,住藤壺和石蓴;低處一直溼溼的,住陽隧足和海星。
+- 規則:不翻動、不抓起來、不帶走貝殼;石頭很滑,要穿防滑的鞋。遊戲用放大鏡或蹲下來看就好。
+- 遊戲裡不用寫季節限制,任何一天都能玩;可以由解說員說一句「冬天要讓這裡休息」。真的開放時間是四月到十月,每天早上七點到下午六點。
+- 沒有找到潮境官方列出這五種的清單,是照一般潮間帶的資料挑的,做之前請再確認寄居蟹和海參。
+- 現在的介紹是對的(保育區、用北部火力發電廠改建)。
+
+來源：
+
+- 🟡 保育區不能採捕;四到十月經許可、由合格解說人員帶領才能進入潮間帶（特殊條件）：[基隆市海洋保護區 望海巷潮境海灣](https://mpa.klcg.gov.tw/cp.aspx?n=7486)
+- 🟡 海科館在八斗子辦潮間帶觀察;春天石頭上覆蓋綠藻,石頭溼滑（特殊條件）：[國立海洋科技博物館 潮間帶觀察家](https://www.nmmst.gov.tw/chhtml//newsdetail/556/5817/0)
+- 🟡 藤壺、石蓴在高處,陽隧足、海星在低處;陽隧足的腕會再生;海參過濾沙子中的東西吃（特殊條件）：[維基百科 潮間帶](https://zh.wikipedia.org/zh-tw/%E6%BD%AE%E9%96%93%E5%B8%B6)、[維基百科 蛇尾](https://zh.wikipedia.org/zh-tw/%E9%99%BD%E9%9A%A7%E8%B6%B3)、[維基百科 海參](https://zh.wikipedia.org/zh-tw/%E6%B5%B7%E5%8F%83)、[維基百科 寄居蟹](https://zh.wikipedia.org/zh-tw/%E5%AF%84%E5%B1%85%E8%9F%B9)
+- 🟡 海科館由北部火力發電廠改建（特殊條件）：[維基百科 國立海洋科技博物館](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E7%AB%8B%E6%B5%B7%E6%B4%8B%E7%A7%91%E6%8A%80%E5%8D%9A%E7%89%A9%E9%A4%A8)
+
 ### 富士山（`fuji`）
 
 特殊條件「倒過來的富士山」：在湖面上，找到倒過來的富士山
@@ -162,23 +1146,156 @@
 
 - 🟢 用木板攪溫泉降溫(湯もみ);自然湧出量日本第一（特殊條件）：[日本國土交通省 草津溫泉](https://www.mlit.go.jp/tagengo-db/H30-00374.html)、[維基百科 草津温泉](https://ja.wikipedia.org/wiki/%E8%8D%89%E6%B4%A5%E6%B8%A9%E6%B3%89)
 
-## 🟡 清單（18 條，沒有把握的先看這裡）
+## 🟡 清單（151 條，沒有把握的先看這裡）
 
+- 淡水老街:阿給的名字和做法
+- 淡水老街:魚酥:漁獲太多、冰庫不夠才研發(另一個說法是不小心炸了第二次)
+- 淡水老街:滬是圍石捕魚;另有原住民語的說法
+- 淡水老街:淡水河道淤積,大型船舶出入不便
+- 紅毛城:方形、牆厚、外石內磚、穹窿互相垂直
+- 漁人碼頭:斜張橋靠橋塔和鋼纜拉起橋面
+- 漁人碼頭:浮動碼頭隨潮水上下;取代淤塞的舊漁港;一八八七年海底電報線
+- 漁人碼頭:日落時藍光被散射,剩紅橙色
+- 漁人碼頭:淡江大橋二〇二六年五月十二日通車
+- 紅樹林:單寧氧化變紅褐色,樹皮做染料;鹽度高、土質鬆軟適合胎生
+- 紅樹林:根過濾鹽分,老葉脫落排鹽
+- 紅樹林:雄招潮蟹一大一小的螯,揮螯得名
+- 紅樹林:白花、名字來自像筆的幼苗
+- 八里渡船頭:觀音山是火山、安山岩、名字的兩種說法;福佑宮用觀音山石砌成
+- 八里渡船頭:孔雀蛤吃浮游生物、養殖不用飼料
+- 台北101:颱風的擺幅容易大於地震;蘇迪勒一百公分
+- 台北101:八層一節、八代表好運;外圓內方的銅錢
+- 台北101:三百八十根基樁打進岩盤;台北盆地以前是湖,積了沉積物
+- 台北101:雙層玻璃擋住一半的熱;LEED 綠建築
+- 中正紀念堂:八十四階加五階,代表八十九歲
+- 中正紀念堂:戲劇院廡殿頂、音樂廳歇山頂和山牆
+- 中正紀念堂:荷蘭手工製管風琴,四千一百七十二根管子
+- 艋舺龍山寺:廣場石板以前用來壓船艙
+- 艋舺龍山寺:艋舺是平埔族語的獨木舟
 - 故宮博物院:近七十萬件,大多是皇宮舊藏;一九六五年在台北開幕;北溝庫房和 U 形山洞
 - 故宮博物院:書畫每三個月更換(原因是怕光,一般的保存原則)
 - 士林夜市:大餅包小餅的做法
 - 士林夜市:竹籤丟進垃圾桶(生活常識)
+- 北投溫泉:北投的意思是女巫
+- 北投溫泉:圖書館用木材抵抗硫磺氣,台灣首座綠建築圖書館
+- 北投溫泉:溫泉蛋的溫度、時間和樣子
+- 台北市立動物園:圓山不能擴建,一九八六年遷到木柵;林旺和車隊
+- 台北市立動物園:黑腳企鵝住在南部非洲海岸,叫聲像驢
+- 台北市立動物園:大貓熊的拇指、一半以上時間吃竹子
+- 台北市立動物園:長頸鹿七塊頸椎,每一塊很長;舌頭四十五公分
+- 台北市立動物園:各種動物在哪一區(台灣黑熊的展區依「台灣原生動物」推定)
+- 貓空:鐵觀音是半發酵的烏龍茶;在台灣是一種製法
+- 貓空:包種茶因為用紙包起來得名
+- 貓空:茶區的古道是為了運茶葉而建
+- 大稻埕:南北貨的意思,名稱和「郊」有關是其中一種說法
+- 陽明山擎天崗:水牛已經野化,防衛心強,靠近可能攻擊(維基寫成農民寄養的牛,以氣象署引用國家公園的說法為準)
+- 九份老街:豎崎路是陡坡的意思,三百多階
+- 九份老街:輕便路以前跑台車,通到五番坑
+- 九份老街:「番」是號,九份有十個坑;坑口吹涼風、有青蛙
+- 九份老街:從基隆河的砂金往上游找到金礦
+- 平溪天燈:十分瀑布的水氣和彩虹,又叫彩虹淵
+- 野柳地質公園:豆腐岩來自兩組垂直的裂縫;薑石的樣子
+- 野柳地質公園:地名來自西班牙文「魔鬼」的說法
+- 烏來瀑布:溪水下切力量強,形成河谷、斷崖、瀑布
+- 烏來瀑布:烏來杜鵑的原生地被翡翠水庫淹沒
+- 金山老街:地瓜是塊根,藤匍匐地面,葉心形
+- 金山老街:金山溫泉屬於大屯火山群
+- 金山老街:鴨肉攤自助端菜
+- 基隆廟口夜市:鼎邊趖的做法和「趖」的意思
+- 基隆廟口夜市:甜不辣是魚漿做的,和日本天婦羅不同;廟口有 3 家天婦羅
+- 基隆廟口夜市:泡泡冰的做法和口感
+- 基隆廟口夜市:雞籠改名基隆,取「基地昌隆」;舊名的兩種說法
+- 石門水庫:戽斗形底部、後池消能
+- 石門水庫:颱風時水位和放水的實際例子;水庫功能
+- 石門水庫:大漢溪三萬年前被襲奪,在石門轉彎
+- 石門水庫:桃園埤塘最多 8,846 個
+- 拉拉山:霧林帶水氣凝結成霧
+- 拉拉山:福巴越嶺步道原是泰雅族社路
+- 大溪老街:鯉躍龍門、葫蘆、牡丹的意思;門面材料
+- 大溪老街:桃園大圳引水後水位下降,大船上不來
+- 北埔老街:金廣福:廣東、福建合股;原是賽夏族地區
+- 北埔老街:姜阿新洋樓招待外國茶商
+- 內灣老街:內灣戲院是給伐木工、礦工的休閒場所;五百個座位
+- 內灣老街:野薑花粽用葉子包、根磨粉;名字由來;像白蝴蝶
+- 內灣老街:螢火蟲發光求偶
+- 內灣老街:蒸汽火車加水站,水源是東窩溪
+- 新竹南寮漁港:魚鱗天梯取代消波塊,消浪又能看海
+- 新竹南寮漁港:風城的別名
+- 新竹南寮漁港:米粉十月到十二月風乾最好
+- 新竹南寮漁港:風箏的骨架、尾巴、線的角度
+- 新竹南寮漁港:舊港淤塞,南寮漁港也要候潮出港,後來另建新港;離機場 1 公里
+- 獅頭山:水濂洞、梵音寺名稱;糯米橋 1918 年;石子溪有壺穴
+- 獅頭山:壺穴的形成
+- 獅頭山:油桐又叫五月雪,種子和各部分有毒
+- 獅頭山:中港溪碰到獅頭山轉向西流
+- 南庄老街:巷寬約兩米
+- 南庄老街:乃木崎名稱
+- 南庄老街:一九三五年地震後重建,兩層日式木造街屋
+- 南庄老街:康濟吊橋看大東河、南河匯流成中港溪
+- 南庄老街:巴斯達隘在向天湖,芒草結驅邪,每兩年一次
+- 南庄老街:青帶鳳蝶吸水習性
+- 三義木雕街:用鐵棒戳地聞樟樹香味找樹頭;樟樹頭是煉樟腦留下的
+- 三義木雕街:樟木芳香、抗蟲害、耐水溼,可以做家具、造船、雕刻;可提煉樟腦
+- 三義木雕街:館內屏風用甲蟲幼蟲咬過的木頭切片做成,蛹道變成凹槽
+- 三義木雕街:三義是冬天天氣的分界,冬季多霧稱霧鄉
+- 三義木雕街:木雕順序:樣圖、鋸外形、粗胚、細修、刻羽毛、打底上色(野鳥木雕的做法)
+- 三義木雕街:吳羅松擅長刻老虎;樟樹頭是最早的材料;木鴨外銷
 - 高美濕地:退潮時招潮蟹出來覓食(一般習性)
+- 逢甲夜市:雞排的做法、口味、辣度、切或不切
+- 逢甲夜市:珍珠用樹薯澱粉做;樹薯有長圓柱形的塊根
+- 逢甲夜市:筏子溪的名字來自竹筏;平地河川,河床寬淺,流經西屯區
+- 彩虹眷村:不打草稿、清晨四點起床、題材、牆上的標語
+- 彩虹眷村:彩虹出現在背對太陽的方向
+- 武陵農場:十月到十一月生蛋,用砂石蓋住;泥沙多會讓卵死亡;吃水生昆蟲
+- 武陵農場:山谷地形、賞櫻、武陵和七家灣的名字
+- 武陵農場:河烏、鉛色水鶇是水域乾淨度的指標
+- 谷關溫泉:一九〇七年發現,舊名明治溫泉
+- 谷關溫泉:變質岩區溫泉,雨水滲入地底被地熱加溫,沿裂隙湧出
+- 谷關溫泉:大甲溪坡度陡、落差大,有多座水壩和電廠
 - 鹿港老街:老街前面開店、後面臨河卸貨
 - 鹿港老街:半邊井留一半給沒能力挖井的人
 - 鹿港老街:不見天街的棚子,一九三四年拓寬時拆除
 - 鹿港老街:鳳眼糕的形狀和材料
+- 八卦山大佛:利用上升氣流升高再滑翔;外形;十月從恆春半島南下
+- 八卦山大佛:山上曾有定軍寨,地勢不高但視野好
+- 八卦山大佛:彰化肉圓外皮用番薯粉,先蒸再炸
+- 日月潭:為了發電建壩,從濁水溪上游引水,湖面變大、拉魯島變小
+- 日月潭:抽蓄發電:離峰時抽水回日月潭
+- 清境農場:綿羊是群居、反芻動物,會跟隨帶頭的羊
+- 清境農場:牧羊犬用眼神和身體的壓迫感控制羊群
+- 溪頭:竹子是禾本科的草,沒有年輪,各節同時生長
+- 溪頭:銀杏葉四季的變化
+- 溪頭:孟宗竹的名字、冬筍、高度和樣子
+- 合歡山:高山杜鵑葉片革質、有蠟、葉緣反捲,減少水分蒸發和禦寒;花苞要經過低溫
+- 合歡山:國際認證暗空公園,少有光害
+- 合歡山:酒紅朱雀、岩鷚是冰河時期的孑遺物種;東峰東側曾有滑雪訓練場
+- 玉山:布農族和鄒族的聖山;玉山名字的由來;板塊擠壓
+- 玉山:高山症、氧氣量、慢慢上升是最重要的預防方法
+- 玉山:布農族的大洪水故事
 - 阿里山:紅檜是台灣特有種
 - 阿里山:鄒族、達邦、特富野、庫巴
 - 赤崁樓:第十座底座落水,後來在保安宮
 - 赤崁樓:紅毛指荷蘭人的髮色(一般說法)
 - 小琉球:海龜要靜靜觀賞,不驚擾
 - 小琉球:三年一科迎王、送王船
+- 彰化扇形車庫:蒸汽火車頭要靠轉車台調頭
+- 王功漁港:漲潮退潮的週期
+- 西螺大橋:從南北兩端往中間架設;橋的顏色(灰綠、灰、一九八六年起紅色)
+- 西螺大橋:封閉整修,預計民國一一五年十二月完工
+- 檜意森活村:四塊棟札和營林局烙印
+- 鹿谷凍頂茶園:萎凋、攪拌、殺菁的作用;發酵程度
+- 玉井芒果山:套袋時間、袋子種類、套法和目的
+- 玉井芒果山:愛文在樹上熟了才採,每天隔袋檢查;套袋保護
+- 玉井芒果山:玉井產量全國第一、芒果之鄉
+- 奇美博物館:小提琴最小、音最高,定弦 G D A E,夾在肩和下巴之間
+- 奇美博物館:大提琴定弦 C2 G2 D3 A3,有琴腳,坐著演奏
+- 旗山老街:日治時期用火車裝載香蕉的照片(臺中)
+- 旗山老街:香蕉的果房、果把、果指
+- 霧台魯凱石板屋:魯凱族石板屋的部位:疊起來的石板、柱子、屋樑、木板、剷平的地基
+- 潮境公園與海科館:保育區不能採捕;四到十月經許可、由合格解說人員帶領才能進入潮間帶
+- 潮境公園與海科館:海科館在八斗子辦潮間帶觀察;春天石頭上覆蓋綠藻,石頭溼滑
+- 潮境公園與海科館:藤壺、石蓴在高處,陽隧足、海星在低處;陽隧足的腕會再生;海參過濾沙子中的東西吃
+- 潮境公園與海科館:海科館由北部火力發電廠改建
 - 富士山:二〇一三年世界文化遺產,信仰和藝術
 - 奈良公園:大佛高約十四點七公尺,七五二年開眼
 - 奈良公園:秋天的切鹿角;鹿角每年重長
