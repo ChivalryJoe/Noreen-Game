@@ -43,6 +43,12 @@
 | 上架 7 | 這一批多做 | 旅行護照、日記存成圖片、給家長看的小報告、每週推薦行程 |
 | 上架 8 | 上架標準 | 先不定，上線前使用者會再討論。這一批只要求測試全過 |
 
+## 問完以後補充的決定（2026-12-26）
+
+| 題目 | 決定 |
+|---|---|
+| 旅行護照怎麼蓋章？ | 去過就蓋章，舊的「做滿 3 件事」規則取消。每個景點另外有自己的特殊條件，完成得到特殊獎章；189 個條件在 [`trip-medals.md`](trip-medals.md)（草稿，等使用者看過） |
+
 ## 第一步：拷問 ✅ 已完成（2026-12-26）
 
 下面是當時的步驟，留著參考，不用再做一次。
@@ -90,7 +96,7 @@ npx skills@latest add mattpocock/skills --skill=grill-with-docs --skill=grilling
 再開一個新對話，貼上：
 
 ```text
-請先讀 AGENTS.md 第 11 節起、docs/trip-spec.md、docs/trip-grill.md、docs/trip-prices.md、GLOSSARY.md 和 docs/adr/，再看 tripfare.js、tripride.js 兩支草稿。照規格做「旅行去！」第 5 批，可以用子代理，分工照規格的「子代理分工」。先用 Plan 模式列出檔案、存檔格式和函式介面給我核准，再動手。版本號從 eel-v232 開始。不改 SAVE_VER、不刪舊 MP3、不動 main、不開 PR。推之前先抓 claude/content-overhaul 最新版合併，規格的「驗證」全部通過才推。做完推工作分支就停，等使用者說「上線」。
+請先讀 AGENTS.md 第 11 節起、docs/trip-spec.md、docs/trip-grill.md、docs/trip-prices.md、docs/trip-medals.md、GLOSSARY.md 和 docs/adr/，再看 tripfare.js、tripride.js 兩支草稿。照規格做「旅行去！」第 5 批，可以用子代理，分工照規格的「子代理分工」。先用 Plan 模式列出檔案、存檔格式和函式介面給我核准，再動手。版本號從 eel-v232 開始。不改 SAVE_VER、不刪舊 MP3、不動 main、不開 PR。推之前先抓 claude/content-overhaul 最新版合併，規格的「驗證」全部通過才推。做完推工作分支就停，等使用者說「上線」。
 ```
 
 一次只讓一個對話改這個資料夾，免得互相蓋到。
