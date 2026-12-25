@@ -1,6 +1,6 @@
 # 景點知識來源
 
-「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 70 個景點，全部應該是 189 個。
+「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 89 個景點，全部應該是 189 個。
 
 - 🟢：至少 2 個不同機構的網頁支持（維基百科不管哪一種語言，都只算 1 個）。🟡：只有 1 個來源，或只有間接依據。
 - 「來源」只列真的用 `tools/web.mjs` 打開讀過的頁，沒有只看搜尋摘要就列進來的。
@@ -921,6 +921,45 @@
 - 🟡 布農族的大洪水故事（第 5 題）：[維基百科 布農族](https://zh.wikipedia.org/zh-tw/%E5%B8%83%E8%BE%B2%E6%97%8F)
 - 🟢 登山路線、排雲山莊、風口碎石坡（特殊條件）：[玉山國家公園 玉山群峰步道注意事項](https://www.ysnp.gov.tw/Trail/7fa5c242-df1a-4a8e-bcab-32dc55b1f7b6?Tab=5)、[維基百科 排雲山莊](https://zh.wikipedia.org/zh-tw/%E6%8E%92%E9%9B%B2%E5%B1%B1%E8%8E%8A)、[維基百科 玉山](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E5%B1%B1)
 
+### 北港朝天宮（`beigang`）
+
+特殊條件「廟會小鼓手」：跟著鑼鼓的節奏，打完一段
+
+- 隊伍最前面的是開路鼓「金聲順」:媽祖出巡時走在前面敲鑼打鼓、帶路,樂器有鼓、大鑼、中鑼、小鑼和鈸。
+- 玩法建議:鼓打重拍「咚」,鑼打「鏘」,鈸打「嚓」。節奏用簡單的「咚、咚、鏘,咚咚、咚咚、鏘」,打完一段就完成,漏拍不扣分。這段節奏是遊戲編的,不是真的曲譜。
+- 真正的迎媽祖在農曆三月十九、二十日;平常天也能玩,畫成廟口的練習就好,不必說今天是廟會。
+- 畫面不要讓孩子拿鞭炮。
+
+來源：
+
+- 🟢 拜媽祖、分靈廟遍及全台、回祖廟謁祖;香火鼎盛;木雕和龍柱（介紹）：[內政部臺灣宗教文化地圖 北港朝天宮迎媽祖](https://taiwangods.moi.gov.tw/html/cultural/3_0011.aspx?i=112)、[觀光署 北港朝天宮](https://www.taiwan.net.tw/m1.aspx?sNo=0001115&id=2249)、[維基百科 北港朝天宮](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%B8%AF%E6%9C%9D%E5%A4%A9%E5%AE%AE)
+- 🟡 蕭孝子和孝子釘的傳說,在觀音殿前石階（第 1 題）：[維基百科 北港朝天宮](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%B8%AF%E6%9C%9D%E5%A4%A9%E5%AE%AE)
+- 🟢 從湄洲朝天閣請來媽祖,改名朝天宮作紀念（第 2 題）：[觀光署 北港朝天宮](https://www.taiwan.net.tw/m1.aspx?sNo=0001115&id=2249)、[維基百科 北港朝天宮](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%B8%AF%E6%9C%9D%E5%A4%A9%E5%AE%AE)
+- 🟢 藝閣由小孩子扮演故事人物（第 3 題）：[內政部臺灣宗教文化地圖 北港朝天宮迎媽祖](https://taiwangods.moi.gov.tw/html/cultural/3_0011.aspx?i=112)、[維基百科 藝閣](https://zh.wikipedia.org/zh-tw/%E8%97%9D%E9%96%A3)
+- 🟡 吃炮的意思(維基),炸虎爺、吃炮是北港習俗(內政部);二媽不吃炮（第 4 題）：[維基百科 虎爺](https://zh.wikipedia.org/zh-tw/%E8%99%8E%E7%88%BA)、[內政部臺灣宗教文化地圖 北港朝天宮迎媽祖](https://taiwangods.moi.gov.tw/html/cultural/3_0011.aspx?i=112)、[維基百科 北港朝天宮](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%B8%AF%E6%9C%9D%E5%A4%A9%E5%AE%AE)
+- 🟡 北港溪沙質土適合花生;花生地上開花、地下結果（第 5 題）：[北港鎮衛生所 關於北港](https://bgphc.yunlin.gov.tw/cp.aspx?n=3397)、[維基百科 花生](https://zh.wikipedia.org/zh-tw/%E8%8A%B1%E7%94%9F)
+- 🟢 媽祖是海神,保佑航行平安（第 6 題）：[維基百科 媽祖](https://zh.wikipedia.org/zh-tw/%E5%AA%BD%E7%A5%96)、[內政部臺灣宗教文化地圖 北港朝天宮迎媽祖](https://taiwangods.moi.gov.tw/html/cultural/3_0011.aspx?i=112)
+- 🟢 開路鼓金聲順在媽祖前面帶路;鑼、鼓、鈸（特殊條件）：[北港鎮衛生所 關於北港](https://bgphc.yunlin.gov.tw/cp.aspx?n=3397)、[維基百科 北港朝天宮](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E6%B8%AF%E6%9C%9D%E5%A4%A9%E5%AE%AE)
+
+### 古坑華山咖啡（`gukeng`）
+
+特殊條件「咖啡小農」：把白花、紅果、咖啡豆、一杯咖啡排好
+
+- 排的順序(樹上到杯子):1 白花 → 2 綠色的小果實 → 3 紅色的成熟果實 → 4 去掉果皮、曬乾的生豆(顏色淺)→ 5 烘焙過的咖啡豆(深咖啡色)→ 6 磨成粉、沖成一杯咖啡。
+- 只排 4 張時用:白花 → 紅果 → 咖啡豆 → 一杯咖啡。
+- 白花:小小的白色花,有像茉莉花的香味,長在枝條上。紅果:橢圓形,大約一點五公分長,裡面通常有兩粒種子。
+- 生豆要經過烘焙才會變成深咖啡色、有咖啡香。曬豆子時要常常翻動,才會乾得均勻。
+
+來源：
+
+- 🟢 古坑日治時期開始種咖啡,被稱為台灣咖啡的原鄉;山路沿途有很多咖啡館（介紹）：[農業部 古坑鄉華山地區](https://www.moa.gov.tw/ws.php?id=13087)、[食農教育資訊整合平臺 咖啡](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=181&local_id=182)、[維基百科 古坑咖啡](https://zh.wikipedia.org/zh-tw/%E5%8F%A4%E5%9D%91%E5%92%96%E5%95%A1)
+- 🟡 咖啡豆是果實裡的種子,通常兩粒,一面平一面圓（第 1 題）：[維基百科 咖啡豆](https://zh.wikipedia.org/zh-tw/%E5%92%96%E5%95%A1%E8%B1%86)、[維基百科 咖啡樹](https://zh.wikipedia.org/zh-tw/%E5%92%96%E5%95%A1%E6%A8%B9)
+- 🟢 果實由綠轉黃再轉紅,成熟是紅色（第 2 題）：[食農教育資訊整合平臺 咖啡](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=181&local_id=182)、[維基百科 咖啡樹](https://zh.wikipedia.org/zh-tw/%E5%92%96%E5%95%A1%E6%A8%B9)
+- 🟡 種別的樹幫咖啡遮太陽;吊酒精引誘咖啡蟲（第 3 題、第 4 題）：[食農教育資訊整合平臺 咖啡](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=181&local_id=182)
+- 🟢 北回歸線附近,日照雨量充足,試種後品質最好,御用咖啡（第 5 題）：[食農教育資訊整合平臺 咖啡](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=181&local_id=182)、[慢遊雲林 圖南咖啡故事館](https://tour.yunlin.gov.tw/mainssl/modules/MySpace/BlogInfo.php?xmlid=1037180)
+- 🟢 九二一地震後居民想起從前的咖啡,重新種植（第 6 題）：[農業部 古坑鄉華山地區](https://www.moa.gov.tw/ws.php?id=13087)、[食農教育資訊整合平臺 咖啡](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=181&local_id=182)、[維基百科 古坑咖啡](https://zh.wikipedia.org/zh-tw/%E5%8F%A4%E5%9D%91%E5%92%96%E5%95%A1)
+- 🟢 白花、紅果、去皮乾燥、烘焙、研磨（特殊條件）：[食農教育資訊整合平臺 咖啡](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=181&local_id=182)、[維基百科 咖啡樹](https://zh.wikipedia.org/zh-tw/%E5%92%96%E5%95%A1%E6%A8%B9)、[維基百科 咖啡豆](https://zh.wikipedia.org/zh-tw/%E5%92%96%E5%95%A1%E8%B1%86)、[維基百科 阿拉比卡咖啡](https://zh.wikipedia.org/zh-tw/%E9%98%BF%E6%8B%89%E6%AF%94%E5%8D%A1%E5%92%96%E5%95%A1)
+
 ### 阿里山（`alishan`）
 
 特殊條件「雲海日出」：坐小火車上山，等太陽從雲海升起來的那一刻
@@ -937,6 +976,66 @@
 - 🟡 紅檜是台灣特有種（第 4 題）：[維基百科 紅檜](https://zh.wikipedia.org/zh-tw/%E7%B4%85%E6%AA%9C)
 - 🟢 開車時間隨日出調整,不一定看得到日出（第 5 題、特殊條件）：[林鐵及文資處 常見問答](https://afrch.forest.gov.tw/faqs)、[維基百科 阿里山林業鐵路](https://zh.wikipedia.org/zh-tw/%E9%98%BF%E9%87%8C%E5%B1%B1%E6%9E%97%E6%A5%AD%E9%90%B5%E8%B7%AF)
 - 🟡 鄒族、達邦、特富野、庫巴（第 6 題）：[維基百科 鄒族](https://zh.wikipedia.org/zh-tw/%E9%84%92%E6%97%8F)、[維基百科 阿里山國家森林遊樂區](https://zh.wikipedia.org/zh-tw/%E9%98%BF%E9%87%8C%E5%B1%B1%E5%9C%8B%E5%AE%B6%E6%A3%AE%E6%9E%97%E9%81%8A%E6%A8%82%E5%8D%80)
+
+### 奮起湖（`fenqihu`）
+
+特殊條件「鐵路便當師」：把菜擺進便當盒，蓋子要蓋得起來
+
+- 便當的主角:古早味滷雞腿或炸排骨,二選一(雞腿最有代表性,以前以一整隻雞腿出名)。
+- 盒子畫成圓角的鐵便當盒,底下先鋪白飯。
+- 其他小格子的配菜(青菜、筍子、蛋、醃蘿蔔等)可以自由決定,沒有規定的標準菜色,不要寫成「真正的奮起湖便當一定有什麼」。
+- 拼法:雞腿最大,先放;再放配菜;全部不超出盒子,蓋子蓋得起來就完成。
+- 故事:中午蒸汽火車停下來加水加煤,要在火車開走前把便當準備好(不用真的倒數計時)。
+
+來源：
+
+- 🟢 奮起湖沒有湖,三面環山像畚箕,台語稱盆地為湖;山坡上的老街（介紹、第 1 題）：[台灣山林悠遊網 阿里山林業鐵路](https://recreation.forest.gov.tw/Forestry/FR?typ_id=0900041)、[維基百科 奮起湖](https://zh.wikipedia.org/zh-tw/%E5%A5%AE%E8%B5%B7%E6%B9%96)、[觀光署 奮起湖風景區](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=C100_437)
+- 🟢 蒸汽火車加水加煤、正好中午,形成便當文化（第 2 題）：[觀光署 奮起湖風景區](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=C100_437)、[阿里山國家風景區管理處 奮起湖便當節](https://admin.taiwan.net.tw/ali-nsa/NewsAli/News?a=669&id=24929&p=4)、[維基百科 奮起湖](https://zh.wikipedia.org/zh-tw/%E5%A5%AE%E8%B5%B7%E6%B9%96)
+- 🟡 畚箕湖改名奮起湖,因為發音相近、原名不雅（第 3 題）：[維基百科 奮起湖](https://zh.wikipedia.org/zh-tw/%E5%A5%AE%E8%B5%B7%E6%B9%96)、[維基百科 中和村_(竹崎鄉)](https://zh.wikipedia.org/zh-tw/%E4%B8%AD%E5%92%8C%E6%9D%91_%28%E7%AB%B9%E5%B4%8E%E9%84%89%29)
+- 🟢 鐵路為了運檜木等木材而建（第 4 題）：[觀光署 奮起湖風景區](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=C100_437)、[維基百科 阿里山林業鐵路](https://zh.wikipedia.org/zh-tw/%E9%98%BF%E9%87%8C%E5%B1%B1%E6%9E%97%E6%A5%AD%E9%90%B5%E8%B7%AF)
+- 🟡 奮起湖有四方竹(林業署);竹稈略呈方形(維基)（第 5 題）：[台灣山林悠遊網 阿里山林業鐵路](https://recreation.forest.gov.tw/Forestry/FR?typ_id=0900041)、[維基百科 四方竹](https://zh.wikipedia.org/zh-tw/%E5%9B%9B%E6%96%B9%E7%AB%B9)
+- 🟡 舊木造車庫改成蒸汽火車展示場（第 6 題）：[維基百科 奮起湖車站](https://zh.wikipedia.org/zh-tw/%E5%A5%AE%E8%B5%B7%E6%B9%96%E8%BB%8A%E7%AB%99)
+- 🟢 便當有滷雞腿、炸排骨;大型鐵盒便當（特殊條件）：[阿里山國家風景區管理處 奮起湖便當節](https://admin.taiwan.net.tw/ali-nsa/NewsAli/News?a=669&id=24929&p=4)、[維基百科 奮起湖便當](https://zh.wikipedia.org/zh-tw/%E5%A5%AE%E8%B5%B7%E6%B9%96%E4%BE%BF%E7%95%B6)
+
+### 嘉義文化路夜市（`chiayi`）
+
+特殊條件「夜市算帳王」：幫老闆算對要找 5 位客人多少錢
+
+- 一共 5 位客人,每位都是「付的錢 − 東西的價錢 = 要找的錢」。價錢是遊戲設定的,不是真的店家價目。
+- 1 火雞肉飯一碗 40 元,付 50 元 → 找 10 元。
+- 2 火雞肉飯 40 元 + 豆花 35 元 = 75 元,付 100 元 → 找 25 元。
+- 3 粿仔湯 45 元,付 100 元 → 找 55 元。
+- 4 火雞肉飯 2 碗 80 元 + 綠豆湯 30 元 = 110 元,付 200 元 → 找 90 元。
+- 5 砂鍋魚頭 120 元 + 火雞肉飯 40 元 = 160 元,付 500 元 → 找 340 元。
+- 每位給 3~4 組零錢讓玩家挑,算錯可以重選。夜市真的有的東西:火雞肉飯、粿仔湯、砂鍋魚頭、米糕、蚵仔煎、綠豆湯、豆花。
+
+來源：
+
+- 🟡 文化路晚上七點到十一點是行人徒步區,在噴水圓環旁;夜市小吃（介紹、第 3 題、特殊條件）：[維基百科 文化路夜市](https://zh.wikipedia.org/zh-tw/%E6%96%87%E5%8C%96%E8%B7%AF%E5%A4%9C%E5%B8%82)、[維基百科 中央七彩噴水池](https://zh.wikipedia.org/zh-tw/%E4%B8%AD%E5%A4%AE%E4%B8%83%E5%BD%A9%E5%99%B4%E6%B0%B4%E6%B1%A0)
+- 🟢 火雞肉飯的做法;戰後美軍帶來火雞,體型大、價格低（介紹、第 1 題、第 2 題）：[嘉義市觀光旅遊網 火雞肉飯的起源](https://travel.chiayi.gov.tw/StaticPage/TurkeyRiceOrigin)、[維基百科 嘉義火雞肉飯](https://zh.wikipedia.org/zh-tw/%E5%98%89%E7%BE%A9%E7%81%AB%E9%9B%9E%E8%82%89%E9%A3%AF)
+- 🟡 火雞原產北美洲（第 2 題）：[維基百科 火雞](https://zh.wikipedia.org/zh-tw/%E7%81%AB%E9%9B%9E)
+- 🟡 桃城、桃仔尾的由來（第 4 題）：[維基百科 中央七彩噴水池](https://zh.wikipedia.org/zh-tw/%E4%B8%AD%E5%A4%AE%E4%B8%83%E5%BD%A9%E5%99%B4%E6%B0%B4%E6%B1%A0)、[維基百科 嘉義市](https://zh.wikipedia.org/zh-tw/%E5%98%89%E7%BE%A9%E5%B8%82)
+- 🟡 噴水池中央是投手吳明捷的雕像（第 5 題）：[維基百科 中央七彩噴水池](https://zh.wikipedia.org/zh-tw/%E4%B8%AD%E5%A4%AE%E4%B8%83%E5%BD%A9%E5%99%B4%E6%B0%B4%E6%B1%A0)
+- 🟡 諸羅來自洪雅族的諸羅山社,乾隆改名嘉義（第 6 題）：[維基百科 嘉義市](https://zh.wikipedia.org/zh-tw/%E5%98%89%E7%BE%A9%E5%B8%82)
+
+### 東石漁人碼頭（`dongshi`）
+
+特殊條件「蚵架小幫手」：等潮水退了，把蚵串掛滿一排蚵架
+
+- 看水位:潮水慢慢退,蚵架的木樁和橫桿露出水面後,才可以走過去。退潮前只能等,不扣分。
+- 蚵串的樣子:一條繩子串著 6~8 個舊蚵殼,蚵殼中間鑽了洞。一串一串直直垂掛在橫桿上,串和串之間要留空隙,水才流得過去。
+- 一排蚵架掛滿(例如 8 串)就完成。
+- 中秋過後放蚵苗,清明過後開始採收,一直到中秋。遊戲任何一天都可以掛,不用標季節。
+- 海灘上的蚵架要看潮汐,漂在海上的蚵棚不用;畫面請畫海灘上的固定蚵架。
+
+來源：
+
+- 🟢 海上蚵棚、夕陽（介紹）：[雲嘉南濱海國家風景區 東石漁人碼頭](https://www.swcoast-nsa.gov.tw/zh-tw/attraction/details/35)、[嘉義縣文化觀光局 東石漁人碼頭](https://tbocc.cyhg.gov.tw/Sight_Content.aspx?n=100317&s=513724)
+- 🟢 海水平靜適合養蚵,東石是蚵仔產地;外傘頂洲是屏障（介紹）：[食農教育資訊整合平臺 蚵](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=177&local_id=178)、[維基百科 外傘頂洲](https://zh.wikipedia.org/zh-tw/%E5%A4%96%E5%82%98%E9%A0%82%E6%B4%B2)
+- 🟢 蚵仔吃浮游生物和藻類（第 1 題）：[食農教育資訊整合平臺 蚵](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=177&local_id=178)、[維基百科 牡蠣](https://zh.wikipedia.org/zh-tw/%E7%89%A1%E8%A0%A3)
+- 🟢 把蚵殼串起來養蚵;幼蟲會固定在硬的東西上（第 2 題）：[食農教育資訊整合平臺 蚵](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=177&local_id=178)、[維基百科 牡蠣](https://zh.wikipedia.org/zh-tw/%E7%89%A1%E8%A0%A3)
+- 🟡 海灘蚵架等退潮採收;用孟宗竹做蚵棚;泡水吐沙;剖蚵比賽（第 3 題、第 5 題、第 6 題、特殊條件）：[食農教育資訊整合平臺 蚵](https://fae.moa.gov.tw/map/food_item.php?type=AS02&id=177&local_id=178)
+- 🟡 外傘頂洲由濁水溪泥沙堆成,沙變少而縮小（第 4 題）：[維基百科 外傘頂洲](https://zh.wikipedia.org/zh-tw/%E5%A4%96%E5%82%98%E9%A0%82%E6%B4%B2)
 
 ### 赤崁樓（`chikan`）
 
@@ -971,6 +1070,201 @@
 - 🟢 玳瑁鷹嘴、鋸齒背甲、兩對前額鱗、吃海綿（第 4 題、特殊條件）：[海洋保育署 玳瑁](https://www.oca.gov.tw/ch/home.jsp?id=289&parentpath=0%252C5&mcustomize=ocamaritime_view.jsp&dataserno=202103170002)、[維基百科 玳瑁](https://zh.wikipedia.org/zh-tw/%E7%8E%B3%E7%91%81)
 - 🟡 海龜要靜靜觀賞,不驚擾（第 5 題、介紹）：[大鵬灣全球資訊網](https://www.dbnsa.gov.tw/)
 - 🟡 三年一科迎王、送王船（第 6 題）：[維基百科 琉球嶼](https://zh.wikipedia.org/zh-tw/%E7%90%89%E7%90%83%E5%B6%BC)
+
+### 羅東夜市（`luodong`）
+
+特殊條件「卜肉小廚師」：看顏色、聽聲音，等卜肉炸得剛剛好
+
+- 卜肉的做法:豬里肌去掉筋和肥油,切成長條,沾調味的麵糊,下鍋油炸,炸到金黃色就撈起來,沾胡椒鹽吃。
+- 畫面可以分三個階段:麵糊白白的(還沒好)→ 淡黃色(快好了)→ 金黃色(撈起來)。太早撈就放回去再炸一下,炸太久就換一條新的,不扣分。
+- 聲音怎麼變沒有查到出處,只當遊戲提示,不要寫成知識句。
+- 攤位背景:中山公園四周的民生路、民權路、公園路、興東路。
+
+來源：
+
+- 🟢 夜市在中山公園四周;賣卜肉、糕渣、包心粉圓（介紹）：[宜蘭勁好玩 羅東觀光夜市](https://travel.yilan.gov.tw/zh-tw/attraction/246/)、[維基百科 羅東夜市](https://zh.wikipedia.org/zh-tw/%E7%BE%85%E6%9D%B1%E5%A4%9C%E5%B8%82)
+- 🟡 卜肉的「卜」是炸;豬里肌裹麵糊油炸（第 1 題、特殊條件）：[維基百科 卜肉](https://zh.wikipedia.org/zh-tw/%E5%8D%9C%E8%82%89)、[維基百科 宜蘭縣](https://zh.wikipedia.org/zh-tw/%E5%AE%9C%E8%98%AD%E7%B8%A3)
+- 🟡 糕渣外冷內熱,雞湯肉漿煮濃、冷卻成凍、切塊油炸（介紹、第 2 題、第 3 題）：[維基百科 糕渣](https://zh.wikipedia.org/zh-tw/%E7%B3%95%E6%B8%A3)、[維基百科 宜蘭縣](https://zh.wikipedia.org/zh-tw/%E5%AE%9C%E8%98%AD%E7%B8%A3)
+- 🟡 羅東是原住民語的猴子（第 4 題）：[羅東鎮公所 地名尋根](https://www.lotong.gov.tw/cp.aspx?n=17713)
+- 🟢 太平山木材運到羅東,貯木池,空氣中有檜木香（第 5 題）：[羅東鎮公所 認識羅東](https://www.lotong.gov.tw/cp.aspx?n=17711)、[維基百科 羅東林業文化園區](https://zh.wikipedia.org/zh-tw/%E7%BE%85%E6%9D%B1%E6%9E%97%E6%A5%AD%E6%96%87%E5%8C%96%E5%9C%92%E5%8D%80)
+- 🟡 蘭陽平原三面環山、東面向海,冬天東北季風帶來雨（第 6 題）：[維基百科 宜蘭縣](https://zh.wikipedia.org/zh-tw/%E5%AE%9C%E8%98%AD%E7%B8%A3)
+
+### 蘇澳冷泉（`suao`）
+
+特殊條件「冷泉實驗家」：把溫度計放對地方，分清楚冷泉和溫泉
+
+- 分成兩組。冷泉:蘇澳冷泉大約二十二度,摸起來涼涼的,一直冒小氣泡(二氧化碳)。溫泉:三十度以上,例如知本溫泉(最熱的地方九十多度)。
+- 分的理由:台灣的《溫泉法》把三十度以上的叫溫泉;低於三十度、但是水裡的礦物質成分合標準的叫冷泉。
+- 溫度計要放進水裡,等數字不動了再看;不要放在水面上或只碰到池邊的石頭。
+- 不要只用「有沒有氣泡」來分,要看溫度計。溫泉太燙不能伸手去摸。
+
+來源：
+
+- 🟢 水溫終年約二十二度;有大量二氧化碳氣泡;以前做彈珠汽水（介紹、第 1 題、第 4 題、特殊條件）：[維基百科 蘇澳冷泉](https://zh.wikipedia.org/zh-tw/%E8%98%87%E6%BE%B3%E5%86%B7%E6%B3%89)、[蘭陽博物館 蘇澳冷泉](https://www.lym.gov.tw/ch/collection/epaper/epaper-detail/Page1760000717110/)、[臺灣地景保育網 蘇澳冷泉](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=314)、[觀光署 蘇澳鎮](https://www.taiwan.net.tw/m1.aspx?sno=0042291&uid=70&page=1)
+- 🟢 地底約五十度,上升時混合地下水,二氧化碳膨脹吸熱（第 2 題）：[維基百科 蘇澳冷泉](https://zh.wikipedia.org/zh-tw/%E8%98%87%E6%BE%B3%E5%86%B7%E6%B3%89)、[臺灣地景保育網 蘇澳冷泉](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=314)
+- 🟡 二氧化碳太多,魚蝦沒辦法生長（第 3 題）：[維基百科 蘇澳冷泉](https://zh.wikipedia.org/zh-tw/%E8%98%87%E6%BE%B3%E5%86%B7%E6%B3%89)
+- 🟡 彈珠塞住瓶口,喝時壓進瓶內卡在瓶頸（第 5 題）：[蘭陽博物館 蘇澳冷泉](https://www.lym.gov.tw/ch/collection/epaper/epaper-detail/Page1760000717110/)
+- 🟡 軍港、商港、漁港三合一（第 6 題）：[觀光署 蘇澳鎮](https://www.taiwan.net.tw/m1.aspx?sno=0042291&uid=70&page=1)
+- 🟡 溫泉法:三十度以上是溫泉,低於三十度而成分合標準的是冷泉（特殊條件）：[維基百科 溫泉](https://zh.wikipedia.org/zh-tw/%E6%BA%AB%E6%B3%89)
+
+### 太魯閣（`taroko`）
+
+特殊條件「峽谷的祕密」：照順序，看河水怎麼把大理石切成峽谷
+
+- 第一步:海底的珊瑚等生物殘骸堆成石灰岩(大約兩億五千萬年前)。
+- 第二步:石灰岩埋到地底,又熱又壓,變成大理岩。
+- 第三步:兩個板塊互相推擠,把大理岩慢慢抬高,露出地面。
+- 第四步:立霧溪帶著砂石往下切,山也繼續升高,切成又窄又深的峽谷。
+- 條件只要排「河水切峽谷」的話,用第三、第四步拆開:平平的河床 → 切出淺溝 → 切成深谷 → 壺穴留在高高的岩壁上。
+- 🟡 二〇二四年四月花蓮大地震以後,燕子口、砂卡礑、白楊等步道受損,園區部分封閉;二〇二五年十月又因為堰塞湖封閉過。開工時再查一次開放狀況,遊戲裡不要寫「現在可以走燕子口步道」。
+
+來源：
+
+- 🟢 大理岩、立霧溪下切、地殼抬升形成幾乎垂直的峽谷（介紹、第 1 題、特殊條件）：[臺灣地景保育網 燕子口](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=301)、[文化資產局 太魯閣國家公園](https://twh.boch.gov.tw/taiwan/intro.aspx?id=2&lang=zh_tw)、[觀光署 太魯閣遊客中心](https://www.taiwan.net.tw/m1.aspx?sNo=0001124&id=R43)、[維基百科 太魯閣國家公園](https://zh.wikipedia.org/zh-tw/%E5%A4%AA%E9%AD%AF%E9%96%A3%E5%9C%8B%E5%AE%B6%E5%85%AC%E5%9C%92)
+- 🟢 原岩是生物殘骸堆成的石灰岩,變質成大理岩（第 2 題、特殊條件）：[臺灣地景保育網 燕子口](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=301)、[臺灣地景保育網 九曲洞](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=298)、[文化資產局 太魯閣申遺之路](https://twh.boch.gov.tw/taiwan/learn_detail.aspx?id=19)
+- 🟢 燕子口小洞是壺穴,高懸岩壁是下切和抬升的證據;小雨燕、洋燕（第 3 題、第 4 題）：[臺灣地景保育網 燕子口](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=301)、[觀光署 太魯閣遊客中心](https://www.taiwan.net.tw/m1.aspx?sNo=0001124&id=R43)、[維基百科 太魯閣國家公園](https://zh.wikipedia.org/zh-tw/%E5%A4%AA%E9%AD%AF%E9%96%A3%E5%9C%8B%E5%AE%B6%E5%85%AC%E5%9C%92)
+- 🟡 太魯閣來自太魯閣族的自稱 Truku（第 5 題）：[維基百科 太魯閣國家公園](https://zh.wikipedia.org/zh-tw/%E5%A4%AA%E9%AD%AF%E9%96%A3%E5%9C%8B%E5%AE%B6%E5%85%AC%E5%9C%92)
+- 🟡 台灣長鬃山羊的蹄可以卡住岩石,台灣唯一野生牛科（第 6 題）：[維基百科 台灣長鬃山羊](https://zh.wikipedia.org/zh-tw/%E5%8F%B0%E7%81%A3%E9%95%B7%E9%AC%83%E5%B1%B1%E7%BE%8A)
+- 🟡 二〇二四年地震和二〇二五年堰塞湖後封閉（特殊條件）：[維基百科 太魯閣國家公園](https://zh.wikipedia.org/zh-tw/%E5%A4%AA%E9%AD%AF%E9%96%A3%E5%9C%8B%E5%AE%B6%E5%85%AC%E5%9C%92)
+
+### 七星潭（`qixingtan`）
+
+特殊條件「疊石頭高手」：在海灘疊好 5 層石頭，再放回原來的地方
+
+- 疊五層:最大最平的石頭放最下面,往上一顆比一顆小;每一顆都要放在下面那顆的正中間,才不會倒。
+- 石頭的樣子:圓圓扁扁,灰色、白色、黑色、淡綠色,有的有白色條紋。
+- 疊的地方要離海浪遠一點(這裡會有突然的大浪),不下水。
+- 最後一定要做「放回原來的地方」這一步,不帶走石頭。倒了就重疊,不扣分。
+- 石頭的顏色是照「中央山脈和海岸山脈的各種岩石」畫的,沒有查到每一種的名稱,不要在遊戲裡寫岩石名。
+
+來源：
+
+- 🟢 弧形礫石海灣;原本的湖在一九三六年填平,居民搬到月牙灣,沿用名字（介紹、第 1 題）：[維基百科 七星潭](https://zh.wikipedia.org/zh-tw/%E4%B8%83%E6%98%9F%E6%BD%AD)、[水利署電子報 七星潭](https://www.wra.gov.tw/epaper/Article_Detail.aspx?s=3355&n=30173)
+- 🟡 原本的湖形狀像北斗七星（第 2 題）：[維基百科 七星潭](https://zh.wikipedia.org/zh-tw/%E4%B8%83%E6%98%9F%E6%BD%AD)
+- 🟢 卵石是被水沖、碰撞摩擦,磨掉尖角（第 3 題）：[教育百科 卵石](https://pedia.cloud.edu.tw/Entry/Detail?title=%E5%8D%B5%E7%9F%B3&search=%E5%8D%B5%E7%9F%B3)、[維基百科 卵石](https://zh.wikipedia.org/zh-tw/%E5%8D%B5%E7%9F%B3)
+- 🟡 石頭來自中央山脈和海岸山脈,顏色花紋多（第 4 題、特殊條件）：[地質調查及礦業管理中心 七星潭](https://twgeoref.gsmma.gov.tw/GipOpenWeb/wSite/ct?xItem=96143&ctNode=1407&mp=6)
+- 🟢 定置漁網,捉大放小（第 5 題）：[農業易遊網 七星潭摸魚趣](https://ezgo.ardswc.gov.tw/zh-tw/tour/1211/)、[維基百科 七星潭](https://zh.wikipedia.org/zh-tw/%E4%B8%83%E6%98%9F%E6%BD%AD)
+- 🟢 不到四百公尺水深驟降;瘋狗浪（第 6 題、特殊條件）：[國家教育研究院 蘇花海岸](https://epaper.naer.edu.tw/edm?content_no=2034&edm_no=80)、[維基百科 七星潭](https://zh.wikipedia.org/zh-tw/%E4%B8%83%E6%98%9F%E6%BD%AD)
+
+### 鯉魚潭（`liyu`）
+
+特殊條件「鯉魚潭划船手」：划船繞過 5 個浮球
+
+- 湖的樣子:南北長、東西窄的長橢圓形,最長大約一點六公里,最寬大約九百三十公尺,四周是山。
+- 浮球是遊戲設計的路線,不是湖裡真的東西:五個排成 S 形,照順序從左邊、右邊輪流繞過去。
+- 划船的方法:右邊的槳往後划,船會往左轉;左邊的槳往後划,船會往右轉;兩邊一起划就直走。
+- 碰到浮球只會輕輕彈開,不扣分。船上的人要穿救生衣。湖邊有水鳥就繞遠一點。
+
+來源：
+
+- 🟢 花蓮最大的湖,湖水來自地底湧泉,終年清澈;可以划船、騎腳踏車（介紹、第 1 題、特殊條件）：[臺灣山林悠遊網 鯉魚山步道群](https://recreation.forest.gov.tw/Trail/RT?tr_id=156)、[地質調查及礦業管理中心 鯉魚潭](https://twgeoref.gsmma.gov.tw/GipOpenWeb/wSite/ct?xItem=151437&ctNode=319)、[維基百科 鯉魚潭_(花蓮縣)](https://zh.wikipedia.org/zh-tw/%E9%AF%89%E9%AD%9A%E6%BD%AD_%28%E8%8A%B1%E8%93%AE%E7%B8%A3%29)
+- 🟢 鯉魚山像鯉魚;另一說是從山頂看湖像跳躍的鯉魚（第 2 題）：[臺灣山林悠遊網 鯉魚山步道群](https://recreation.forest.gov.tw/Trail/RT?tr_id=156)、[維基百科 鯉魚潭_(花蓮縣)](https://zh.wikipedia.org/zh-tw/%E9%AF%89%E9%AD%9A%E6%BD%AD_%28%E8%8A%B1%E8%93%AE%E7%B8%A3%29)
+- 🟢 河川襲奪和土石堵塞形成的堰塞湖（第 3 題、第 4 題）：[臺灣地景保育網 地景保育通訊](https://landscape.forest.gov.tw/Front/LandscapeNews/communication/Periodicals.aspx?id=7KShBTi6PLM%253D&Cn=28&Sn=216)、[地質調查及礦業管理中心 鯉魚潭](https://twgeoref.gsmma.gov.tw/GipOpenWeb/wSite/ct?xItem=151437&ctNode=319)、[維基百科 河川襲奪](https://zh.wikipedia.org/zh-tw/%E6%B2%B3%E5%B7%9D%E8%A5%B2%E5%A5%AA)
+- 🟢 常見黑翅螢、大端黑螢,四、五月最多;螢火蟲發光求偶、溝通（第 5 題）：[臺灣山林悠遊網 鯉魚山步道群](https://recreation.forest.gov.tw/Trail/RT?tr_id=156)、[維基百科 螢火蟲](https://zh.wikipedia.org/zh-tw/%E8%9E%A2%E7%81%AB%E8%9F%B2)
+- 🟢 池南的索道(流籠)運送木瓜山的木材;園區保存老火車頭和集材機（第 6 題）：[臺灣山林悠遊網 池南國家森林遊樂區](https://recreation.forest.gov.tw/Forest/RA?typ=0&typ_id=0800002)、[維基百科 池南國家森林遊樂區](https://zh.wikipedia.org/zh-tw/%E6%B1%A0%E5%8D%97%E5%9C%8B%E5%AE%B6%E6%A3%AE%E6%9E%97%E9%81%8A%E6%A8%82%E5%8D%80)
+
+### 清水斷崖（`qingshui`）
+
+特殊條件「斷崖瞭望員」：用望遠鏡，在海上和天空找到 3 樣東西
+
+- 用望遠鏡找三樣:一、海上跳出水面轉圈的飛旋海豚(花蓮外海很常見,身體有深灰、淺灰、白三層顏色)。二、斷崖下面划獨木舟的人(真的有這種活動)。三、天空的小雨燕(全身黑色,腰部和喉嚨是白色,尾巴有一點點分叉)。
+- 背景由上到下:長滿樹的山頂、灰白色的山壁、藍色的海。望遠鏡裡的畫面是圓形的,慢慢左右移動。
+- 只看不追;海豚不會每次都出現,遊戲裡可以多等一下牠再跳一次。
+- 🟡 小雨燕是用太魯閣燕子口的紀錄推的(同一個國家公園的大理岩壁),沒有找到清水斷崖的紀錄。畫之前再對照片。
+- 二〇二四年四月大地震以後,觀景台有時候會封閉,不要在遊戲裡寫「現在一定進得去」。
+
+來源：
+
+- 🟢 大理岩、片麻岩堅硬不易崩落,地殼隆起,海浪侵蝕山腳,幾乎垂直（介紹、第 1 題、第 2 題）：[臺灣地景保育網 清水斷崖](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=306)、[維基百科 清水斷崖](https://zh.wikipedia.org/zh-tw/%E6%B8%85%E6%B0%B4%E6%96%B7%E5%B4%96)、[觀光署 清水斷崖](https://www.taiwan.net.tw/m1.aspx?sNo=0001124&id=2228)
+- 🟡 花蓮海岸在大陸板塊斜坡邊緣,離岸不遠水深一千公尺以上（第 3 題）：[水利署 花蓮海岸](https://www.wra.gov.tw/News_Content.aspx?n=3253&s=19363)
+- 🟡 北迴鐵路和蘇花改用隧道通過（第 4 題）：[維基百科 清水斷崖](https://zh.wikipedia.org/zh-tw/%E6%B8%85%E6%B0%B4%E6%96%B7%E5%B4%96)
+- 🟡 得其黎在太魯閣族語是漁獲豐富（第 5 題）：[移民署 清水斷崖](https://nit.immigration.gov.tw/Multicultural/Detail/11ab380b-9086-42a1-86b0-51d34bb547a9)
+- 🟡 清朝開北路,連繫東部和外地、鞏固防守（第 6 題）：[維基百科 蘇花公路](https://zh.wikipedia.org/zh-tw/%E8%98%87%E8%8A%B1%E5%85%AC%E8%B7%AF)、[維基百科 太魯閣國家公園](https://zh.wikipedia.org/zh-tw/%E5%A4%AA%E9%AD%AF%E9%96%A3%E5%9C%8B%E5%AE%B6%E5%85%AC%E5%9C%92)
+- 🟡 花蓮外海常見飛旋海豚;斷崖下有獨木舟活動;小雨燕在太魯閣岩壁（特殊條件）：[海洋委員會兒童網 鯨豚](https://event.oac.gov.tw/kids/home.jsp?id=69&parentpath=0%252C6)、[移民署 清水斷崖](https://nit.immigration.gov.tw/Multicultural/Detail/11ab380b-9086-42a1-86b0-51d34bb547a9)、[農業兒童網 臺灣常見海豚](https://kids.moa.gov.tw/view.php?func=knowledge&subfunc=kids_knowledge&category=C20&id=258)、[觀光署 太魯閣遊客中心](https://www.taiwan.net.tw/m1.aspx?sNo=0001124&id=R43)、[維基百科 小白腰雨燕](https://zh.wikipedia.org/zh-tw/%E5%B0%8F%E7%99%BD%E8%85%B0%E9%9B%A8%E7%87%95)
+
+### 玉里（`yuli`）
+
+特殊條件「紅鳥尋蹤人」：在森林裡找到紅色的朱鸝，不驚動牠
+
+- 朱鸝的樣子:大約二十五公分長。公鳥的頭、脖子、胸口上半和翅膀是黑色,背、肚子和尾巴是鮮紅色,嘴巴鉛藍色,眼睛虹膜是白色。母鳥差不多,但是胸口到肚子有白色羽毛和黑色直條紋。
+- 躲的地方:闊葉林樹的上層,常常自己一隻,有時候和紅山椒鳥、小卷尾一起活動。
+- 線索:先聽到低低的、婉轉的哨音,再看到樹葉中間有一小塊紅色。可以放紅色的葉子、紅山椒鳥當作像的東西。
+- 不驚動牠:慢慢移動、不大聲、不播放鳥叫聲。朱鸝很怕吵,築巢時被打擾會放棄巢。動作太快牠就飛到旁邊另一棵樹,不算失敗。
+- 🟡 查到朱鸝是花蓮縣鳥,台灣比較穩定的地方有花蓮瑞穗奇美等地;沒有找到寫明「玉里」的紀錄。保育等級不同網頁寫的不一樣(第一級或第二級),遊戲裡只寫「保育類」。
+
+來源：
+
+- 🟢 花東縱谷、秀姑巒溪;玉里大橋在板塊交界,每年升高二到三公分（介紹、第 1 題）：[維基百科 玉里鎮](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E9%87%8C%E9%8E%AE)、[維基百科 玉里大橋](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E9%87%8C%E5%A4%A7%E6%A9%8B)、[蘭陽博物館 板塊交界帶](https://www.lym.gov.tw/ch/collection/epaper/epaper-detail/c262a2cb-79e1-11ed-af51-2760f1289ae7/)
+- 🟡 璞石閣改名玉里,璞是未磨的玉（第 2 題）：[維基百科 玉里鎮](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E9%87%8C%E9%8E%AE)
+- 🟢 玉里麵現煮現拌,沒有添加物,不能帶走;電風扇吹、翻攪讓麵條有彈性（第 3 題）：[維基百科 玉里麵](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E9%87%8C%E9%BA%B5)、[教育部數位機會中心 玉里美食](https://itaiwan.moe.gov.tw/doc/local_info.php?doc=405&id=4799)
+- 🟡 用電風扇吹並翻攪,增加彈性（第 4 題）：[維基百科 玉里麵](https://zh.wikipedia.org/zh-tw/%E7%8E%89%E9%87%8C%E9%BA%B5)
+- 🟢 朱鸝的樣子和習性,花蓮縣鳥,怕干擾（第 5 題、特殊條件）：[花蓮縣政府 縣鳥](https://www.hl.gov.tw/cp.aspx?n=32771)、[農業知識入口網 朱鸝](https://kmweb.moa.gov.tw/theme_data.php?theme=bird_illustration&id=38)、[教育百科 朱鸝](https://pedia.cloud.edu.tw/Entry/WikiContent?title=%E6%9C%B1%E9%B8%9D&search=%E6%9C%B1%E9%B8%9D)、[維基百科 朱鸝](https://zh.wikipedia.org/zh-tw/%E6%9C%B1%E9%B8%9D)
+- 🟢 赤柯山八、九月金針花;花蕾可以做成乾金針（第 6 題）：[客家委員會 玉里鎮](https://romantichakka.hakka.gov.tw/attraction/HakkaVillage?a=59&id=1193)、[維基百科 萱草](https://zh.wikipedia.org/zh-tw/%E8%90%B1%E8%8D%89)
+
+### 花蓮賞鯨（`hualienport`）
+
+特殊條件「賞鯨解說員」：看噴氣和背鰭的樣子，認出是哪一種鯨豚
+
+- 分四種,每一種看兩個線索:
+- 抹香鯨:噴氣低低的、一叢一叢,斜向左前方大約四十五度;頭像長方形,背後面只有一排小突起。下潛前常把大大的三角形尾巴舉出水面。
+- 花紋海豚(瑞氏海豚):背鰭在背的正中間,又高又彎像鐮刀;頭圓圓的,身上有很多白色刮痕,年紀大的看起來很白。
+- 飛旋海豚:嘴巴細長,身體有深灰、中灰、白三層顏色;會跳出水面轉圈,常常一大群。
+- 弗氏海豚:身體短胖,背鰭是小小的三角形,有一條黑色帶子從眼睛往後延伸。
+- 只比背鰭的話:高的鐮刀形是花紋海豚,小三角形是弗氏海豚;抹香鯨沒有明顯的背鰭,要看噴氣。分海豚就看背鰭和身體的花紋。
+- 分錯就再給一個線索,不扣分。船和鯨豚要保持距離。
+
+來源：
+
+- 🟢 花蓮離岸不遠水深一千公尺以上;黑潮經過;常見海豚（介紹）：[水利署 花蓮海岸](https://www.wra.gov.tw/News_Content.aspx?n=3253&s=19363)、[國家教育研究院 蘇花海岸](https://epaper.naer.edu.tw/edm?content_no=2034&edm_no=80)、[東部海岸國家風景區 賞鯨](https://www.eastcoast-nsa.gov.tw/zh-tw/travel/whale-watching/)、[海洋委員會兒童網 鯨豚](https://event.oac.gov.tw/kids/home.jsp?id=69&parentpath=0%252C6)
+- 🟡 抹香鯨只有左鼻孔呼吸,噴氣往左前方約四十五度（第 1 題、特殊條件）：[維基百科 抹香鯨](https://zh.wikipedia.org/zh-tw/%E6%8A%B9%E9%A6%99%E9%AF%A8)
+- 🟢 鯨豚是用肺呼吸的哺乳類（第 2 題）：[東部海岸國家風景區 賞鯨](https://www.eastcoast-nsa.gov.tw/zh-tw/travel/whale-watching/)、[維基百科 抹香鯨](https://zh.wikipedia.org/zh-tw/%E6%8A%B9%E9%A6%99%E9%AF%A8)
+- 🟢 花紋海豚的疤痕隨年紀增加;鐮刀形高背鰭（第 3 題、特殊條件）：[海洋保育署 瑞氏海豚](https://www.oca.gov.tw/ch/home.jsp?id=289&parentpath=0%252C5&mcustomize=ocamaritime_view.jsp&dataserno=202103160009)、[農業兒童網 臺灣常見海豚](https://kids.moa.gov.tw/view.php?func=knowledge&subfunc=kids_knowledge&category=C20&id=258)
+- 🟢 飛旋海豚轉圈、三層體色（第 4 題、特殊條件）：[東部海岸國家風景區 賞鯨](https://www.eastcoast-nsa.gov.tw/zh-tw/travel/whale-watching/)、[農業兒童網 臺灣常見海豚](https://kids.moa.gov.tw/view.php?func=knowledge&subfunc=kids_knowledge&category=C20&id=258)
+- 🟡 黑潮雜質和營養鹽少,較少反射陽光,顏色深（第 5 題）：[維基百科 黑潮](https://zh.wikipedia.org/zh-tw/%E9%BB%91%E6%BD%AE)
+- 🟡 賞鯨五不守則（第 6 題）：[海洋委員會兒童網 鯨豚](https://event.oac.gov.tw/kids/home.jsp?id=69&parentpath=0%252C6)
+- 🟢 弗氏海豚短胖、小三角形背鰭、過眼黑帶（特殊條件）：[農業兒童網 臺灣常見海豚](https://kids.moa.gov.tw/view.php?func=knowledge&subfunc=kids_knowledge&category=C20&id=258)、[維基百科 弗氏海豚](https://zh.wikipedia.org/zh-tw/%E5%BC%97%E6%B0%8F%E6%B5%B7%E8%B1%9A)
+
+### 池上伯朗大道（`chishang`）
+
+特殊條件「稻田四格畫」：把插秧、長高、結穗、收割排好
+
+- 一、插秧:田裡有水,一排一排綠色的小秧苗,大約八到十公分高,田水像鏡子一樣。
+- 二、長高:一株分成很多株(叫做分蘗),整片田變成濃濃的綠色。中間會把水放掉「曬田」。
+- 三、結穗:稻穗從葉子中間長出來,開很小的白色小花,再慢慢長出稻穀;這時候稻穗還是綠色,直直的。
+- 四、收割:稻穀變成金黃色,稻穗重得彎下來,收割機開進田裡。
+- 辨認的線索:有沒有水、葉子的高度、稻穗的顏色和彎不彎。
+- 人站在路上看,不踩進田裡。
+
+來源：
+
+- 🟢 伯朗大道沒有電線桿和房子,遠方是山;因為咖啡廣告出名（介紹、第 1 題）：[觀光署 伯朗大道](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=A12-00329)、[維基百科 伯朗大道](https://zh.wikipedia.org/zh-tw/%E4%BC%AF%E6%9C%97%E5%A4%A7%E9%81%93)
+- 🟡 池上在大坡池上方;大坡池是斷層池、有湧泉（第 2 題）：[維基百科 池上鄉](https://zh.wikipedia.org/zh-tw/%E6%B1%A0%E4%B8%8A%E9%84%89)、[維基百科 大坡池](https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E5%9D%A1%E6%B1%A0)
+- 🟡 溪水和表土含有機質、礦物質;池上米和池上便當有名（介紹、第 3 題）：[維基百科 池上鄉](https://zh.wikipedia.org/zh-tw/%E6%B1%A0%E4%B8%8A%E9%84%89)、[維基百科 池上便當](https://zh.wikipedia.org/zh-tw/%E6%B1%A0%E4%B8%8A%E4%BE%BF%E7%95%B6)
+- 🟡 曬田讓根往下長、不容易倒（第 4 題）：[農業知識入口網 曬田](https://kmweb.moa.gov.tw/theme_data.php?theme=pedia&sub_theme=km&id=2488)、[農業知識入口網 分蘗](https://kmweb.moa.gov.tw/theme_data.php?theme=pedia&sub_theme=km&id=550)
+- 🟡 便當從車站月台、列車上賣起,因為火車慢;木片盒（第 5 題、第 6 題）：[維基百科 池上飯包](https://zh.wikipedia.org/zh-tw/%E6%B1%A0%E4%B8%8A%E9%A3%AF%E5%8C%85)
+- 🟢 插秧、分蘗、抽穗開花、金黃收割的順序（特殊條件）：[龍安國小 稻米的一生](https://info.lnes.tp.edu.tw/site4rice/rice.htm)、[農業知識入口網 分蘗](https://kmweb.moa.gov.tw/theme_data.php?theme=pedia&sub_theme=km&id=550)、[維基百科 水稻](https://zh.wikipedia.org/zh-tw/%E6%B0%B4%E7%A8%BB)
+
+### 知本溫泉（`zhiben`）
+
+特殊條件「黃裳鳳蝶變身」：把黃裳鳳蝶從卵到長出翅膀的樣子排好
+
+- 第一步 卵:橙黃色的小圓球,一顆一顆分開,產在馬兜鈴的葉子上或附近的枯枝上。
+- 第二步 幼蟲:黃褐色,有黑色條紋和一根一根軟軟的肉棘(尖端粉紅色),吃馬兜鈴的葉子,一共五齡,越長越大。
+- 第三步 蛹:像捲起來的枯葉,黃褐色,用一條細絲像腰帶一樣把自己綁在枝條上。
+- 第四步 成蟲:展翅後很大,前翅黑色(顏色對照片再確認),後翅金黃色。公的後翅是一大片金黃,母的比較大,後翅多一排黑色斑。
+- 難一點可以在幼蟲中間多加一張「小幼蟲 → 大幼蟲」。
+- 只看不摸:黃裳鳳蝶是保育類,馬兜鈴有毒,都不要碰。
+- 🟡 黃裳鳳蝶分布在全島低海拔地區;讀到的知本網頁只寫「賞蝶」,沒有寫明是這一種。
+
+來源：
+
+- 🟢 無色無味的碳酸氫鈉泉,最高九十多度,以前從河床冒出（介紹、第 1 題）：[觀光署 知本溫泉](https://www.taiwan.net.tw/m1.aspx?sNo=0001123&id=772)、[維基百科 知本溫泉](https://zh.wikipedia.org/zh-tw/%E7%9F%A5%E6%9C%AC%E6%BA%AB%E6%B3%89)、[卑南鄉公所 知本溫泉](https://www.beinan.gov.tw/portfolio-item/%E7%9F%A5%E6%9C%AC%E6%BA%AB%E6%B3%89/)、[臺灣山林悠遊網 知本](https://recreation.forest.gov.tw/Forest/RA?amp=&typ=0&typ_id=0700001)
+- 🟡 知本來自卑南語卡大地布,團結、在一起（第 2 題）：[維基百科 知本溫泉](https://zh.wikipedia.org/zh-tw/%E7%9F%A5%E6%9C%AC%E6%BA%AB%E6%B3%89)
+- 🟢 白榕氣根著地變成支柱根,千根榕（第 3 題）：[農業易遊網 知本森林療育](https://ezgo.ardswc.gov.tw/zh-tw/tour/1224/)、[臺灣山林悠遊網 知本](https://recreation.forest.gov.tw/Forest/RA?amp=&typ=0&typ_id=0700001)
+- 🟢 幼蟲吃馬兜鈴,毒留在體內;臭角驅敵（第 4 題）：[農業知識入口網 黃裳鳳蝶](https://kmweb.moa.gov.tw/theme_data.php?theme=butterfly_illustration&id=21)、[維基百科 黃裳鳳蝶](https://zh.wikipedia.org/zh-tw/%E9%BB%83%E8%A3%B3%E9%B3%B3%E8%9D%B6)、[維基百科 鳳蝶科](https://zh.wikipedia.org/zh-tw/%E9%B3%B3%E8%9D%B6%E7%A7%91)
+- 🟢 蛹像捲曲的枯葉;卵、幼蟲、蛹、成蟲的樣子;保育類（第 5 題、特殊條件）：[農業知識入口網 黃裳鳳蝶](https://kmweb.moa.gov.tw/theme_data.php?theme=butterfly_illustration&id=21)、[維基百科 黃裳鳳蝶](https://zh.wikipedia.org/zh-tw/%E9%BB%83%E8%A3%B3%E9%B3%B3%E8%9D%B6)
+- 🟡 釋迦沒軟就冷藏會變黑變硬;台東產量最多（第 6 題）：[維基百科 番荔枝](https://zh.wikipedia.org/zh-tw/%E7%95%AA%E8%8D%94%E6%9E%9D)
+- 🟡 知本和北投溫泉的地質不同（第 1 題）：[維基百科 台灣溫泉](https://zh.wikipedia.org/zh-tw/%E5%8F%B0%E7%81%A3%E6%BA%AB%E6%B3%89)
 
 ### 彰化扇形車庫（`fanshed`）
 
@@ -1263,6 +1557,56 @@
 - 🟡 藤壺、石蓴在高處,陽隧足、海星在低處;陽隧足的腕會再生;海參過濾沙子中的東西吃（特殊條件）：[維基百科 潮間帶](https://zh.wikipedia.org/zh-tw/%E6%BD%AE%E9%96%93%E5%B8%B6)、[維基百科 蛇尾](https://zh.wikipedia.org/zh-tw/%E9%99%BD%E9%9A%A7%E8%B6%B3)、[維基百科 海參](https://zh.wikipedia.org/zh-tw/%E6%B5%B7%E5%8F%83)、[維基百科 寄居蟹](https://zh.wikipedia.org/zh-tw/%E5%AF%84%E5%B1%85%E8%9F%B9)
 - 🟡 海科館由北部火力發電廠改建（特殊條件）：[維基百科 國立海洋科技博物館](https://zh.wikipedia.org/zh-tw/%E5%9C%8B%E7%AB%8B%E6%B5%B7%E6%B4%8B%E7%A7%91%E6%8A%80%E5%8D%9A%E7%89%A9%E9%A4%A8)
 
+### 西嶼西台古堡（`xitai`）
+
+特殊條件「砲台探路員」：穿過兩道拱門，找到看得最遠的地方
+
+- 路線照真的順序:外堡門(第一道拱門,上面有「西嶼西臺」四個字)→ 內壕溝 → 內堡門(第二道拱門)→ 拱頂的甬道(像隧道,兩邊是以前士兵住的磚砌房間)→ 階梯 → 砲座的高台。
+- 終點是高台:砲座在圍牆裡面疊石頭做成的高台上,以前就是從這裡看守海面。
+- 整座砲台是往下凹的方形,四周有外面和裡面兩圈厚厚的土牆,從外面不容易看見裡面。甬道排成「山」字形,走錯了可以繞回來,不算失敗。
+- 要注意:高台和牆邊慢慢走,不爬牆、不站到牆的邊緣。畫面只放大砲的樣子,不發射、不演打仗。
+- 🟡 哪一個位置看得最遠沒有查到官方寫法,是照「砲座在高台上」推的。
+- 現在的介紹是對的(光緒十五年,也就是一八八九年完工;入口有兩道拱門)。
+
+來源：
+
+- 🟢 兩道拱門,第一道上面有門額;內外堡垣;砲座在壇上;山字形;一八八九年完工（特殊條件）：[觀光署 西嶼西臺](https://www.taiwan.net.tw/m1.aspx?sNo=0001125&id=2139)、[澎湖國家風景區 西嶼西臺](https://www.penghu-nsa.gov.tw/TravelInformationSceneryDetailC001200.aspx?Cond=50aa3b29-372c-4717-bb60-8eb60699121e&SortType=1&SearchAdvanced=False&Language=1028)、[維基百科 西嶼西臺](https://zh.wikipedia.org/zh-tw/%E8%A5%BF%E5%B6%BC%E8%A5%BF%E8%87%BA)
+- 🟡 外堡門、內壕溝、內堡門、甬道、兵房的配置（特殊條件）：[維基百科 西嶼西臺](https://zh.wikipedia.org/zh-tw/%E8%A5%BF%E5%B6%BC%E8%A5%BF%E8%87%BA)
+
+### 古寧頭（`guningtou`）
+
+特殊條件「老房子修補員」：把紅磚老房子的破洞補好，讓它恢復原來的樣子
+
+- 牆由下往上補:最下面是白色的花崗石條(牆基)→ 上面是紅磚牆 → 最上面是紅瓦的兩面斜屋頂。石頭的洞補石頭,磚牆的洞補紅磚,屋頂的洞補紅瓦。
+- 屋脊有兩種:兩頭翹起來像燕子尾巴的「燕尾」,和圓圓像馬背的「馬背」。補的時候要左右對稱。
+- 紅磚要一層一層錯開,上一層的磚蓋住下一層的縫,牆才會牢。(這一點是砌磚的常識,沒有另外查出處。)
+- 古寧頭的北山古洋樓真的整修過,但是特意留下牆上的彈孔,讓後來的人記得以前的事。所以補好以後可以留一小面牆不補,旁邊放一塊說明牌。
+- 只說「房子以前壞掉了,現在把它修好」,不演打仗。
+- 現在的介紹沒有發現錯(戰役是一九四九年十月二十五日到二十七日)。
+
+來源：
+
+- 🟢 白石牆基、紅磚砌牆、紅瓦雙坡屋頂;燕尾和馬背;古寧頭留有成片紅磚古厝（特殊條件）：[金門日報 紅磚古厝](https://www.kmdn.gov.tw/1117/1271/1274/39363/)、[維基百科 北山古洋樓](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E5%B1%B1%E5%8F%A4%E6%B4%8B%E6%A8%93)、[維基百科 閩南傳統建築](https://zh.wikipedia.org/zh-tw/%E9%96%A9%E5%8D%97%E5%82%B3%E7%B5%B1%E5%BB%BA%E7%AF%89)
+- 🟡 北山古洋樓修復過,牆上還看得到彈孔（特殊條件）：[維基百科 北山古洋樓](https://zh.wikipedia.org/zh-tw/%E5%8C%97%E5%B1%B1%E5%8F%A4%E6%B4%8B%E6%A8%93)
+- 🟡 戰役日期（特殊條件）：[維基百科 古寧頭戰役](https://zh.wikipedia.org/zh-tw/%E5%8F%A4%E5%AF%A7%E9%A0%AD%E6%88%B0%E5%BD%B9)
+
+### 龍潭大池（`longtan`）
+
+特殊條件「菱角採收員」：划小船找到菱角，裝滿一籃
+
+- 菱角的樣子:葉子是一塊一塊的菱形,深綠色,一圈一圈浮在水面;葉柄胖胖的,裡面有空氣,所以浮得起來。花是白色的,很小,藏在葉子中間。
+- 菱角長在葉子下面的水裡,要把整叢葉子輕輕翻過來才看得到。小的是綠色,長大變成暗紅色才可以採,形狀像兩邊尖尖的牛角。
+- 玩法:划小船靠近葉子 → 翻開 → 暗紅色的採、綠色的放回去 → 裝滿一籃(大約十個)。尖角會刺手,要拿中間。
+- 產季是九到十一月最多。遊戲任何一天都能玩,所以做成「回到以前的菱潭」,不要說現在的大池採得到菱角。
+- 以前真的有這件事:早期水面長滿野菱,池水變少的時候,附近的小孩會結伴去撿菱角。現在大池可以踩船、坐龍舟,沒有查到還有沒有菱角。
+- 現在的介紹沒有錯(菱潭、靈潭、龍潭都是這座池的舊名)。船的部分,查到的是腳踏船、電動船、立槳和龍舟,沒有查到「天鵝」造型,可以改寫成「踩腳踏船」比較穩。
+
+來源：
+
+- 🟢 早年池面長滿野菱,叫菱潭陂;孩童在枯水期撿菱角（特殊條件）：[客家雲 龍潭大池](https://cloud.hakka.gov.tw/Details?p=71669&pid=284333)、[桃園在地化課程 龍潭區](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E9%BE%8D%E6%BD%AD%E5%8D%80%EF%BC%9A%E9%BE%8D%E8%8C%B6%E6%B0%B4%E6%B8%85%E5%8F%A4%E9%A2%A8%E9%87%87/)、[維基百科 龍潭大池](https://zh.wikipedia.org/zh-tw/%E9%BE%8D%E6%BD%AD%E5%A4%A7%E6%B1%A0)
+- 🟡 湖濱公園有腳踏船、電動船、SUP、龍舟（特殊條件）：[桃園在地化課程 龍潭區](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E9%BE%8D%E6%BD%AD%E5%8D%80%EF%BC%9A%E9%BE%8D%E8%8C%B6%E6%B0%B4%E6%B8%85%E5%8F%A4%E9%A2%A8%E9%87%87/)
+- 🟡 菱角的葉、花、果實和產季（特殊條件）：[維基百科 菱角](https://zh.wikipedia.org/zh-tw/%E8%8F%B1%E8%A7%92)
+
 ### 富士山（`fuji`）
 
 特殊條件「倒過來的富士山」：在湖面上，找到倒過來的富士山
@@ -1295,6 +1639,23 @@
 - 🟡 大佛高約十四點七公尺,七五二年開眼（第 5 題）：[維基百科 東大寺盧舎那仏像](https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%A4%A7%E5%AF%BA%E7%9B%A7%E8%88%8E%E9%82%A3%E4%BB%8F%E5%83%8F)、[維基百科 東大寺](https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%A4%A7%E5%AF%BA)
 - 🟡 秋天的切鹿角;鹿角每年重長（第 6 題）：[維基百科 奈良の鹿](https://ja.wikipedia.org/wiki/%E5%A5%88%E8%89%AF%E3%81%AE%E9%B9%BF)
 
+### 平泉中尊寺（`hiraizumi`）
+
+特殊條件「金箔師傅」：把一片木雕貼滿金箔，一格都不漏
+
+- 步驟:木雕先塗一層黑色的漆 → 趁漆還有黏性時,把金箔一張一張輕輕放上去 → 用軟刷子壓平、刷掉多的碎片。漆就是黏金箔的膠水。
+- 金色堂真的是這樣做的:從外面的走廊到屋簷,裡裡外外都塗黑漆、貼金箔。
+- 金箔很薄,一吹就飛,所以動作要輕;不能用手指抓,要用夾子。方形的金箔要稍微疊在一起,才不會露出黑色的縫。
+- 木雕的圖案可以用寶相華(像大朵的花和捲捲的藤蔓),金色堂裡的柱子就有用貝殼薄片鑲成的這種花紋。
+- 漏掉的格子會看到黑色,再補一片就好,不扣分。
+- 現在的介紹是對的(一一二四年建成,距今大約九百年)。補充:金色堂現在在另一間水泥做的保護建築裡面,隔著玻璃看,不是直接露在樹林裡。
+- 🟡「趁漆還黏的時候貼、用軟刷子壓、要用夾子、稍微重疊」是金箔工藝的一般做法,這次沒有另外打開出處。
+
+來源：
+
+- 🟢 內外都塗黑漆、貼金箔;寶相華螺鈿花紋（特殊條件）：[日本文化廳 文化遺產線上 中尊寺金色堂](https://online.bunka.go.jp/heritages/detail/199039)、[維基百科 中尊寺金色堂](https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%B0%8A%E5%AF%BA%E9%87%91%E8%89%B2%E5%A0%82)
+- 🟡 一一二四年建成;現在在鋼筋混凝土的覆堂裡,用玻璃隔開（特殊條件）：[維基百科 中尊寺金色堂](https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%B0%8A%E5%AF%BA%E9%87%91%E8%89%B2%E5%A0%82)、[維基百科 中尊寺](https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%B0%8A%E5%AF%BA)
+
 ### 草津溫泉湯畑（`kusatsu`）
 
 特殊條件「攪溫泉好手」：跟著節奏，用長木板攪動熱水，讓它變涼
@@ -1307,7 +1668,7 @@
 
 - 🟢 用木板攪溫泉降溫(湯もみ);自然湧出量日本第一（特殊條件）：[日本國土交通省 草津溫泉](https://www.mlit.go.jp/tagengo-db/H30-00374.html)、[維基百科 草津温泉](https://ja.wikipedia.org/wiki/%E8%8D%89%E6%B4%A5%E6%B8%A9%E6%B3%89)
 
-## 🟡 清單（170 條，沒有把握的先看這裡）
+## 🟡 清單（221 條，沒有把握的先看這裡）
 
 - 淡水老街:阿給的名字和做法
 - 淡水老街:魚酥:漁獲太多、冰庫不夠才研發(另一個說法是不小心炸了第二次)
@@ -1448,12 +1809,57 @@
 - 玉山:布農族和鄒族的聖山;玉山名字的由來;板塊擠壓
 - 玉山:高山症、氧氣量、慢慢上升是最重要的預防方法
 - 玉山:布農族的大洪水故事
+- 北港朝天宮:蕭孝子和孝子釘的傳說,在觀音殿前石階
+- 北港朝天宮:吃炮的意思(維基),炸虎爺、吃炮是北港習俗(內政部);二媽不吃炮
+- 北港朝天宮:北港溪沙質土適合花生;花生地上開花、地下結果
+- 古坑華山咖啡:咖啡豆是果實裡的種子,通常兩粒,一面平一面圓
+- 古坑華山咖啡:種別的樹幫咖啡遮太陽;吊酒精引誘咖啡蟲
 - 阿里山:紅檜是台灣特有種
 - 阿里山:鄒族、達邦、特富野、庫巴
+- 奮起湖:畚箕湖改名奮起湖,因為發音相近、原名不雅
+- 奮起湖:奮起湖有四方竹(林業署);竹稈略呈方形(維基)
+- 奮起湖:舊木造車庫改成蒸汽火車展示場
+- 嘉義文化路夜市:文化路晚上七點到十一點是行人徒步區,在噴水圓環旁;夜市小吃
+- 嘉義文化路夜市:火雞原產北美洲
+- 嘉義文化路夜市:桃城、桃仔尾的由來
+- 嘉義文化路夜市:噴水池中央是投手吳明捷的雕像
+- 嘉義文化路夜市:諸羅來自洪雅族的諸羅山社,乾隆改名嘉義
+- 東石漁人碼頭:海灘蚵架等退潮採收;用孟宗竹做蚵棚;泡水吐沙;剖蚵比賽
+- 東石漁人碼頭:外傘頂洲由濁水溪泥沙堆成,沙變少而縮小
 - 赤崁樓:第十座底座落水,後來在保安宮
 - 赤崁樓:紅毛指荷蘭人的髮色(一般說法)
 - 小琉球:海龜要靜靜觀賞,不驚擾
 - 小琉球:三年一科迎王、送王船
+- 羅東夜市:卜肉的「卜」是炸;豬里肌裹麵糊油炸
+- 羅東夜市:糕渣外冷內熱,雞湯肉漿煮濃、冷卻成凍、切塊油炸
+- 羅東夜市:羅東是原住民語的猴子
+- 羅東夜市:蘭陽平原三面環山、東面向海,冬天東北季風帶來雨
+- 蘇澳冷泉:二氧化碳太多,魚蝦沒辦法生長
+- 蘇澳冷泉:彈珠塞住瓶口,喝時壓進瓶內卡在瓶頸
+- 蘇澳冷泉:軍港、商港、漁港三合一
+- 蘇澳冷泉:溫泉法:三十度以上是溫泉,低於三十度而成分合標準的是冷泉
+- 太魯閣:太魯閣來自太魯閣族的自稱 Truku
+- 太魯閣:台灣長鬃山羊的蹄可以卡住岩石,台灣唯一野生牛科
+- 太魯閣:二〇二四年地震和二〇二五年堰塞湖後封閉
+- 七星潭:原本的湖形狀像北斗七星
+- 七星潭:石頭來自中央山脈和海岸山脈,顏色花紋多
+- 清水斷崖:花蓮海岸在大陸板塊斜坡邊緣,離岸不遠水深一千公尺以上
+- 清水斷崖:北迴鐵路和蘇花改用隧道通過
+- 清水斷崖:得其黎在太魯閣族語是漁獲豐富
+- 清水斷崖:清朝開北路,連繫東部和外地、鞏固防守
+- 清水斷崖:花蓮外海常見飛旋海豚;斷崖下有獨木舟活動;小雨燕在太魯閣岩壁
+- 玉里:璞石閣改名玉里,璞是未磨的玉
+- 玉里:用電風扇吹並翻攪,增加彈性
+- 花蓮賞鯨:抹香鯨只有左鼻孔呼吸,噴氣往左前方約四十五度
+- 花蓮賞鯨:黑潮雜質和營養鹽少,較少反射陽光,顏色深
+- 花蓮賞鯨:賞鯨五不守則
+- 池上伯朗大道:池上在大坡池上方;大坡池是斷層池、有湧泉
+- 池上伯朗大道:溪水和表土含有機質、礦物質;池上米和池上便當有名
+- 池上伯朗大道:曬田讓根往下長、不容易倒
+- 池上伯朗大道:便當從車站月台、列車上賣起,因為火車慢;木片盒
+- 知本溫泉:知本來自卑南語卡大地布,團結、在一起
+- 知本溫泉:釋迦沒軟就冷藏會變黑變硬;台東產量最多
+- 知本溫泉:知本和北投溫泉的地質不同
 - 彰化扇形車庫:蒸汽火車頭要靠轉車台調頭
 - 王功漁港:漲潮退潮的週期
 - 西螺大橋:從南北兩端往中間架設;橋的顏色(灰綠、灰、一九八六年起紅色)
@@ -1476,6 +1882,12 @@
 - 潮境公園與海科館:海科館在八斗子辦潮間帶觀察;春天石頭上覆蓋綠藻,石頭溼滑
 - 潮境公園與海科館:藤壺、石蓴在高處,陽隧足、海星在低處;陽隧足的腕會再生;海參過濾沙子中的東西吃
 - 潮境公園與海科館:海科館由北部火力發電廠改建
+- 西嶼西台古堡:外堡門、內壕溝、內堡門、甬道、兵房的配置
+- 古寧頭:北山古洋樓修復過,牆上還看得到彈孔
+- 古寧頭:戰役日期
+- 龍潭大池:湖濱公園有腳踏船、電動船、SUP、龍舟
+- 龍潭大池:菱角的葉、花、果實和產季
 - 富士山:二〇一三年世界文化遺產,信仰和藝術
 - 奈良公園:大佛高約十四點七公尺,七五二年開眼
 - 奈良公園:秋天的切鹿角;鹿角每年重長
+- 平泉中尊寺:一一二四年建成;現在在鋼筋混凝土的覆堂裡,用玻璃隔開
