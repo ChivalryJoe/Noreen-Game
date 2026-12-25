@@ -209,7 +209,7 @@
 | 熊本城與阿蘇 | `kumamoto` | 石牆修復隊 | 把熊本城的石牆，一塊一塊放回去 | 拼 |  |  |
 | 櫻島火山 | `kagoshima` | 火山灰觀測員 | 看風往哪裡吹，猜對火山灰會飄到哪一邊 | 分 |  | `ferry` |
 | 屋久島 | `yakushima` | 青苔森林嚮導 | 踩著石頭走，不踩到青苔，走到大杉樹 | 走 |  | `photo`、`foodchain`、`bridge` |
-| 沖繩美麗海水族館 | `churaumi` | 大水槽解說員 | 幫大水槽裡的 4 種動物，配對牠們吃的東西 | 分 |  | `photo`、`foodchain`、`diff`、`bubble` |
+| 沖繩美麗海水族館 | `churaumi` | 水族館解說員 | 幫美麗海水族館的 4 種動物，配對牠們吃的東西 | 分 |  | `photo`、`foodchain`、`diff`、`bubble` |
 | 西表島 | `iriomote` | 山貓調查員 | 看自動相機的照片和腳印，找出西表山貓 | 找 |  | `photo`、`foodchain`、`sokoban`、`bubble`、`ferry` |
 | 奄美大島 | `amami` | 黑兔守護員 | 晚上慢慢開車，看到奄美黑兔就停下來等牠過 | 等 |  | `photo`、`foodchain`、`diff`、`sokoban`、`bubble` |
 | 琵琶湖 | `biwako` | 琵琶湖拼圖師 | 把湖的形狀拼好，看看像不像一把琵琶 | 拼 |  | `foodchain`、`ferry` |
