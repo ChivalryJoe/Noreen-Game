@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node tools/web.mjs *)",
+      "Bash(node tools/zy_dict.mjs *)",
+      "PowerShell(node tools/web.mjs *)",
+      "PowerShell(node tools/zy_dict.mjs *)"
+    ],
+    "ask": [
+      "Bash(node tools/web.mjs --ok *)",
+      "PowerShell(node tools/web.mjs --ok *)"
+    ]
+  }
+}
