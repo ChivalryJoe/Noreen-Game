@@ -1,6 +1,6 @@
 # 景點知識來源
 
-「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 61 個景點，全部應該是 189 個。
+「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 70 個景點，全部應該是 189 個。
 
 - 🟢：至少 2 個不同機構的網頁支持（維基百科不管哪一種語言，都只算 1 個）。🟡：只有 1 個來源，或只有間接依據。
 - 「來源」只列真的用 `tools/web.mjs` 打開讀過的頁，沒有只看搜尋摘要就列進來的。
@@ -374,6 +374,104 @@
 - 🟡 溪水下切力量強,形成河谷、斷崖、瀑布（第 4 題）：[烏來泰雅民族博物館 環境與生態](https://www.atayal.ntpc.gov.tw/information.php?p_id=31)
 - 🟡 烏來杜鵑的原生地被翡翠水庫淹沒（第 5 題）：[維基百科 烏來杜鵑](https://zh.wikipedia.org/zh-tw/%E7%83%8F%E4%BE%86%E6%9D%9C%E9%B5%91)
 - 🟢 泰雅族用苧麻織布,女子擅長織布（第 6 題）：[維基百科 泰雅族](https://zh.wikipedia.org/zh-tw/%E6%B3%B0%E9%9B%85%E6%97%8F)、[烏來泰雅民族博物館 環境與生態](https://www.atayal.ntpc.gov.tw/information.php?p_id=31)
+
+### 碧潭（`bitan`）
+
+特殊條件「天鵝船船長」：踩天鵝船穿過吊橋下面，再繞回岸邊
+
+- 繞一圈的路線:東岸碼頭出發 → 往吊橋開 → 從橋下穿過 → 看西岸的小赤壁石壁和「碧潭」兩個大字 → 繞回東岸碼頭。
+- 吊橋的樣子:兩座橋塔在兩岸,水裡沒有橋墩,船可以從橋下直接穿過去。
+- 路上的風景:長長的吊橋、又高又陡的石壁、山頂的碧亭。
+- 安全:上船先穿救生衣,離岸邊的石壁遠一點。
+
+來源：
+
+- 🟢 碧潭是新店溪變寬變緩的河段,不是湖;有吊橋和遊船（介紹、特殊條件）：[維基百科 碧潭](https://zh.wikipedia.org/zh-tw/%E7%A2%A7%E6%BD%AD)、[水利署第十河川分署 碧潭](https://www.wra.gov.tw/wra10/cp.aspx?n=26903)、[新店區公所 碧潭](https://www.xindian.ntpc.gov.tw/home.jsp?id=2b519b334822681d&act=be4f48068b2b0031&dataserno=bced6183b4d67af535c871cd71f636ef)、[維基百科 新店溪](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E5%BA%97%E6%BA%AA)
+- 🟢 小赤壁的名字和石壁上大石頭的名字（第 1 題、特殊條件）：[新店區公所 碧潭](https://www.xindian.ntpc.gov.tw/home.jsp?id=2b519b334822681d&act=be4f48068b2b0031&dataserno=bced6183b4d67af535c871cd71f636ef)、[淡江大學 淡水維基館 碧潭](https://tamsui.dils.tku.edu.tw/index.php?title=%E7%A2%A7%E6%BD%AD%E9%A2%A8%E6%99%AF%E5%8D%80)、[水利署第十河川分署 碧潭](https://www.wra.gov.tw/wra10/cp.aspx?n=26903)
+- 🟢 以前靠渡船過河;新店渡現在還用人力划槳（第 2 題）：[水利署第十河川分署 碧潭](https://www.wra.gov.tw/wra10/cp.aspx?n=26903)、[維基百科 新店渡](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E5%BA%97%E6%B8%A1)、[移民署 碧潭](https://nit.immigration.gov.tw/Multicultural/Detail/44018271-2d8b-4a35-9a0b-665e4eaf32b3)
+- 🟢 吊橋用鋼索吊住橋面（第 3 題、特殊條件）：[維基百科 碧潭吊橋](https://zh.wikipedia.org/zh-tw/%E7%A2%A7%E6%BD%AD%E5%90%8A%E6%A9%8B)、[水利署第十河川分署 碧潭](https://www.wra.gov.tw/wra10/cp.aspx?n=26903)
+- 🟢 瑠公圳引新店溪的水灌溉台北的農田（第 4 題）：[維基百科 瑠公圳](https://zh.wikipedia.org/zh-tw/%E7%91%A0%E5%85%AC%E5%9C%B3)、[水利署第十河川分署 碧潭](https://www.wra.gov.tw/wra10/cp.aspx?n=26903)
+- 🟡 竹蛇籠裝石頭擋水（第 5 題）：[水利署第十河川分署 碧潭](https://www.wra.gov.tw/wra10/cp.aspx?n=26903)
+- 🟡 新店溪的曲流切割岸邊;瀨和潭的意思（第 6 題）：[維基百科 新店溪](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E5%BA%97%E6%BA%AA)
+
+### 鶯歌陶瓷老街（`yingge`）
+
+特殊條件「小小陶藝家」：拉坯、上釉、燒窯，做一個自己的陶杯
+
+- 真實的順序:揉土 → 拉坯(邊轉邊用手把土往外、往上拉)→ 慢慢陰乾 → 第一次燒(素燒,變硬又會吸水,比較好上釉)→ 上釉(杯底不要上釉,不然會黏在窯裡)→ 第二次燒(釉熔成一層玻璃)→ 等窯涼了再開。
+- 遊戲可以簡化成拉坯、上釉、燒窯三步,中間用一句話帶過「陰乾」和「第一次燒」,不要讓玩家以為剛拉好的濕杯子可以直接燒。
+- 釉燒好以後顏色會變,燒之前看起來常常是粉粉的、不亮。
+- 窯很燙,開窯和拿杯子的動作請交給大人角色。
+
+來源：
+
+- 🟢 兩百多年前開始做陶,有黏土和煤礦;老街賣陶器（介紹）：[觀光署 鶯歌陶瓷老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=C100_82)、[鶯歌區公所](https://www.yingge.ntpc.gov.tw/home.jsp?id=6fed0da13b535525)、[維基百科 鶯歌區](https://zh.wikipedia.org/zh-tw/%E9%B6%AF%E6%AD%8C%E5%8D%80)、[維基百科 鶯歌陶瓷老街](https://zh.wikipedia.org/zh-tw/%E9%B6%AF%E6%AD%8C%E9%99%B6%E7%93%B7%E8%80%81%E8%A1%97)
+- 🟢 老街留下燒煤時代的方形煙囪（介紹、第 2 題）：[觀光署 鶯歌陶瓷老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=C100_82)、[鶯歌陶瓷博物館 數位典藏 煙囪](https://digital.ceramics.ntpc.gov.tw/zh-tw/Collection/2_33.htm?24=)
+- 🟢 改用瓦斯燒窯以後,黑煙不見了（第 2 題）：[觀光署 鶯歌陶瓷老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=C100_82)、[維基百科 新北市立鶯歌陶瓷博物館](https://zh.wikipedia.org/zh-tw/%E6%96%B0%E5%8C%97%E5%B8%82%E7%AB%8B%E9%B6%AF%E6%AD%8C%E9%99%B6%E7%93%B7%E5%8D%9A%E7%89%A9%E9%A4%A8)
+- 🟢 鶯歌石像鳥的地名由來和傳說（第 3 題）：[觀光署 鶯歌陶瓷老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=C100_82)、[維基百科 鶯歌石_(新北市)](https://zh.wikipedia.org/zh-tw/%E9%B6%AF%E6%AD%8C%E7%9F%B3_%28%E6%96%B0%E5%8C%97%E5%B8%82%29)、[維基百科 鶯歌區](https://zh.wikipedia.org/zh-tw/%E9%B6%AF%E6%AD%8C%E5%8D%80)
+- 🟢 釉是一層玻璃,防水又讓陶器更堅固（第 1 題、特殊條件）：[維基百科 釉](https://zh.wikipedia.org/zh-tw/%E9%87%89)、[科技大觀園 釉](https://scitechvista.nat.gov.tw/Article/c000003/detail?ID=2716bb1b-9f2f-4748-80dd-0691fa1b9e1f)
+- 🟢 拉坯和腳踢轆轤（第 4 題、特殊條件）：[維基百科 陶藝](https://zh.wikipedia.org/zh-tw/%E9%99%B6%E8%97%9D)、[世新大學 小世界 腳踢轆轤](https://shuj.shu.edu.tw/blog/2024/11/14/%E9%99%B6%E7%93%B7%E6%8A%80%E8%97%9D%E4%B8%96%E4%BB%A3%E8%AE%8A%E9%81%B7-%E5%8F%A4%E6%B3%95%E3%80%8C%E8%85%B3%E8%B8%A2%E8%BD%86%E8%BD%A4%E3%80%8D%E8%97%8F%E9%B6%AF%E6%AD%8C/)
+- 🟡 先陰乾,乾太快會裂(出處寫的是交趾陶的做法)（第 5 題、特殊條件）：[葉葉陶醉 交趾陶的做法](https://www.trps.cyc.edu.tw/cyberfair/jiaozhi/two3.htm)
+- 🟡 匣缽疊燒（第 6 題、特殊條件）：[鶯歌陶瓷博物館 數位典藏 匣缽](https://digital.ceramics.ntpc.gov.tw/zh-tw/Collection/2_45.htm?16=)
+
+### 三峽老街（`sanxia`）
+
+特殊條件「紅磚拱廊師」：把紅磚拱廊缺掉的磚塊補回去
+
+- 拱廊的樣子:正面是紅磚,圓拱形的騎樓一間接一間連在一起。
+- 可以拼的部分:左右兩根磚柱、中間的半圓拱、上面的牌樓(店名、花瓶、八卦、圓球等裝飾)。
+- 疊磚的方法:上下兩層的磚縫要錯開;拱要從兩邊往中間拼,最後放正中間那一塊。(這是一般砌磚的做法,沒有查到三峽老街專門的說明。)
+- 老街的房子正面是紅磚,屋裡的牆是用泥土做的土埆磚。
+
+來源：
+
+- 🟢 紅磚拱廊、牌樓裝飾（介紹、特殊條件）：[觀光署 三峽老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=R13)、[新北市客家資料庫 三峽老街](https://www.hakka-portal.ntpc.gov.tw/article/%E4%B8%89%E5%B3%BD%E8%80%81%E8%A1%9717045717754653088)、[三峽區公所 三峽老街](https://www.sanxia.ntpc.gov.tw/home.jsp?id=835861ca7b2f623a)
+- 🟢 溪水和大菁讓三峽的染布業很興盛（介紹、第 3 題）：[觀光署 三峽老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=R13)、[新北市客家資料庫 三峽老街](https://www.hakka-portal.ntpc.gov.tw/article/%E4%B8%89%E5%B3%BD%E8%80%81%E8%A1%9717045717754653088)、[維基百科 三峽歷史](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E5%B3%BD%E6%AD%B7%E5%8F%B2)
+- 🟡 花瓶諧音平安、八卦避邪（第 1 題）：[觀光署 三峽老街](https://www.taiwan.net.tw/m1.aspx?sNo=0001091&id=R13)
+- 🟢 三角湧是三條溪會合的地方（第 2 題）：[新北市客家資料庫 三峽老街](https://www.hakka-portal.ntpc.gov.tw/article/%E4%B8%89%E5%B3%BD%E8%80%81%E8%A1%9717045717754653088)、[維基百科 三峽區](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E5%B3%BD%E5%8D%80)
+- 🟡 大菁加石灰、碰到空氣變成藍色染料（第 3 題）：[維基百科 藍染](https://zh.wikipedia.org/zh-tw/%E8%97%8D%E6%9F%93)
+- 🟡 騎樓又叫亭仔腳,可以遮雨遮太陽（第 4 題）：[維基百科 騎樓](https://zh.wikipedia.org/zh-tw/%E9%A8%8E%E6%A8%93)
+- 🟡 祖師廟的百鳥石柱,參考鳥類圖鑑雕刻;李梅樹主持重建（第 5 題）：[內政部 臺灣宗教百景 三峽祖師廟](https://taiwangods.moi.gov.tw/html/landscape/1_0011.aspx?i=17)
+- 🟡 金牛角的做法和口感（第 6 題）：[維基百科 金牛角](https://zh.wikipedia.org/zh-tw/%E9%87%91%E7%89%9B%E8%A7%92)
+
+### 福隆海水浴場（`fulong`）
+
+特殊條件「沙雕藝術家」：用沙子堆一座自己設計的沙雕
+
+- 真實的做法:挑細沙加水,拌到濕濕的 → 裝進桶子壓緊,再倒扣出來 → 從上往下慢慢雕 → 在四周挖小溝或做小堤擋水。
+- 工具:水桶、鏟子。題材自己設計(城堡、海龜、花園鰻都可以)。
+- 地點要離海浪遠一點,漲潮會把作品沖掉;沙子乾掉會散開,要記得灑水。
+- 福隆國際沙雕藝術季大約每年五月底到十月;自己堆沙不用等活動,任何一天都可以做。
+
+來源：
+
+- 🟢 金黃色的細沙來自雙溪河帶下來的石英（介紹）：[臺灣地景保育網 福隆](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=92)、[科技大觀園 福隆沙灘](https://scitechvista.nat.gov.tw/Article/C000003/detail?ID=6005e540-da13-4129-ad95-5f97e5bc750c)、[東北角風管處 福隆](https://www.necoast-nsa.gov.tw/Attraction-Content.aspx?a=193&l=1)
+- 🟢 河口的沙嘴,沿岸流堆出來;河道會改變（第 1 題）：[臺灣地景保育網 福隆](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=92)、[東北角風管處 福隆](https://www.necoast-nsa.gov.tw/Attraction-Content.aspx?a=193&l=1)、[維基百科 福隆海水浴場](https://zh.wikipedia.org/zh-tw/%E7%A6%8F%E9%9A%86%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4)
+- 🟡 東北季風把沙吹成沙丘（第 2 題）：[臺灣地景保育網 福隆](https://landscape.forest.gov.tw/Front/land_search/Landscape.aspx?id=kVsq7hIIvoI%253D&Sn=92)
+- 🟢 濕沙靠水黏住;福隆的沙適合沙雕（第 3 題、特殊條件）：[維基百科 沙雕](https://zh.wikipedia.org/zh-tw/%E6%B2%99%E9%9B%95)、[東北角風管處 福隆沙雕藝術季](https://www.necoast-nsa.gov.tw/Festival-Content.aspx?a=304&l=1)
+- 🟡 福隆便當以前在月台叫賣（第 4 題）：[維基百科 福隆便當](https://zh.wikipedia.org/zh-tw/%E7%A6%8F%E9%9A%86%E4%BE%BF%E7%95%B6)
+- 🟢 舊草嶺隧道改成自行車道（第 5 題）：[維基百科 舊草嶺隧道](https://zh.wikipedia.org/zh-tw/%E8%88%8A%E8%8D%89%E5%B6%BA%E9%9A%A7%E9%81%93)、[東北角風管處 福隆沙雕藝術季](https://www.necoast-nsa.gov.tw/Festival-Content.aspx?a=304&l=1)
+- 🟡 遇到離岸流先往旁邊游（第 6 題）：[維基百科 離岸流](https://zh.wikipedia.org/zh-tw/%E9%9B%A2%E5%B2%B8%E6%B5%81)
+- 🟢 沙雕藝術季的時間（特殊條件）：[福隆國際沙雕藝術季](https://events.necoast-nsa.gov.tw/fulong26/)、[維基百科 福隆海水浴場](https://zh.wikipedia.org/zh-tw/%E7%A6%8F%E9%9A%86%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4)
+
+### 猴硐貓村（`houtong`）
+
+特殊條件「貓咪點名員」：完成招牌玩法「貓咪點名」
+
+- 招牌玩法已經做好(tripspot.js 的 sigCats),八種花色都是真的有的毛色。
+- 認貓的重點:灰背白胸白腳、橘色條紋、三花(白、橘、黑)、全黑、全白、咖啡色虎斑、玳瑁(黑和橘混在一起,沒有白色)、黑白乳牛。三花和玳瑁幾乎都是母貓。
+- 貓常出現的地方:牆邊、台階、貓橋、屋簷下。白天太熱會躲在陰涼處,傍晚比較多。
+- 守則:不追、不抱、不餵食、不開閃光燈,說話小聲。
+
+來源：
+
+- 🟢 煤礦小鎮沒落後,居民照顧貓,變成貓村（介紹、特殊條件）：[淡蘭國家綠道 猴硐](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3263&l=1&cat=2862&listid=3256&fromCnt=0)、[新北市政府 猴硐貓村](https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202308070048)、[維基百科 猴硐貓村](https://zh.wikipedia.org/zh-tw/%E7%8C%B4%E7%A1%90%E8%B2%93%E6%9D%91)、[瑞芳區公所 猴硐](https://www.ruifang.ntpc.gov.tw/home.jsp?id=4bb46f3916aa92d4)
+- 🟢 地名和猴子有關,曾改成侯硐又改回來（第 1 題）：[淡蘭國家綠道 猴硐](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3263&l=1&cat=2862&listid=3256&fromCnt=0)、[瑞芳區公所 猴硐](https://www.ruifang.ntpc.gov.tw/home.jsp?id=4bb46f3916aa92d4)、[維基百科 猴硐](https://zh.wikipedia.org/zh-tw/%E7%8C%B4%E7%A1%90)
+- 🟡 「洞」有三點水,礦坑怕淹水才改成「硐」（第 2 題）：[淡蘭國家綠道 猴硐](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3263&l=1&cat=2862&listid=3256&fromCnt=0)
+- 🟢 整煤廠用翻車機倒煤、選煤（第 3 題）：[新北市政府 猴硐運煤橋](https://www.ntpc.gov.tw/ch/home.jsp?id=e8ca970cde5c00e1&dataserno=a0e6399852cfb0757c6be9057cce2970)、[瑞芳區公所 猴硐整煤廠](https://www.ruifang.ntpc.gov.tw/home.jsp?id=c575b7d69217fb91)、[維基百科 猴硐煤礦博物園區](https://zh.wikipedia.org/zh-tw/%E7%8C%B4%E7%A1%90%E7%85%A4%E7%A4%A6%E5%8D%9A%E7%89%A9%E5%9C%92%E5%8D%80)
+- 🟢 貓橋有給貓走的路（第 4 題）：[淡蘭國家綠道 猴硐](https://danlantrail.necoast-nsa.gov.tw/Towns-Content.aspx?a=3263&l=1&cat=2862&listid=3256&fromCnt=0)、[新北市政府 猴硐貓村](https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202308070048)、[維基百科 猴硐貓村](https://zh.wikipedia.org/zh-tw/%E7%8C%B4%E7%A1%90%E8%B2%93%E6%9D%91)
+- 🟡 三花貓幾乎都是母貓（第 5 題、特殊條件）：[維基百科 三花貓](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E8%8A%B1%E8%B2%93)
+- 🟡 拍貓不開閃光燈(新北市政府)、貓眼對光敏感(維基),兩個來源各說一半（第 6 題、特殊條件）：[新北市政府 猴硐貓村](https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202308070048)、[維基百科 貓](https://zh.wikipedia.org/zh-tw/%E8%B2%93)
 
 ### 金山老街（`jinshan`）
 
@@ -948,6 +1046,69 @@
 - 🟡 四塊棟札和營林局烙印（特殊條件）：[農業部 檜意森活村活化成果](https://www.moa.gov.tw/ws.php?id=2446105)
 - 🟢 林業宿舍、檜木建造;鐵路一九一二年通車（特殊條件）：[觀光署 檜意森活村](https://www.taiwan.net.tw/m1.aspx?sNo=0001117&id=A12-00445)、[維基百科 檜意森活村](https://zh.wikipedia.org/zh-tw/%E6%AA%9C%E6%84%8F%E6%A3%AE%E6%B4%BB%E6%9D%91)、[維基百科 阿里山林業鐵路](https://zh.wikipedia.org/zh-tw/%E9%98%BF%E9%87%8C%E5%B1%B1%E6%9E%97%E6%A5%AD%E9%90%B5%E8%B7%AF)
 
+### 蘭潭風景區（`lantan`）
+
+特殊條件「蘭潭泛月」：等月亮升到湖面上，拍下水上的月光
+
+- 「蘭潭泛月」是嘉義八景之一:月光映在水面上,潭面看起來朦朦朧朧。
+- 看景的位置:水壩邊的三信觀賞樓,看得到整個湖面,四周是矮矮的山丘和樹林。
+- 順序:天黑 → 月亮從山丘後面升起 → 水面出現一條發亮的月光 → 拍照。
+- 拍照的重點:月亮和水裡的倒影都要在畫面裡。
+- 可以放在畫面裡混淆的東西:湖邊亮著燈的藝術品「月影潭心」(像鳥巢)和彩色噴泉,它們會亮,但不是月亮。
+- 真實的月亮不是每天晚上都看得到,遊戲裡讓月亮每次都升起來就好。
+
+來源：
+
+- 🟢 蘭潭泛月、三信觀賞樓、月影潭心（特殊條件）：[觀光署 蘭潭](https://www.taiwan.net.tw/m1.aspx?sNo=0001117&id=R178)、[嘉義市政府 蘭潭](https://www.chiayi.gov.tw/News_Content.aspx?n=512&s=216150)、[觀光署兒童網 蘭潭](https://child.taiwan.net.tw/0000000124.htm)、[維基百科 蘭潭](https://zh.wikipedia.org/zh-tw/%E8%98%AD%E6%BD%AD)
+
+### 布袋港（`budai`）
+
+特殊條件「鹽田小工人」：照順序，把海水曬成白白的鹽
+
+- 曬鹽的順序:引海水進來 → 大蒸發池(一格一格曬,水越來越鹹)→ 小蒸發池(更鹹)→ 結晶池(長出白色的鹽粒)→ 把鹽推成小堆,收起來。
+- 讓玩家看得懂的重點:太陽和風把水帶走,鹽留下來;從第一格到最後一格,水越來越少、越來越鹹。
+- 全部大約要曬十幾天,遊戲可以用太陽快速升起、落下來表示。最怕下雨,可以做一次「下雨了,趕快收鹽」。
+- 工具:用來推鹽和收鹽的工具(看過的資料沒有寫是哪一種,要畫的時候先看照片確認)。
+- 布袋鹽場在二〇〇一年停產,現在的鹽田是保存和體驗用的。
+- 現在的介紹補充:高跟鞋教堂是一座裝置藝術,裡面沒有神父或牧師,不是真的教堂;坐船到澎湖大約一個半小時,這是對的。
+
+來源：
+
+- 🟢 曬鹽的流程:引海水、蒸發、結晶、收鹽（特殊條件）：[科技大觀園 曬鹽](https://scitechvista.nat.gov.tw/Article/c000003/detail?ID=6f70e8ec-af15-4bf1-a9e8-2bee7d472c8c)、[檔案管理局 台灣鹽業](https://www.archives.gov.tw/tw/arctw/69-1750.html)、[維基百科 鹽田](https://zh.wikipedia.org/zh-tw/%E9%B9%BD%E7%94%B0)
+- 🟡 布袋鹽場停產（特殊條件）：[維基百科 布袋鹽場](https://zh.wikipedia.org/zh-tw/%E5%B8%83%E8%A2%8B%E9%B9%BD%E5%A0%B4)
+- 🟡 高跟鞋教堂是裝置藝術（特殊條件）：[維基百科 高跟鞋教堂](https://zh.wikipedia.org/zh-tw/%E9%AB%98%E8%B7%9F%E9%9E%8B%E6%95%99%E5%A0%82)
+- 🟡 布袋到澎湖的船程（特殊條件）：[澎湖風管處 船班](https://www.penghu-nsa.gov.tw/ChiHoOneLer/transport/Traffic/Traffic/ship01.htm)
+
+### 台中國家歌劇院（`opera`）
+
+特殊條件「曲面探險家」：在沒有直角的走廊裡，找到路走到舞台
+
+- 迷宮的牆全部畫成圓弧,不要有直角:真的歌劇院用五十八面彎彎的牆撐起來,沒有柱子,也沒有直直的牆角。
+- 走廊像大大小小連在一起的洞穴,牆和地板上有圓圓的洞,光會照進來。
+- 終點放在大劇院(大約兩千個座位);另外還有中劇院和小劇場,可以當走錯路時遇到的地方。
+- 外觀像很多個酒壺排在一起,可以當入口的畫面。
+
+來源：
+
+- 🟢 五十八面曲牆、沒有樑柱、洞穴般的空間、三個劇場（特殊條件）：[觀光署 臺中國家歌劇院](https://www.taiwan.net.tw/m1.aspx?sNo=0001016&id=A12-00235)、[移民署 臺中國家歌劇院](https://nit.immigration.gov.tw/Multicultural/Detail/a17393ea-22fd-4743-9b3d-8cf801c2816c)、[童樂Q臺中 國家歌劇院](https://kidsfun.tc.edu.tw/export/sites/TCKids/themeArea/bilingualCity/route14/content03/index.html)、[維基百科 臺中國家歌劇院](https://zh.wikipedia.org/zh-tw/%E8%87%BA%E4%B8%AD%E5%9C%8B%E5%AE%B6%E6%AD%8C%E5%8A%87%E9%99%A2)
+
+### 集集小火車與綠色隧道（`jiji`）
+
+特殊條件「綠色隧道列車長」：開小火車沿著綠色隧道走，停 3 站載客人（查證後改過：綠色隧道是一條公路，兩旁的樟樹在馬路上方圍成拱形；火車的鐵軌在旁邊，幾乎和公路平行，不是從樹的隧道裡面穿過去。）
+
+- 三站的順序:濁水 → 龍泉(在綠色隧道旁邊)→ 集集。
+- 畫面:火車在鐵軌上跑,旁邊是一整排高大的樟樹和公路。
+- 綠色隧道大約四點五公里長,種的是樟樹,枝葉在馬路上方連成拱形。
+- 集集車站是日式的木造站房;集集盛產山蕉,客人可以提著香蕉上車。
+- 集集線二〇二六年六月全線恢復行駛。
+- 現在的介紹補充:集集車站一九三〇年蓋好,九二一地震時傾斜了,後來照原來的樣子重建,所以不完全是當年的老房子。
+
+來源：
+
+- 🟡 綠色隧道是公路,鐵軌在旁邊幾乎平行（特殊條件）：[維基百科 集集綠色隧道](https://zh.wikipedia.org/zh-tw/%E9%9B%86%E9%9B%86%E7%B6%A0%E8%89%B2%E9%9A%A7%E9%81%93)
+- 🟢 四點五公里的樟樹隧道、集集線的車站（特殊條件）：[維基百科 集集線](https://zh.wikipedia.org/zh-tw/%E9%9B%86%E9%9B%86%E7%B7%9A)、[南投旅遊網 集集綠色隧道](https://travel.nantou.gov.tw/attractions/%E9%9B%86%E9%9B%86%E7%B6%A0%E8%89%B2%E9%9A%A7%E9%81%93%E5%8F%8A%E7%92%B0%E9%8E%AE%E8%87%AA%E8%A1%8C%E8%BB%8A%E9%81%93/)、[南投旅遊網 鐵道之旅](https://travel.nantou.gov.tw/theme-train-trip/)
+- 🟢 集集車站重建（特殊條件）：[維基百科 集集車站](https://zh.wikipedia.org/zh-tw/%E9%9B%86%E9%9B%86%E8%BB%8A%E7%AB%99)、[觀光亮點獎 集集](https://spotlightaward.taiwan.net.tw/tourpage.php?tag=2&id=b6a2af22-c3ff-4b00-891e-a617b5de985e)
+
 ### 鹿谷凍頂茶園（`donding`）
 
 特殊條件「製茶學徒」：照順序做茶，把茶葉揉成小球的樣子
@@ -1146,7 +1307,7 @@
 
 - 🟢 用木板攪溫泉降溫(湯もみ);自然湧出量日本第一（特殊條件）：[日本國土交通省 草津溫泉](https://www.mlit.go.jp/tagengo-db/H30-00374.html)、[維基百科 草津温泉](https://ja.wikipedia.org/wiki/%E8%8D%89%E6%B4%A5%E6%B8%A9%E6%B3%89)
 
-## 🟡 清單（151 條，沒有把握的先看這裡）
+## 🟡 清單（170 條，沒有把握的先看這裡）
 
 - 淡水老街:阿給的名字和做法
 - 淡水老街:魚酥:漁獲太多、冰庫不夠才研發(另一個說法是不小心炸了第二次)
@@ -1198,6 +1359,21 @@
 - 野柳地質公園:地名來自西班牙文「魔鬼」的說法
 - 烏來瀑布:溪水下切力量強,形成河谷、斷崖、瀑布
 - 烏來瀑布:烏來杜鵑的原生地被翡翠水庫淹沒
+- 碧潭:竹蛇籠裝石頭擋水
+- 碧潭:新店溪的曲流切割岸邊;瀨和潭的意思
+- 鶯歌陶瓷老街:先陰乾,乾太快會裂(出處寫的是交趾陶的做法)
+- 鶯歌陶瓷老街:匣缽疊燒
+- 三峽老街:花瓶諧音平安、八卦避邪
+- 三峽老街:大菁加石灰、碰到空氣變成藍色染料
+- 三峽老街:騎樓又叫亭仔腳,可以遮雨遮太陽
+- 三峽老街:祖師廟的百鳥石柱,參考鳥類圖鑑雕刻;李梅樹主持重建
+- 三峽老街:金牛角的做法和口感
+- 福隆海水浴場:東北季風把沙吹成沙丘
+- 福隆海水浴場:福隆便當以前在月台叫賣
+- 福隆海水浴場:遇到離岸流先往旁邊游
+- 猴硐貓村:「洞」有三點水,礦坑怕淹水才改成「硐」
+- 猴硐貓村:三花貓幾乎都是母貓
+- 猴硐貓村:拍貓不開閃光燈(新北市政府)、貓眼對光敏感(維基),兩個來源各說一半
 - 金山老街:地瓜是塊根,藤匍匐地面,葉心形
 - 金山老街:金山溫泉屬於大屯火山群
 - 金山老街:鴨肉攤自助端菜
@@ -1283,6 +1459,10 @@
 - 西螺大橋:從南北兩端往中間架設;橋的顏色(灰綠、灰、一九八六年起紅色)
 - 西螺大橋:封閉整修,預計民國一一五年十二月完工
 - 檜意森活村:四塊棟札和營林局烙印
+- 布袋港:布袋鹽場停產
+- 布袋港:高跟鞋教堂是裝置藝術
+- 布袋港:布袋到澎湖的船程
+- 集集小火車與綠色隧道:綠色隧道是公路,鐵軌在旁邊幾乎平行
 - 鹿谷凍頂茶園:萎凋、攪拌、殺菁的作用;發酵程度
 - 玉井芒果山:套袋時間、袋子種類、套法和目的
 - 玉井芒果山:愛文在樹上熟了才採,每天隔袋檢查;套袋保護
