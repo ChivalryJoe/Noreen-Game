@@ -1,6 +1,6 @@
 # 景點知識來源
 
-「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 133 個景點，全部應該是 189 個。
+「旅行去！」第 5 批用的知識：景點成就的特殊條件（[`trip-feats.md`](trip-feats.md)）、重寫的介紹和知識問答（`triptext.js`）。目前 179 個景點，全部應該是 189 個。
 
 - 🟢：至少 2 個不同機構的網頁支持（維基百科不管哪一種語言，都只算 1 個）。🟡：只有 1 個來源，或只有間接依據。
 - 「來源」只列真的用 `tools/web.mjs` 打開讀過的頁，沒有只看搜尋摘要就列進來的。
@@ -2381,6 +2381,281 @@
 - 🟡 湖濱公園有腳踏船、電動船、SUP、龍舟（特殊條件）：[桃園在地化課程 龍潭區](https://tlc.tyc.edu.tw/%E7%94%9F%E6%85%8B%E5%B7%A1%E7%A6%AE/%E9%BE%8D%E6%BD%AD%E5%8D%80%EF%BC%9A%E9%BE%8D%E8%8C%B6%E6%B0%B4%E6%B8%85%E5%8F%A4%E9%A2%A8%E9%87%87/)
 - 🟡 菱角的葉、花、果實和產季（特殊條件）：[維基百科 菱角](https://zh.wikipedia.org/zh-tw/%E8%8F%B1%E8%A7%92)
 
+### 札幌大通公園（`sapporo`）
+
+特殊條件「雪祭雪雕師」：設計一座比房子還高的雪雕
+
+- 「比房子還高」是真的:最大的雪雕有四、五層樓高。
+- 做法的順序:卡車載雪來 → 搭框架和鷹架 → 吊車把雪倒進框架 → 壓緊 → 拆掉框架 → 由上往下雕刻 → 晚上打燈光。
+- 常見的主題:有名的建築(城堡、宮殿)、卡通人物、動物。遊戲可以讓玩家選主題、底座、裝飾和燈光顏色。
+- 背景可以放電視塔和兩旁有雪的大樹。
+
+來源：
+
+- 🟡 大通公園的位置、樹和花、電視塔;一八七一年留下的防火空地;南北兩邊不同（介紹、第 1 題）：[維基百科 大通公園](https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%80%9A%E5%85%AC%E5%9C%92)
+- 🟢 雪祭由中學生、高中生的六座雪雕開始,原本是丟雪的地方（介紹、第 2 題、第 3 題）：[日本觀光廳 雪祭的歷史](https://www.mlit.go.jp/tagengo-db/en/R2-00960.html)、[維基百科 さっぽろ雪まつり](https://ja.wikipedia.org/wiki/%E3%81%95%E3%81%A3%E3%81%BD%E3%82%8D%E9%9B%AA%E3%81%BE%E3%81%A4%E3%82%8A)
+- 🟢 大雪雕的做法、高度和用雪量（第 4 題、第 5 題、特殊條件）：[日本觀光廳 大雪雕的做法](https://www.mlit.go.jp/tagengo-db/R2-00963.html)、[維基百科 さっぽろ雪まつり](https://ja.wikipedia.org/wiki/%E3%81%95%E3%81%A3%E3%81%BD%E3%82%8D%E9%9B%AA%E3%81%BE%E3%81%A4%E3%82%8A)
+- 🟡 味噌拉麵是一九五五年札幌「味之三平」想出來的（第 6 題）：[維基百科 味噌ラーメン](https://ja.wikipedia.org/wiki/%E5%91%B3%E5%99%8C%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3)
+
+### 小樽運河（`otaru`）
+
+特殊條件「運河倒影師」：把水面上的倒影，拼成完整的石頭倉庫
+
+- 倒影要上下相反,左右不變;越靠近水面的部分,倒影也越靠近水面。
+- 倉庫的樣子:灰色和米色的石塊牆、三角形的屋頂、小小的窗戶、大大的門,有的屋頂上有像魚的裝飾「鯱」。
+- 倉庫前面有步道和煤氣燈(全部有六十三盞),傍晚亮起來。
+- 拼圖可以分成:屋頂、窗戶、門、石牆、煤氣燈的光;拼完後水面有一點小波紋。
+
+來源：
+
+- 🟢 石倉庫、煤氣燈、填海造成、彎彎的水道（介紹、第 1 題、特殊條件）：[小樽市 小樽運河](https://www.city.otaru.lg.jp/docs/2020100900367/)、[維基百科 小樽運河](https://ja.wikipedia.org/wiki/%E5%B0%8F%E6%A8%BD%E9%81%8B%E6%B2%B3)、[日本觀光廳 小樽運河](https://www.mlit.go.jp/tagengo-db/en/R5-00044.html)
+- 🟢 平底小船運貨,新碼頭蓋好後就用不到了（第 2 題、第 5 題）：[小樽市 小樽運河](https://www.city.otaru.lg.jp/docs/2020100900367/)、[日本觀光廳 小樽運河](https://www.mlit.go.jp/tagengo-db/en/R5-00044.html)、[日本觀光廳 小樽運河(二)](https://www.mlit.go.jp/tagengo-db/en/R5-00045.html)、[日本遺產 小樽](https://japan-heritage.bunka.go.jp/ja/stories/story105/)
+- 🟢 木頭骨架、石頭外牆,比較不怕火（第 3 題、第 4 題、特殊條件）：[小樽市 木骨石造](https://www.city.otaru.lg.jp/docs/2020101600365/)、[日本觀光廳 舊島谷倉庫](https://www.mlit.go.jp/tagengo-db/en/R5-00018.html)、[維基百科 旧小樽倉庫](https://ja.wikipedia.org/wiki/%E6%97%A7%E5%B0%8F%E6%A8%BD%E5%80%89%E5%BA%AB)
+- 🟢 市民的保護運動,最後只填一部分（第 6 題）：[日本遺產 小樽](https://japan-heritage.bunka.go.jp/ja/stories/story105/)、[日本觀光廳 小樽運河(二)](https://www.mlit.go.jp/tagengo-db/en/R5-00045.html)、[維基百科 小樽運河](https://ja.wikipedia.org/wiki/%E5%B0%8F%E6%A8%BD%E9%81%8B%E6%B2%B3)
+
+### 富良野薰衣草田（`furano`）
+
+特殊條件「花田設計師」：用不同顏色的花，排出一片自己的花田
+
+- 真實的樣子:花不是亂種的,一種顏色排成一長條,一條接一條順著山坡彎過去,像彩虹。
+- 可以用的花:紫色薰衣草(從淺紫到深紫有好幾種)、白色薰衣草、粉紅色薰衣草、顏色鮮豔的罌粟花;旁邊可以放綠色的樹。
+- 薰衣草最漂亮的時候是七月;深紫色的早開,別的晚一點開。
+- 背景放遠遠的十勝岳。走路只走在花田中間的小路,不踩進花裡、不摘花。
+
+來源：
+
+- 🟢 七月薰衣草花海、看得到十勝岳（介紹、特殊條件）：[中富良野町 町的介紹](https://www.town.nakafurano.lg.jp/hotnews/detail/00000175.html)、[日本觀光局 富田農場](https://www.japan.travel/tw/spot/546/)
+- 🟢 先為香料種植,人造香料出現後大減,月曆照片讓花田出名（介紹、第 1 題、第 2 題）：[北海道廳 薰衣草](https://www.pref.hokkaido.lg.jp/kn/tkn/hana/flower/hk020.html)、[維基百科 ファーム富田](https://ja.wikipedia.org/wiki/%E3%83%95%E3%82%A1%E3%83%BC%E3%83%A0%E5%AF%8C%E7%94%B0)、[中富良野町 町的介紹](https://www.town.nakafurano.lg.jp/hotnews/detail/00000175.html)
+- 🟢 在農場蒸餾精油（第 3 題）：[中富良野町 富田農場](https://www.town.nakafurano.lg.jp/hotnews/detail/00000195.html?device=sp)、[日本觀光局 富田農場](https://www.japan.travel/tw/spot/546/)
+- 🟢 怕又熱又濕的夏天;冬天在雪底下（第 4 題）：[維基百科 ラベンダー](https://ja.wikipedia.org/wiki/%E3%83%A9%E3%83%99%E3%83%B3%E3%83%80%E3%83%BC)、[中富良野町 町的介紹](https://www.town.nakafurano.lg.jp/hotnews/detail/00000175.html)
+- 🟡 地名來自阿伊努語,和硫磺味有關（第 5 題）：[維基百科 富良野市](https://ja.wikipedia.org/wiki/%E5%AF%8C%E8%89%AF%E9%87%8E%E5%B8%82)
+- 🟡 薰衣草的名字可能和「洗」有關（第 6 題）：[維基百科 ラベンダー](https://ja.wikipedia.org/wiki/%E3%83%A9%E3%83%99%E3%83%B3%E3%83%80%E3%83%BC)
+- 🟢 薰衣草有紫、白、粉紅;彩色花田的樣子（特殊條件）：[北海道廳 薰衣草](https://www.pref.hokkaido.lg.jp/kn/tkn/hana/flower/hk020.html)、[日本觀光局 富田農場](https://www.japan.travel/tw/spot/546/)、[日本觀光局 賞花活動](https://www.japan.travel/en/ph/special-features/japan-flower-viewing-festival-garden/)
+
+### 函館夜景（`hakodate`）
+
+特殊條件「夜景攝影師」：等天空從橘色變成深藍色，拍下函館的夜景
+
+- 天空的順序:橘色 → 粉紫色 → 深藍色 → 黑色。最適合拍的是深藍色那一小段,天還看得到顏色,燈光也亮了。
+- 燈光的順序:先是零星幾盞,接著街燈一排一排亮,最後整個城市亮起來。
+- 畫面的形狀:下面(靠近山)寬、中間細、遠處又變寬,左右兩邊是黑色的海;夏天海上可以加幾點漁船的燈。
+- 六月前後常常有霧,可以做成雲飄過去再散開。
+
+來源：
+
+- 🟢 細腰形的市區燈光和黑黑的海（介紹、第 1 題、特殊條件）：[函館工業高專 關於函館山](https://www.hakodate-ct.ac.jp/~hkawai/souzou/h_tuite.html)、[維基百科 函館山](https://zh.wikipedia.org/zh-tw/%E5%87%BD%E9%A4%A8%E5%B1%B1)、[日本觀光局 函館山夜景](https://www.japan.travel/tw/spot/1896/)
+- 🟡 原本是島,沙子堆積後和陸地相連（介紹、第 2 題）：[維基百科 函館山](https://ja.wikipedia.org/wiki/%E5%87%BD%E9%A4%A8%E5%B1%B1)、[維基百科 函館山](https://zh.wikipedia.org/zh-tw/%E5%87%BD%E9%A4%A8%E5%B1%B1)、[維基百科 陸繋島](https://ja.wikipedia.org/wiki/%E9%99%B8%E7%B9%8B%E5%B3%B6)
+- 🟢 海上是釣魷魚的漁船燈;市魚是魷魚;六月前後有霧（第 3 題、特殊條件）：[函館工業高專 關於函館山](https://www.hakodate-ct.ac.jp/~hkawai/souzou/h_tuite.html)、[維基百科 函館市](https://ja.wikipedia.org/wiki/%E5%87%BD%E9%A4%A8%E5%B8%82)
+- 🟢 一八五九年開港,有西式的建築（第 4 題）：[維基百科 函館市](https://ja.wikipedia.org/wiki/%E5%87%BD%E9%A4%A8%E5%B8%82)、[日本觀光局 函館山夜景](https://www.japan.travel/tw/spot/1896/)
+- 🟡 大火後拓寬坡道當防火帶（第 5 題）：[維基百科 函館市](https://ja.wikipedia.org/wiki/%E5%87%BD%E9%A4%A8%E5%B8%82)
+- 🟡 約五十年不開放,自然保存下來（第 6 題）：[維基百科 函館山](https://ja.wikipedia.org/wiki/%E5%87%BD%E9%A4%A8%E5%B1%B1)、[維基百科 函館山](https://zh.wikipedia.org/zh-tw/%E5%87%BD%E9%A4%A8%E5%B1%B1)
+
+### 知床半島（`shiretoko`）
+
+特殊條件「棕熊安全員」：遇到棕熊的 3 種情況，都選對怎麼做
+
+- 情況一「遠遠看到棕熊」:正確是不出聲、慢慢離開。錯的:大叫、跑過去拍照。
+- 情況二「棕熊就在前面不遠」:正確是臉朝著牠,慢慢往後退。錯的:轉身就跑(熊會追跑走的東西,時速大約五十公里)、丟東西。
+- 情況三「坐在車上看到棕熊」:正確是不停車、不下車、慢慢開過去。錯的:下車看、丟食物給牠。
+- 備用情況「看到可愛的小熊」:正確是馬上離開,因為熊媽媽就在附近。
+- 備用情況「食物被熊拿走」:正確是不要搶回來。
+- 選錯時只要說明原因、再選一次;熊畫得自然,不要兇。
+
+來源：
+
+- 🟢 細長的半島、火山、一百公尺以上的海崖,熔岩被流冰侵蝕（介紹、第 5 題）：[日本環境省 知床國立公園的特徵](https://www.env.go.jp/nature/nationalparks/list/shiretoko/feature/)、[維基百科 知床半島](https://ja.wikipedia.org/wiki/%E7%9F%A5%E5%BA%8A%E5%8D%8A%E5%B3%B6)
+- 🟢 流冰帶來的小植物是食物鏈的起點（介紹、第 1 題）：[日本環境省 知床國立公園的特徵](https://www.env.go.jp/nature/nationalparks/list/shiretoko/feature/)、[日本林野廳 知床的自然](https://www.rinya.maff.go.jp/j/sin_riyou/sekaiisan/siretoko_sizen.html)、[維基百科 知床_(世界遺産)](https://ja.wikipedia.org/wiki/%E7%9F%A5%E5%BA%8A_%28%E4%B8%96%E7%95%8C%E9%81%BA%E7%94%A3%29)
+- 🟢 鮭魚把海的養分帶到陸地和森林（第 2 題）：[日本環境省 知床國立公園的特徵](https://www.env.go.jp/nature/nationalparks/list/shiretoko/feature/)、[日本林野廳 知床的自然](https://www.rinya.maff.go.jp/j/sin_riyou/sekaiisan/siretoko_sizen.html)、[維基百科 知床_(世界遺産)](https://ja.wikipedia.org/wiki/%E7%9F%A5%E5%BA%8A_%28%E4%B8%96%E7%95%8C%E9%81%BA%E7%94%A3%29)
+- 🟡 用聲音讓棕熊知道有人（第 3 題）：[環境省 棕熊對策](https://policies.env.go.jp/park/shiretoko/trekking/bearsafety/)、[環境省 羅臼遊客中心 和棕熊共存](https://policies.env.go.jp/park/shiretoko/rausu-vc/kyozon/)、[環境省 羅臼遊客中心 避開棕熊的危險](https://policies.env.go.jp/park/shiretoko/rausu-vc/guidetour/caution/)
+- 🟡 棕熊的食物八成以上是植物（第 4 題）：[環境省 羅臼遊客中心 和棕熊共存](https://policies.env.go.jp/park/shiretoko/rausu-vc/kyozon/)
+- 🟡 地名來自阿伊努語,指陸地突出去的地方（第 6 題）：[維基百科 知床半島](https://ja.wikipedia.org/wiki/%E7%9F%A5%E5%BA%8A%E5%8D%8A%E5%B3%B6)
+- 🟡 遇到棕熊的做法:遠的時候靜靜離開、近的時候面向牠後退、車上不停車不下車、不靠近小熊、不搶食物（特殊條件）：[環境省 棕熊對策](https://policies.env.go.jp/park/shiretoko/trekking/bearsafety/)、[環境省 羅臼遊客中心 和棕熊共存](https://policies.env.go.jp/park/shiretoko/rausu-vc/kyozon/)、[環境省 羅臼遊客中心 避開棕熊的危險](https://policies.env.go.jp/park/shiretoko/rausu-vc/guidetour/caution/)
+
+### 釧路濕原（`kushiro`）
+
+特殊條件「鶴舞學徒」：跟著丹頂鶴的動作，跳完一支舞
+
+- 跳舞的動作順序:兩隻鶴面對面站好 → 一起把頭抬高 → 張開大翅膀 → 一邊叫一邊跳起來 → 低頭、再抬頭,重複一次。
+- 丹頂鶴的樣子:身體是白色,脖子和翅膀後面的羽毛是黑色,頭頂紅色,腳是黑色。尾巴其實是白的,翅膀收起來時黑羽毛蓋住尾巴,看起來才像黑尾巴,不要畫錯。
+- 背景是冬天的雪地,跳舞最多的時候大約在二月。
+- 玩家站在遠遠的觀察區跟著做動作,不靠近、不餵。
+
+來源：
+
+- 🟢 日本最大的濕原,以前是海（介紹）：[環境省 釧路濕原國立公園的特徵](https://www.env.go.jp/nature/nationalparks/list/kushiro-shitsugen/feature/)、[維基百科 釧路湿原](https://ja.wikipedia.org/wiki/%E9%87%A7%E8%B7%AF%E6%B9%BF%E5%8E%9F)、[北海道開發局 釧路濕原自然再生](https://www.hkd.mlit.go.jp/ky/ki/kouhou/70th/history/03-20.html)
+- 🟢 泥炭又軟又會滲水;由沒有完全分解的草堆成（第 1 題）：[環境省 兒童公園巡邏員 釧路](https://www.env.go.jp/kids/gokan/jpr/area/hokkaido-area/kushiro.html)、[維基百科 釧路湿原](https://ja.wikipedia.org/wiki/%E9%87%A7%E8%B7%AF%E6%B9%BF%E5%8E%9F)
+- 🟢 頭頂是紅色的皮膚;身體各部分的顏色（第 2 題、特殊條件）：[日本觀光廳 丹頂鶴的四季](https://www.mlit.go.jp/tagengo-db/H30-00082.html)、[維基百科 タンチョウ](https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%B3%E3%83%81%E3%83%A7%E3%82%A6)
+- 🟢 冬天雌雄面對面跳舞求偶（第 3 題、特殊條件）：[環境省 冬天的釧路濕原](https://www.env.go.jp/nature/nationalparks/list/kushiro-shitsugen/try/course/01/)、[日本觀光廳 丹頂鶴的四季](https://www.mlit.go.jp/tagengo-db/H30-00082.html)
+- 🟢 冬天準備食物,數量慢慢恢復（第 4 題）：[釧路綜合振興局 遇見丹頂鶴的地方](https://www.kushiro.pref.hokkaido.lg.jp/ts/tss/navi/tanchou/tanchou01.html)、[日本觀光廳 丹頂鶴的四季](https://www.mlit.go.jp/tagengo-db/H30-00082.html)、[維基百科 タンチョウ](https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%B3%E3%83%81%E3%83%A7%E3%82%A6)
+- 🟢 把拉直的河改回彎曲,泥沙減少、植物恢復（第 5 題）：[北海道開發局 釧路濕原自然再生](https://www.hkd.mlit.go.jp/ky/ki/kouhou/70th/history/03-20.html)、[維基百科 釧路湿原](https://ja.wikipedia.org/wiki/%E9%87%A7%E8%B7%AF%E6%B9%BF%E5%8E%9F)
+- 🟢 谷地坊主是薹草每年長在舊株上（第 6 題）：[環境省 釧路濕原的景點](https://www.env.go.jp/nature/nationalparks/list/kushiro-shitsugen/spot/)、[維基百科 釧路湿原](https://ja.wikipedia.org/wiki/%E9%87%A7%E8%B7%AF%E6%B9%BF%E5%8E%9F)
+
+### 登別地獄谷（`noboribetsu`）
+
+特殊條件「溫泉尋源人」：跟著白煙，找到 4 個冒溫泉的地方
+
+- 四個地方都有白煙:一、地獄谷山坡上的噴氣小洞;二、地獄谷中間的「鐵泉池」,在木頭步道的盡頭;三、「大湯沼」,像葫蘆的大水池,灰黑色,表面大約四、五十度;四、「大湯沼川」,森林裡溫溫的小河,可以泡腳。
+- 路線:地獄谷入口 → 鐵泉池 → 森林步道 → 大湯沼 → 大湯沼川。
+- 不要放「大正地獄」,那裡曾經噴出熱泥水,觀景臺關閉過。
+- 只在步道上找,不碰熱水、不跨過欄杆;只有泡腳的小河可以把腳放進去。
+
+來源：
+
+- 🟢 火山爆發留下的大坑,是登別最大的溫泉來源（介紹）：[日本林野廳 登別溫泉風景林](https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/noboribetsu.html)、[登別市 快樂生活](https://www.city.noboribetsu.lg.jp/docs/2013031200132/)、[膽振綜合振興局 步道](https://www.iburi.pref.hokkaido.lg.jp/ss/srk/kanko/iburinomiti.html)、[維基百科 地獄谷_(登別市)](https://ja.wikipedia.org/wiki/%E5%9C%B0%E7%8D%84%E8%B0%B7_%28%E7%99%BB%E5%88%A5%E5%B8%82%29)
+- 🟡 因為又熱又冒煙,傳說有鬼,街上有鬼的雕像（第 1 題）：[日本觀光局 鬼的小鎮登別](https://www.japan.travel/en/uk/inspiration/noboribetsu-japan-demon-town/)、[日本觀光局 登別](https://www.japan.travel/tw/spot/2156/)
+- 🟡 九種溫泉水、「溫泉的百貨公司」、地名的意思、阿伊努人當藥水（第 2 題、第 3 題、第 6 題）：[維基百科 登別温泉](https://ja.wikipedia.org/wiki/%E7%99%BB%E5%88%A5%E6%B8%A9%E6%B3%89)
+- 🟢 大湯沼流出的溫泉變成可以泡腳的小河（第 4 題、特殊條件）：[膽振綜合振興局 步道](https://www.iburi.pref.hokkaido.lg.jp/ss/srk/kanko/iburinomiti.html)、[登別市 快樂生活](https://www.city.noboribetsu.lg.jp/docs/2013031200132/)、[維基百科 登別温泉](https://ja.wikipedia.org/wiki/%E7%99%BB%E5%88%A5%E6%B8%A9%E6%B3%89)
+- 🟢 地面有噴氣孔和高溫的溫泉,有步道可以走（第 5 題、特殊條件）：[維基百科 地獄谷_(登別市)](https://ja.wikipedia.org/wiki/%E5%9C%B0%E7%8D%84%E8%B0%B7_%28%E7%99%BB%E5%88%A5%E5%B8%82%29)、[維基百科 登別温泉](https://ja.wikipedia.org/wiki/%E7%99%BB%E5%88%A5%E6%B8%A9%E6%B3%89)、[膽振綜合振興局 步道](https://www.iburi.pref.hokkaido.lg.jp/ss/srk/kanko/iburinomiti.html)
+- 🟢 鐵泉池在地獄谷中心;大湯沼的形狀、顏色、溫度（特殊條件）：[日本林野廳 登別溫泉風景林](https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/noboribetsu.html)、[登別市 快樂生活](https://www.city.noboribetsu.lg.jp/docs/2013031200132/)
+
+### 青森與白神山地（`aomori`）
+
+特殊條件「蘋果分級員」：照大小和顏色，把 10 顆蘋果分好
+
+- 分法用兩個條件:大小(大、中、小)和顏色(整顆紅、只紅一半)。「富士」一顆大約三百克,可以當「中」的樣子。
+- 顏色為什麼不一樣:被葉子遮住、沒曬到太陽的地方不會變紅,所以會有黃綠色的斑塊。
+- 小提醒可以寫:顏色不均勻不代表不好吃,沒有套袋子、沒有摘葉子的蘋果通常更甜。
+- 有些品種成熟了本來就是黃綠色(例如王林),這次的十顆都用紅色品種,才不會分錯。
+- 沒有懲罰:分錯了,蘋果自己跳回來,再看一次大小和顏色。
+
+來源：
+
+- 🟡 青森蘋果產量約占日本六成（介紹）：[維基百科 リンゴ](https://ja.wikipedia.org/wiki/%E3%83%AA%E3%83%B3%E3%82%B4)
+- 🟢 白神山地:東亞最大的原生山毛櫸林,有黑啄木鳥、亞洲黑熊;人很少開發,地形陡（介紹、第 3 題）：[日本環境省 白神山地的價值](https://tohoku.env.go.jp/nature/shirakami-sanchi/introduction/value.html)、[日本環境省 普遍價值](https://www.env.go.jp/nature/isan/worldheritage/shirakami/uiversal/index.html)、[維基百科 白神山地](https://ja.wikipedia.org/wiki/%E7%99%BD%E7%A5%9E%E5%B1%B1%E5%9C%B0)
+- 🟡 山毛櫸林慢慢把水放出來（第 2 題）：[日本環境省 白神山地的水](https://www.env.go.jp/nature/isan/worldheritage/japanese/shirakami/water.html)
+- 🟡 摘葉、轉果讓蘋果照光變紅;不摘葉、不套袋的比較甜;蜜是山梨糖醇積在果肉（第 1 題、第 4 題、特殊條件）：[維基百科 リンゴ](https://ja.wikipedia.org/wiki/%E3%83%AA%E3%83%B3%E3%82%B4)、[維基百科 ふじ_(リンゴ)](https://ja.wikipedia.org/wiki/%E3%81%B5%E3%81%98_%28%E3%83%AA%E3%83%B3%E3%82%B4%29)
+- 🟡 富士蘋果在藤崎町培育,名字和藤崎、富士山有關;一顆約三百克（第 5 題、特殊條件）：[維基百科 ふじ_(リンゴ)](https://ja.wikipedia.org/wiki/%E3%81%B5%E3%81%98_%28%E3%83%AA%E3%83%B3%E3%82%B4%29)
+- 🟡 睡魔祭人偶由竹架、蠟燭改成鐵絲、電燈（第 6 題）：[維基百科 青森ねぶた祭](https://ja.wikipedia.org/wiki/%E9%9D%92%E6%A3%AE%E3%81%AD%E3%81%B6%E3%81%9F%E7%A5%AD)
+- 🟢 顏色受日照影響,品種的顏色和大小不同（特殊條件）：[日本農林水產省東北農政局 蘋果](https://www.maff.go.jp/tohoku/monosiritai/syokutaku/ringo.html)、[維基百科 リンゴ](https://ja.wikipedia.org/wiki/%E3%83%AA%E3%83%B3%E3%82%B4)
+
+### 仙台七夕與青葉城（`sendai`）
+
+特殊條件「七夕紙飾師」：做一串七夕的紙裝飾，選一個願望掛上去
+
+- 一串的組成:最上面是用紙花做的圓球(くす玉),下面垂著長長的紙條(吹流し)。正式是五串掛在同一根竹竿上。
+- 七種紙飾和心願:短冊(詩籤)=讀書寫字進步;紙衣=擋掉病痛、針線進步;紙鶴=健康長壽;錢包(巾着)=存錢、生意興隆;漁網(投網)=魚和農作物豐收;小紙簍(屑籠)=愛乾淨、不浪費;長紙條(吹流し)=織女的線,手藝進步。
+- 材料是和紙,掛在竹子上,不用塑膠。
+- 願望寫在細長的紙條(短冊)上,最後掛上去。
+
+來源：
+
+- 🟢 八月六日到八日;竹子上掛巨大手工紙飾;願望寫在紙條上（介紹、第 1 題、特殊條件）：[日本觀光廳 仙台七夕祭](https://www.mlit.go.jp/tagengo-db/en/R3-00002.html)、[日本觀光局 仙台七夕祭](https://www.japan.travel/tw/spot/423/)、[維基百科 仙台七夕](https://ja.wikipedia.org/wiki/%E4%BB%99%E5%8F%B0%E4%B8%83%E5%A4%95)
+- 🟢 七種紙飾和各自的心願（介紹、第 2 題、第 3 題、特殊條件）：[東北福祉大學 仙台七夕](https://www.tfu.ac.jp/tushin/with/200406/10/01.html)、[東北學院大學 收藏品](https://www.tohoku-gakuin.ac.jp/facilities/museum/research01.html)、[維基百科 仙台七夕](https://ja.wikipedia.org/wiki/%E4%BB%99%E5%8F%B0%E4%B8%83%E5%A4%95)
+- 🟡 仙台城在懸崖上,沒有天守（第 4 題、第 5 題）：[維基百科 仙台城](https://ja.wikipedia.org/wiki/%E4%BB%99%E5%8F%B0%E5%9F%8E)
+- 🟡 毛豆泥用還沒成熟的大豆做成,夏天收成（第 6 題）：[維基百科 ずんだ](https://ja.wikipedia.org/wiki/%E3%81%9A%E3%82%93%E3%81%A0)
+
+### 藏王樹冰與狐狸村（`zao`）
+
+特殊條件「雪怪成形記」：照順序，看樹怎麼變成一隻隻雪怪
+
+- 排的順序:一、冬天的冷風從日本海帶來水氣,變成雪雲;二、雲裡還沒結冰的冰冷小水滴,撞到針葉樹馬上結冰;三、樹枝上長出像蝦子尾巴的冰,朝著風吹來的方向;四、雪黏進冰的空隙,一層一層變厚;五、整棵樹被包起來,一、二月變成雪怪;六、三月天氣變暖,雪怪變瘦、倒下。
+- 樹是一年四季都有葉子的針葉樹(高山冷杉,日文オオシラビソ),不要畫成掉光葉子的樹。
+- 雪怪胖的那一面朝著風吹來的方向。
+- 最好看的時間大約是二月前後。
+
+來源：
+
+- 🟢 小水滴撞樹結冰,再和雪黏在一起變成雪怪;樹是高山冷杉（介紹、第 1 題、第 2 題、第 3 題、特殊條件）：[山形大學 樹冰的研究](https://www.yamagata-u.ac.jp/jp/information/press/20251204/4/)、[維基百科 樹氷](https://ja.wikipedia.org/wiki/%E6%A8%B9%E6%B0%B7)、[維基百科 アイスモンスター](https://ja.wikipedia.org/wiki/%E3%82%A2%E3%82%A4%E3%82%B9%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC)、[日本觀光局 藏王樹冰](https://www.japan.travel/tw/spot/661/)
+- 🟡 雪怪的範圍變小,和天氣變暖有關;三月下旬變瘦倒下（第 4 題、特殊條件）：[維基百科 アイスモンスター](https://ja.wikipedia.org/wiki/%E3%82%A2%E3%82%A4%E3%82%B9%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC)
+- 🟢 御釜是火山口湖,名字像煮飯的鍋子（第 5 題）：[日本觀光局 藏王周邊](https://www.japan.travel/tw/destinations/tohoku/miyagi/zao-area/)、[維基百科 御釜_(蔵王連峰)](https://ja.wikipedia.org/wiki/%E5%BE%A1%E9%87%9C_%28%E8%94%B5%E7%8E%8B%E9%80%A3%E5%B3%B0%29)
+- 🟡 狐狸冬天換厚毛,會挖洞、會咬（第 6 題）：[維基百科 宮城蔵王キツネ村](https://ja.wikipedia.org/wiki/%E5%AE%AE%E5%9F%8E%E8%94%B5%E7%8E%8B%E3%82%AD%E3%83%84%E3%83%8D%E6%9D%91)
+
+### 秋田犬的故鄉（`akita`）
+
+特殊條件「秋田犬知心人」：看耳朵和尾巴，猜對秋田犬的 3 種心情
+
+- 秋田犬平常的樣子:耳朵直立、尾巴捲在背上。三種心情都要和平常的樣子比。
+- 開心:尾巴高高地、大大地搖,耳朵和平常一樣,身體放鬆,會跳來跳去。
+- 害怕:尾巴垂下來夾在後腿中間,耳朵往後倒,想躲開。
+- 警戒:身體僵硬,眼睛盯著一個方向,耳朵往前立,尾巴舉高、小小地快速搖。
+- 小提醒:害怕和警戒的狗不要靠近,也不要伸手;想摸狗,要先問主人。
+
+來源：
+
+- 🟢 八公在大館出生,是秋田犬,到澀谷車站等了約十年;約五十天大時送到東京（介紹、第 3 題）：[大館市 秋田犬](https://www.city.odate.lg.jp/city/kankou/highlight/animal/p4808)、[維基百科 忠犬ハチ公](https://ja.wikipedia.org/wiki/%E5%BF%A0%E7%8A%AC%E3%83%8F%E3%83%81%E5%85%AC)、[日本觀光局 大館](https://www.japan.travel/en/spot/2136/)
+- 🟡 日本犬裡唯一的大型犬;立耳捲尾;混種後保護（介紹、第 1 題、第 2 題）：[維基百科 秋田犬](https://ja.wikipedia.org/wiki/%E7%A7%8B%E7%94%B0%E7%8A%AC)
+- 🟢 日本第一種列為天然紀念物的狗（第 2 題）：[日本觀光局 大館](https://www.japan.travel/en/spot/2136/)、[維基百科 秋田犬](https://ja.wikipedia.org/wiki/%E7%A7%8B%E7%94%B0%E7%8A%AC)
+- 🟢 從尾巴、耳朵、身體看狗的心情（第 4 題、特殊條件）：[中央動物專門學校 尾巴和心情](https://www.chuo-a.ac.jp/anilab/learn/1415/)、[東大阪市 狗用身體說的話](https://www.city.higashiosaka.lg.jp/0000002273.html)
+- 🟡 切蒲英的名字和吃法（第 5 題）：[維基百科 きりたんぽ](https://ja.wikipedia.org/wiki/%E3%81%8D%E3%82%8A%E3%81%9F%E3%82%93%E3%81%BD)
+- 🟡 生剝鬼的意思（第 6 題）：[維基百科 なまはげ](https://ja.wikipedia.org/wiki/%E3%81%AA%E3%81%BE%E3%81%AF%E3%81%92)
+
+### 日光東照宮（`nikko`）
+
+特殊條件「三猿記憶王」：看牆上三隻猴子的樣子，照「不看、不說、不聽」的順序跟著做對（查證後改過：牆上的雕刻從左到右是摀耳朵、摀嘴巴、遮眼睛,日本觀光局也寫成「不看、不說、不聽」;原來的條件寫「不看、不聽、不說」,和雕刻的排列不同。）
+
+- 畫面上的位置(面對牆壁):左邊摀耳朵,中間摀嘴巴,右邊遮眼睛。日本人從右邊往左邊看,所以順序從右邊那隻開始。
+- 順序和動作:一、不看=兩手遮眼睛;二、不說=兩手摀嘴巴;三、不聽=兩手摀耳朵。
+- 位置:在神馬住的馬廄(神廄舍)的牆上,是八面猴子雕刻裡的一面。馬廄是沒有塗色的木頭,猴子有上色。
+- 意思:小時候還不懂事,先不要看壞事、說壞話、聽壞話。
+- 平常說的話是「不看、不聽、不說」,次序和雕刻不同,可以當作小知識告訴孩子。
+- 真的雕刻只能看,不能摸。
+
+來源：
+
+- 🟢 三隻猴子從左到右:摀耳朵、摀嘴巴、遮眼睛（特殊條件）：[昭和館 三猿照片](https://search.showakan.go.jp/search/photo/detail.php?id=90115303)、[日本觀光局 日光東照宮](https://www.japan.travel/tw/spot/1482/)
+- 🟢 陽明門五百零八個雕刻;三猿的順序和意思;想像的大象（介紹、第 4 題、特殊條件）：[日本觀光局 日光東照宮](https://www.japan.travel/tw/spot/1482/)、[維基百科 日光東照宮](https://ja.wikipedia.org/wiki/%E6%97%A5%E5%85%89%E6%9D%B1%E7%85%A7%E5%AE%AE)、[維基百科 三猿](https://ja.wikipedia.org/wiki/%E4%B8%89%E7%8C%BF)
+- 🟢 猴子保護馬;馬廄是沒有塗色的木頭（第 1 題、特殊條件）：[日本國會圖書館參考資料 神廄舍](https://crd.ndl.go.jp/reference/entry/index.php?page=ref_view&id=1000189797)、[維基百科 日光東照宮](https://ja.wikipedia.org/wiki/%E6%97%A5%E5%85%89%E6%9D%B1%E7%85%A7%E5%AE%AE)
+- 🟢 八面雕刻說的是一生（第 2 題）：[日本觀光局 日光東照宮](https://www.japan.travel/tw/spot/1482/)、[維基百科 日光東照宮](https://ja.wikipedia.org/wiki/%E6%97%A5%E5%85%89%E6%9D%B1%E7%85%A7%E5%AE%AE)
+- 🟡 十二根柱子有一根花紋顛倒,故意不做到完美（第 3 題）：[維基百科 日光東照宮](https://ja.wikipedia.org/wiki/%E6%97%A5%E5%85%89%E6%9D%B1%E7%85%A7%E5%AE%AE)
+- 🟡 日光豆皮從中間撈起,兩層（第 5 題）：[維基百科 湯葉](https://ja.wikipedia.org/wiki/%E6%B9%AF%E8%91%89)
+- 🟡 松平正綱種杉樹,送給東照宮（第 6 題）：[維基百科 日光杉並木](https://ja.wikipedia.org/wiki/%E6%97%A5%E5%85%89%E6%9D%89%E4%B8%A6%E6%9C%A8)
+
+### 淺草雷門（`asakusa`）
+
+特殊條件「大燈籠師傅」：做一個自己的大紅燈籠，掛起來
+
+- 做燈籠的步驟:一、用細竹條做一圈一圈的骨架;二、在外面貼上和紙;三、塗上紅色,寫上大字;四、上下裝好圓框;五、掛起來。
+- 雷門燈籠的樣子:紅底黑字、上下有金屬圓框,底部有一條木頭刻的龍;正面寫「雷門」,背面寫「風雷神門」。
+- 大小:高三點九公尺、直徑三點三公尺、重約七百公斤,和紙約三百張。
+- 自己做的燈籠可以選顏色、寫一個字或畫圖案,不要寫成商店或公司的名字。
+
+來源：
+
+- 🟢 大燈籠的大小、風神雷神、底部的龍（介紹、特殊條件）：[台東區 雷門](https://t-navi.city.taito.lg.jp/spot/1003)、[日本觀光廳 雷門](https://www.mlit.go.jp/tagengo-db/en/R1-01373.html)、[維基百科 雷門](https://ja.wikipedia.org/wiki/%E9%9B%B7%E9%96%80)
+- 🟡 竹骨架、三百張和紙;背面的字;摺起來;不能走高速公路（介紹、第 1 題、第 2 題、第 3 題、特殊條件）：[維基百科 雷門](https://ja.wikipedia.org/wiki/%E9%9B%B7%E9%96%80)
+- 🟡 燈籠可以摺的構造（第 2 題、特殊條件）：[維基百科 提灯](https://ja.wikipedia.org/wiki/%E6%8F%90%E7%81%AF)
+- 🟢 正式名稱是風雷神門（第 1 題）：[台東區 雷門](https://t-navi.city.taito.lg.jp/spot/1003)、[維基百科 雷門](https://ja.wikipedia.org/wiki/%E9%9B%B7%E9%96%80)
+- 🟡 兩個漁夫撈到觀音像（第 4 題）：[維基百科 浅草寺](https://ja.wikipedia.org/wiki/%E6%B5%85%E8%8D%89%E5%AF%BA)
+- 🟡 打掃換來開店的權利（第 5 題）：[維基百科 仲見世通り](https://ja.wikipedia.org/wiki/%E4%BB%B2%E8%A6%8B%E4%B8%96%E9%80%9A%E3%82%8A)
+- 🟡 人形燒在淺草叫名所燒（第 6 題）：[維基百科 人形焼](https://ja.wikipedia.org/wiki/%E4%BA%BA%E5%BD%A2%E7%84%BC)
+
+### 築地市場（`tsukiji`）
+
+特殊條件「早市小師傅」：認出 4 種魚，配成對的壽司
+
+- 四種魚和切開的樣子:一、鮪魚=深紅色;二、鮭魚=橘紅色,有白色條紋;三、比目魚=白色,有一點透明;四、鯖魚=背上的皮銀藍發亮。
+- 鮪魚屬於「紅肉」,比目魚屬於「白肉」,鯖魚屬於「亮皮魚」(光物),常常先用醋醃過。
+- 整條魚的樣子:鮪魚身體像砲彈;鮭魚身上有小黑點;比目魚扁扁的,兩隻眼睛在同一邊;鯖魚背上有波浪花紋。
+- 鮭魚的橘紅色來自牠吃的食物(蝦、蟹等的紅色素)。鮭魚壽司是比較新的吃法,不是江戶時代就有,不要寫成傳統。
+- 地點寫「築地場外市場」;批發的大市場已經搬到豐洲。
+
+來源：
+
+- 🟢 批發市場二〇一八年搬到豐洲,場外市場留下;小巷裡賣海鮮、乾貨、菜刀、玉子燒（介紹、特殊條件）：[日本觀光局 築地場外市場](https://www.japan.travel/tw/spot/1707/)、[日本觀光局 豐洲和築地場外](https://www.japan.travel/tw/tw/japan-magazine/1904_tsukijitoyosu/)、[維基百科 築地市場](https://ja.wikipedia.org/wiki/%E7%AF%89%E5%9C%B0%E5%B8%82%E5%A0%B4)
+- 🟡 築地是填出來的土地（第 1 題）：[維基百科 築地](https://ja.wikipedia.org/wiki/%E7%AF%89%E5%9C%B0)
+- 🟢 日本橋魚市場在大地震後搬到築地;彎形建築配合鐵路（第 2 題、第 3 題）：[多摩美術大學 築地市場](https://www.tamabi.ac.jp/kankyou/kishimoto/tokyo/54tsukiji/54tsukiji.htm)、[東京都立圖書館 市場的歷史](https://www.library.metro.tokyo.lg.jp/readings/closeup_tokyo/20181004/)、[維基百科 築地市場](https://ja.wikipedia.org/wiki/%E7%AF%89%E5%9C%B0%E5%B8%82%E5%A0%B4)
+- 🟡 握壽司以前在路邊攤站著吃（第 4 題）：[維基百科 江戸前寿司](https://ja.wikipedia.org/wiki/%E6%B1%9F%E6%88%B8%E5%89%8D%E5%AF%BF%E5%8F%B8)
+- 🟡 軍艦卷的由來（第 5 題）：[維基百科 軍艦巻き](https://ja.wikipedia.org/wiki/%E8%BB%8D%E8%89%A6%E5%B7%BB%E3%81%8D)
+- 🟡 鮪魚一直游泳,肌肉有存氧氣的紅色素;紅肉、白肉、亮皮魚;鮭魚的顏色來自食物。整條魚的樣子是一般常識,開工畫圖前要對照片（第 6 題、特殊條件）：[維基百科 白身魚](https://ja.wikipedia.org/wiki/%E7%99%BD%E8%BA%AB%E9%AD%9A)、[維基百科 マグロ](https://ja.wikipedia.org/wiki/%E3%83%9E%E3%82%B0%E3%83%AD)、[維基百科 寿司](https://ja.wikipedia.org/wiki/%E5%AF%BF%E5%8F%B8)、[維基百科 サケ類](https://ja.wikipedia.org/wiki/%E3%82%B5%E3%82%B1%E9%A1%9E)、[維基百科 江戸前寿司](https://ja.wikipedia.org/wiki/%E6%B1%9F%E6%88%B8%E5%89%8D%E5%AF%BF%E5%8F%B8)
+
+### 鎌倉大佛（`kamakura`）
+
+特殊條件「繡球花小徑」：走過開滿繡球花的小路，走到大佛前面
+
+- 繡球花的花期是六月到七月,顏色有藍、紫、粉紅、白。遊戲每天都能走,可以說「畫面是初夏的樣子」。
+- 真實的地點:大佛在高德院;繡球花有名的是同樣在長谷的長谷寺(山坡上的「繡球花路」,上面看得到海)和北鎌倉的明月院(大多是淡藍色)。高德院不是以繡球花出名,所以小路要畫成「走去大佛的路上」,不要畫在大佛院子裡。
+- 路上可以經過:石階、山坡上的繡球花、看得到海的地方、寺廟的門,最後是露天的大佛。
+- 繡球花有毒,只看,不摘、不放進嘴裡。
+- 大佛的樣子:青銅、坐著、兩手放在腿上,沒有屋頂。
+
+來源：
+
+- 🟢 大殿多次被大風吹倒,一三六九年以後沒有重建;分段鑄造時在旁邊堆土（介紹、第 1 題）：[文化遺產線上 鎌倉大佛殿遺址](https://online.bunka.go.jp/heritages/detail/163068)、[維基百科 鎌倉大仏](https://ja.wikipedia.org/wiki/%E9%8E%8C%E5%80%89%E5%A4%A7%E4%BB%8F)、[維基百科 高徳院](https://ja.wikipedia.org/wiki/%E9%AB%98%E5%BE%B3%E9%99%A2)
+- 🟢 青銅、連台座約十三公尺、一百二十一噸、裡面是空的、金箔痕跡（介紹、第 2 題、第 3 題、特殊條件）：[放送大學 鎌倉大佛老照片](https://lib.ouj.ac.jp/gallery/koshashin/kamakuradaibutsu.html)、[維基百科 鎌倉大仏](https://ja.wikipedia.org/wiki/%E9%8E%8C%E5%80%89%E5%A4%A7%E4%BB%8F)
+- 🟡 三面是山、一面是海,切通（第 4 題）：[維基百科 鎌倉](https://ja.wikipedia.org/wiki/%E9%8E%8C%E5%80%89)、[維基百科 切通し](https://ja.wikipedia.org/wiki/%E5%88%87%E9%80%9A%E3%81%97)
+- 🟡 繡球花的顏色和泥土酸鹼;花期;有毒（第 5 題、特殊條件）：[維基百科 アジサイ](https://ja.wikipedia.org/wiki/%E3%82%A2%E3%82%B8%E3%82%B5%E3%82%A4)
+- 🟡 明月院用繡球花代替木樁;長谷寺的繡球花路（第 6 題、特殊條件）：[維基百科 明月院](https://ja.wikipedia.org/wiki/%E6%98%8E%E6%9C%88%E9%99%A2)、[維基百科 長谷寺_(鎌倉市)](https://ja.wikipedia.org/wiki/%E9%95%B7%E8%B0%B7%E5%AF%BA_%28%E9%8E%8C%E5%80%89%E5%B8%82%29)
+
 ### 富士山（`fuji`）
 
 特殊條件「倒過來的富士山」：在湖面上，找到倒過來的富士山
@@ -2397,6 +2672,121 @@
 - 🟢 富士五湖是火山活動形成（第 4 題）：[文化遺產線上 富士五湖](https://online.bunka.go.jp/heritages/detail/196258)、[維基百科 富士五湖](https://ja.wikipedia.org/wiki/%E5%AF%8C%E5%A3%AB%E4%BA%94%E6%B9%96)
 - 🟡 二〇一三年世界文化遺產,信仰和藝術（第 5 題）：[維基百科 富士山](https://ja.wikipedia.org/wiki/%E5%AF%8C%E5%A3%AB%E5%B1%B1)、[維基百科 富士五湖](https://ja.wikipedia.org/wiki/%E5%AF%8C%E5%A3%AB%E4%BA%94%E6%B9%96)
 
+### 箱根溫泉與大涌谷（`hakone`）
+
+特殊條件「黑玉子實驗家」：把蛋放進溫泉池，等殼變成黑色
+
+- 真的做法:先把生蛋放進溫泉池裡煮,再放進蒸籠用熱氣蒸。只有蛋殼變黑,裡面和一般的水煮蛋一樣。
+- 變色順序可以畫成:白色→灰色→黑色。
+- 蛋殼變黑的原因:以前說是鐵和硫,二〇二三年發表的研究說主要是像蛋白質的有機物變色。說明可以寫「溫泉和蛋殼發生變化,就變黑了」,不要只寫鐵和硫。
+- 當地有「吃一個多活七年」的說法,要寫成「有人說」。
+- 溫泉池非常燙,只有工作人員可以煮蛋;畫面要有欄杆,用長桿子把籃子放下去。
+
+來源：
+
+- 🟢 岩漿加熱,熱氣一直冒出;黑蛋的顏色幾天就褪;約三千年前山崩堵住早川（介紹、第 1 題、第 2 題）：[日本觀光廳 大涌谷](https://www.mlit.go.jp/tagengo-db/en/R1-01102.html)、[日本國立公園 大涌谷步道](https://www.japan.travel/national-parks/zh-hans/parks/fuji-hakone-izu/see-and-do/owakudani-trail/)、[維基百科 大涌谷](https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%B6%8C%E8%B0%B7)、[維基百科 芦ノ湖](https://ja.wikipedia.org/wiki/%E8%8A%A6%E3%83%8E%E6%B9%96)
+- 🟢 黑蛋變黑的研究（第 1 題、特殊條件）：[分析化學期刊 黑蛋的研究](https://www.jstage.jst.go.jp/article/bunsekikagaku/72/7.8/72_249/_article/-char/ja)、[維基百科 大涌谷](https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%B6%8C%E8%B0%B7)
+- 🟡 登山電車換三次方向,參考瑞士鐵路（第 3 題）：[維基百科 小田急箱根鉄道線](https://ja.wikipedia.org/wiki/%E5%B0%8F%E7%94%B0%E6%80%A5%E7%AE%B1%E6%A0%B9%E9%89%84%E9%81%93%E7%B7%9A)
+- 🟡 寄木細工用木頭本來的顏色（第 4 題）：[維基百科 箱根寄木細工](https://ja.wikipedia.org/wiki/%E7%AE%B1%E6%A0%B9%E5%AF%84%E6%9C%A8%E7%B4%B0%E5%B7%A5)
+- 🟡 關所檢查旅人,注意離開江戶的女性（第 5 題）：[維基百科 箱根関](https://ja.wikipedia.org/wiki/%E7%AE%B1%E6%A0%B9%E9%96%A2)
+- 🟡 火山活動變強時限制進入,有氣體廣播;煮蛋的池子和蒸鍋（第 6 題、特殊條件）：[維基百科 大涌谷](https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%B6%8C%E8%B0%B7)
+
+### 地獄谷野猿公苑（`jigokudani`）
+
+特殊條件「雪猴觀察員」：不靠近、不餵，數出溫泉裡有幾隻猴子
+
+- 一次畫五到九隻,有的只露出頭,有的坐在池邊。要數的是「在水裡的」,池邊和雪地上的不算,答案才清楚。
+- 泡溫泉的大多是母猴和小猴子,公猴很少下水;可以讓一隻大公猴坐在旁邊的石頭上。
+- 樣子:灰褐色的長毛、紅紅的臉和屁股、尾巴很短(大約十公分)。小猴子的臉比較淡。
+- 池子大約四公尺乘十公尺,水溫約四十二度,旁邊有雪和石頭。
+- 猴子只看:站遠一點,不餵、不摸、不追、不拿食物出來,也不要一直盯著牠的眼睛。
+
+來源：
+
+- 🟢 猴子在冬天泡溫泉取暖;從小猴子開始,傳給下一代;猴子是野生的（介紹、第 1 題）：[京都大學 泡溫泉的研究](https://www.kyoto-u.ac.jp/ja/research-news/2018-04-04)、[日本觀光廳 野猿公苑](https://www.mlit.go.jp/tagengo-db/en/R1-02200.html)、[維基百科 地獄谷野猿公苑](https://ja.wikipedia.org/wiki/%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91)
+- 🟢 地獄谷名字的由來（第 2 題）：[日本觀光廳 地獄谷噴泉](https://www.mlit.go.jp/tagengo-db/en/R1-02199.html)、[長野縣 信州生物](https://www.shinshu-ikimono.pref.nagano.lg.jp/letsgo/museum/museum-459/)
+- 🟢 為了減少猴子和農田的衝突（第 3 題）：[日本觀光廳 野猿公苑](https://www.mlit.go.jp/tagengo-db/R1-02200.html)、[維基百科 地獄谷野猿公苑](https://ja.wikipedia.org/wiki/%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91)
+- 🟡 毛又密又油,不容易著涼（第 4 題）：[中央動物專門學校 猴子泡溫泉](https://www.chuo-a.ac.jp/anilab/learn/640/)
+- 🟢 世界上住得最北的猴子;寒冷地方的毛又長又密（第 5 題）：[日本觀光廳 野猿公苑](https://www.mlit.go.jp/tagengo-db/en/R1-02200.html)、[維基百科 ニホンザル](https://ja.wikipedia.org/wiki/%E3%83%8B%E3%83%9B%E3%83%B3%E3%82%B6%E3%83%AB)
+- 🟡 臉和屁股沒有毛,紅色;尾巴短;下水的多半是母猴和小猴（第 6 題、特殊條件）：[維基百科 ニホンザル](https://ja.wikipedia.org/wiki/%E3%83%8B%E3%83%9B%E3%83%B3%E3%82%B6%E3%83%AB)、[維基百科 地獄谷野猿公苑](https://ja.wikipedia.org/wiki/%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91)
+
+### 金澤兼六園（`kanazawa`）
+
+特殊條件「雪吊師傅」：幫松樹綁好繩子，讓大雪壓不斷樹枝
+
+- 拼的順序:一、在樹幹旁邊立一根比樹還高的柱子;二、把很多條繩子綁在柱子頂端;三、繩子往四面八方拉開,像傘的骨架;四、每一條繩子綁住一根樹枝。
+- 為什麼要高柱子:繩子從上面往上拉,樹枝才撐得住雪的重量。
+- 每年十一月開始綁,下雪的季節過了,三月拆掉。
+- 完成以後可以讓雪落下來:綁好的樹枝撐得住,沒綁到的會彎下去(只是彎,不斷掉),再補綁就好。
+- 繩子是稻草做的顏色(土黃色),整體像一個圓錐。
+
+來源：
+
+- 🟢 雪吊:用繩子吊住樹枝,避免被雪壓斷;由蘋果樹的做法而來（介紹、第 1 題、特殊條件）：[金澤市 雪吊](https://www4.city.kanazawa.lg.jp/soshikikarasagasu/bunkazaihogoka/gyomuannai/3/1/4/7/27914.html)、[日本觀光廳 兼六園](https://www.mlit.go.jp/tagengo-db/R1-01411.html)、[維基百科 雪吊り](https://ja.wikipedia.org/wiki/%E9%9B%AA%E5%90%8A%E3%82%8A)
+- 🟢 噴水池只用兩個池子的高低差（第 2 題）：[石川縣 兼六園](https://www.pref.ishikawa.lg.jp/kensei/koho/internet/shisetsu/word/kenrokuen.html)、[維基百科 兼六園](https://ja.wikipedia.org/wiki/%E5%85%BC%E5%85%AD%E5%9C%92)
+- 🟢 燈籠像琴柱,兩腳長度不同（第 3 題）：[日本國會圖書館參考資料 徽軫燈籠](https://crd.ndl.go.jp/reference/entry/index.php?page=ref_view&id=1000112536)、[維基百科 兼六園](https://ja.wikipedia.org/wiki/%E5%85%BC%E5%85%AD%E5%9C%92)
+- 🟢 六種美景的名字（第 4 題）：[石川縣 兼六園六勝](https://shiro-niwa.pref.ishikawa.lg.jp/kenrokuen-garden/6place.html)、[維基百科 兼六園](https://ja.wikipedia.org/wiki/%E5%85%BC%E5%85%AD%E5%9C%92)
+- 🟡 金澤地名的傳說;金箔產量（第 5 題）：[維基百科 金沢市](https://ja.wikipedia.org/wiki/%E9%87%91%E6%B2%A2%E5%B8%82)、[維基百科 金沢箔](https://ja.wikipedia.org/wiki/%E9%87%91%E6%B2%A2%E7%AE%94)
+- 🟡 螢火魷用光藏住影子;春天大群靠近富山灣（第 6 題）：[維基百科 ホタルイカ](https://ja.wikipedia.org/wiki/%E3%83%9B%E3%82%BF%E3%83%AB%E3%82%A4%E3%82%AB)
+
+### 名古屋城（`nagoya`）
+
+特殊條件「金鯱修復師」：把屋頂上的一對金鯱拼回去
+
+- 鯱的樣子:頭像老虎(也有人說像龍),身體是魚,全身有鱗片,背上有一排尖刺,尾巴向上翹。
+- 一共 2 隻,放在大天守最高的屋脊兩端。拼的時候每一隻可以分成:頭、胸鰭、身體鱗片、背上的尖刺、尾巴。
+- 以前的做法:木頭做芯,外面包金板;現在的一對是 1959 年重建天守時新做的。最早的一對高約 2.74 公尺。
+- 古人放牠是為了防火,拼好以後可以演「噴水」。不要說成鯊魚或虎鯨。
+
+來源：
+
+- 🟢 鯱是虎頭(或龍頭)魚身的想像動物,放在屋頂防火;名古屋城大天守有一對金鯱（介紹、特殊條件）：[日本觀光局 名古屋城](https://www.japan.travel/en/spot/1241/)、[維基百科 鯱](https://ja.wikipedia.org/wiki/%E9%AF%B1)、[日本國立國會圖書館 Nagoya Castle](https://www.ndl.go.jp/en/landmarks/sights/nagoyajo)
+- 🟡 金鯱是木芯包金板;藩裡缺錢時三次重鑄、降低含金量;最早高約 2.74 公尺;1959 年新做（第 1 題、特殊條件）：[維基百科 金鯱](https://ja.wikipedia.org/wiki/%E9%87%91%E9%AF%B1)、[維基百科 名古屋城](https://ja.wikipedia.org/wiki/%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%9F%8E)、[維基百科 Nagoya_Castle](https://en.wikipedia.org/wiki/Nagoya_Castle)
+- 🟡 大名分工築石牆,在石頭上打刻印（第 2 題）：[維基百科 名古屋城](https://ja.wikipedia.org/wiki/%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%9F%8E)
+- 🟡 清須容易淹水,1609 年決定搬到名古屋;西、北邊靠低濕地防守（第 3 題）：[維基百科 名古屋城](https://ja.wikipedia.org/wiki/%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%9F%8E)、[維基百科 名古屋城](https://zh.wikipedia.org/zh-tw/%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%9F%8E)
+- 🟢 本丸御殿 2018 年復原完成,障壁畫照留存的襖繪和燒毀前的玻璃底片重畫（第 4 題）：[東京文化財研究所 名古屋城本丸御殿の復元](https://www.tobunken.go.jp/materials/nenshi/995471.html)、[維基百科 名古屋城](https://ja.wikipedia.org/wiki/%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%9F%8E)
+- 🟡 味噌豬排用八丁味噌等豆味噌;豆味噌用大豆麴（第 5 題）：[維基百科 味噌カツ](https://ja.wikipedia.org/wiki/%E5%91%B3%E5%99%8C%E3%82%AB%E3%83%84)、[維基百科 味噌](https://ja.wikipedia.org/wiki/%E5%91%B3%E5%99%8C)
+- 🟢 石牆的岩石種類很多,來自各地,反映全國大名一起蓋城（第 6 題）：[地質學雜誌 名古屋城石垣的岩石種](https://www.jstage.jst.go.jp/article/geosoc/126/7/126_2020.0018/_article/-char/ja/)、[維基百科 名古屋城](https://ja.wikipedia.org/wiki/%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%9F%8E)
+
+### 伏見稻荷大社（`fushimi`）
+
+特殊條件「鳥居嚮導」：穿過一座座紅色鳥居，選對岔路走到山上
+
+- 路線(由低到高):樓門(兩邊是狐狸像)→ 本殿 → 千本鳥居 → 奧社奉拜所(有「重輕石」)→ 山路 → 三之峰 → 二之峰 → 一之峰(山頂,233 公尺)。
+- 注意:千本鳥居一開始分成並排的兩條,兩條都通到奧社,不能把其中一條做成「走錯」。要做岔路,放在奧社之後的山路。
+- 走錯不處罰:走到小神社或看到狐狸像,就提示回到有鳥居的路。
+- 全山約 1 萬座鳥居,千本鳥居這一段約 800 座。真的繞山一圈要 2~3 小時。
+- 重輕石:先許願再拿起石頭,覺得比想像中輕,傳說願望就會實現(可以當路上的小驚喜)。
+
+來源：
+
+- 🟢 稻荷山參道的鳥居由信眾捐獻,全山約 1 萬座（介紹、第 1 題、特殊條件）：[日本國立國會圖書館 參考諮詢 千本鳥居](https://crd.ndl.go.jp/reference/entry/index.php?page=ref_view&id=1000130073)、[日本觀光局 伏見稻荷大社](https://www.japan.travel/en/spot/1128/)、[維基百科 伏見稲荷大社](https://ja.wikipedia.org/wiki/%E4%BC%8F%E8%A6%8B%E7%A8%B2%E8%8D%B7%E5%A4%A7%E7%A4%BE)
+- 🟡 「通る」的諧音是捐鳥居的由來;小型鳥居大約能用 5 年;千本鳥居並排兩條,約 800 座（第 1 題、第 5 題、特殊條件）：[日本國立國會圖書館 參考諮詢 千本鳥居](https://crd.ndl.go.jp/reference/entry/index.php?page=ref_view&id=1000130073)
+- 🟢 狐狸是稻荷神的使者,不是神本身（第 2 題）：[日本觀光局 伏見稻荷大社](https://www.japan.travel/en/spot/1128/)、[日本國立國會圖書館 Fushimi Inari](https://www.ndl.go.jp/en/landmarks/column/fushimiinari)、[維基百科 稲荷神](https://ja.wikipedia.org/wiki/%E7%A8%B2%E8%8D%B7%E7%A5%9E)
+- 🟢 稻荷神原本是稻米、五穀的神,後來也保佑生意（第 3 題）：[日本觀光局 伏見稻荷大社](https://www.japan.travel/en/spot/1128/)、[維基百科 稲荷神](https://ja.wikipedia.org/wiki/%E7%A8%B2%E8%8D%B7%E7%A5%9E)
+- 🟢 稻荷壽司用油豆腐皮;狐狸愛吃的傳說;關東俵形、關西三角形（第 4 題）：[日本觀光局 伏見稻荷大社](https://www.japan.travel/en/spot/1128/)、[維基百科 稲荷寿司](https://ja.wikipedia.org/wiki/%E7%A8%B2%E8%8D%B7%E5%AF%BF%E5%8F%B8)
+- 🟢 稻荷山三座山峰被當成神;高 233 公尺,東山三十六峰最南;三峰和重輕石（第 6 題、特殊條件）：[維基百科 伏見稲荷大社](https://ja.wikipedia.org/wiki/%E4%BC%8F%E8%A6%8B%E7%A8%B2%E8%8D%B7%E5%A4%A7%E7%A4%BE)、[日本國立國會圖書館 Fushimi Inari](https://www.ndl.go.jp/en/landmarks/column/fushimiinari)、[日本觀光局 伏見稻荷大社](https://www.japan.travel/en/spot/1128/)
+
+### 嵐山竹林（`arashiyama`）
+
+特殊條件「竹林聽風人」：放慢腳步，聽出竹林裡的 4 種聲音
+
+- 主角的聲音:風吹竹葉的「沙沙」聲(「京的竹林」1996 年入選日本的音風景 100 選)。
+- 可以用的 4 種:①風吹竹葉沙沙 ②竹竿互相輕碰叩叩(竹子中間是空的;這個聲音是照竹子構造推想的)③林子裡的鳥叫(嵐山是賞鳥的地方)④自己走在小路上的腳步聲(一般常識)。
+- 做法:停下來不動才聽得清楚;聽到後選「這是什麼聲音」。不要讓玩家敲竹子或折竹子,京都市說過竹子被人刻傷的問題很嚴重。
+- 小徑約 400 公尺,從野宮神社到大河內山莊,是有人走的窄路,聽的時候站在路邊。
+
+來源：
+
+- 🟢 小徑約 400 公尺,兩側是竹林和竹籬笆;聽得到風和竹葉的聲音（介紹、特殊條件）：[日本森林總合研究所 竹の小径の竹垣](https://www.ffpri.go.jp/snap/2023/11-takegaki.html)、[日本觀光局 嵐山竹林](https://www.japan.travel/en/spot/1141/)、[維基百科 竹林_(京都市)](https://ja.wikipedia.org/wiki/%E7%AB%B9%E6%9E%97_%28%E4%BA%AC%E9%83%BD%E5%B8%82%29)
+- 🟡 京的竹林 1996 年入選日本的音風景 100 選（介紹、特殊條件）：[維基百科 日本の音風景100選](https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC%E3%81%AE%E9%9F%B3%E9%A2%A8%E6%99%AF100%E9%81%B8)、[維基百科 竹林_(京都市)](https://ja.wikipedia.org/wiki/%E7%AB%B9%E6%9E%97_%28%E4%BA%AC%E9%83%BD%E5%B8%82%29)
+- 🟢 竹子靠地下莖擴張;孟宗竹幾個月可長到 20 公尺;不整理會變暗變密（第 1 題、第 2 題）：[京都市 OPEN LABO 竹林景觀的保全](https://open-labo.city.kyoto.lg.jp/issue/preservation-of-bamboo-forest-landscape/)、[維基百科 モウソウチク](https://ja.wikipedia.org/wiki/%E3%83%A2%E3%82%A6%E3%82%BD%E3%82%A6%E3%83%81%E3%82%AF)
+- 🟡 孟宗竹竹節一圈,真竹兩圈;表面有白粉（第 3 題）：[維基百科 モウソウチク](https://ja.wikipedia.org/wiki/%E3%83%A2%E3%82%A6%E3%82%BD%E3%82%A6%E3%83%81%E3%82%AF)
+- 🟡 渡月橋名字和龜山上皇看月亮的傳說（第 4 題）：[維基百科 渡月橋](https://ja.wikipedia.org/wiki/%E6%B8%A1%E6%9C%88%E6%A9%8B)
+- 🟡 竹籬笆用木頭當支柱、棕櫚繩固定;竹子接觸泥土容易從內側腐壞（第 5 題）：[日本森林總合研究所 竹の小径の竹垣](https://www.ffpri.go.jp/snap/2023/11-takegaki.html)
+- 🟡 上游木材順河運到嵐山,現在有保津川遊船（第 6 題）：[維基百科 嵐山](https://ja.wikipedia.org/wiki/%E5%B5%90%E5%B1%B1)
+- 🟡 竹子被故意刻傷;嵐山適合賞鳥;竹稈中空（特殊條件）：[京都市 竹林の散策路](https://www.city.kyoto.lg.jp/tokei/page/0000281566.html)、[日本林野廳 嵐山風景林](https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/arashiyama.html)、[維基百科 竹](https://ja.wikipedia.org/wiki/%E7%AB%B9)
+
 ### 奈良公園（`nara`）
 
 特殊條件「鹿語小博士」：完成招牌玩法「和鹿打招呼」
@@ -2412,6 +2802,249 @@
 - 🟢 只能給鹿仙貝,要馬上給,逗牠會生氣（第 3 題、第 4 題、特殊條件）：[奈良縣 奈良公園的鹿](https://www.pref.nara.lg.jp/site/park/1003.html)、[維基百科 奈良の鹿](https://ja.wikipedia.org/wiki/%E5%A5%88%E8%89%AF%E3%81%AE%E9%B9%BF)
 - 🟡 大佛高約十四點七公尺,七五二年開眼（第 5 題）：[維基百科 東大寺盧舎那仏像](https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%A4%A7%E5%AF%BA%E7%9B%A7%E8%88%8E%E9%82%A3%E4%BB%8F%E5%83%8F)、[維基百科 東大寺](https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%A4%A7%E5%AF%BA)
 - 🟡 秋天的切鹿角;鹿角每年重長（第 6 題）：[維基百科 奈良の鹿](https://ja.wikipedia.org/wiki/%E5%A5%88%E8%89%AF%E3%81%AE%E9%B9%BF)
+
+### 大阪城與道頓堀（`osaka`）
+
+特殊條件「章魚燒職人」：看時間翻面，把章魚燒烤得圓圓的
+
+- 順序:①鐵板熱到約 220 度,抹薄薄的油 ②倒麵糊,蓋過洞的邊緣 ③每洞放 1 塊章魚,再放天婦羅花(天かす)④等 1~2 分鐘,邊緣變白就用尖針把每一格劃開 ⑤先轉 90 度,讓裡面的麵糊流出來 ⑥再整個翻過去,把多出來的邊塞進去 ⑦繼續一直轉,變成漂亮的球 ⑧塗醬,撒青海苔粉和柴魚片。
+- 看得懂的訊號:邊緣變白=可以翻;太早翻還是稀的,太晚翻底部顏色變深(遊戲裡只讓顏色不一樣,不算失敗)。
+- 每個洞的火力不同,中途把烤得快和烤得慢的交換位置,顏色才會一樣。
+- 時間要縮短成幾秒;真的鐵板很燙,加一句「請大人一起做」。
+
+來源：
+
+- 🟢 豐臣的大阪城埋在地下,現在的石牆和護城河是德川幕府 1620~1629 年重蓋,用來展現威勢（介紹、第 2 題）：[大阪市 大坂城跡(天守閣)](https://www.city.osaka.lg.jp/kensetsu/page/0000009663.html)、[維基百科 大坂城](https://ja.wikipedia.org/wiki/%E5%A4%A7%E5%9D%82%E5%9F%8E)
+- 🟢 1931 年市民捐款重建天守閣;德川的天守 1665 年被雷打中燒掉（第 1 題）：[大阪市 大坂城跡(天守閣)](https://www.city.osaka.lg.jp/kensetsu/page/0000009663.html)、[維基百科 大坂城](https://ja.wikipedia.org/wiki/%E5%A4%A7%E5%9D%82%E5%9F%8E)
+- 🟡 蛸石是城內最大的石頭;石材來自小豆島等瀨戶內海島嶼,也有剩下的殘念石（第 2 題、第 3 題）：[維基百科 大坂城](https://ja.wikipedia.org/wiki/%E5%A4%A7%E5%9D%82%E5%9F%8E)、[大阪觀光大學 大阪城](https://www.tourism.ac.jp/passport/report/1766.html)
+- 🟢 道頓堀由商人出資開挖,南岸發展成戲院街;現在大招牌很多（介紹、第 4 題、第 5 題）：[日本觀光廳多語解說 道頓堀](https://www.mlit.go.jp/tagengo-db/R4-00636.html)、[日本國立國會圖書館 Dotonbori](https://www.ndl.go.jp/en/landmarks/sights/dotonbori)、[日本觀光局 道頓堀](https://www.japan.travel/en/spot/2207/)、[維基百科 道頓堀](https://ja.wikipedia.org/wiki/%E9%81%93%E9%A0%93%E5%A0%80)
+- 🟡 章魚燒的做法:220 度、1~2 分鐘、先轉 90 度（第 6 題、特殊條件）：[日本農林水產省 たこ焼き 大阪府](https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/39_15_osaka.html)、[維基百科 たこ焼き](https://ja.wikipedia.org/wiki/%E3%81%9F%E3%81%93%E7%84%BC%E3%81%8D)
+
+### 神戶港與北野異人館（`kobe`）
+
+特殊條件「港口信號員」：看懂信號，讓 4 艘船停進對的碼頭
+
+- 4 艘船和碼頭(照神戶港真實的分工):①載滿貨櫃的貨櫃船 → 港島的貨櫃碼頭 ②大型郵輪 → 新港第 4 突堤「神戶港客運碼頭」③載車子和旅客的渡輪 → 六甲島渡輪碼頭 ④港內觀光船 → 中突堤或高濱岸壁(在港塔旁邊)。
+- 真的國際信號旗(可以直接用):G 旗(黃藍直條相間)=我需要領港員;H 旗(左白右紅)=領港員在船上;Q 旗(整面黃色)=船上的人都健康,請准許進港;K 旗=我想和你通信;U+W 兩面=祝你一路平安。
+- 注意:信號旗不會說「要去哪個碼頭」。可以這樣做:先看旗子選回答(G → 派領港員),再看船的樣子帶到對的碼頭。
+- 旗子一組共 40 面:字母 26、數字 10、代表旗 3、回答旗 1。
+
+來源：
+
+- 🟢 神戶港開放後,外國商人和外交官住在六甲山腳的北野,洋房保存到現在（介紹、第 2 題）：[日本觀光局 北野町](https://www.japan.travel/en/spot/1044/)、[維基百科 北野町山本通](https://ja.wikipedia.org/wiki/%E5%8C%97%E9%87%8E%E7%94%BA%E5%B1%B1%E6%9C%AC%E9%80%9A)
+- 🟡 六甲山緊接大海,水深變化快,是天然良港;各碼頭名稱（第 1 題、特殊條件）：[維基百科 神戸港](https://ja.wikipedia.org/wiki/%E7%A5%9E%E6%88%B8%E6%B8%AF)
+- 🟡 居留地太小又沒完工,所以設雜居地,山坡視野好（第 2 題）：[維基百科 北野町山本通](https://ja.wikipedia.org/wiki/%E5%8C%97%E9%87%8E%E7%94%BA%E5%B1%B1%E6%9C%AC%E9%80%9A)
+- 🟢 風見雞之館是德國商人湯瑪斯的家,塔頂有鐵製風見雞（第 3 題）：[日本觀光廳多語解說 Weathercock House](https://www.mlit.go.jp/tagengo-db/en/R6-00440.html)、[維基百科 神戸市風見鶏の館](https://ja.wikipedia.org/wiki/%E7%A5%9E%E6%88%B8%E5%B8%82%E9%A2%A8%E8%A6%8B%E9%B6%8F%E3%81%AE%E9%A4%A8)
+- 🟡 風見雞也有驅邪的意思（第 3 題）：[維基百科 風見鶏](https://ja.wikipedia.org/wiki/%E9%A2%A8%E8%A6%8B%E9%B6%8F)
+- 🟡 神戶港塔用 32 根直鋼管斜排成雙曲面,像鼓（第 4 題）：[維基百科 神戸ポートタワー](https://ja.wikipedia.org/wiki/%E7%A5%9E%E6%88%B8%E3%83%9D%E3%83%BC%E3%83%88%E3%82%BF%E3%83%AF%E3%83%BC)
+- 🟡 港島用山上的土填海,「山走到海裡去」（第 5 題）：[維基百科 ポートアイランド](https://ja.wikipedia.org/wiki/%E3%83%9D%E3%83%BC%E3%83%88%E3%82%A2%E3%82%A4%E3%83%A9%E3%83%B3%E3%83%89)、[維基百科 神戸港](https://ja.wikipedia.org/wiki/%E7%A5%9E%E6%88%B8%E6%B8%AF)
+- 🟡 神戶牛是達到標準的但馬牛;原本是農家的役牛（第 6 題）：[維基百科 神戸ビーフ](https://ja.wikipedia.org/wiki/%E7%A5%9E%E6%88%B8%E3%83%93%E3%83%BC%E3%83%95)
+- 🟡 G、H、Q 旗的意思;水先人在船上掛紅白兩色的 H 旗;Q 旗是黃旗（特殊條件）：[維基百科 国際信号旗](https://ja.wikipedia.org/wiki/%E5%9B%BD%E9%9A%9B%E4%BF%A1%E5%8F%B7%E6%97%97)、[維基百科 水先人](https://ja.wikipedia.org/wiki/%E6%B0%B4%E5%85%88%E4%BA%BA)、[維基百科 International_maritime_signal_flags](https://en.wikipedia.org/wiki/International_maritime_signal_flags)
+- 🟢 信號旗共 40 面;K 旗;UW 祝一路平安（特殊條件）：[日本海上保安廳 國際信號旗](https://www.kaiho.mlit.go.jp/05kanku/wakayama/15kii/singo.html)、[北海道運輸局 用國際信號旗送行](https://wwwtb.mlit.go.jp/hokkaido/kushiro/club/topics/uw.html)、[維基百科 国際信号旗](https://ja.wikipedia.org/wiki/%E5%9B%BD%E9%9A%9B%E4%BF%A1%E5%8F%B7%E6%97%97)
+- 🟡 大型郵輪停新港第 4 突堤;六甲島有渡輪碼頭（特殊條件）：[維基百科 神戸ポートターミナル](https://ja.wikipedia.org/wiki/%E7%A5%9E%E6%88%B8%E3%83%9D%E3%83%BC%E3%83%88%E3%82%BF%E3%83%BC%E3%83%9F%E3%83%8A%E3%83%AB)、[維基百科 六甲アイランド](https://ja.wikipedia.org/wiki/%E5%85%AD%E7%94%B2%E3%82%A2%E3%82%A4%E3%83%A9%E3%83%B3%E3%83%89)
+
+### 熊野古道（`kumano`）
+
+特殊條件「古道旅人」：照著古老的路標，走完一段山路
+
+- 用「中邊路」這一段,從東往西的順序是:滝尻王子(進入神聖山區的入口)→ 不寢王子(約 15 分鐘)→ 高原池 → 大門王子 → 十丈王子 → 大坂本王子 → 牛馬童子像 → 近露王子。
+- 路標的樣子:王子的石碑或小神社;牛馬童子像(高約 50 公分,一個小孩同時騎在牛和馬的背上,很好認);江戶時代留下的一里塚;石板路和石階。
+- 玩法:每到岔路,找出像路標的東西再往前;走錯只會看到杉樹林,再走回來。
+- 真的山路多雨、石頭濕滑,可以加一句「慢慢走,踩穩再走下一步」。不要說「每 500 公尺一根木牌」,這個沒有查到。
+
+來源：
+
+- 🟢 千年以上的參拜路,穿過森林,有石階、青苔和杉樹,通往熊野三山（介紹）：[日本環境省 熊野古道](https://www.env.go.jp/nature/nationalparks/try/all/act167.html)、[熊野市 熊野古道](https://www.city.kumano.lg.jp/vr/kumanokodo/index.php)、[維基百科 熊野古道](https://ja.wikipedia.org/wiki/%E7%86%8A%E9%87%8E%E5%8F%A4%E9%81%93)
+- 🟢 因為多雨鋪石板路（第 1 題）：[熊野市 熊野古道](https://www.city.kumano.lg.jp/vr/kumanokodo/index.php)、[維基百科 熊野古道](https://ja.wikipedia.org/wiki/%E7%86%8A%E9%87%8E%E5%8F%A4%E9%81%93)
+- 🟢 王子是路旁的神社,旅人在這裡參拜休息,將近一百座（第 2 題、特殊條件）：[維基百科 九十九王子](https://ja.wikipedia.org/wiki/%E4%B9%9D%E5%8D%81%E4%B9%9D%E7%8E%8B%E5%AD%90)、[維基百科 熊野古道](https://ja.wikipedia.org/wiki/%E7%86%8A%E9%87%8E%E5%8F%A4%E9%81%93)、[近畿地方整備局 近露王子](https://www.kkr.mlit.go.jp/kinan/fukeikaidokumano/kumano/area3/08-tikatuyuouji.html)
+- 🟡 八咫烏替神武天皇帶路,是熊野的標誌,也是日本足球協會標誌（第 3 題）：[維基百科 八咫烏](https://ja.wikipedia.org/wiki/%E5%85%AB%E5%92%AB%E7%83%8F)
+- 🟢 熊野信仰從拜瀑布、河、巨岩開始;那智瀑布 133 公尺,是飛瀧神社的神體（第 4 題）：[日本環境省 熊野古道](https://www.env.go.jp/nature/nationalparks/try/all/act167.html)、[維基百科 那智滝](https://ja.wikipedia.org/wiki/%E9%82%A3%E6%99%BA%E6%BB%9D)
+- 🟡 豬垣是防野豬的石牆,約一個人高（第 5 題）：[熊野市 熊野古道](https://www.city.kumano.lg.jp/vr/kumanokodo/index.php)
+- 🟡 「螞蟻的熊野參拜」（第 6 題）：[維基百科 熊野古道](https://ja.wikipedia.org/wiki/%E7%86%8A%E9%87%8E%E5%8F%A4%E9%81%93)
+- 🟢 滝尻王子到牛馬童子的順序;牛馬童子像的樣子（特殊條件）：[近畿地方整備局 道の駅熊野古道中辺路](https://www.kkr.mlit.go.jp/kinan/fukeikaidokumano/kumano/area3/06-kumanokodounakaheji.html)、[近畿地方整備局 牛馬童子像](https://www.kkr.mlit.go.jp/kinan/fukeikaidokumano/kumano/area3/07-gyuubadouji.html)、[維基百科 牛馬童子像](https://ja.wikipedia.org/wiki/%E7%89%9B%E9%A6%AC%E7%AB%A5%E5%AD%90%E5%83%8F)
+
+### 鳥取砂丘（`tottori`）
+
+特殊條件「風紋藝術家」：控制風的方向，在沙丘上吹出自己的風紋
+
+- 風紋的 3 個條件裡查到的:風速每秒 5~10 公尺、沙子很乾、沙子沒有黏在一起。
+- 風速和結果:4~5 公尺沙子開始動;5~8 公尺出現漂亮的風紋;超過 10 公尺沙子亂飛;下過雨再吹 12 公尺以上的強風,會變成砂柱。
+- 風向:風紋的線條和風的方向垂直(像水面的波浪),玩家改風向,線條要跟著轉。
+- 做法:先選乾沙,再把風力調到中間,最後用手指決定風向。太小沒變化,太大圖案會糊掉,重吹一次就好。
+- 不要做「用手或棍子在沙上畫字」:鳥取砂丘不希望大家在沙上塗鴉。
+
+來源：
+
+- 🟢 岩石風化成沙 → 千代川送進海 → 海浪和沿岸流推回岸 → 西北風吹進內陸（介紹）：[鳥取縣 砂丘怎麼形成](https://www.pref.tottori.lg.jp/153178.htm)、[日本遺產 日本海的風](https://www.japan-heritage.bunka.go.jp/ja/stories/story078/)、[鳥取大學 風和飛砂的特性](https://www.rs.tottori-u.ac.jp/geopark-handbook/c14.html)
+- 🟡 第二砂丘列叫「馬背」,像一面沙牆（介紹）：[維基百科 鳥取砂丘](https://ja.wikipedia.org/wiki/%E9%B3%A5%E5%8F%96%E7%A0%82%E4%B8%98)
+- 🟢 風紋需要乾沙和每秒 5~10 公尺的風;雨後強風會有砂柱（第 1 題、特殊條件）：[鳥取縣 砂丘是畫布](https://www.pref.tottori.lg.jp/153180.htm)、[鳥取大學 風和飛砂的特性](https://www.rs.tottori-u.ac.jp/geopark-handbook/c14.html)、[維基百科 鳥取砂丘](https://ja.wikipedia.org/wiki/%E9%B3%A5%E5%8F%96%E7%A0%82%E4%B8%98)
+- 🟡 外來雜草讓沙丘變草原,1994 年起除草,2004 年起有志工（第 2 題）：[維基百科 鳥取砂丘](https://ja.wikipedia.org/wiki/%E9%B3%A5%E5%8F%96%E7%A0%82%E4%B8%98)
+- 🟢 濕沙乾了滑落形成砂簾（第 3 題）：[鳥取縣 砂丘是畫布](https://www.pref.tottori.lg.jp/153180.htm)、[日本遺產 日本海的風](https://www.japan-heritage.bunka.go.jp/ja/stories/story078/)
+- 🟡 沙粒會滾動、跳躍、漂浮;冬天的風浪把大量沙子帶上岸;用 120 根測量樁觀測（第 4 題、第 5 題、特殊條件）：[鳥取大學 風和飛砂的特性](https://www.rs.tottori-u.ac.jp/geopark-handbook/c14.html)
+- 🟡 鳥取砂丘特產蕗蕎,常配咖哩飯（第 6 題）：[維基百科 ラッキョウ](https://ja.wikipedia.org/wiki/%E3%83%A9%E3%83%83%E3%82%AD%E3%83%A7%E3%82%A6)
+- 🟡 風紋的線和風向垂直(沙紋的一般性質,由資料推想)（特殊條件）：[維基百科 砂紋](https://ja.wikipedia.org/wiki/%E7%A0%82%E7%B4%8B)
+
+### 出雲大社（`izumo`）
+
+特殊條件「大草繩師傅」：和大家一起，把稻草搓成粗粗的大草繩
+
+- 製作順序(島根縣公布的工序):①割稻草、曬乾、保存 ②挑選整理 ③編成草蓆(菰)④做中間的芯 ⑤做「注連之子」(掛在下面像鈴鐺的草束)⑥把草蓆接起來 ⑦用草蓆把芯包起來 ⑧兩條粗繩互相扭在一起 ⑨掛上「注連之子」。
+- 遊戲重點放在 ⑦⑧:很多人一起、同一個方向、照口令一起轉,兩條才會扭緊。
+- 尺寸:神樂殿的長約 13 公尺、重約 5 公噸;由飯南町的人用手工做,隔幾年換新,換的時候要用吊車。
+- 材料是縣內的稻草。不要讓玩家把硬幣往草繩上丟。
+
+來源：
+
+- 🟢 神樂殿的大注連繩長約 13 公尺、重約 5 公噸（介紹、特殊條件）：[日本觀光局 出雲大社](https://www.japan.travel/en/spot/937/)、[維基百科 Izumo-taisha](https://en.wikipedia.org/wiki/Izumo-taisha)、[維基百科 出雲大社](https://ja.wikipedia.org/wiki/%E5%87%BA%E9%9B%B2%E5%A4%A7%E7%A4%BE)
+- 🟢 傳說農曆十月全國神明到出雲開會（介紹）：[日本觀光局 出雲大社](https://www.japan.travel/en/spot/937/)、[維基百科 神在月](https://ja.wikipedia.org/wiki/%E7%A5%9E%E5%9C%A8%E6%9C%88)、[維基百科 出雲大社](https://ja.wikipedia.org/wiki/%E5%87%BA%E9%9B%B2%E5%A4%A7%E7%A4%BE)
+- 🟢 注連繩分隔神域,也有驅邪的意思（第 1 題）：[日本觀光局 出雲大社](https://www.japan.travel/en/spot/937/)、[維基百科 注連縄](https://ja.wikipedia.org/wiki/%E6%B3%A8%E9%80%A3%E7%B8%84)
+- 🟡 飯南町用縣內稻草手工製作;工序（第 2 題、特殊條件）：[島根縣 飯南的注連繩](https://www.pref.shimane.lg.jp/industry/syoko/sangyo/dentou_kougei/kougei/inannoshimenawa.html?site=sp)
+- 🟡 鞠躬兩次、拍手四次、鞠躬一次;求各種好緣分;大國主大神和白兔（第 3 題、第 4 題）：[日本觀光局 出雲大社](https://www.japan.travel/en/spot/937/)
+- 🟢 挖出三根合成一根的大柱子;傳說高 48 公尺,現在約 24 公尺（第 5 題）：[日本觀光局 出雲大社](https://www.japan.travel/en/spot/937/)、[維基百科 出雲大社](https://ja.wikipedia.org/wiki/%E5%87%BA%E9%9B%B2%E5%A4%A7%E7%A4%BE)、[維基百科 Izumo-taisha](https://en.wikipedia.org/wiki/Izumo-taisha)
+- 🟢 出雲蕎麥麵帶殼磨粉所以比較黑;割子三層（第 6 題）：[日本農林水產省 出雲そば](https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/izumosoba_shimane.html)、[維基百科 出雲そば](https://ja.wikipedia.org/wiki/%E5%87%BA%E9%9B%B2%E3%81%9D%E3%81%B0)
+
+### 宮島嚴島神社（`hiroshima`）
+
+特殊條件「潮起潮落」：等潮水漲上來，看鳥居像浮在水上
+
+- 看起來像浮在水上:潮位大約 250 公分以上(這個數字只在搜尋摘要看到,當參考);可以走到腳邊:潮位 100 公分以下。遊戲用「低、中、高」三格就好。
+- 宮島附近漲退最多差約 4 公尺。退潮到下一次漲潮大約 6 小時,遊戲要用快轉,可以同時讓太陽或月亮移動。
+- 畫面順序:沙地露出來,可以看到小螃蟹和貝類 → 水慢慢蓋過沙地 → 淹過柱子底部 → 四周都是水,鳥居倒映在水面上。
+- 大鳥居是 2 根大柱子加 4 根小柱子,一共 6 根,朱紅色。水漲上來時人要先回到岸上。鹿只看,不餵、不摸。
+
+來源：
+
+- 🟢 漲潮像浮在海上,退潮可以走到腳邊（介紹、特殊條件）：[日本環境省 厳島神社の干潟で](https://chushikoku.env.go.jp/blog/2009/09/543.html)、[維基百科 厳島神社大鳥居](https://ja.wikipedia.org/wiki/%E5%8E%B3%E5%B3%B6%E7%A5%9E%E7%A4%BE%E5%A4%A7%E9%B3%A5%E5%B1%85)
+- 🟢 古人把整座島當成神,所以蓋在海上（介紹）：[日本環境省 厳島神社の干潟で](https://chushikoku.env.go.jp/blog/2009/09/543.html)、[維基百科 厳島神社](https://ja.wikipedia.org/wiki/%E5%8E%B3%E5%B3%B6%E7%A5%9E%E7%A4%BE)
+- 🟢 大鳥居約 60 公噸,橫木裡放石頭,靠自重站立;6 根柱子;樟木耐腐防蟲、超過 500 歲（第 1 題、第 2 題、特殊條件）：[日本觀光廳多語解說 大鳥居](https://www.mlit.go.jp/tagengo-db/R1-00518.html)、[維基百科 厳島神社大鳥居](https://ja.wikipedia.org/wiki/%E5%8E%B3%E5%B3%B6%E7%A5%9E%E7%A4%BE%E5%A4%A7%E9%B3%A5%E5%B1%85)
+- 🟡 潮汐由月亮和太陽的引力造成,一天約兩次;大潮在新月滿月前後（第 3 題、特殊條件）：[維基百科 潮汐](https://ja.wikipedia.org/wiki/%E6%BD%AE%E6%B1%90)
+- 🟡 退潮的沙地有蛤蜊、螺、螃蟹（第 4 題、特殊條件）：[日本環境省 厳島神社の干潟で](https://chushikoku.env.go.jp/blog/2009/09/543.html)
+- 🟡 宮島的鹿是野生動物,禁止餵食,避免誤食和受傷,讓牠們回到自然（第 5 題、特殊條件）：[廣島縣 宮島的鹿](https://www.pref.hiroshima.lg.jp/site/eco/miyajima-shika.html)
+- 🟡 廣島燒層層疊起來,大阪燒多半先拌再煎（第 6 題）：[維基百科 広島風お好み焼き](https://ja.wikipedia.org/wiki/%E5%BA%83%E5%B3%B6%E9%A2%A8%E3%81%8A%E5%A5%BD%E3%81%BF%E7%84%BC%E3%81%8D)
+
+### 岡山後樂園（`okayama`）
+
+特殊條件「桃太郎的夥伴」：照故事的線索，找齊狗、猴子、雉雞三位夥伴
+
+- 故事:桃太郎帶著吉備糰子出發,把糰子分給遇到的動物,動物就變成夥伴。常見的順序是狗 → 猴子 → 雉雞。
+- 線索可以這樣寫:狗——會汪汪叫,鼻子很靈;猴子——會爬樹,手很靈活;雉雞——會飛,雄鳥身上是亮亮的綠色,眼睛旁邊紅紅的,尾巴長長的。
+- 雉雞是日本的國鳥,住在草地和田邊,喜歡在地上走。畫的時候不要畫成公雞或孔雀。
+- 桃太郎是故事,岡山是後來才大力宣傳成桃太郎的故鄉;吉備糰子也是「像故事裡的糰子」,現在主要用糯米做。說明時用「傳說」「故事裡」。
+- 這三位是故事角色,園裡真正養的是丹頂鶴,不要寫成園裡有野生猴子;也不要做成餵真的動物。
+
+來源：
+
+- 🟢 日本三大名園;岡山藩主池田綱政 1687 年開始蓋、1700 年大致完成;有草地、池塘、唯心山,看得到岡山城（介紹）：[日本觀光廳多語解說 岡山後樂園概要](https://www.mlit.go.jp/tagengo-db/R2-01702.html)、[日本觀光廳多語解說 岡山後樂園歷史](https://www.mlit.go.jp/tagengo-db/R2-01703.html)、[日本觀光局 岡山後樂園](https://www.japan.travel/en/spot/916/)、[維基百科 後楽園](https://ja.wikipedia.org/wiki/%E5%BE%8C%E6%A5%BD%E5%9C%92)
+- 🟢 名字來自「先憂後樂」,1871 年開放民眾時改名（第 1 題）：[維基百科 後楽園](https://ja.wikipedia.org/wiki/%E5%BE%8C%E6%A5%BD%E5%9C%92)、[日本文化廳 文化遺產資料庫 後樂園](https://online.bunka.go.jp/db/heritages/detail/139387)
+- 🟢 借操山當背景;從延養亭看出去的風景（第 2 題）：[日本觀光廳多語解說 岡山後樂園概要](https://www.mlit.go.jp/tagengo-db/R2-01702.html)、[日本文化廳 文化遺產資料庫 後樂園](https://online.bunka.go.jp/db/heritages/detail/139387)
+- 🟡 綱政喜歡田園風景所以有田;1771 年為省錢改成草皮;現在仍有稻田（第 3 題）：[維基百科 後楽園](https://ja.wikipedia.org/wiki/%E5%BE%8C%E6%A5%BD%E5%9C%92)、[日本觀光廳多語解說 岡山後樂園概要](https://www.mlit.go.jp/tagengo-db/R2-01702.html)
+- 🟢 流店一樓開放,溪水穿過,水中有六顆石頭（第 4 題）：[日本觀光廳多語解說 流店](https://www.mlit.go.jp/tagengo-db/R2-01678.html)、[維基百科 後楽園](https://ja.wikipedia.org/wiki/%E5%BE%8C%E6%A5%BD%E5%9C%92)
+- 🟡 丹頂鶴頭頂是裸露的紅色皮膚;1956 年起養鶴,元旦放到園內（第 5 題）：[維基百科 タンチョウ](https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%B3%E3%83%81%E3%83%A7%E3%82%A6)、[日本觀光局 岡山後樂園](https://www.japan.travel/en/spot/916/)、[維基百科 後楽園](https://ja.wikipedia.org/wiki/%E5%BE%8C%E6%A5%BD%E5%9C%92)
+- 🟢 岡山城外牆黑色,又叫烏城;有橋相通（第 6 題）：[日本觀光局 岡山後樂園](https://www.japan.travel/en/spot/916/)、[維基百科 岡山城](https://ja.wikipedia.org/wiki/%E5%B2%A1%E5%B1%B1%E5%9F%8E)
+- 🟡 桃太郎用黍糰子收狗、猴、雉雞當夥伴;岡山和桃太郎的連結是近代宣傳;吉備糰子主要用糯米（特殊條件）：[維基百科 桃太郎](https://ja.wikipedia.org/wiki/%E6%A1%83%E5%A4%AA%E9%83%8E)、[維基百科 吉備団子](https://ja.wikipedia.org/wiki/%E5%90%89%E5%82%99%E5%9B%A3%E5%AD%90)
+- 🟡 雉雞是日本國鳥,雄鳥綠色、眼周紅色（特殊條件）：[維基百科 キジ](https://ja.wikipedia.org/wiki/%E3%82%AD%E3%82%B8)
+
+### 道後溫泉（`dogo`）
+
+特殊條件「蜜柑採收員」：找出熟了的蜜柑，裝滿一籃
+
+- 真實的地點:松山市外海的中島,山坡上種滿溫州蜜柑,十一月到十二月採收。
+- 熟了的蜜柑:整顆都是橘色。還沒熟的:整顆綠色,或是半綠半橘。畫面可以放綠色、半綠半橘、全橘三種,只有全橘的才放進籃子。
+- 樹的外圍、大顆的通常先熟,樹裡面和靠近地面的比較慢,所以要分好幾次採。
+- 採的動作(可以做成演出):用剪刀先留一小段梗剪下來,再放在手心把梗剪短,最後放進肩上背的籃子(叫做「てぼ」)。
+- 果實被雨或露水弄濕時不採,所以畫面用晴天。
+
+來源：
+
+- 🟢 木造三層樓、一八九四年完工、屋頂有塔屋（介紹）：[日本觀光局 道後溫泉](https://www.japan.travel/tw/spot/821/)、[文化遺產線上 道後溫泉本館](https://online.bunka.go.jp/heritages/detail/187486)、[維基百科 道後温泉本館](https://ja.wikipedia.org/wiki/%E9%81%93%E5%BE%8C%E6%B8%A9%E6%B3%89%E6%9C%AC%E9%A4%A8)
+- 🟡 紅色玻璃的小高樓、頂端的白鷺（介紹、第 1 題）：[日本觀光局 道後溫泉](https://www.japan.travel/tw/spot/821/)
+- 🟡 白鷺泡熱水治好腳傷的傳說、鷺石（介紹、第 1 題）：[維基百科 道後温泉](https://ja.wikipedia.org/wiki/%E9%81%93%E5%BE%8C%E6%B8%A9%E6%B3%89)
+- 🟡 振鷺閣的太鼓,早上六點、中午、傍晚六點各敲一次（第 2 題）：[維基百科 道後温泉本館](https://ja.wikipedia.org/wiki/%E9%81%93%E5%BE%8C%E6%B8%A9%E6%B3%89%E6%9C%AC%E9%A4%A8)
+- 🟡 道後是非火山型溫泉;地底越深越熱（第 3 題）：[維基百科 道後温泉](https://ja.wikipedia.org/wiki/%E9%81%93%E5%BE%8C%E6%B8%A9%E6%B3%89)、[維基百科 温泉](https://ja.wikipedia.org/wiki/%E6%B8%A9%E6%B3%89)
+- 🟢 又新殿是皇室專用的浴室（第 4 題）：[文化遺產線上 道後溫泉本館](https://online.bunka.go.jp/heritages/detail/187486)、[維基百科 道後温泉本館](https://ja.wikipedia.org/wiki/%E9%81%93%E5%BE%8C%E6%B8%A9%E6%B3%89%E6%9C%AC%E9%A4%A8)
+- 🟢 兩種鯛魚飯（第 5 題）：[日本觀光局 道後溫泉](https://www.japan.travel/tw/spot/821/)、[維基百科 鯛めし](https://ja.wikipedia.org/wiki/%E9%AF%9B%E3%82%81%E3%81%97)
+- 🟢 採蜜柑要剪兩次,免得梗刺傷別的蜜柑;熟了是橘色;分批採收（第 6 題、特殊條件）：[日本農林水產省 蜜柑農家的早晨](https://www.maff.go.jp/j/pr/aff/2301/morning08.html)、[德島縣 溫州蜜柑十一月的管理](https://www.pref.tokushima.lg.jp/shien/tokushima/5011501)
+
+### 高知桂濱與鰹魚（`kochi`）
+
+特殊條件「一支釣漁夫」：看準時間，一尾一尾釣起 5 條鰹魚
+
+- 順序:①看到海鳥聚在一起,就是有鰹魚群 ②撒活的沙丁魚,把鰹魚引到船邊 ③用灑水機往海面灑水,看起來像小魚在跳 ④漁夫在船邊拿一支竿子,用像小魚的假餌(叫做「カブラ」) ⑤鰹魚一咬,就往上一甩,一尾一尾釣上船。
+- 時機:浮現咬餌的樣子(竿子往下彎)再拉起來;太早或太晚只是魚游走,再等下一尾,不算失敗。
+- 鰹魚的樣子:背是深藍色,肚子是銀白色;活著、興奮的時候身上會出現橫紋,釣上來以後才變成一條一條的直紋。
+
+來源：
+
+- 🟢 一支釣:撒沙丁魚、一尾一尾用竿子釣（介紹、特殊條件）：[高知縣 鰹魚一支釣漁業](https://www.pref.kochi.lg.jp/doc/katuoipponturi/)、[黑潮町 土佐佐賀的鰹魚](https://www.town.kuroshio.lg.jp/pb/cont/sangyo-kankou/2830)
+- 🟡 桂濱在龍頭岬和龍王岬中間、龍馬銅像、青年募款、一九二八年完成（介紹、第 6 題）：[維基百科 桂浜](https://ja.wikipedia.org/wiki/%E6%A1%82%E6%B5%9C)
+- 🟡 灑水讓鰹魚以為小魚在逃;假餌叫カブラ（第 1 題、特殊條件）：[高知縣 鰹魚一支釣漁業](https://www.pref.kochi.lg.jp/doc/katuoipponturi/)
+- 🟢 鰹魚跟著鯨魚、海鳥、漂流物,漁夫用來找魚群（第 2 題）：[高知縣 鰹魚一支釣漁業](https://www.pref.kochi.lg.jp/doc/katuoipponturi/)、[維基百科 カツオ](https://ja.wikipedia.org/wiki/%E3%82%AB%E3%83%84%E3%82%AA)
+- 🟡 鰹魚春天沿黑潮北上、秋天南下,初鰹和戻鰹;身上的紋路（第 3 題、特殊條件）：[維基百科 カツオ](https://ja.wikipedia.org/wiki/%E3%82%AB%E3%83%84%E3%82%AA)
+- 🟡 黑潮養分少、浮游生物少、透明,所以是青黑色（第 4 題）：[維基百科 黒潮](https://ja.wikipedia.org/wiki/%E9%BB%92%E6%BD%AE)
+- 🟡 炙燒鰹魚用稻草的火快速烤（第 5 題）：[維基百科 鰹のタタキ](https://ja.wikipedia.org/wiki/%E9%B0%B9%E3%81%AE%E3%82%BF%E3%82%BF%E3%82%AD)
+
+### 福岡屋台（`fukuoka`）
+
+特殊條件「屋台小老闆」：照 3 位客人的口味，煮好豚骨拉麵
+
+- 每位客人選兩件事:麵的硬度、上面放的料。
+- 麵的硬度從軟到硬:很軟(バリやわ)、軟(やわ)、普通、硬(カタ)、很硬(バリカタ)。越硬,煮的時間越短。當地人最喜歡硬的。
+- 固定的:白色的豚骨湯、又細又直的麵、青蔥、叉燒。
+- 可以選的料:木耳絲、紅薑、白芝麻、辣高菜、海苔、豆芽菜。
+- 三位客人的例子:①「麵要硬,多一點青蔥」②「麵要軟,放木耳」③「麵普通,放紅薑和芝麻」。
+- 做的順序:煮麵 → 把水甩掉 → 放進湯裡 → 放叉燒、青蔥和客人要的料。
+- 做錯了就請客人再說一次,不扣分。
+
+來源：
+
+- 🟢 中洲的屋台晚上營業,賣拉麵、關東煮（介紹）：[日本觀光局 福岡屋台](https://www.japan.travel/en/ph/special-features/street-food-stall-yatai-fukuoka/)、[日本政府 JapanGov 福岡](https://www.japan.go.jp/tomodachi/2019/spring-summer2019/all_nine_host_cities_fukuoka.html)、[維基百科 屋台](https://ja.wikipedia.org/wiki/%E5%B1%8B%E5%8F%B0)
+- 🟡 規則要求容易移動;設置和收攤的時間在下午五點到隔天早上四點之間（介紹、第 1 題）：[維基百科 屋台](https://ja.wikipedia.org/wiki/%E5%B1%8B%E5%8F%B0)
+- 🟡 豬骨的膠質讓水和油混在一起,湯變白;以前的湯是清的（第 2 題）：[維基百科 博多ラーメン](https://ja.wikipedia.org/wiki/%E5%8D%9A%E5%A4%9A%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3)、[維基百科 豚骨ラーメン](https://ja.wikipedia.org/wiki/%E8%B1%9A%E9%AA%A8%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3)
+- 🟡 長濱魚市場、細麵、替玉;麵的硬度和配料（第 3 題、第 4 題、特殊條件）：[維基百科 長浜ラーメン](https://ja.wikipedia.org/wiki/%E9%95%B7%E6%B5%9C%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3)、[維基百科 替え玉](https://ja.wikipedia.org/wiki/%E6%9B%BF%E3%81%88%E7%8E%89)、[維基百科 博多ラーメン](https://ja.wikipedia.org/wiki/%E5%8D%9A%E5%A4%9A%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3)
+- 🟢 豚骨湯和細麵（特殊條件）：[日本政府 JapanGov 福岡](https://www.japan.go.jp/tomodachi/2019/spring-summer2019/all_nine_host_cities_fukuoka.html)、[維基百科 博多ラーメン](https://ja.wikipedia.org/wiki/%E5%8D%9A%E5%A4%9A%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3)
+- 🟡 中洲在那珂川和博多川中間（第 5 題）：[維基百科 中洲](https://ja.wikipedia.org/wiki/%E4%B8%AD%E6%B4%B2)
+- 🟡 福岡是城下町、博多是商人的城鎮,後來合併（第 6 題）：[維基百科 福岡市](https://ja.wikipedia.org/wiki/%E7%A6%8F%E5%B2%A1%E5%B8%82)
+
+### 熊本城與阿蘇（`kumamoto`）
+
+特殊條件「石牆修復隊」：把熊本城的石牆，一塊一塊放回去
+
+- 真實的做法:①石頭掉下來以後,先在原地拍照 ②搬到空地,再拍石頭正面的樣子 ③在石頭上寫編號,編號有三段:哪一區(英文字母)、哪一面牆、第幾個搬的 ④用電腦比對地震前後的照片,找出原來的位置 ⑤照位置放回去。
+- 拼的時候:給一張地震前的照片(或淡淡的輪廓),石頭的形狀和編號對得上才放得進去。遊戲可以用六到九塊。
+- 石牆角落的石頭是長方形的大石頭,長邊和短邊一層一層交替疊(叫做「算木積」),大石頭中間的縫用小石頭塞住。
+- 黑色的是上面房子的木板外牆,不是石牆。
+- 整座城大約有九百八十面石牆,要放回去的石頭有七萬到十萬塊,預計要修到二〇五二年度。
+
+來源：
+
+- 🟢 二〇一六年地震,石頭拍照、編號、放回原位;石頭是文化財（介紹、第 1 題、特殊條件）：[熊本大學 石牆比對系統](https://www.kumamoto-u.ac.jp/whatsnew/sizen/20220927)、[日本觀光廳 熊本城石牆的修復](https://www.mlit.go.jp/tagengo-db/R2-02014.html)
+- 🟡 外牆是塗柿漆的黑色木板;修到二〇五二年度;一百二十口井、瓠瓜乾和芋頭莖（介紹、第 3 題、特殊條件）：[維基百科 熊本城](https://ja.wikipedia.org/wiki/%E7%86%8A%E6%9C%AC%E5%9F%8E)
+- 🟡 武者返擋住了進攻的人（第 2 題、介紹）：[維基百科 熊本城](https://ja.wikipedia.org/wiki/%E7%86%8A%E6%9C%AC%E5%9F%8E)
+- 🟡 石牆角落的算木積和塞縫的小石頭（特殊條件）：[維基百科 石垣](https://ja.wikipedia.org/wiki/%E7%9F%B3%E5%9E%A3)
+- 🟢 阿蘇破火山口的大小和成因（第 4 題）：[日本環境省 阿蘇九重國立公園的故事](https://www.env.go.jp/nature/nationalparks/list/aso-kuju/feature/story/)、[維基百科 阿蘇山](https://ja.wikipedia.org/wiki/%E9%98%BF%E8%98%87%E5%B1%B1)、[維基百科 カルデラ](https://ja.wikipedia.org/wiki/%E3%82%AB%E3%83%AB%E3%83%87%E3%83%A9)
+- 🟢 燒草原是為了不讓它變成樹林;不到一個月發芽（第 5 題）：[日本環境省 草原和人們的生活](https://www.env.go.jp/park/aso/data/mtasovc/coexisting-with-glasslands.html)、[維基百科 野焼き](https://ja.wikipedia.org/wiki/%E9%87%8E%E7%84%BC%E3%81%8D)
+- 🟡 雨水穿過火山地層變成湧泉,大約五十年（第 6 題）：[日本環境省 阿蘇九重國立公園的故事](https://www.env.go.jp/nature/nationalparks/list/aso-kuju/feature/story/)
+
+### 櫻島火山（`kagoshima`）
+
+特殊條件「火山灰觀測員」：看風往哪裡吹，猜對火山灰會飄到哪一邊
+
+- 規則:灰會飄向風吹去的那一邊,不是風吹來的那一邊。「西北風」是從西北邊吹過來的風,灰會飄到東南邊。
+- 位置:櫻島在鹿兒島灣裡;西邊是鹿兒島市,東邊和大隅半島連在一起,東南邊是垂水市,北邊是霧島市和姶良市。
+- 分的例子:①西風 → 灰飄到東邊的大隅半島 ②西北風(冬天最多)→ 灰飄到東南邊的垂水市 ③東南風(夏天常有)→ 灰飄向西北邊,可能到鹿兒島市 ④東風 → 灰飄到西邊的鹿兒島市 ⑤南風 → 灰飄到北邊的姶良市那一帶。
+- 畫面要有:火山的煙、一個風向箭頭、地圖上的四個方向。猜完讓煙真的飄過去。
+- 真實的觀測:氣象廳會發布「降灰預報」,告訴大家灰會飄到哪裡。
+- 猜錯就讓灰飄一次給大家看,再猜一次,不扣分。
+
+來源：
+
+- 🟢 一九一四年岩漿把海峽填滿,和大隅半島連在一起（介紹、第 1 題）：[日本氣象廳 櫻島](https://www.data.jma.go.jp/vois/data/fukuoka/506_Sakurajima/506_index.html)、[鹿兒島市 大正噴發](https://www.city.kagoshima.lg.jp/kikikanri/kazan/taisho_eruption.html)、[維基百科 桜島](https://ja.wikipedia.org/wiki/%E6%A1%9C%E5%B3%B6)
+- 🟢 常冒煙的活火山,離鹿兒島市很近（介紹）：[日本氣象廳 櫻島](https://www.data.jma.go.jp/vois/data/fukuoka/506_Sakurajima/506_index.html)、[鹿兒島大學 風和火山灰](https://www.sci.kagoshima-u.ac.jp/oyo/advanced/disaster/ash_cloud.html)
+- 🟢 克灰袋裝火山灰,市政府免費發（第 2 題）：[鹿兒島市 清除火山灰](https://www.city.kagoshima.lg.jp/kikikanri/kazan/kouhai.html)、[維基百科 克灰袋](https://ja.wikipedia.org/wiki/%E5%85%8B%E7%81%B0%E8%A2%8B)
+- 🟡 冬天西北風、夏天東南風;灰的方向;降灰預報（第 3 題、特殊條件）：[鹿兒島大學 風和火山灰](https://www.sci.kagoshima-u.ac.jp/oyo/advanced/disaster/ash_cloud.html)
+- 🟢 櫻島蘿蔔最大;火山灰土通氣、排水好、天氣溫暖（第 4 題）：[鹿兒島大學 櫻島的農業](https://www.sci.kagoshima-u.ac.jp/oyo/advanced/geology/agri.html)、[維基百科 桜島大根](https://ja.wikipedia.org/wiki/%E6%A1%9C%E5%B3%B6%E5%A4%A7%E6%A0%B9)
+- 🟡 黑神的埋沒鳥居（第 5 題）：[維基百科 桜島](https://ja.wikipedia.org/wiki/%E6%A1%9C%E5%B3%B6)
+- 🟢 鹿兒島灣北邊是姶良破火山口,櫻島在它的南邊（第 6 題）：[日本氣象廳 櫻島](https://www.data.jma.go.jp/vois/data/fukuoka/506_Sakurajima/506_index.html)、[維基百科 桜島](https://ja.wikipedia.org/wiki/%E6%A1%9C%E5%B3%B6)
 
 ### 平泉中尊寺（`hiraizumi`）
 
@@ -2505,7 +3138,233 @@
 - 🟢 800 公尺的參道、餐廳、點心店、藥店、土產店;生肖像（特殊條件）：[日本觀光廳 成田山表參道](https://www.mlit.go.jp/tagengo-db/H30-00442.html)、[日本觀光廳 成田山表參道(全體)](https://www.mlit.go.jp/tagengo-db/H30-00422.html)、[維基百科 成田市](https://ja.wikipedia.org/wiki/%E6%88%90%E7%94%B0%E5%B8%82)
 - 🟢 鰻魚、羊羹、鐵砲漬是名產;鰻魚給走路來的人補體力（特殊條件）：[日本觀光廳 Local Narita Cuisine](https://www.mlit.go.jp/tagengo-db/en/H30-00444.html)、[維基百科 川豊](https://ja.wikipedia.org/wiki/%E5%B7%9D%E8%B1%8A)、[維基百科 成田市](https://ja.wikipedia.org/wiki/%E6%88%90%E7%94%B0%E5%B8%82)
 
-## 🟡 清單（336 條，沒有把握的先看這裡）
+### 佐渡島朱鷺之森（`sado`）
+
+特殊條件「朱鷺回來了」：照順序，看大家怎麼讓朱鷺飛回天空
+
+- 正確的順序(六步,太多可以拿掉第三步):
+- 一、一九八一年,把野外最後五隻朱鷺帶進佐渡的保護中心照顧。
+- 二、一九九九年,中國送來一對朱鷺「友友」和「洋洋」,同一年生下寶寶「優優」,是日本第一次在保護中心成功養出小朱鷺。
+- 三、大家整理稻田,讓田裡有青蛙、泥鰍、蚯蚓可以吃,旁邊的樹林可以築巢。
+- 四、二〇〇七年開始,在大籠子裡練習飛、找食物、習慣人的活動,一次大約三個月。
+- 五、二〇〇八年,十隻朱鷺第一次放飛到佐渡的天空。
+- 六、二〇一二年,放飛的朱鷺在野外生下寶寶。
+- 第三步是一直在做的事,沒有固定的年份;如果要排,放在「放飛」前面。
+- 看朱鷺要離得遠遠的、小聲,牠很膽小,嚇到就會飛走。
+- 現在的介紹沒有錯。二〇二六年五月,石川縣也開始放飛朱鷺,不要寫「只有佐渡才有」。
+
+來源：
+
+- 🟢 一九九九年優優誕生、二〇〇八年開始放飛、二〇二六年石川縣放飛（特殊條件）：[日本環境省 朱鷺](https://www.env.go.jp/nature/kisho/hogozoushoku/toki.html)、[石川縣 朱鷺回到野外](https://www.pref.ishikawa.lg.jp/sizen/toki/toki-douga-yaseihukkihen.html)、[維基百科 トキ](https://ja.wikipedia.org/wiki/%E3%83%88%E3%82%AD)
+- 🟡 一九八一年帶走最後五隻、二〇〇七年開始練習（特殊條件）：[維基百科 トキ](https://ja.wikipedia.org/wiki/%E3%83%88%E3%82%AD)
+- 🟢 練習的內容、田裡的食物、二〇一二年野外的寶寶、遠遠看（特殊條件）：[石川縣 朱鷺回到野外](https://www.pref.ishikawa.lg.jp/sizen/toki/toki-douga-yaseihukkihen.html)、[維基百科 トキ](https://ja.wikipedia.org/wiki/%E3%83%88%E3%82%AD)
+
+### 立山黑部雪之大谷（`toyama`）
+
+特殊條件「雪壁測量員」：用巴士當尺，量出雪壁有幾輛巴士那麼高
+
+- 雪壁的高度:每年不同,大約十五到二十公尺,雪多的年份可以到二十公尺。
+- 巴士的高度:觀光巴士大約三點三到三點六公尺,遊戲可以用「一輛大約三點六公尺」。
+- 答案:十八公尺的雪壁,大約是五輛巴士疊起來(三點六乘以五等於十八)。疊的時候最上面那輛剛好和雪壁頂端差不多高。
+- 雪壁的樣子:幾乎垂直,有一層一層淡淡的橫線;中間的路有巴士在走,旁邊有給人走的路。
+- 為什麼這麼高:這裡在山的背風面,風把雪都吹過來堆在一起;再用機器把路挖出來,兩邊就變成牆。
+- 看得到的時間大約是四月中到六月;挖路從三月左右開始,用衛星定位找到雪底下的路。
+- 現在的介紹有錯:「最高可以到十幾公尺」應該是「最高可以到二十公尺左右」;另外「立山黑部」是一條穿過高山的觀光路線,不是一座山的名字。
+
+來源：
+
+- 🟢 雪壁高度最高約二十公尺（特殊條件）：[維基百科 立山黒部アルペンルート](https://ja.wikipedia.org/wiki/%E7%AB%8B%E5%B1%B1%E9%BB%92%E9%83%A8%E3%82%A2%E3%83%AB%E3%83%9A%E3%83%B3%E3%83%AB%E3%83%BC%E3%83%88)、[日本觀光廳 立山](https://www.mlit.go.jp/tagengo-db/en/R5-00485.html)
+- 🟡 風把雪吹來堆積;三月開始挖路;路線的說明（特殊條件）：[維基百科 立山黒部アルペンルート](https://ja.wikipedia.org/wiki/%E7%AB%8B%E5%B1%B1%E9%BB%92%E9%83%A8%E3%82%A2%E3%83%AB%E3%83%9A%E3%83%B3%E3%83%AB%E3%83%BC%E3%83%88)
+- 🟡 觀光巴士的高度（特殊條件）：[維基百科 ハイデッカー](https://ja.wikipedia.org/wiki/%E3%83%8F%E3%82%A4%E3%83%87%E3%83%83%E3%82%AB%E3%83%BC)
+
+### 福井恐龍博物館（`fukui`）
+
+特殊條件「化石挖掘隊」：用小刷子清出化石，拼成一隻恐龍
+
+- 拼的恐龍用「福井盜龍」:在勝山挖到,是日本第一隻拼出全身骨架的肉食恐龍,身長大約四到五公尺,用兩隻後腳走路。
+- 拼圖的部位:頭骨、脖子和背骨、肋骨、兩隻前手(有又大又彎的爪子)、兩隻後腳、長尾巴。大爪子長在「手」上,以前的科學家也曾經以為是腳上的,可以做成小提示。
+- 真實的步驟:在岩石裡找到化石 → 連石頭一起帶回去 → 用細針和刷子一點一點清掉旁邊的石頭和沙 → 塗保護的東西 → 做成複製品 → 照順序拼起來。
+- 只用刷子清不掉硬石頭,遊戲可以先用小工具敲掉大塊,再用刷子刷沙。
+- 也可以換成吃植物的「福井龍」,身長大約四點七公尺,頭骨保存得很好。
+- 現在的介紹沒有錯;館裡的全身骨架有五十具左右,其中十具用的是真的化石。
+
+來源：
+
+- 🟢 勝山是日本有名的恐龍化石產地,一九八九年開始正式調查（特殊條件）：[日本文化廳 勝山恐龍化石群](https://online.bunka.go.jp/heritages/detail/440666)、[維基百科 福井県立恐竜博物館](https://ja.wikipedia.org/wiki/%E7%A6%8F%E4%BA%95%E7%9C%8C%E7%AB%8B%E6%81%90%E7%AB%9C%E5%8D%9A%E7%89%A9%E9%A4%A8)
+- 🟡 福井盜龍的大小、爪子、第一隻復原的肉食恐龍（特殊條件）：[維基百科 フクイラプトル](https://ja.wikipedia.org/wiki/%E3%83%95%E3%82%AF%E3%82%A4%E3%83%A9%E3%83%97%E3%83%88%E3%83%AB)
+- 🟡 福井龍的大小和頭骨;骨架的數量（特殊條件）：[維基百科 フクイサウルス](https://ja.wikipedia.org/wiki/%E3%83%95%E3%82%AF%E3%82%A4%E3%82%B5%E3%82%A6%E3%83%AB%E3%82%B9)、[維基百科 福井県立恐竜博物館](https://ja.wikipedia.org/wiki/%E7%A6%8F%E4%BA%95%E7%9C%8C%E7%AB%8B%E6%81%90%E7%AB%9C%E5%8D%9A%E7%89%A9%E9%A4%A8)
+- 🟢 用細針、刷子清理化石,再做複製品（特殊條件）：[岡山理科大學 清理化石體驗](https://www.ous.ac.jp/topics/detail.php?id=3325&cat=6)、[東北大學博物館 清理鯨魚化石](https://www.museum.tohoku.ac.jp/research_intro/special/whale.html)
+
+### 牧之原茶園（`makinohara`）
+
+特殊條件「採茶好手」：只採最上面的嫩葉，裝滿一籃
+
+- 要採的:最上面還沒打開的尖尖嫩芽,加上下面兩片小嫩葉,叫做「一芯二葉」。顏色是亮亮的淺綠色,摸起來軟軟的,輕輕一折就斷。
+- 不要採的:下面深綠色、又厚又硬的老葉子,還有樹枝。
+- 採錯只要說「這片太老了,留給茶樹」,不扣分。
+- 採茶的季節:第一次在四月中到五月上旬,叫「新茶」,最嫩最香;夏天還會再採一、兩次。
+- 現在大部分是用機器採,手採的比較少、比較珍貴。
+- 現在的介紹沒有錯:牧之原從明治初年開始大規模種茶,到現在一百五十多年。當時來開墾的是失去工作的武士,後來由附近的農民接著做。
+
+來源：
+
+- 🟢 一芯二葉的採法（特殊條件）：[日本農林水產省 從茶園到好喝的茶](https://www.maff.go.jp/j/pr/aff/2204/spe1_02.html)、[中村學園大學 採茶體驗](https://www.nakamura-u.ac.jp/jc_nutrition_topics/12361/)
+- 🟡 採茶的季節、用機器和用手採（特殊條件）：[日本農林水產省 從茶園到好喝的茶](https://www.maff.go.jp/j/pr/aff/2204/spe1_02.html)
+- 🟢 牧之原開墾種茶的歷史（特殊條件）：[日本關東農政局 牧之原台地開發的歷史](https://www.maff.go.jp/kanto/nouson/sekkei/kokuei/nishikan/makinohara/rekishi.html)、[維基百科 牧之原台地](https://ja.wikipedia.org/wiki/%E7%89%A7%E4%B9%8B%E5%8E%9F%E5%8F%B0%E5%9C%B0)
+
+### 白川鄉合掌村（`shirakawago`）
+
+特殊條件「合掌屋頂師」：試試不同的斜度，找到雪會自己滑下來的屋頂
+
+- 第一種「平平的屋頂」:雪一直堆在上面,越來越重,不行。
+- 第二種「有一點斜(大約二、三十度)」:雪滑得很慢,還是堆很多,不行。
+- 第三種「很斜(大約四十五到六十度)」:雪比較容易自己滑下來,答對。真的合掌屋就在這個範圍。
+- 理由:白川鄉的雪很多、很重,屋頂陡,雪和雨水都比較不會停在上面。
+- 另一個好處:屋頂高,裡面可以隔成二到四層,以前拿來養蠶寶寶。
+- 屋頂是用乾草(茅草)一束一束鋪的,幾十年要換一次,全村的人一起幫忙。
+- 不要寫「完全不用鏟雪」:雪太多時還是要有人清理。
+- 現在的介紹沒有錯。二、三十度那一組是遊戲的簡化,不是查到的數字。
+
+來源：
+
+- 🟢 陡屋頂讓雪滑下來（特殊條件）：[日本觀光廳 合掌造的看點](https://www.mlit.go.jp/tagengo-db/R5-00143.html)、[日本觀光廳 合掌造民家](https://www.mlit.go.jp/tagengo-db/R2-00128.html)、[白川村 什麼是合掌造](https://www.vill.shirakawa.lg.jp/1231.htm)、[維基百科 合掌造り](https://ja.wikipedia.org/wiki/%E5%90%88%E6%8E%8C%E9%80%A0%E3%82%8A)
+- 🟡 屋頂斜度四十五到六十度;雪多時還是要清（特殊條件）：[維基百科 合掌造り](https://ja.wikipedia.org/wiki/%E5%90%88%E6%8E%8C%E9%80%A0%E3%82%8A)
+- 🟢 屋頂裡養蠶,分成二到四層;全村一起換屋頂（特殊條件）：[白川村 什麼是合掌造](https://www.vill.shirakawa.lg.jp/1231.htm)、[日本觀光廳 合掌造的看點](https://www.mlit.go.jp/tagengo-db/R5-00143.html)、[維基百科 合掌造り](https://ja.wikipedia.org/wiki/%E5%90%88%E6%8E%8C%E9%80%A0%E3%82%8A)
+
+### 伊勢神宮（`ise`）
+
+特殊條件「二十年一次」：照順序，幫忙把神宮的建築重新蓋好
+
+- 排的順序:一、到山裡砍檜木;二、大家一起用繩子把木頭拉進神宮(御木曳);三、把柱子立起來;四、裝上屋頂最高的橫木(上棟);五、用萱草鋪屋頂;六、在新房子四周鋪上白色石頭(御白石持);七、晚上把神請到新房子(遷御)。遊戲可以只用其中五步。
+- 房子的樣子:沒有塗油漆的檜木、柱子直接插進土裡、厚厚的萱草屋頂。
+- 兩塊一樣大的地並排,每二十年輪流蓋,所以新房子蓋在舊房子旁邊。
+- 為什麼二十年:有好幾種說法,其中一種是老師傅可以把技術教給年輕人;柱子插在土裡、草屋頂,也比較容易壞。
+- 舊木頭不丟掉:最粗的柱子會改做宇治橋兩頭的鳥居,再用二十年。
+- 第七步是很莊嚴的儀式,文字要尊重,不要搞笑。
+
+來源：
+
+- 🟢 每二十年重建、兩塊地輪流、檜木和萱草屋頂、傳承技術、舊木頭再利用（特殊條件）：[日本國土交通省 遷宮和技術傳承](https://www.mlit.go.jp/hakusyo/mlit/h25/hakusho/h26/html/n1233c20.html)、[維基百科 神宮式年遷宮](https://ja.wikipedia.org/wiki/%E7%A5%9E%E5%AE%AE%E5%BC%8F%E5%B9%B4%E9%81%B7%E5%AE%AE)
+- 🟢 大家一起拉木頭的御木曳（特殊條件）：[日本文化廳 御木曳](https://www.dentou-hasshin.bunka.go.jp/search/698.html)、[維基百科 神宮式年遷宮](https://ja.wikipedia.org/wiki/%E7%A5%9E%E5%AE%AE%E5%BC%8F%E5%B9%B4%E9%81%B7%E5%AE%AE)
+- 🟡 立柱、上棟、鋪屋頂、鋪白石、遷御的先後（特殊條件）：[維基百科 神宮式年遷宮](https://ja.wikipedia.org/wiki/%E7%A5%9E%E5%AE%AE%E5%BC%8F%E5%B9%B4%E9%81%B7%E5%AE%AE)
+
+### 鳴門漩渦（`naruto`）
+
+特殊條件「漩渦觀測員」：看懂潮水的時間，等到最大的漩渦
+
+- 潮水的時間:滿潮和退潮大約每六小時換一次。滿潮、退潮的前後一個半小時,漩渦最好看。
+- 玩法建議:畫一個潮水時鐘,指針走到「滿潮」或「退潮」附近時漩渦變大,走到兩個中間時漩渦變小。等到最大的時候按一下就過關,沒按到就再等下一次。
+- 什麼時候特別大:新月和滿月的大潮,尤其是春天和秋天。遊戲可以畫月亮當線索,但是不要規定要哪一天。
+- 為什麼有漩渦:海峽兩邊的水位可以差到一點五公尺,水從高的一邊衝到低的一邊;中間流得快、靠岸邊流得慢,快慢交界的地方就捲出漩渦。
+- 大小:大的直徑有十五公尺以上;一個漩渦只轉幾十秒就消失,會一直有新的出現。
+- 順著水流看,右邊的漩渦往右轉,左邊的往左轉。
+- 在橋上的步道「渦之道」或觀潮船上看。
+
+來源：
+
+- 🟢 滿潮、退潮前後一個半小時最好看;春秋大潮較大（特殊條件）：[德島縣 漩渦什麼時候好看](https://www.pref.tokushima.lg.jp/FAQ/docs/00014199/)、[鳴門市 鳴門漩渦](https://www.city.naruto.lg.jp/docs/2024042503686/)、[維基百科 鳴門の渦潮](https://ja.wikipedia.org/wiki/%E9%B3%B4%E9%96%80%E3%81%AE%E6%B8%A6%E6%BD%AE)
+- 🟢 水位差、快慢水流交界產生漩渦;大小和時間（特殊條件）：[鳴門市 鳴門漩渦](https://www.city.naruto.lg.jp/docs/2024042503686/)、[德島縣 為什麼有漩渦](https://www.pref.tokushima.lg.jp/FAQ/docs/00028837/)
+
+### 高松栗林公園（`takamatsu`）
+
+特殊條件「松樹造型師」：幫松樹修剪出自己喜歡的形狀
+
+- 公園裡大約有一千四百棵松樹,其中約一千棵由專門的園丁定期修剪。
+- 有名的形狀可以當範本:一、箱松:遠遠看像一個長長的箱子;二、鶴龜松:一百多顆石頭排成烏龜,背上的黑松像站著的仙鶴;三、根上五葉松:粗粗的樹根露在地面上。
+- 修剪的方法:春天到初夏,把新長出來的嫩芽(日文叫「綠」)用手指折掉或剪短,留長留短可以決定樹的形狀。
+- 玩法建議:每一團枝葉可以剪成方的、圓的、扁平的雲,沒有對錯,剪完取一個名字。
+- 松樹要很多年才能長成這個樣子,文字可以寫「園丁一代接一代照顧」。
+- 真的公園裡只能看,不能自己剪樹。
+
+來源：
+
+- 🟢 一千四百棵松樹,約一千棵由園丁修剪;箱松、鶴龜松的樣子（特殊條件）：[日本觀光廳 栗林公園和松樹](https://www.mlit.go.jp/tagengo-db/R2-01860.html)、[香川縣 造園工作](https://www.pref.kagawa.lg.jp/jinjii/saiyou/job/garden-6.html)
+- 🟡 摘嫩芽決定松樹形狀（特殊條件）：[維基百科 みどり摘み](https://ja.wikipedia.org/wiki/%E3%81%BF%E3%81%A9%E3%82%8A%E6%91%98%E3%81%BF)
+
+### 吉野里歷史公園（`yoshinogari`）
+
+特殊條件「古村落建築師」：把房子、倉庫、壕溝放回對的位置
+
+- 位置一、壕溝和木柵:圍在整個村子的最外面,溝挖成V字形,外溝大約二點五公里長。村子裡面還有兩個小區,也用溝圍起來。
+- 位置二、北邊的小區(北內郭):最重要的地方,有兩層溝和只有一個的出入口,裡面有很高的大房子(祭祀用)和瞭望台。
+- 位置三、南邊的小區(南內郭):地位高的人住的地方,大多是半地下的茅草房子(豎穴住居),出入口旁邊有瞭望台。
+- 位置四、倉庫(高床倉庫):在南邊小區的西側,一大群腳很高的房子,旁邊可能是交換東西的市場。
+- 每一種的理由:壕溝和木柵=保護村子;瞭望台=看有沒有人來;高腳倉庫=不怕潮溼和老鼠,用來放稻米;半地下的房子=住人。
+- 拼圖可以簡化成四樣:外面一圈壕溝、中間的住家、西邊的高腳倉庫、出入口旁的瞭望台。
+- 房子的用途有些是考古學家推測的,文字可以寫「應該是」。
+
+來源：
+
+- 🟢 北內郭、南內郭、西側倉庫群、瞭望台、壕溝的位置和用途（特殊條件）：[佐賀縣 遺跡的復原](https://www.pref.saga.lg.jp/kiji0031327/index.html)、[佐賀縣 吉野里遺跡](https://www.pref.saga.lg.jp/kiji0031321/index.html)、[維基百科 吉野ヶ里遺跡](https://ja.wikipedia.org/wiki/%E5%90%89%E9%87%8E%E3%83%B6%E9%87%8C%E9%81%BA%E8%B7%A1)
+- 🟡 高腳倉庫防潮、防老鼠（特殊條件）：[維基百科 高床式倉庫](https://ja.wikipedia.org/wiki/%E9%AB%98%E5%BA%8A%E5%BC%8F%E5%80%89%E5%BA%AB)
+
+### 長崎出島（`nagasaki`）
+
+特殊條件「出島貨物員」：把船上的貨物，搬進對的倉庫
+
+- 貨物和倉庫(照復原的出島倉庫):砂糖 → 一號倉庫、二號倉庫、十四號倉庫(出島有專門放砂糖的倉庫);蘇木(做紅色染料的木頭)→ 一號或二號倉庫;丁香(香料)→ 十六號倉庫;銅 → 銅倉庫。
+- 遊戲建議分 3 組就好:①砂糖倉庫 ②染料倉庫(蘇木)③香料倉庫(丁香)。不要讓玩家記倉庫號碼,用圖案表示。
+- 銅要注意方向:銅是日本賣出去的東西,從倉庫搬上船,不是從船上搬下來。可以當最後一關「換我們裝貨」。
+- 進出都走「水門」:貨物從船上卸下,先秤重,再放進倉庫。砂糖怕水,要放在乾的地方(一般常識)。
+- 島的形狀像一把打開的扇子,四周是石牆。大船停在外面,用小船接駁貨物(小船這一點沒有查到來源,要用再查)。
+- 介紹大致正確(出島 1634~1636 年蓋好)。小提醒:食物裡的「長崎蛋糕」和「長崎卡斯提拉」是同一種東西,建議留一個。
+
+來源：
+
+- 🟢 砂糖卸貨、秤重後放進專用倉庫;出島 1636 年完成（特殊條件）：[日本遺產 出島和蘭商館跡](https://japan-heritage.bunka.go.jp/ja/culturalproperties/result/5425/)、[日本觀光廳多語解說 出島和蘭商館跡](https://www.mlit.go.jp/tagengo-db/R2-00456.html)、[維基百科 出島](https://ja.wikipedia.org/wiki/%E5%87%BA%E5%B3%B6)
+- 🟡 一號、二號倉庫放砂糖和蘇木,十四號放砂糖,十六號放丁香,銅倉庫放出口的銅;水門是貨物進出口;扇形人工島（特殊條件）：[維基百科 出島](https://ja.wikipedia.org/wiki/%E5%87%BA%E5%B3%B6)
+
+### 別府地獄溫泉（`beppu`）
+
+特殊條件「地獄溫泉配色師」：看顏色，把溫泉和它們的名字配對
+
+- 顏色配對:海地獄=像海一樣的藍色(鈷藍);血池地獄=紅色;白池地獄=乳白色;鬼石坊主地獄=灰色的泥漿,一顆顆泡泡像和尚的光頭;鬼山地獄=帶一點綠的白色。
+- 不看顏色的一種:龍卷地獄是間歇泉,大約每 30~40 分鐘噴一次,可以當「哪一個會噴水?」的加分題。
+- 顏色的理由:血池地獄的紅色來自氧化鐵(和鐵鏽同一類);白池地獄剛噴出來是透明的,碰到空氣變涼以後才變白。海地獄為什麼是藍色,資料說法不同(硫酸鐵,或很細的礦物粒子),不要寫死,說「和水裡的礦物有關」就好。
+- 海地獄看起來很涼,其實大約 98 度。這些地獄是用來看的,不能泡,也不能伸手摸;玩法要站在欄杆外面看。
+- 名字的由來:冒著熱氣的水池像古人想像的地獄,是名字而已,不用做恐怖的畫面。
+- 現在的介紹沒有錯(別府的源泉數和湧出量都是日本第一,寫「最多的地方之一」也可以)。
+
+來源：
+
+- 🟢 海地獄藍、血池地獄紅、白池地獄白濁、龍卷地獄是間歇泉（特殊條件）：[日本文化遺產線上 別府的地獄](https://online.bunka.go.jp/heritages/detail/212280)、[日本觀光廳多語解說 海地獄](https://www.mlit.go.jp/tagengo-db/R2-02057.html)、[日本觀光局 別府地獄巡禮](https://www.japan.travel/en/spot/713/)、[維基百科 別府地獄めぐり](https://ja.wikipedia.org/wiki/%E5%88%A5%E5%BA%9C%E5%9C%B0%E7%8D%84%E3%82%81%E3%81%90%E3%82%8A)
+- 🟢 地獄是觀賞用,不是泡湯用;鬼石坊主地獄的泥泡像和尚頭（特殊條件）：[日本觀光廳多語解說 海地獄](https://www.mlit.go.jp/tagengo-db/R2-02057.html)、[維基百科 別府地獄めぐり](https://ja.wikipedia.org/wiki/%E5%88%A5%E5%BA%9C%E5%9C%B0%E7%8D%84%E3%82%81%E3%81%90%E3%82%8A)
+- 🟡 氧化鐵染紅;白池遇冷變白;海地獄約 98 度;龍卷 30~40 分鐘噴一次（特殊條件）：[維基百科 別府地獄めぐり](https://ja.wikipedia.org/wiki/%E5%88%A5%E5%BA%9C%E5%9C%B0%E7%8D%84%E3%82%81%E3%81%90%E3%82%8A)
+- 🟡 源泉數和湧出量日本第一（特殊條件）：[維基百科 別府温泉](https://ja.wikipedia.org/wiki/%E5%88%A5%E5%BA%9C%E6%B8%A9%E6%B3%89)
+
+### 高千穗峽（`takachiho`）
+
+特殊條件「石柱的祕密」：照順序，看火山和河水怎麼做出峽谷
+
+- 排的順序:①阿蘇火山大噴發 ②又熱又快的火山灰和碎石(火碎流)沿著河谷流過來,把山谷填滿 ③熱熱的火山灰黏在一起變成硬石頭,變冷時縮小、裂開,變成一根根石柱 ④五瀨川的水一點一點往下切,變成又深又窄的峽谷。
+- ③的石頭叫「熔結凝灰岩」,裂開的樣子叫「柱狀節理」。石柱是冷掉時自己裂開的,不是人刻的,也不是一根一根長出來的。
+- 噴發其實有兩次:大約 12 萬年前(下面的石柱)和 9 萬年前(上面的石柱)。遊戲可以簡化成一次。
+- 畫面大小:懸崖平均約 80 公尺高,最高約 100 公尺;真名井瀑布高 17 公尺。阿蘇火山在峽谷西北方約 25 公里。
+- 現在的介紹沒有錯。「噴發物」比「岩漿」準確,不要改成岩漿流過來。
+
+來源：
+
+- 🟢 阿蘇兩次火碎流(約 12 萬年前、9 萬年前)、冷卻成石柱、五瀨川侵蝕成峽谷（特殊條件）：[日本觀光廳多語解說 高千穗峽 峽谷](https://www.mlit.go.jp/tagengo-db/R1-01031.html)、[日本觀光廳多語解說 高千穗峽 溪谷](https://www.mlit.go.jp/tagengo-db/H30-01356.html)、[維基百科 高千穂峡](https://ja.wikipedia.org/wiki/%E9%AB%98%E5%8D%83%E7%A9%82%E5%B3%A1)
+- 🟡 熔結凝灰岩冷卻收縮產生柱狀節理（特殊條件）：[維基百科 溶結凝灰岩](https://ja.wikipedia.org/wiki/%E6%BA%B6%E7%B5%90%E5%87%9D%E7%81%B0%E5%B2%A9)、[維基百科 柱状節理](https://ja.wikipedia.org/wiki/%E6%9F%B1%E7%8A%B6%E7%AF%80%E7%90%86)
+
+### 首里城（`shuri`）
+
+特殊條件「琉球航海家」：看著航海圖，把船開到做生意的地方
+
+- 從那霸的港口出發,可以開去的地方:①中國的福建(往西)②日本本島(往東北)③朝鮮(往北)④東南亞:泰國(當時叫暹羅)、越南、爪哇、麻六甲(往西南,最遠)。
+- 琉球做的是「轉運貿易」:把中國的東西賣到日本和東南亞,再把東南亞的東西帶回來賣。可以做成兩站任務:先到 A 載貨,再到 B 交貨。
+- 首里城正殿以前掛過一口大鐘,上面刻著「以舟楫為萬國之津梁」,意思是用船當世界各國之間的橋。可以當過關時的一句話。
+- 時代是十五世紀前後,用帆船,不用蒸汽船;航海圖方向要對:中國在西,日本在東北,東南亞在西南。
+- 現在的介紹沒有錯。正殿 2019 年失火,2026 年 11 月重建完成並重新開放,寫「有紅色的大殿」現在是對的。
+
+來源：
+
+- 🟡 琉球和中國、日本、朝鮮、越南、泰國、爪哇、麻六甲做轉運貿易（特殊條件）：[維基百科 琉球王国](https://ja.wikipedia.org/wiki/%E7%90%89%E7%90%83%E7%8E%8B%E5%9B%BD)
+- 🟢 首里城是琉球王國的王城,受中國和日本影響（特殊條件）：[日本內閣府 首里城公園](https://www8.cao.go.jp/okinawa/5/52.html)、[維基百科 首里城](https://ja.wikipedia.org/wiki/%E9%A6%96%E9%87%8C%E5%9F%8E)
+- 🟡 萬國津梁之鐘的銘文（特殊條件）：[維基百科 万国津梁の鐘](https://ja.wikipedia.org/wiki/%E4%B8%87%E5%9B%BD%E6%B4%A5%E6%A2%81%E3%81%AE%E9%90%98)
+- 🟡 正殿 2026 年 11 月重建完成（特殊條件）：[維基百科 首里城](https://ja.wikipedia.org/wiki/%E9%A6%96%E9%87%8C%E5%9F%8E)
+
+## 🟡 清單（460 條，沒有把握的先看這裡）
 
 - 淡水老街:阿給的名字和做法
 - 淡水老街:魚酥:漁獲太多、冰庫不夠才研發(另一個說法是不小心炸了第二次)
@@ -2835,11 +3694,135 @@
 - 古寧頭:戰役日期
 - 龍潭大池:湖濱公園有腳踏船、電動船、SUP、龍舟
 - 龍潭大池:菱角的葉、花、果實和產季
+- 札幌大通公園:大通公園的位置、樹和花、電視塔;一八七一年留下的防火空地;南北兩邊不同
+- 札幌大通公園:味噌拉麵是一九五五年札幌「味之三平」想出來的
+- 富良野薰衣草田:地名來自阿伊努語,和硫磺味有關
+- 富良野薰衣草田:薰衣草的名字可能和「洗」有關
+- 函館夜景:原本是島,沙子堆積後和陸地相連
+- 函館夜景:大火後拓寬坡道當防火帶
+- 函館夜景:約五十年不開放,自然保存下來
+- 知床半島:用聲音讓棕熊知道有人
+- 知床半島:棕熊的食物八成以上是植物
+- 知床半島:地名來自阿伊努語,指陸地突出去的地方
+- 知床半島:遇到棕熊的做法:遠的時候靜靜離開、近的時候面向牠後退、車上不停車不下車、不靠近小熊、不搶食物
+- 登別地獄谷:因為又熱又冒煙,傳說有鬼,街上有鬼的雕像
+- 登別地獄谷:九種溫泉水、「溫泉的百貨公司」、地名的意思、阿伊努人當藥水
+- 青森與白神山地:青森蘋果產量約占日本六成
+- 青森與白神山地:山毛櫸林慢慢把水放出來
+- 青森與白神山地:摘葉、轉果讓蘋果照光變紅;不摘葉、不套袋的比較甜;蜜是山梨糖醇積在果肉
+- 青森與白神山地:富士蘋果在藤崎町培育,名字和藤崎、富士山有關;一顆約三百克
+- 青森與白神山地:睡魔祭人偶由竹架、蠟燭改成鐵絲、電燈
+- 仙台七夕與青葉城:仙台城在懸崖上,沒有天守
+- 仙台七夕與青葉城:毛豆泥用還沒成熟的大豆做成,夏天收成
+- 藏王樹冰與狐狸村:雪怪的範圍變小,和天氣變暖有關;三月下旬變瘦倒下
+- 藏王樹冰與狐狸村:狐狸冬天換厚毛,會挖洞、會咬
+- 秋田犬的故鄉:日本犬裡唯一的大型犬;立耳捲尾;混種後保護
+- 秋田犬的故鄉:切蒲英的名字和吃法
+- 秋田犬的故鄉:生剝鬼的意思
+- 日光東照宮:十二根柱子有一根花紋顛倒,故意不做到完美
+- 日光東照宮:日光豆皮從中間撈起,兩層
+- 日光東照宮:松平正綱種杉樹,送給東照宮
+- 淺草雷門:竹骨架、三百張和紙;背面的字;摺起來;不能走高速公路
+- 淺草雷門:燈籠可以摺的構造
+- 淺草雷門:兩個漁夫撈到觀音像
+- 淺草雷門:打掃換來開店的權利
+- 淺草雷門:人形燒在淺草叫名所燒
+- 築地市場:築地是填出來的土地
+- 築地市場:握壽司以前在路邊攤站著吃
+- 築地市場:軍艦卷的由來
+- 築地市場:鮪魚一直游泳,肌肉有存氧氣的紅色素;紅肉、白肉、亮皮魚;鮭魚的顏色來自食物。整條魚的樣子是一般常識,開工畫圖前要對照片
+- 鎌倉大佛:三面是山、一面是海,切通
+- 鎌倉大佛:繡球花的顏色和泥土酸鹼;花期;有毒
+- 鎌倉大佛:明月院用繡球花代替木樁;長谷寺的繡球花路
 - 富士山:二〇一三年世界文化遺產,信仰和藝術
+- 箱根溫泉與大涌谷:登山電車換三次方向,參考瑞士鐵路
+- 箱根溫泉與大涌谷:寄木細工用木頭本來的顏色
+- 箱根溫泉與大涌谷:關所檢查旅人,注意離開江戶的女性
+- 箱根溫泉與大涌谷:火山活動變強時限制進入,有氣體廣播;煮蛋的池子和蒸鍋
+- 地獄谷野猿公苑:毛又密又油,不容易著涼
+- 地獄谷野猿公苑:臉和屁股沒有毛,紅色;尾巴短;下水的多半是母猴和小猴
+- 金澤兼六園:金澤地名的傳說;金箔產量
+- 金澤兼六園:螢火魷用光藏住影子;春天大群靠近富山灣
+- 名古屋城:金鯱是木芯包金板;藩裡缺錢時三次重鑄、降低含金量;最早高約 2.74 公尺;1959 年新做
+- 名古屋城:大名分工築石牆,在石頭上打刻印
+- 名古屋城:清須容易淹水,1609 年決定搬到名古屋;西、北邊靠低濕地防守
+- 名古屋城:味噌豬排用八丁味噌等豆味噌;豆味噌用大豆麴
+- 伏見稻荷大社:「通る」的諧音是捐鳥居的由來;小型鳥居大約能用 5 年;千本鳥居並排兩條,約 800 座
+- 嵐山竹林:京的竹林 1996 年入選日本的音風景 100 選
+- 嵐山竹林:孟宗竹竹節一圈,真竹兩圈;表面有白粉
+- 嵐山竹林:渡月橋名字和龜山上皇看月亮的傳說
+- 嵐山竹林:竹籬笆用木頭當支柱、棕櫚繩固定;竹子接觸泥土容易從內側腐壞
+- 嵐山竹林:上游木材順河運到嵐山,現在有保津川遊船
+- 嵐山竹林:竹子被故意刻傷;嵐山適合賞鳥;竹稈中空
 - 奈良公園:大佛高約十四點七公尺,七五二年開眼
 - 奈良公園:秋天的切鹿角;鹿角每年重長
+- 大阪城與道頓堀:蛸石是城內最大的石頭;石材來自小豆島等瀨戶內海島嶼,也有剩下的殘念石
+- 大阪城與道頓堀:章魚燒的做法:220 度、1~2 分鐘、先轉 90 度
+- 神戶港與北野異人館:六甲山緊接大海,水深變化快,是天然良港;各碼頭名稱
+- 神戶港與北野異人館:居留地太小又沒完工,所以設雜居地,山坡視野好
+- 神戶港與北野異人館:風見雞也有驅邪的意思
+- 神戶港與北野異人館:神戶港塔用 32 根直鋼管斜排成雙曲面,像鼓
+- 神戶港與北野異人館:港島用山上的土填海,「山走到海裡去」
+- 神戶港與北野異人館:神戶牛是達到標準的但馬牛;原本是農家的役牛
+- 神戶港與北野異人館:G、H、Q 旗的意思;水先人在船上掛紅白兩色的 H 旗;Q 旗是黃旗
+- 神戶港與北野異人館:大型郵輪停新港第 4 突堤;六甲島有渡輪碼頭
+- 熊野古道:八咫烏替神武天皇帶路,是熊野的標誌,也是日本足球協會標誌
+- 熊野古道:豬垣是防野豬的石牆,約一個人高
+- 熊野古道:「螞蟻的熊野參拜」
+- 鳥取砂丘:第二砂丘列叫「馬背」,像一面沙牆
+- 鳥取砂丘:外來雜草讓沙丘變草原,1994 年起除草,2004 年起有志工
+- 鳥取砂丘:沙粒會滾動、跳躍、漂浮;冬天的風浪把大量沙子帶上岸;用 120 根測量樁觀測
+- 鳥取砂丘:鳥取砂丘特產蕗蕎,常配咖哩飯
+- 鳥取砂丘:風紋的線和風向垂直(沙紋的一般性質,由資料推想)
+- 出雲大社:飯南町用縣內稻草手工製作;工序
+- 出雲大社:鞠躬兩次、拍手四次、鞠躬一次;求各種好緣分;大國主大神和白兔
+- 宮島嚴島神社:潮汐由月亮和太陽的引力造成,一天約兩次;大潮在新月滿月前後
+- 宮島嚴島神社:退潮的沙地有蛤蜊、螺、螃蟹
+- 宮島嚴島神社:宮島的鹿是野生動物,禁止餵食,避免誤食和受傷,讓牠們回到自然
+- 宮島嚴島神社:廣島燒層層疊起來,大阪燒多半先拌再煎
+- 岡山後樂園:綱政喜歡田園風景所以有田;1771 年為省錢改成草皮;現在仍有稻田
+- 岡山後樂園:丹頂鶴頭頂是裸露的紅色皮膚;1956 年起養鶴,元旦放到園內
+- 岡山後樂園:桃太郎用黍糰子收狗、猴、雉雞當夥伴;岡山和桃太郎的連結是近代宣傳;吉備糰子主要用糯米
+- 岡山後樂園:雉雞是日本國鳥,雄鳥綠色、眼周紅色
+- 道後溫泉:紅色玻璃的小高樓、頂端的白鷺
+- 道後溫泉:白鷺泡熱水治好腳傷的傳說、鷺石
+- 道後溫泉:振鷺閣的太鼓,早上六點、中午、傍晚六點各敲一次
+- 道後溫泉:道後是非火山型溫泉;地底越深越熱
+- 高知桂濱與鰹魚:桂濱在龍頭岬和龍王岬中間、龍馬銅像、青年募款、一九二八年完成
+- 高知桂濱與鰹魚:灑水讓鰹魚以為小魚在逃;假餌叫カブラ
+- 高知桂濱與鰹魚:鰹魚春天沿黑潮北上、秋天南下,初鰹和戻鰹;身上的紋路
+- 高知桂濱與鰹魚:黑潮養分少、浮游生物少、透明,所以是青黑色
+- 高知桂濱與鰹魚:炙燒鰹魚用稻草的火快速烤
+- 福岡屋台:規則要求容易移動;設置和收攤的時間在下午五點到隔天早上四點之間
+- 福岡屋台:豬骨的膠質讓水和油混在一起,湯變白;以前的湯是清的
+- 福岡屋台:長濱魚市場、細麵、替玉;麵的硬度和配料
+- 福岡屋台:中洲在那珂川和博多川中間
+- 福岡屋台:福岡是城下町、博多是商人的城鎮,後來合併
+- 熊本城與阿蘇:外牆是塗柿漆的黑色木板;修到二〇五二年度;一百二十口井、瓠瓜乾和芋頭莖
+- 熊本城與阿蘇:武者返擋住了進攻的人
+- 熊本城與阿蘇:石牆角落的算木積和塞縫的小石頭
+- 熊本城與阿蘇:雨水穿過火山地層變成湧泉,大約五十年
+- 櫻島火山:冬天西北風、夏天東南風;灰的方向;降灰預報
+- 櫻島火山:黑神的埋沒鳥居
 - 平泉中尊寺:一一二四年建成;現在在鋼筋混凝土的覆堂裡,用玻璃隔開
 - 會津鶴城:紅瓦在會津的寒冷氣候也不易裂
 - 水戶偕樂園:香味和開花時間
 - 水戶偕樂園:偕樂園是日本三名園之一,以梅林聞名
 - 川越小江戶:一天四次的時間;三層、16 公尺;以前人敲、現在自動
+- 佐渡島朱鷺之森:一九八一年帶走最後五隻、二〇〇七年開始練習
+- 立山黑部雪之大谷:風把雪吹來堆積;三月開始挖路;路線的說明
+- 立山黑部雪之大谷:觀光巴士的高度
+- 福井恐龍博物館:福井盜龍的大小、爪子、第一隻復原的肉食恐龍
+- 福井恐龍博物館:福井龍的大小和頭骨;骨架的數量
+- 牧之原茶園:採茶的季節、用機器和用手採
+- 白川鄉合掌村:屋頂斜度四十五到六十度;雪多時還是要清
+- 伊勢神宮:立柱、上棟、鋪屋頂、鋪白石、遷御的先後
+- 高松栗林公園:摘嫩芽決定松樹形狀
+- 吉野里歷史公園:高腳倉庫防潮、防老鼠
+- 長崎出島:一號、二號倉庫放砂糖和蘇木,十四號放砂糖,十六號放丁香,銅倉庫放出口的銅;水門是貨物進出口;扇形人工島
+- 別府地獄溫泉:氧化鐵染紅;白池遇冷變白;海地獄約 98 度;龍卷 30~40 分鐘噴一次
+- 別府地獄溫泉:源泉數和湧出量日本第一
+- 高千穗峽:熔結凝灰岩冷卻收縮產生柱狀節理
+- 首里城:琉球和中國、日本、朝鮮、越南、泰國、爪哇、麻六甲做轉運貿易
+- 首里城:萬國津梁之鐘的銘文
+- 首里城:正殿 2026 年 11 月重建完成
