@@ -169,7 +169,7 @@ function introduce(f) {
   const F = FRIENDS[f];
   if (SND[F.snd]) SND[F.snd]();
   const txt = flavor(F.n, INTRO[f]);
-  const o = overlay(F.n, `<div style="text-align:center">${face(f, 90)}</div><div class="ztext" style="font-size:26px;line-height:1.9">${zh(txt)}</div>`, stopVoice);
+  const o = overlay(F.n, `<div style="text-align:center">${face(f, 90)}</div><div class="ztext" style="font-size:26px;line-height:1.9">${zh(txt)}</div>${metRow(f)}`, stopVoice);
   o.style.zIndex = 40;
   setTimeout(() => { if (o.isConnected && !o.classList.contains('out')) { const sp = () => say(txt, f); typeof RA !== 'undefined' ? RA.read(o.querySelector('.ztext'), sp, { who: f }) : sp(); } }, 900);   // 叫聲之後再念;已經關掉就不念
 }
@@ -993,18 +993,20 @@ function reward(loc, first, ex = {}) {
   SND.ok(); say('過關了!' + got.join(','));
 }
 function meet(loc) {
-  if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, () => meet(loc)); return; }
+  if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, () => { metAt(rf, loc); save(); meet(loc); }); return; }
   const nf = loc.friends.filter(f => !S.friends.includes(f));
   if (!nf.length) {
-    // 沒有新朋友時,第一次來這個景點會送一張景點明信片讓小朋友上色
-    const pc = nextCardLoc(loc); if (pc) dialog([['🧭', '小嚮導', '我們來幫' + pc.n + '畫一張明信片吧!', null]], () => scenePostcard(pc, () => home()));
-    else home();
+    // 沒有新朋友時:有時候先遇到老朋友(advmeet.js);第一次來這個景點會送一張景點明信片讓小朋友上色
+    reunionOr(loc, () => {
+      const pc = nextCardLoc(loc); if (pc) dialog([['🧭', '小嚮導', '我們來幫' + pc.n + '畫一張明信片吧!', null]], () => scenePostcard(pc, () => home()));
+      else home();
+    });
     return;
   }
-  const f = nf[0], F = FRIENDS[f];
+  const f = meetPick(loc, nf), F = FRIENDS[f];
   if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
-    if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); save();
+    if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); metAt(f, loc); save();
     toast('和' + F.n + '成為朋友了!'); setTimeout(() => home(), 1200);   // 一次通關只認識一位新朋友
   })));
 }
