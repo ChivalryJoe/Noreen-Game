@@ -191,7 +191,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 | 核心、存檔、成長 | `game.js`、`savedb.js`、`growth.js`、`life*.js`、`levels.js`、`kidui.js` |
 | 語音、注音、伴讀 | `voice.js`、`zhuyin*.js`、`read.js` |
 | 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`townbay.js`（海灣新區：遊戲場、公寓、健身房，稱號和城市規劃總覽；`townMap('bay')`）、`town2.js`（頁籤、田地分類、雜貨舖的買和賣）、`grocer.js`（雜貨舖店面和包裹櫃台：包裝訂單、居民喜好）、`sceneart.js`（繪本風：把場景裡的 Emoji 和向量圖換成畫好的圖；圖用 `tools/scene_art.js` 和 `tools/scene_paint.js` 產生，**改了場景的向量圖要重跑 `scene_paint.js`**，看 `docs/scene-art.md`）、`sceneart_map.js`（自動產生的對照表，不要手改）、`scenekit.js`（場景共用底座：四季、10 級、任務，之後的場景都接它）、`farmdata.js`（農場資料和規則）、`farm.js`（農場畫面）和 `farmplay.js`（農場的手勢和視窗）、`farmcare.js`（護田：稻草人換裝、抓害蟲、防旱、小本子；規格 `docs/farm-spec.md`）、`ranch*.js`（規則）和 `pasture.js`（牧場畫面、帶去吃草、收成手勢）、`port.js`（規則）和 `harbor.js`（漁港畫面、照顧手勢、一起出海）、`works.js`（加工坊；資料在 `ranch.js`、`wool.js`、`japan2.js`）、`wool.js`（毛線工坊）、`cook*.js`、`outfits.js` |
-| 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js`（害蟲只在 `PEST_AT` 列的景點出現，第一次才演，之後看「觀察紀錄」；加景點要附出處）、`pano.js`（360 度環顧，原生 WebGL；資料在 `PANO`，圖在 `img/pano/`，用 `tools/pano/yehliu.py` 算。現在只有野柳樣板，兩種畫風等使用者選）。玩家看到的名稱是「去旅行」，程式代號還是 `adv` |
+| 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js`（害蟲只在 `PEST_AT` 列的景點出現，第一次才演，之後看「觀察紀錄」；加景點要附出處）、`pano.js`（360 度環顧，原生 WebGL；資料在 `PANO`，圖在 `img/pano/`，用 `tools/pano/yehliu.py` 算。現在只有野柳；畫風已選定**繪本感**，之後的景點都照這個做）。玩家看到的名稱是「去旅行」，程式代號還是 `adv` |
 | 小遊戲 | `emini.js`（名稱和順序）、`minigames.js`、`games2.js`、`foodweb.js`、`photo.js`、`ecodata.js`（共用自然資料：誰吃誰、腳印、叫聲）、`parking*.js`、`sokoban.js`、`ferry.js`、`rhythm.js` 等；求解器走 `solverw.js` |
 | Emoji 換成圖 | `emoart.js`（顯示時才換）、`emolist.js`（自動產生的對照表），圖在 `img/emo/` |
 | 虎頭蜂來了！ | `hornet*.js` |
@@ -288,8 +288,8 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。也驗海灣新區的三棟建築和雜貨舖包裹，以及場景底座和農場的季節、任務、地力、星星、機器、市集、收成祭、護田。改了 `townmap.js`、`townbay.js`、`grocer.js`、`scenekit.js`、`farm.js`、`farmdata.js`、`farmplay.js`、`farmcare.js`、田地分類或食材、料理資料就跑 |
 | `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
 | `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、全景圖看過一次離線也能開、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
-| `node tools/adv_test.js [data\|flow\|save\|pano\|fps]` | 去旅行：189 個景點、375 位朋友、14 種害蟲都在而且遇得到；日本的害蟲規則、交通工具；進景點 → 過關 → 回景點頁；舊存檔數量不變；野柳全景能拖、換站、點介紹、換畫風、退回平面圖；新文字的注音和字型。`fps` 只量全景每秒張數。要有 playwright。改了 `pests.js`、`adv*.js`、`pano.js`、景點或朋友資料就跑 |
-| `python tools/pano/yehliu.py --out img/pano` | 重算野柳全景（2 種畫風 × 3 站），要有 Python 3.13 和 `bpy`、`numpy`、`pillow`；`--quick` 先出小圖，參數看檔頭。全部重算約 30 分鐘（4 核心 CPU，不需要顯示卡） |
+| `node tools/adv_test.js [data\|flow\|save\|pano\|fps]` | 去旅行：189 個景點、375 位朋友、14 種害蟲都在而且遇得到；日本的害蟲規則、交通工具；進景點 → 過關 → 回景點頁；舊存檔數量不變；野柳全景能拖、換站、點介紹、退回平面圖；新文字的注音和字型。`fps` 只量全景每秒張數。要有 playwright。改了 `pests.js`、`adv*.js`、`pano.js`、景點或朋友資料就跑 |
+| `python tools/pano/yehliu.py --out img/pano` | 重算野柳全景（繪本感 3 站），要有 Python 3.13 和 `bpy`、`numpy`、`pillow`；`--quick` 先出小圖，參數看檔頭。全部重算約 15 分鐘（4 核心 CPU，不需要顯示卡） |
 | `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
 | `node tools/gd_art_test.js` | 每座塔、合體塔、害蟲、機關、地上區域、圖示、地圖裝飾都有圖，也沒有多出來的。加了新塔、害蟲、地圖就跑 |
 | `node tools/guard_art.js [類別/代號]` | 重畫守護家園的場景、塔、害蟲、朋友英雄、圖示（`--sheet x.png` 另外排總表），要有 playwright 和 Pillow。共用的畫法在 `tools/art_kit.js`，改了補給箱卡片也會變 |

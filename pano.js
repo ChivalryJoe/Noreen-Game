@@ -2,13 +2,13 @@
 /* ===== 360 度環顧(野柳樣板)=====
    像站在現場一樣:手指拖曳看四周,點地上的箭頭走到下一站,點發亮的圈圈看介紹。
    全景圖是 tools/pano/yehliu.py 用 Blender 自己建模算的(沒有用任何街景照片),放在 img/pano/,用到才下載。
-   兩種畫風(book 繪本感、real 真實感)是給使用者比較的樣板,之後會選一種,切換鈕到時候拿掉。
+   畫風是繪本感(檔名的 book),和兩隻鰻同一種畫法;2026-12-25 比較過真實感以後選定。
    原生 WebGL,沒有加套件:一個蓋滿畫面的三角形,在片段著色器裡把每個點換成方向,再去全景圖取顏色。
    裝置不支援 WebGL、圖載不到或顯示卡中斷:換成原本的景點風景圖,介紹照樣點得到。
    座標和算圖程式同一套(公尺):+Y 是全景圖正中央(看海)、+X 在右邊;st.p 是站的位置(x, y, 眼睛高度)。 */
 const PANO = {
   yehliu: {
-    name: '野柳', start: 1, pics: s => `img/pano/yehliu_${s.k}_${s.st}.webp`,
+    name: '野柳', start: 1, pics: s => `img/pano/yehliu_${s}_book.webp`,
     st: {
       1: { t: '女王頭', p: [-9, -3.2, 3.93], look: [22, -7], go: [2], eel: [[-6.1, -.2, 2.45], [-5.2, -.9, 2.45]] },
       2: { t: '燭台石和薑石', p: [3.5, -1, 3.78], look: [22, -12], go: [1, 3], eel: [[3.75, 3, 2.25], [2.8, 3.1, 2.25]] },
@@ -30,8 +30,6 @@ const PANO = {
     eelSay: ['哇,海風好舒服!', '我們不跨過紅線,在這裡看就好。', '石頭好像會說故事!', '拖拖看畫面,後面還有山喔!']
   }
 };
-const PANO_STYLE = { book: '繪本感', real: '真實感' };
-const panoStyle = () => S.panoStyle === 'real' ? 'real' : 'book';
 const panoSeen = id => ((S.pano = S.pano || {})[id] = S.pano[id] || []);
 /** 從站 p 看位置 q:回傳 [左右角, 上下角](度) */
 const panoDir = (p, q) => { const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2]; return [Math.atan2(x, y) * 180 / Math.PI, Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI]; };
@@ -40,10 +38,7 @@ const panoDir = (p, q) => { const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p
 function panoBtn(bar, loc) {
   if (!PANO[loc.id]) return;
   bar.appendChild(btn('👀 環顧四周', 0, 0, () => panoView(loc), 'go')).dataset.k = 'pano';
-  const b = bar.appendChild(btn(panoLab(), 0, 0, () => { panoSwap(); b.innerHTML = iconLabel(panoLab()); }, 'ok')); b.dataset.k = 'panostyle';
 }
-const panoLab = () => '🎨 樣板畫風:' + PANO_STYLE[panoStyle()];
-function panoSwap() { S.panoStyle = panoStyle() === 'book' ? 'real' : 'book'; save(); }
 
 /* ---------- WebGL ---------- */
 const PANO_VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}';
@@ -86,7 +81,7 @@ function panoGL(cv) {
 /* ---------- 畫面 ---------- */
 let PANO_V = null;      // 現在開著的全景(測試用:tools/adv_test.js)
 function panoView(loc) {
-  const P = PANO[loc.id], W = 1024, H = 768; let s = P.start, st = panoStyle();
+  const P = PANO[loc.id], W = 1024, H = 768; let s = P.start;
   const sc = screen('bg-game', `<div id="pv" style="position:absolute;inset:0;overflow:hidden;background:#bfe3f2;touch-action:none;cursor:grab">
       <canvas id="pcv" style="position:absolute;left:0;top:0;width:100%;height:100%"></canvas><div id="psp" style="position:absolute;inset:0"></div></div>
     <style>@keyframes pnr{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
@@ -100,7 +95,7 @@ function panoView(loc) {
     <div class="say" id="pct" style="right:16px;top:12px;font-size:22px;padding:2px 16px;white-space:nowrap;z-index:6"></div>`);
   const pv = sc.querySelector('#pv'), cv = sc.querySelector('#pcv'), sp = sc.querySelector('#psp'), seen = panoSeen(loc.id);
   let G = null; try { G = panoGL(cv); } catch (e) { G = null; }
-  const V = PANO_V = { yaw: P.st[s].look[0], pitch: P.st[s].look[1], fov: 62, tex: {}, a: null, b: null, k: 0, flat: false, frames: 0, get s() { return s; }, get st() { return st; }, ready: false };
+  const V = PANO_V = { yaw: P.st[s].look[0], pitch: P.st[s].look[1], fov: 62, tex: {}, a: null, b: null, k: 0, flat: false, frames: 0, get s() { return s; }, ready: false };
   let raf = 0, dirty = true, vx = 0, vy = 0, tw = null, dead = false, load = 0, slow = 0;
   const ty = () => Math.tan(V.fov * Math.PI / 360), tx = () => ty() * W / H;
 
@@ -138,7 +133,7 @@ function panoView(loc) {
 
   /* 換圖:先載好再淡入,載不到就換成平面風景圖 */
   function show(then) {
-    const key = s + st, id = ++load, use = () => {
+    const key = 's' + s, id = ++load, use = () => {
       clearTimeout(slow); if (dead || id !== load) return;
       const t = V.tex[key]; delete V.tex[key]; V.tex[key] = t;      // 排到最後面:最近用過
       then && then();      // 淡入到一半又按回來:倒著淡回去
@@ -150,7 +145,7 @@ function panoView(loc) {
     const im = new Image(); im.decoding = 'async';
     im.onload = () => { if (dead || V.flat) return; try { V.tex[key] = G.tex(im); } catch (e) { return flat(); } use(); };
     im.onerror = () => { if (!dead && id === load) flat(); };
-    im.src = P.pics({ k: s, st });
+    im.src = P.pics(s);
   }
   function walk(n) {
     if (!P.st[n] || n === s) return; SND.pop(); const from = P.st[s].p; s = n;
@@ -159,7 +154,7 @@ function panoView(loc) {
     say('走,去看' + P.st[n].t + '!', 'guide');
   }
   function flat() {      // 備案:平面的景點風景圖,介紹排成一列按鈕
-    if (V.flat || dead) return; V.flat = true; V.ready = true; clearTimeout(slow); items = []; cancelAnimationFrame(raf); raf = 0; cv.remove(); sty.remove();
+    if (V.flat || dead) return; V.flat = true; V.ready = true; clearTimeout(slow); items = []; cancelAnimationFrame(raf); raf = 0; cv.remove();
     pv.style.cursor = 'default'; pv.style.touchAction = 'auto';
     pv.innerHTML = `<div style="position:absolute;left:0;right:0;top:84px;text-align:center;font-size:200px;line-height:1.2">${cardPic(loc, 360)}</div><div id="pfl" style="position:absolute;left:30px;right:30px;top:470px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center"></div>`;
     P.hot.forEach(h => { const b = btn(h.t, 0, 0, () => info(h, b)); b.style.position = 'static'; b.dataset.hot = h.id; pv.querySelector('#pfl').appendChild(b); });
@@ -213,9 +208,8 @@ function panoView(loc) {
 
   const tip = document.createElement('div'); tip.className = 'say'; tip.style.cssText = 'left:50%;transform:translateX(-50%);top:600px;font-size:24px;padding:4px 24px;white-space:nowrap;z-index:6;pointer-events:none;transition:opacity .5s'; tip.innerHTML = zh('用手指拖一拖,看看四周'); sc.appendChild(tip);
   const hide = () => { tip.style.opacity = 0; };
-  const bar = document.createElement('div'); bar.className = 'advbar'; bar.style.justifyContent = 'space-between'; sc.appendChild(bar);
+  const bar = document.createElement('div'); bar.className = 'advbar'; sc.appendChild(bar);
   bar.appendChild(btn('🧭 回景點', 0, 0, () => advMenu(loc), 'go'));
-  const sty = bar.appendChild(btn(panoLab(), 0, 0, () => { panoSwap(); st = panoStyle(); sty.innerHTML = iconLabel(panoLab()); show(); }, 'ok')); sty.dataset.k = 'panostyle';
   cleanup = () => {      // 離開:停下來、還記憶體
     if (dead) return; dead = true; clearTimeout(slow); cancelAnimationFrame(raf); if (PANO_V === V) PANO_V = null;
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', key); window.removeEventListener('resize', rs);

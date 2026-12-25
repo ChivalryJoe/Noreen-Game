@@ -5,7 +5,7 @@
 // data:景點、朋友、害蟲都在而且遇得到,日本的害蟲規則,交通工具,環境判斷,新文字的注音和字型
 // flow:地圖 → 景點頁 → 過關 → 回景點頁;害蟲只演一次;遊戲廳過關不會跳進景點頁;開注音不破版
 // save:舊存檔載入後,朋友、紀念章、明信片、紀念品數量不變
-// pano:野柳全景可以拖、換站、點圈圈、換畫風;圖壞掉或沒有 WebGL 時退回平面風景圖
+// pano:野柳全景可以拖、換站、點圈圈;圖壞掉或沒有 WebGL 時退回平面風景圖
 const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 let pw; try { pw = require('playwright'); } catch (e) { console.log('沒有 playwright,這支測試跑不了'); process.exit(1); }
 const TY = { js: 'text/javascript', html: 'text/html', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', ttf: 'font/ttf', mp3: 'audio/mpeg' };
@@ -40,7 +40,7 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
         const met = new Set(LOCS.flatMap(l => l.friends)), text = [];
         PESTS.forEach(p => { text.push(p.a, p.b, p.c, p.n, p.kind, p.td.know, p.td.tip); }); Object.values(PEST_NOTE).forEach(a => text.push(...a)); Object.values(PEST_NOTE_JP).forEach(a => text.push(...a.filter(Boolean)));
         Object.values(PANO).forEach(P => { text.push(P.name, ...P.eelSay, ...Object.values(P.st).map(s => '去看' + s.t)); P.hot.forEach(h => text.push(h.t, h.d)); });
-        text.push('去旅行', '觀察紀錄', '環顧四周', '回景點', '樣板畫風:繪本感真實感', '怎麼認', '看到怎麼辦', '平常做什麼', '為什麼會來到這裡', '不一定每次都看得到。', '用手指拖一拖,看看四周。發亮的圈圈,點一下有小知識喔!', '風景正在下載,等一下下喔!', '太厲害了!野柳的小秘密全部找到了!', '找到', '走,去看', '旅行過關', '或去旅行找找看', '被海水和風慢慢侵蝕');
+        text.push('去旅行', '觀察紀錄', '環顧四周', '回景點', '怎麼認', '看到怎麼辦', '平常做什麼', '為什麼會來到這裡', '不一定每次都看得到。', '用手指拖一拖,看看四周。發亮的圈圈,點一下有小知識喔!', '風景正在下載,等一下下喔!', '太厲害了!野柳的小秘密全部找到了!', '找到', '走,去看', '旅行過關', '或去旅行找找看', '被海水和風慢慢侵蝕');
         const old = ZY_ON; ZY_ON = true; const noZy = new Set(), chars = [...new Set(text.join('').match(/[一-鿿㐀-䶿]/g))];
         chars.forEach(c => { if (!/[ㄅ-ㄩ]/.test(zh(c))) noZy.add(c); }); ZY_ON = old;
         return {
@@ -115,10 +115,9 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
     async pano() {
       const run = async zy => {
         const N = zy ? '全景(注音)' : '全景', [pg, er, cx] = await open({ zy });
-        await pg.evaluate(() => advMenu(LOCS.find(l => l.id === 'yehliu'))); await pg.waitForTimeout(150);
-        ok(await pg.evaluate(() => { const b = document.querySelector('[data-k=panostyle]'), t = () => b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, ''), a = t(); b.click(); const c = t(); b.click(); return a.includes('繪本感') && c.includes('真實感') && t().includes('繪本感'); }), N + ':景點頁可以一鍵換畫風');
+        await pg.evaluate(() => { S.panoStyle = 'real'; advMenu(LOCS.find(l => l.id === 'yehliu')); }); await pg.waitForTimeout(150);      // 樣板時選過真實感的存檔也要能開
         await pg.evaluate(() => document.querySelector('[data-k=pano]').click()); ok(await wait(pg, () => PANO_V && PANO_V.ready && !PANO_V.flat && PANO_V.frames > 0), N + ':打得開');
-        const get = () => pg.evaluate(() => ({ y: PANO_V.yaw, p: PANO_V.pitch, s: PANO_V.s, st: PANO_V.st })), px = () => pg.evaluate(async () => { const c = document.querySelector('#pcv'), g = c.getContext('webgl'); PANO_V.wake(); return new Promise(ok => { const f = () => { PANO_V.turn(0, 0); requestAnimationFrame(() => { const b = new Uint8Array(4 * 64); let s = ''; for (let i = 1; i < 6; i++) { g.readPixels(Math.floor(c.width * i / 6), Math.floor(c.height / 3), 4, 4, g.RGBA, g.UNSIGNED_BYTE, b); s += [b[0], b[1], b[2]].join() + ' '; } ok(s); }); }; f(); }); });
+        const get = () => pg.evaluate(() => ({ y: PANO_V.yaw, p: PANO_V.pitch, s: PANO_V.s })), px = () => pg.evaluate(async () => { const c = document.querySelector('#pcv'), g = c.getContext('webgl'); PANO_V.wake(); return new Promise(ok => { const f = () => { PANO_V.turn(0, 0); requestAnimationFrame(() => { const b = new Uint8Array(4 * 64); let s = ''; for (let i = 1; i < 6; i++) { g.readPixels(Math.floor(c.width * i / 6), Math.floor(c.height / 3), 4, 4, g.RGBA, g.UNSIGNED_BYTE, b); s += [b[0], b[1], b[2]].join() + ' '; } ok(s); }); }; f(); }); });
         const a = await get(); await pg.mouse.move(700, 250); await pg.mouse.down(); await pg.mouse.move(500, 300, { steps: 6 }); await pg.waitForTimeout(120); await pg.mouse.up(); await pg.waitForTimeout(100); const b = await get(); ok(b.y > a.y + 8 && b.p > a.p + 2, `${N}:拖曳可以環顧(${a.y.toFixed(0)}° → ${b.y.toFixed(0)}°)`);
         const p1 = await px(); ok(p1.split(' ').filter(Boolean).some(x => x !== '0,0,0'), N + ':真的有畫出來');
         const turned = await pg.evaluate(async () => { const y = []; for (let i = 0; i < 12; i++) { PANO_V.turn(30, 0); await new Promise(r => setTimeout(r, 20)); y.push(Math.round(PANO_V.yaw)); } return new Set(y).size; }); ok(turned === 12, N + ':可以轉完一整圈');
@@ -136,9 +135,9 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
           }
           return { out, seen: S.pano.yehliu.length, n: P.hot.length };
         }, zy); ok(!hot.out.length && hot.seen === hot.n, `${N}:三站都走得到,${hot.seen} / ${hot.n} 個圈圈都點得開 ` + hot.out.join('|'));
-        const c0 = await px(); await pg.evaluate(() => document.querySelector('[data-k=panostyle]').click()); await wait(pg, () => PANO_V.st === 'real' && PANO_V.tex['3real'] && !PANO_V.b); await pg.waitForTimeout(100); const c1 = await px(); ok(c0 !== c1 && (await get()).st === 'real', N + ':在全景裡也能換成真實感,畫面真的不同');
-        await pg.evaluate(async () => { const b = document.querySelector('[data-k=panostyle]'); b.click(); await new Promise(r => setTimeout(r, 200)); b.click(); }); await wait(pg, () => !PANO_V.b); await pg.waitForTimeout(700);
-        ok(await pg.evaluate(() => PANO_V.st === 'real' && !PANO_V.b && PANO_V.a === PANO_V.tex['3real'] && Object.keys(PANO_V.tex).length <= 3), N + ':連按切換鈕,畫面和按鈕寫的一樣;顯示卡最多留 3 張圖');
+        ok(await pg.evaluate(() => { const g = document.querySelector('#pcv').getContext('webgl'); return !document.querySelector('[data-k=panostyle]') && Object.keys(PANO_V.tex).join() === 's1,s2,s3' && Object.values(PANO_V.tex).every(t => g.isTexture(t)); }), N + ':三站的圖都在,沒有畫風切換鈕');
+        await pg.evaluate(async () => { document.querySelector('#psp [data-go="2"]').click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('#psp [data-go="3"]').click(); }); await wait(pg, () => !PANO_V.b); await pg.waitForTimeout(700);
+        ok(await pg.evaluate(() => PANO_V.s === 3 && !PANO_V.b && PANO_V.a === PANO_V.tex.s3 && !!document.querySelector('#psp [data-hot=hermit]')), N + ':淡入到一半又走回來,風景和圈圈是同一站');
         await pg.evaluate(() => [...document.querySelectorAll('.btn')].find(b => b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '').includes('回景點')).click()); await pg.waitForTimeout(200); ok(await pg.evaluate(() => !!document.querySelector('#cmp') && !PANO_V), N + ':回得到景點頁,全景有關掉');
         ok(!er.length, N + ':沒有 console error ' + er.slice(0, 3).join('|')); await cx.close();
       };
@@ -147,8 +146,8 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
         const r = await pg.evaluate(async () => { const b = document.querySelectorAll('[data-hot]'); b[0].click(); await new Promise(r => setTimeout(r, 100)); return { n: b.length, o: !!document.querySelector('.overlay .pb'), im: !!document.querySelector('#pv img') }; }); ok(f && r.n === 10 && r.o && r.im && !er.length, N + ':退回平面風景圖,介紹還點得到 ' + er.slice(0, 2)); await cx.close();
       };
       await Promise.all([run(false), run(true), back('沒有 WebGL', { init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; } }), back('全景圖載不到', { route: pg => pg.route('**/img/pano/**', r => r.abort()) })]);
-      const F = fs.readdirSync(path.join(root, 'img/pano')).filter(f => /^yehliu_\d_(book|real)\.webp$/.test(f)); const kb = F.map(f => fs.statSync(path.join(root, 'img/pano', f)).size / 1024);
-      ok(F.length === 6 && kb.every(k => k >= 400 && k <= 1024), '全景圖 6 張,每張 0.4~1 MB:' + F.map((f, i) => f.slice(7, -5) + ' ' + kb[i].toFixed(0) + 'KB').join('、'));
+      const F = fs.readdirSync(path.join(root, 'img/pano')).filter(f => /\.webp$/.test(f)); const kb = F.map(f => fs.statSync(path.join(root, 'img/pano', f)).size / 1024);
+      ok(F.join() === 'yehliu_1_book.webp,yehliu_2_book.webp,yehliu_3_book.webp' && kb.every(k => k >= 400 && k <= 1024), '全景圖 3 張(繪本感),每張 0.4~1 MB:' + F.map((f, i) => f.slice(7, 8) + ' ' + kb[i].toFixed(0) + 'KB').join('、'));
     },
 
     async fps() {

@@ -2,9 +2,9 @@
 """野柳 360 全景樣板:用 Blender 的 Python 版(bpy)自己建模、算圖,不使用任何街景照片。
 
 用法(要先裝 bpy、pillow;bpy 5.3 要 Python 3.13):
-  python tools/pano/yehliu.py                        三站 × 兩種畫風,輸出到 img/pano/
+  python tools/pano/yehliu.py                        三站的繪本感(遊戲用的),輸出到 img/pano/
   python tools/pano/yehliu.py --quick                小圖、低取樣,只看構圖(輸出到 --out)
-  python tools/pano/yehliu.py --only 1:real,2:book   只算指定的站和畫風
+  python tools/pano/yehliu.py --only 1:book,2:real   只算指定的站和畫風(real 真實感遊戲沒有用,留著比較)
   參數:--out 資料夾  --width 3072  --samples 40  --raw 資料夾(留下未壓縮的 PNG)
 
 座標(公尺):+Y 往東南邊的海、-X 往岬角尖端(東北)、+Z 往上;海面 z=0。野柳的岩層向東南傾斜,
@@ -563,7 +563,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default=os.path.join(ROOT, 'img', 'pano')); ap.add_argument('--width', type=int, default=3072); ap.add_argument('--samples', type=int, default=40)
     ap.add_argument('--quick', action='store_true'); ap.add_argument('--only', default=''); ap.add_argument('--raw', default='')
     a = ap.parse_args(); w, sp = (1024, 12) if a.quick else (a.width, a.samples)
-    only = [(int(q.split(':')[0]), q.split(':')[1]) for q in a.only.split(',') if q] or [(i, s) for s in ('real', 'book') for i in STATIONS]
+    only = [(int(q.split(':')[0]), q.split(':')[1]) for q in a.only.split(',') if q] or [(i, 'book') for i in STATIONS]
     os.makedirs(a.out, exist_ok=True); tmp = tempfile.mkdtemp()
     if a.raw: os.makedirs(a.raw, exist_ok=True)
     for st in ('real', 'book'):
