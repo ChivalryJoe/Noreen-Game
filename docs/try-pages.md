@@ -6,7 +6,7 @@
 - 單一檔案版：`node tools/try_pack.js` 會產生一個 HTML，可以直接傳給別人打開。
 - 測試：`node tools/try_test.js [頁]`，`link` 測四頁互通。全部跑一次約 25 分鐘，可以拆開同時跑：`ZY=0`、`ZY=1` 只跑關、開注音；`RANCH=`、`TOWN=`、`CLINIC=` 只跑某幾段（段名看 `tools/try_test/<頁>.js`）。
 - 改了文字：跑 `try_test.js font` 看字型缺不缺字。缺的話用 `tools/font_extra.mjs` 重做，搬成 `try/NoreenTry.ttf`（那支工具會覆蓋 `fonts/NoreenRoundExtra.ttf`，要先還原正式檔），再改 `try/try.css` 的 `unicode-range`。
-- 還沒驗證：iPad 觸控手感、Safari、聲音、很多動物同時走的流暢度。診所和知識句的來源只看過搜尋摘要，放進正式遊戲前要對照原頁，診所最好請醫護看過。
+- 還沒驗證：iPad 觸控手感、Safari、聲音、很多動物同時走的流暢度。診所的醫療內容已打開原頁逐句核對（`docs/診所知識來源.md`），放進正式遊戲前最好再請醫護看過；牧場、農場、打工的知識句（`docs/小鎮知識句清單.md`）來源還只看過搜尋摘要。
 
 ## 原則（改這裡之前先看）
 
