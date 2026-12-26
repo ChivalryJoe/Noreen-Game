@@ -321,7 +321,7 @@ function map(o) {
     card = document.createElement('div'); card.className = 'say mcard';
     // 左右分欄:左邊只放文字、右邊只放按鈕,不會互相壓到;卡片從下往上長
     card.style.cssText = 'left:132px;top:auto;bottom:14px;width:760px;box-sizing:border-box;z-index:7;padding:10px 18px 14px 28px;display:flex;align-items:center;gap:16px';
-    card.innerHTML = `<div style="flex:1;min-width:0"><div style="font-size:34px"><b>${zh(l.n)}</b> ${done ? '✅' : ''}</div><div style="font-size:${o && o.note ? 20 : 24}px">${zh(blurbShort(l))}</div>${o && o.note ? `<div class="mnote">${zh(o.note(l))}</div>` : ''}</div><div class="mcb" style="flex:none;display:flex;flex-direction:column;gap:14px"></div>`;
+    card.innerHTML = `<div style="flex:1;min-width:0"><div style="font-size:34px"><b>${zh(l.n)}</b> ${done ? '✅' : ''}</div><div style="font-size:${o && o.note ? 20 : 24}px">${zh(blurbShort(l))}</div>${o && o.note ? `<div class="mnote">${zh(o.note(l))}</div>` : ''}${rateTxt(l.id) ? `<div class="mnote">${zh(rateTxt(l.id))}</div>` : ''}</div><div class="mcb" style="flex:none;display:flex;flex-direction:column;gap:14px"></div>`;
     const A = o ? o.act && o.act(l) : ['▶ 出發', () => runLevel(l)], go = A ? btn(A[0], 0, 0, () => A[1](l), 'go') : null;
     const more = btn('📖 完整介紹', 0, 0, () => { overlay(l.n, `<div style="font-size:26px;line-height:1.8">${zh(l.blurb)}</div>`, () => { }, '關閉'); say(l.blurb, 'guide'); }, ''); more.style.fontSize = '20px';
     [go, more].filter(Boolean).forEach(b => { b.style.position = 'static'; card.querySelector('.mcb').appendChild(b); }); sc.appendChild(card);

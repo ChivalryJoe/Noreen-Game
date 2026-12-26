@@ -623,7 +623,7 @@ function start() {
     if (!name) { SND.bad(); toast('請先輸入名字'); return; }
     loadSave(name).then(old => {
       if (old && old.corrupt) { SND.bad(); const ov = overlay('存檔讀不出來', `<div class="row">${zh('「' + name + '」的存檔讀不出來,沒有被刪掉。家長可以按住下面的按鈕 2 秒,從備份還原。')}</div><div style="text-align:center">${vaultBtn('vr', '♻️ 從備份還原')}</div>`); longPress(ov.querySelector('#vr'), () => vaultRestore(name)); return; }
-      if (old) { S = old; BK.base = old.t || 0; home(true); } else pick(name);
+      parentAsk(() => { if (old) { S = old; BK.base = old.t || 0; home(true); } else pick(name); });      // 家長密碼只在第一次問(tripparent.js)
     });
   }, 'big go'));
   if (list.length) {
@@ -994,7 +994,7 @@ function meet(loc) {
     });
     return;
   }
-  befriend(loc, meetPick(loc, nf), () => home());   // 一次通關只認識一位新朋友
+  befriend(loc, meetPick(loc, nf), here => here && home());   // 一次通關只認識一位新朋友
 }
 /** 認識一位新朋友:自我介紹 → 上色變貼紙 → 明信片。過關(meet)和旅行導演(tripdir.js)共用 */
 function befriend(loc, f, next) {
@@ -1002,7 +1002,7 @@ function befriend(loc, f, next) {
   if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
     if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); metAt(f, loc); save();
-    const sd = seedFriend(f, loc); toast('和' + F.n + '成為朋友了!' + sd, sd ? 3200 : undefined); setTimeout(next, sd ? 2600 : 1200);
+    const sd = seedFriend(f, loc); toast('和' + F.n + '成為朋友了!' + sd, sd ? 3200 : undefined); const sc = stage.firstChild; setTimeout(() => next(sc.isConnected), sd ? 2600 : 1200);      // 這段時間自己先離開了就傳 false
   })));
 }
 

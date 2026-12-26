@@ -507,7 +507,7 @@ const isPet = f => /^(cat|dog)/.test(f);
 const isStill = f => !!FRIENDS[f].plant || ['pen', 'cabbage', 'oyster', 'giantclam', 'anemone', 'staghornCoral', 'brainCoral'].includes(f);      // 不會走路的:只打招呼,不帶路、不同行
 const metOf = f => { const M = S.met = S.met || {}; return M[f] = M[f] || { a: [], n: 0 }; };
 /** 記下在哪個景點遇過這位朋友 */
-const metAt = (f, loc) => { const m = metOf(f); if (loc && !m.a.includes(loc.id)) m.a.push(loc.id); return m; };
+const metAt = (f, loc) => { const m = metOf(f); if (loc && !m.a.includes(loc.id)) m.a.push(loc.id); if (loc) trNote('met', f); return m; };
 const meetLine = (f, loc) => MEET_AT[loc.id + ':' + f] || MEET[f] || (l => l[hashStr(f) % l.length])(MEET_PET[/^cat/.test(f) ? 'cat' : 'dog']);
 /** 這次認識哪一位新朋友:正在幫忙的、老朋友說過的優先,再來是當地的生物,最後才是品種貓狗;同一類裡隨機 */
 function meetPick(loc, nf) {

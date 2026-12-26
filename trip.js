@@ -531,6 +531,7 @@ function trChoose(o = {}) {
   else {
     alt.append(trB('🗺️ 自己排', () => trMap({ ids: [], days: H.days, way: {}, stays: {}, back: 'save', twd: H.twd })));
     if (typeof tourList === 'function') alt.append(trB('🧭 跟團', () => trTours(H)));
+    alt.append(trB('📕 旅行護照', () => passport(() => trChoose())));
     alt.append(trB('📅 本週推薦', () => { const w = trWeek(), D = { ids: w.ids.slice(), days: w.d, way: {}, stays: {}, back: 'save', twd: 0 }, p = trMake(D), q = trQuote(p), n = trSplit(0, q).total; D.twd = Math.min(wallet().twd, Math.max(n, H.twd)); trWeekShow(w, D, n); }));
   }
   draw(); purseBtn(sc); say(debt ? '先把銀行的錢還[ㄏㄨㄢˊ]完,才能去遠的地方。' : '想去哪裡玩?', 'guide');
@@ -659,7 +660,7 @@ function tripRoad() {
     if (ws.length > 1) { const b = trB('換車', () => trWayPick({ kind: 'go', to: l.n, w }, ws, v => { const p = trRest(); p.stops[0] = Object.assign({}, s, { way: v }); const f = () => { const r = trReplan(p); if (r.ok) tripRoad(); else if (r.lack) trShort({ k: 'car', label: '換車' }, r, f); }; f(); }, v => TR_PM - now - trMins(ws.find(x => x.way === v)))); N.appendChild(b); }
   } else box('都玩過了', '回家吧!', '🏠', t.back.twd || t.back.jpy ? `回家的車錢 ${trFmt(t.back)},已經留好了。` : '家人在等我們。', trB('🏠 回家', () => tripBack(), 'big go'));
   if (!(t.tour && !t.tour.day)) al.append(trB('🗺️ 換行程', () => trPlan(trMid())));
-  if (here && isJapanLoc(here) && !t.tour && typeof tourList === 'function') { const L = tourList({ home: homeArea(), here, jp: true }).filter(T => T.c === 'jpy'); if (L.length) al.append(trB('🧭 一日團', () => trDayTour(L))); }
+  if (isJapanLoc(a) && !t.tour && typeof tourList === 'function') { const L = tourList({ home: homeArea(), here: a, jp: true }).filter(T => T.c === 'jpy'); if (L.length) al.append(trB('🧭 一日團', () => trDayTour(L))); }
   al.append(trB('🛋️ 休息一下', () => { t.rest = 1; save(); const m = '先休息一下。下次按「旅行去!」,就從這裡接著走。'; home(); toast(m, 2800); say(m, 'guide'); })); if (night || s) al.append(trB('🏠 回家', () => tripBack()));
   purseBtn(sc); say(night ? '今晚住哪裡?' : s ? `下一站,${l.n}!` : '都玩過了,回家吧!', 'guide');
 }

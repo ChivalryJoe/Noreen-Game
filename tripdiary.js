@@ -109,7 +109,7 @@ function dyBody(p, avg) {
   return `${avg || mood || fav ? `<div class="dy-top">${avg ? `<span>${zh('我的評分')} <b>★ ${avg.toFixed(1)}</b></span>` : ''}${mood ? `<span>${mood[0]} ${zh(mood[1])}</span>` : ''}${fav ? `<span>❤️ ${zh('最喜歡' + locBy(fav).n)}</span>` : ''}</div>` : ''}
     ${p.route.filter(r => p.star[r]).map(r => `<div class="row dy-rw"><span>${zh(locBy(r).n)}</span>${dyStars(p.star[r][0])}<small>${zh(p.star[r][1].map(i => DY_TAG[i]).join('、'))}</small></div>`).join('')}
     ${T ? row(`跟著${guName(T.g)}去玩。` + (T.n ? `這是第 ${T.n} 次走完${guName(T.g)}的團。` : '') + (T.gift ? `得到「${guName(T.g)}的導遊旗」,可以放在家裡。` : '') + (T.pal ? `你們變成朋友了!` : '')) : ''}
-    ${dySec('認識的朋友', dyF(p.met))}${dySec('明信片', dyPics(p.cards.filter(k => S.cards[k] && S.cards[k].svg).slice(0, 12).map(k => dyPic(`<svg viewBox="0 0 600 400" width="150" height="100" class="frame" data-sa="0">${S.cards[k].svg}</svg>`, S.cards[k].t))))}
+    ${dySec('遇到的朋友', dyF(p.met))}${dySec('明信片', dyPics(p.cards.filter(k => S.cards[k] && S.cards[k].svg).slice(0, 12).map(k => dyPic(`<svg viewBox="0 0 600 400" width="150" height="100" class="frame" data-sa="0">${S.cards[k].svg}</svg>`, S.cards[k].t))))}
     ${dySec('植物卡', dyF(p.plant))}${dySec('吃了什麼', dyPics(p.ate.map(n => dyPic(`<i class="dy-ic">${ico(n)}</i>`, n))))}${dySec('買了什麼', p.buy.length ? row(p.buy.join('、')) : '')}
     ${dySec('預算和花費', `<div class="row tr-r tr-kv"><span>${zh('原本的預算')}</span><b>${zh(dyFmt(p.plan))}</b></div><div class="row tr-r tr-kv"><span>${zh('實際花了')}</span><b>${zh(dyFmt(tot))}</b></div>` + (cats.length ? `<div class="dy-bars">${cats.map(k => `<div><span>${zh(DY_CAT[k])}</span><u><i style="width:${Math.max(3, dyTwd(p.spent[k], p) / max * 100)}%"></i></u><b>${zh(dyFmt(p.spent[k]))}</b></div>`).join('')}</div>` + row(`${DY_CAT[top]}花最多。`) : ''))}
     ${p.add.wallet ? row(`路上從錢包多加了 ${dyFmt(p.add.wallet)}。`) : ''}${p.add.bank ? row(`路上從提款機領了 ${dyFmt(p.add.bank)}。`) : ''}
@@ -171,7 +171,7 @@ function dyDraw(g, p, pics) {
   let y = wrap('家 → ' + dyNames(p.route).join(' → ') + ' → 家', 60, 696, 960, 32, 3);
   const R = p.route.filter(r => p.star[r]).slice(0, 6); R.forEach((r, i) => { const x = 60 + i % 2 * 490, Y = y + 8 + (i >> 1) * 62; box(x, Y - 38, 470, 54, '#fff'); T(locBy(r).n.slice(0, 7), x + 20, Y, 28); for (let k = 0; k < 5; k++) star(x + 280 + k * 36, Y - 10, 16, k < p.star[r][0] ? '#ffb400' : '#e6dcc4'); }); y += Math.ceil(R.length / 2) * 62 + 14;
   const a = dyTrip(p), m = DY_MOOD[p.mood], fv = dyFav(p), L = [a ? `我的評分 ${a.toFixed(1)}` : '', m ? `心情:${m[1]}` : '', fv ? `最喜歡:${locBy(fv).n}` : ''].filter(Boolean); if (L.length) y = wrap(L.join('   '), 60, y + 10, 960, 32, 1, '#c2571a');
-  const met = p.met.filter(f => FRIENDS[f]).map(f => FRIENDS[f].n); if (met.length) y = wrap('認識了:' + met.join('、'), 60, y + 6, 960, 30, 2); if (p.ate.length) y = wrap('吃了:' + p.ate.join('、'), 60, y + 6, 960, 30, 2);
+  const met = p.met.filter(f => FRIENDS[f]).map(f => FRIENDS[f].n); if (met.length) y = wrap('遇到了:' + met.join('、'), 60, y + 6, 960, 30, 2); if (p.ate.length) y = wrap('吃了:' + p.ate.join('、'), 60, y + 6, 960, 30, 2);
   const h = Math.min(260, H - 60 - y); if (h > 90) pics.forEach((im, i) => { const w = Math.min(h * 1.5, 310), z = w / 1.5; g.drawImage(im, W / 2 - (pics.length * (w + 15) - 15) / 2 + i * (w + 15), y, w, z); });
   if (p.route.some(r => isJapanLoc(locBy(r)))) T('地圖出處:日本國土地理院「日本地球地圖」,經過簡化', W / 2, H - 22, 20, '#a08a5a', 'center');
 }

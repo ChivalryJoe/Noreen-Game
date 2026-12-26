@@ -24,7 +24,7 @@ run('flow', async ({ open, ok, wait }) => {
     await pg.evaluate(() => advGo(trHere(), 'quiz')); ok(await talk(() => !!document.querySelector('#cmp') && !document.querySelector('.overlay') && !!(S.played || {})[S.trip.at]), N + ':過關後回到景點頁');
     await pg.evaluate(() => map()); ok(await wait(pg, () => !!document.querySelector('.tr-road')), N + ':地圖按鈕回到行程'); await fit('行程');
     for (let i = 0; i < 4 && await pg.evaluate(() => S.trip && S.trip.stops.some(s => !s.in)); i++) { await pg.evaluate(() => tripRoad()); await tap('▶出發'); if (!await talk(() => !!document.querySelector('#cmp') && !document.querySelector('.overlay'))) break; }
-    await pg.evaluate(() => tripRoad()); await tap('🏠?回家'); ok(await talk(() => !S.trip && !!S.trips && S.trips.length === 1), N + ':回到家,旅行收進日記'); await pg.waitForTimeout(600); await fit('日記');
+    await pg.evaluate(() => tripRoad()); await tap('^回家$'); ok(await talk(() => !S.trip && !!S.trips && S.trips.length === 1), N + ':回到家,旅行收進日記'); await pg.waitForTimeout(600); await fit('日記');
     r = await pg.evaluate(() => ({ t: S.trips[0], txt: __T(stage).length })); ok(r.t && r.t.route.length >= 1 && r.txt > 20, `${N}:日記有內容 ${JSON.stringify(r.t).slice(0, 220)}`);
     await pg.evaluate(() => { document.querySelectorAll('.overlay').forEach(o => o.remove()); home(); }); ok(await wait(pg, () => !!__b('旅行去')), N + ':回到主畫面'); ok(!bad.length, N + ':整條路按鈕都沒有超出畫面 ' + bad.join('、')); ok(!er.length, N + ':沒有錯誤 ' + er.slice(0, 4).join(' | ')); await cx.close();
   };
