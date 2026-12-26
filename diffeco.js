@@ -1,30 +1,7 @@
 'use strict';
-/* ===== 生態觀察家(找不同)的另外兩種回合:誰不屬於這裡 / 相似物種大比對,加上「成長變化」的知識差異 =====
-   minigames.js 的 GAMES.diff 依關卡輪流呼叫;io = { cnt(找到, 總數), miss(), win() } */
+/* ===== 生態觀察家(找不同)的另一種回合:相似物種大比對,加上「成長變化」的知識差異 =====
+   minigames.js 的 GAMES.diff 依關卡呼叫;io = { cnt(找到, 總數), miss(), win() } */
 const ECO = {};
-
-// ---- 誰不屬於這裡:每個棲地有 ok 清單 [表情, 名稱]、特別的外人 bad [表情, 說明](外來種、垃圾、住錯地方)、一般的外人 out(說明在 ECO.OUT) ----
-// out 只放「野外真的不會出現在這個棲地」的:青蛙、蛇、鳥、螃蟹、狐狸這類跨棲地的動物不要放;例外很多(紐西蘭有住森林的企鵝、海邊有仙人掌、非洲有沙漠象),加新的要先查證
-ECO.OUT = { '🐙': '章魚住在海裡', '🦑': '魷魚住在海裡', '🐋': '鯨魚住在大海裡', '🦈': '鯊魚住在大海裡', '🦞': '龍蝦住在海底', '🪸': '珊瑚是住在海裡的動物', '🐠': '這種熱帶魚住在海裡的珊瑚礁',
-  '🐪': '駱駝住在乾乾的沙漠', '🐻‍❄️': '北極熊住在冰天雪地的北極', '🐘': '大象住在非洲和亞洲的草原或森林', '🦒': '長頸鹿住在非洲的草原', '🦓': '斑馬住在非洲的草原', '🐨': '無尾熊住在澳洲的尤加利樹林', '🐼': '大貓熊住在中國的高山竹林',
-  '🌵': '仙人掌大多長在乾燥的地方', '🪷': '荷花長在淡水的池塘裡', '🌾': '稻子大多種[ㄓㄨㄥˋ]在有水的田裡', '🌴': '椰子樹長在溫暖的熱帶', '🧊': '冰山漂在寒冷的海上' };
-ECO.HAB = [
-  { n: '稻田', out: ['🐙', '🦑', '🪸', '🐪', '🐻‍❄️', '🌵', '🐨', '🦒'], bg: ['#cdeeff', '#b9e08e'], ok: [['🌾', '稻子'], ['🐸', '青蛙'], ['🦆', '鴨子'], ['🐟', '泥鰍'], ['🦗', '蟋蟀'], ['🐦', '白鷺鷥'], ['🐛', '毛毛蟲'], ['🐍', '蛇']],
-    bad: [['🐌', '福壽螺是從南美洲來的外來種,會啃食稻苗,不屬於台灣的稻田。'], ['🐧', '企鵝幾乎都住在南半球的海邊,稻田裡找不到企鵝。'], ['🦈', '鯊魚住在大海裡,稻田的水太淺了。']] },
-  { n: '墾丁海灘', out: ['🐨', '🐼', '🦒', '🦓', '🐘', '🪷', '🧊'], bg: ['#bfe9ff', '#f6e2a8'], ok: [['🦀', '螃蟹'], ['🐚', '貝殼'], ['🌴', '椰子樹'], ['🐢', '海龜'], ['🦅', '老鷹'], ['🏖️', '沙灘']],
-    bad: [['🐧', '企鵝幾乎都住在南半球,墾丁在北半球,海邊沒有野生的企鵝。'], ['🐻‍❄️', '北極熊住在冰天雪地的北極,不住在墾丁。'], ['🐪', '駱駝住在乾乾的沙漠,不住在海邊。']] },
-  { n: '海底', out: ['🐪', '🦒', '🦓', '🐨', '🐼', '🌵', '🪷'], bg: ['#7fd3f0', '#2f8fc2'], ok: [['🐠', '熱帶魚'], ['🐙', '章魚'], ['🪸', '珊瑚'], ['🐢', '海龜'], ['🐡', '河豚'], ['🦑', '魷魚'], ['🐚', '貝殼'], ['🐟', '魚']],
-    bad: [['🛍️', '塑膠袋飄在海裡,海龜會把它當成水母吃下去,很危險。'], ['🐘', '大象住在陸地上,不會潛到海底。'], ['🐿️', '松鼠住在森林的樹上,不會游到海底。']] },
-  { n: '森林', out: ['🦑', '🐋', '🐠', '🦞', '🐪', '🧊'], bg: ['#d9f2c8', '#6fb26a'], ok: [['🌲', '大樹'], ['🦌', '鹿'], ['🐿️', '松鼠'], ['🦉', '貓頭鷹'], ['🍄', '野菇'], ['🐗', '山豬'], ['🦊', '狐狸'], ['🐦', '小鳥']],
-    bad: [['🐙', '章魚住在海裡,森林裡沒有章魚。'], ['🪸', '珊瑚是住在海裡的動物,森林裡沒有珊瑚。'], ['🦈', '鯊魚住在海裡,森林裡沒有那麼多水。']] },
-  { n: '沙漠', out: ['🐙', '🦈', '🪸', '🐋', '🌾', '🐼', '🐻‍❄️'], bg: ['#ffe9b8', '#e8c47c'], ok: [['🌵', '仙人掌'], ['🐪', '駱駝'], ['🦂', '蠍子'], ['🦎', '蜥蜴'], ['🐍', '蛇']],
-    bad: [['🐟', '魚要住在水裡,沙漠裡幾乎沒有水,魚活不了[ㄌㄧㄠˇ]。'], ['🪷', '荷花要長在水裡,沙漠太乾了,荷花活不了[ㄌㄧㄠˇ]。'], ['🐠', '這種熱帶魚住在海裡的珊瑚礁,不住在沙漠。']] },
-  { n: '北極', out: ['🐪', '🐘', '🦒', '🐨', '🐠', '🌵', '🌴', '🪷'], bg: ['#e8f6ff', '#c9e4f4'], ok: [['🐻‍❄️', '北極熊'], ['🦭', '海豹'], ['🐋', '鯨魚'], ['🦊', '北極狐'], ['🧊', '冰山']],
-    bad: [['🐧', '企鵝住在南極那一邊,北極沒有企鵝喔。'], ['🐒', '猴子大多住在溫暖的森林,北極太冷,也沒有樹可以爬。'], ['🦜', '鸚鵡住在溫暖的熱帶森林,不住在北極。']] },
-  { n: '池塘', out: ['🦈', '🐙', '🦑', '🪸', '🐋', '🐻‍❄️', '🐨', '🌵'], bg: ['#d6f0ff', '#9fd4a0'], ok: [['🐸', '青蛙'], ['🪷', '荷花'], ['🦆', '鴨子'], ['🐟', '魚'], ['🐢', '烏龜'], ['🦋', '蝴蝶'], ['🦐', '米蝦']],
-    bad: [['🐪', '駱駝住在沙漠,池塘不是牠的家。'], ['🐧', '企鵝幾乎都住在南半球的海邊,池塘裡沒有企鵝。'], ['🐠', '這種熱帶魚住在鹹鹹的海裡,不能在淡水的池塘裡生活。']] }
-];
-ECO.GEN = [['🛍️', '塑膠袋不屬於大自然,要帶走,乾淨的還可以回收。'], ['🥤', '飲料杯不屬於大自然,要帶走,沖乾淨拿去回收。'], ['🥫', '鐵罐不屬於大自然,要帶走,沖乾淨拿去回收。'], ['🧴', '塑膠瓶不屬於大自然,要帶走,沖乾淨拿去回收。']];
 
 // ---- 成長變化:左邊是前一個樣子,右邊是後一個樣子(「找不同」裡的知識型差異)----
 ECO.STG = [['🐛', '🦋', '毛毛蟲會變成蝴蝶,中間要先結成蛹。'], ['🥚', '🐥', '小雞是從蛋裡孵出來的。'], ['🌱', '🌳', '小樹苗慢慢長大,會變成大樹。'],
@@ -58,45 +35,6 @@ ECO.SIM = [
 ];
 
 const _eh = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-
-/* ---------- 誰不屬於這裡 ---------- */
-ECO.roundB = (play, sp, io) => {
-  const h = rand(ECO.HAB), n = Math.min(sp.n || 3, 7), size = sp.sm ? 46 : 62, W = 820, H = 380, cross = h.out.map(e => [e, `${ECO.OUT[e]},不屬於${h.n}。`]);
-  const pool = [...shuffle(h.bad).slice(0, Math.ceil(n / 2)), ...shuffle(ECO.GEN).slice(0, 1), ...shuffle(cross)], bad = [];
-  pool.forEach(b => { if (bad.length < n && !bad.some(x => x[0] === b[0])) bad.push(b); });
-  const ok = shuffle(h.ok).concat(shuffle(h.ok)).slice(0, Math.min(10, 6 + Math.floor(n / 2)));      // 同一種可以出現兩三次,畫面比較熱鬧
-  const cols = 6, rows = 3, cells = shuffle([...Array(cols * rows).keys()]).slice(0, ok.length + bad.length), items = [];
-  [...ok.map(o => ({ e: o[0], nm: o[1], bad: 0 })), ...bad.map(b => ({ e: b[0], fact: b[1], bad: 1 }))].forEach((it, i) => {
-    const c = cells[i]; it.x = (c % cols + .5) * W / cols + rnd(-14, 14); it.y = 40 + (Math.floor(c / cols) + .5) * (H - 50) / rows + rnd(-8, 8); items.push(it);
-  });
-  const found = new Set(), total = bad.length;
-  play.insertAdjacentHTML('afterbegin', `<div style="position:absolute;left:102px;top:70px;width:${W}px;height:${H}px;border-radius:18px;overflow:hidden;border:5px solid #5a4a3a">
-    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${h.bg[0]}"/><stop offset="1" stop-color="${h.bg[1]}"/></linearGradient></defs>
-    <rect width="${W}" height="${H}" fill="url(#hg)"/><ellipse cx="410" cy="${H}" rx="520" ry="70" fill="#000" opacity=".08"/>
-    <text x="16" y="36" font-size="28" font-weight="bold" fill="#3b3226" opacity=".8">${h.n}</text>
-    ${items.map(it => `<text x="${it.x}" y="${it.y + size * .33}" font-size="${size}" text-anchor="middle">${it.e}</text>`).join('')}</svg></div>`);
-  const svg = play.querySelector('svg');
-  svg.onpointerdown = e => {
-    if (found.size === total) return;      // 全部找到了:等說明念完的時候亂點,不算失誤
-    const [x, y] = svgPoint(svg, e, W, H); let best = null, bd = 1e9;
-    items.forEach(it => { const d = Math.hypot(it.x - x, it.y - y); if (d < size * .7 && d < bd && !it.gone) { bd = d; best = it; } });
-    if (!best) { if (perfMiss()) SND.soft(); return; }
-    if (best.bad) {
-      best.gone = 1; found.add(best); SND.pop();
-      svg.insertAdjacentHTML('beforeend', `<circle cx="${best.x}" cy="${best.y}" r="${size * .62}" fill="none" stroke="#2ecc71" stroke-width="6"/>`);
-      toast(best.fact, 3600); say(best.fact); io.cnt(found.size, total);
-      if (found.size === total) { SND.ok(); whenVoiceDone(() => vTimeout(io.win, 600)); }
-    } else {
-      perfMiss(); SND.soft(); const t = `${best.nm}沒有放錯,這裡本來就有喔。`; toast(t, 2600); say(t);
-    }
-  };
-  io.cnt(0, total); io.say(`這裡是${h.n}。找出${total}個不屬於這裡的東西!`);
-  return { hint() {
-    const b = items.find(it => it.bad && !it.gone); if (!b) return;
-    svg.insertAdjacentHTML('beforeend', `<circle class="hn" cx="${b.x}" cy="${b.y}" r="${size * .8}" fill="none" stroke="#ffb02e" stroke-width="6" stroke-dasharray="8"/>`);
-    vTimeout(() => svg.querySelectorAll('.hn').forEach(c => c.remove()), 2000); say('看看橘色圈圈的地方');
-  }, items, habitat: h };
-};
 
 /* ---------- 相似物種大比對:把特徵配給對的動物 ---------- */
 ECO.roundC = (play, sp, io) => {

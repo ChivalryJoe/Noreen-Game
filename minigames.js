@@ -321,8 +321,8 @@ GAMES.diff = (play, done, loc, Ls) => {
   const STICK = ['🎈', '🐦', '🦋', '⭐', '🌸', '🍎', '🐞', '🎀', '🍄', '🐝'], NEWC = ['#e53935', '#1e88e5', '#ffd54f', '#8e24aa', '#26a69a', '#ff7043'];
   const cdif = (p, q) => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(p.slice(i, i + 2), 16) - parseInt(q.slice(i, i + 2), 16)), 0);      // 兩個顏色差多少:太像的(黃太陽換成同一種黃)看不出來,不能選
   const MIRR = ['🐦', '🐟', '🐌', '🦆', '🐢', '🐇', '🦒', '🐿️', '🐊', '🦜', '🐳', '🐕'];      // 左右不對稱的圖,照鏡子才看得出來
-  // 回合計畫:出門冒險每個小關一輪(依序換玩法);遊戲廳一關三輪,a 找不同 / b 誰不屬於這裡 / c 相似物種大比對
-  const plan = Ls.length > 1 ? Ls.map((sp, i) => ({ s: sp, m: 'abc'[i % 3] })) : [...(Ls[0].m || 'abc')].map(m => ({ s: Ls[0], m }));
+  // 回合計畫:出門冒險每個小關一輪(依序換玩法);遊戲廳一關兩輪,a 找不同 / c 相似物種大比對
+  const plan = Ls.length > 1 ? Ls.map((sp, i) => ({ s: sp, m: 'ac'[i % 2] })) : [...(Ls[0].m || 'ac')].map(m => ({ s: Ls[0], m }));
   const RS = loadResume(); let r = RS ? Math.min(RS.r || 0, plan.length - 1) : 0, found, diffs, stopped = false, cur = null, zoom = 1, stg = null;
   function build(sp) {        // 依這一關的種類,在右邊那張圖做出 n 個不一樣的地方
     const n = sp.n || 5, ks = [...(sp.k || 'chs')], fs = sp.sm ? 28 : 40, L = play.querySelectorAll('svg')[0], R = play.querySelectorAll('svg')[1];
@@ -359,7 +359,7 @@ GAMES.diff = (play, done, loc, Ls) => {
     const io = { win, say, cnt: (f, t) => { const e = document.getElementById('cnt'); if (e) e.innerHTML = (plan.length > 1 && mode !== 'c' ? zh('第' + (r + 1) + '輪') + '/' + plan.length + '  ' : '') + (mode === 'c' ? '' : zh('找到')) + ` ${f}/${t}`; } };
     const cntDiv = `<div class="say" id="cnt" style="${mode === 'c' ? 'left:468px;top:110px;width:88px;padding:0;text-align:center;font-size:30px' : 'left:300px;top:470px;font-size:28px;padding:0 24px'}"></div>`;
     if (mode !== 'a') {
-      play.innerHTML = cntDiv; cur = mode === 'b' ? ECO.roundB(play, sp, io) : ECO.roundC(play, sp, io); return;
+      play.innerHTML = cntDiv; cur = ECO.roundC(play, sp, io); return;
     }
     const zw = x => `<div class="zw" style="position:absolute;left:${x}px;top:70px;width:480px;height:320px;overflow:hidden;border-radius:10px">${pic()}</div>`;
     play.innerHTML = zw(20) + zw(524) + cntDiv + `<button id="zbtn" style="position:absolute;left:20px;top:466px;font-size:26px;padding:4px 18px;border-radius:20px;border:4px solid #8a6d3b;background:#fff">🔍 放大</button>`;

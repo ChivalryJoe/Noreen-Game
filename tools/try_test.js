@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const root = path.join(__dirname, '..'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json' };
 const A = process.argv.slice(2), si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'ranch', 'farm', 'craft', 'town', 'clinic', 'link'], want = A.length ? A : all;
 const OVER = {}, LONE = ['safe', 'entry', 'font'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
-const serve = () => new Promise(res => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); } fs.readFile(f.endsWith('/') ? f + 'index.html' : f, (e, b) => { const o = OVER[path.relative(root, f)]; if (o) b = o; r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'text/html' }); r.end(b); }); }).listen(0, () => res(s)); });
+const serve = () => new Promise(res => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); } fs.readFile(/[\\/]$/.test(f) ? f + 'index.html' : f, (e, b) => { const o = OVER[path.relative(root, f).replace(/\\/g, '/')]; if (o) b = o; r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'text/html' }); r.end(b); }); }).listen(0, () => res(s)); });
 (async () => {
   const s = await serve(), url = `http://localhost:${s.address().port}/`, b = await chromium.launch(); let bad = 0, n = 0;
   for (const name of want) {

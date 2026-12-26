@@ -23,7 +23,7 @@ const GAME_ORDER = ['quiz', 'photo', 'foodchain', 'colorzzle', 'sokoban', 'bubbl
 const GAME_OUT = { lights: () => mgList('stars'), cooking: () => { home(); cookMenu(); }, quiz: () => { home(); collection(); } };
 // 出門冒險選單的說明(只放目前可以在冒險玩的遊戲);改版的遊戲在自己那一批更新說明
 const GAME_DESC = {
-  diff: '找不同、誰不屬於這裡、相似物種比一比,三種玩法輪流', quiz: '答對題目、揭開線索,猜出神祕生物', bridge: '畫線擋住虎頭蜂,保護小鰻', ferry: '划船載動物過河,別讓天敵單獨在一起',
+  diff: '找不同、相似物種比一比,還有物種鑑定員', quiz: '答對題目、揭開線索,猜出神祕生物', bridge: '畫線擋住虎頭蜂,保護小鰻', ferry: '划船載動物過河,別讓天敵單獨在一起',
   photo: '抓準動物特徵動作的瞬間拍照', foodchain: '連起陸地、海洋和深海的食物鏈', cooking: '記住食譜,用切、攪、揉的手勢做料理', guard: '蓋塔、帶英雄,把害蟲捉起來送走',
   sokoban: '把寄居蟹推進大小剛好的殼', bubble: '同色三顆泡泡連在一起就破掉', colorzzle: '交換顏色,調出 12 種顏色的植物'
 };
