@@ -195,8 +195,8 @@ function bankFixed(n, c = 'twd') {      // 還在借錢時,台幣和日圓都不
   const B = bank(), A = acctOf(c); n = Math.floor(n); if (!(n > 0) || A.bal < n || B.loan || B.debt > 0) return false;
   A.bal -= n; A.fixed.push({ amt: n, start: gDay(), due: numDay(dayNum(gDay()) + FIXED_DAYS) }); pbook('轉定期', -n, FIXED_DAYS + ' 天後到期', 0, c); return true;
 }
-function bankBorrow(n) {
-  const B = bank(); n = Math.floor(n); if (!(n > 0) || n > LOAN_MAX || B.loan || B.debt > 0) return false;
+function bankBorrow(n, home) {      // home:旅行回家的車票,可以超過平常的上限;能不能借的規則在 trip.js loanCheck
+  const B = bank(); n = Math.floor(n); if (!loanCheck(n, home).ok) return false;
   B.loan = { amt: n, owe: loanOwe(n), due: numDay(dayNum(gDay()) + LOAN_DAYS) };
   B.bal += n; pbook('借錢', n, LOAN_DAYS + '天內要還 ' + B.loan.owe); return true;      // 借到的錢直接存進活期,存摺餘額才對得起來
 }
@@ -235,16 +235,19 @@ function walletMenu() {
     ${B.loan || B.debt ? `<div class="row" id="wloan" style="font-size:20px;background:#ffe0e0;cursor:pointer;line-height:1.7"><div style="flex:1;min-width:0">${B.loan
       ? zh('還要還 ' + money(B.loan.owe) + '(' + (dueLeft(B.loan.due) > 0 ? '還剩 ' + dueLeft(B.loan.due) + ' 天,' + B.loan.due.slice(5).replace('-', '/') + ' 到期' : '今天到期') + ')') + '<br>' + zh('💡 時間到如果還沒還,會自動從「銀行存款」扣錢喔!')
       : zh('還欠銀行 ' + money(B.debt)) + '<br>' + zh('💡 之後賺到的錢,會先拿一半來還喔!')}</div><b style="flex:none;color:#c0392b;white-space:nowrap">${zh('去還錢')} ＞</b></div>` : ''}
-    <div style="font-size:19px;margin-top:6px">${zh('日圓只能在日本景點的伴手禮店用;回台灣可以留著下次用,或到銀行換回台幣。')}</div>`, () => { if (typeof home === 'function') home(); }, '回主畫面');
+    ${famOwe() > 0 ? `<div class="row" id="wfam" style="font-size:20px;background:#fff0e0;cursor:pointer"><div style="flex:1;min-width:0">👪 ${zh('跟家人借的:還有 ' + money(famOwe()))}</div><b style="flex:none;color:#c0392b;white-space:nowrap">${zh('還錢')} ＞</b></div>` : ''}
+    <div style="font-size:19px;margin-top:6px">${zh('日圓在日本旅行的時候用;回台灣可以留著下次用,或到銀行換回台幣。')}</div>`, () => { if (typeof home === 'function') home(); }, '回主畫面');
   o.querySelector('.pf').prepend(btn('🏦 銀行', 0, 0, () => { o.remove(); bankMenu(); }, 'go'));
   const wl = o.querySelector('#wloan'); if (wl) wl.onclick = () => { SND.pop(); o.remove(); bankMenu('loan'); };      // 點整條就到銀行的借錢(還款)頁
+  const wf = o.querySelector('#wfam'); if (wf) wf.onclick = () => { SND.pop(); o.remove(); famBack(() => walletMenu()); };
   say('這是我的錢包', 'guide');
 }
 let FX_FLIP = false;      // 匯率顯示方式:false = 1 台幣 = ? 円;true = 1 円 = ? 台幣(按 ⇄ 切換)
 function bankMenu(tab = 'acct', cur = 'twd') {      // cur:存提款頁與存摺頁看台幣('twd')或日圓('jpy')
   bankAccrue(); save();
   const B = bank(), W = wallet(), r = fxRate(), wk = fxWeek(), jp = cur === 'jpy', u = jp ? '円' : '元';
-  const tabs = [['acct', '🏦 存提款'], ['fx', '💱 換匯'], ['loan', '🤝 借錢'], ['book', '📒 金流']];
+  const tabs = [['acct', '🏦 存提款'], ['fx', '💱 換匯'], ['loan', '🤝 借錢'], ['book', '📒 金流']].filter(t => t[0] !== 'loan' || !S.settings.noLoan || bankOwe());      // 家長關掉借錢:藏起來,已經欠的照樣能還
+  if (!tabs.some(t => t[0] === tab)) tab = 'acct';
   const rateTxt = () => zh(FX_FLIP ? '1 円 = ' + (1 / r).toFixed(2) + ' 台幣' : '1 台幣 = ' + r + ' 円');
   const rateRow = (lb, fs = 22) => `<div class="row bkrate" style="font-size:${fs}px">${zh(lb)}<span class="rtxt">${rateTxt()}</span><button class="qb rflip">${zh('⇄ 切換')}</button></div>`;
   // 匯率走勢圖:跟著 ⇄ 切換,畫「1 台幣 = ? 円」或倒數「1 円 = ? 台幣」
@@ -304,7 +307,7 @@ function bankMenu(tab = 'acct', cur = 'twd') {      // cur:存提款頁與存摺
     } else {
       body += line('借多少', 'lo', '元', 'borrow', '借', '最多 ' + LOAN_MAX + ' 元') +
         `<div class="row" id="lcalc" style="font-size:22px;background:#e8f6ff"></div>` +
-        `<div style="font-size:20px;line-height:1.7">${zh('借錢 7 天內要還,而且要多付一點「利息」,先想好怎麼還再借喔!')}</div>`;
+        `<div style="font-size:20px;line-height:1.7">${zh('借錢 7 天內要還,而且要多付一點「利息」,先想好怎麼還再借喔!還清以前,只能去自己住的那一區。')}</div>`;
     }
     body += `<div class="row" style="display:block;font-size:20px;background:#fff7d6">${zh('💡 借的錢還沒還清以前,活期存款不會有利息。')}</div>`;
   } else {
@@ -322,12 +325,13 @@ function bankMenu(tab = 'acct', cur = 'twd') {      // cur:存提款頁與存摺
       body += line('🎯 存錢目標:', 'goal', '元', 'goal', '設定', goal ? '目標進度:已存 ' + Math.min(sav, goal) + ' / ' + goal + ' 元' + (sav >= goal ? ' 🎉 達成了!' : '') : '', false, [10, 50]);
     }
     // 明細:項目只放 2 字分類 ▾,點一下展開完整說明
-    const CAT = { 存入: '存款', 領出: '提款', 借錢: '借款', 還錢: '還款', 用存款還錢: '還款', 借款到期扣款: '還款', 自動還借款: '還款', 換日圓: '換匯', 日圓換回: '換匯', 活期利息: '利息', 定期到期: '利息', 轉定期: '定期' };
+    const CAT = { 跟家人借: '借款', 還家人錢: '還款', 存入: '存款', 領出: '提款', 借錢: '借款', 還錢: '還款', 用存款還錢: '還款', 借款到期扣款: '還款', 自動還借款: '還款', 換日圓: '換匯', 日圓換回: '換匯', 活期利息: '利息', 定期到期: '利息', 轉定期: '定期' };
     const left = n => n === '還清了' ? '已經還清了' : (n || '').replace(/還差 (\d+)/, '還差 $1 元');
     const yen = x => x.jm || +((x.note || '').match(/(\d+) 円/) || [0, 0])[1] * (x.t === '換日圓' ? 1 : -1);
     const rate = x => ((x.note || '').match(/匯率 ([\d.]+)/) || [0, '?'])[1];
     const U = x => x.c === 'jpy' ? '円' : '元';
     const DETAIL = {
+      跟家人借: x => `家人先幫忙付 ${x.amt} 元${x.jm ? '和 ' + x.jm + ' 円' : ''}(${x.note}),放進錢包;沒有利息,但是要還`, 還家人錢: x => `還家人 ${-x.amt} 元,${left(x.note)}`,
       借錢: x => { const ow = +((x.note || '').match(/要還 (\d+)/) || [0, x.amt])[1], it = ow - x.amt; return `借 ${x.amt} 元已存入銀行(銀行 +${x.amt}),加上利息 ${it} 元,目前欠款共 -${ow} 元(總資產 -${it},7天內需還清)`; },
       存入: x => `把錢包的 ${x.amt} ${U(x)}存進銀行`, 領出: x => `從銀行領 ${-x.amt} ${U(x)}放進錢包`,
       轉定期: x => `把活期的 ${-x.amt} ${U(x)}轉成定期:活期轉定期,總存款不變;7 天後連利息一起回到活期`,
@@ -378,7 +382,7 @@ function bankMenu(tab = 'acct', cur = 'twd') {      // cur:存提款頁與存摺
     goal: () => { B.goal = Math.max(0, Math.floor(val('goal'))); done(true, '存錢目標設好了'); },
     buy: () => { const h = hund('buy'); if (!h) { SND.bad(); return toast('要以 100 円為單位喔'); } say('需要還是想要?想好了再換喔', 'guide'); done(fxBuy(h), '換好了!得到 ' + h * 100 + ' 円', '台幣不夠'); },
     sell: () => { const h = hund('sell'); if (!h) { SND.bad(); return toast('要以 100 円為單位喔'); } done(fxSell(h), '換回台幣了', '日圓不夠'); },
-    borrow: () => done(bankBorrow(val('lo')), '借好了,錢已經存進銀行,記得 7 天內要還', '最多只能借 200 元'),
+    borrow: () => { const n = Math.floor(val('lo')); loanShow(n, need => { const ok = bankBorrow(n); if (ok) bank().loan.need = need; done(ok, '借好了,錢已經存進銀行,記得 7 天內要還', '現在不能借'); }); },
     repay: () => done(bankRepay('wallet'), bankOwe() ? '還了一部分,還要還 ' + money(bankOwe()) : '還錢了!', '錢包沒有錢'),
     repayb: () => done(bankRepay('bal'), bankOwe() ? '還了一部分,還要還 ' + money(bankOwe()) : '還錢了!', '活期存款沒有錢')
   };

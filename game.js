@@ -1002,7 +1002,7 @@ function befriend(loc, f, next) {
   if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
   dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
     if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); metAt(f, loc); save();
-    toast('和' + F.n + '成為朋友了!'); setTimeout(next, 1200);
+    const sd = seedFriend(f, loc); toast('和' + F.n + '成為朋友了!' + sd, sd ? 3200 : undefined); setTimeout(next, sd ? 2600 : 1200);
   })));
 }
 

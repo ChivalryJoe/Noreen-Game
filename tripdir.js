@@ -345,7 +345,7 @@ COLL_EXTRA['信箱'] = (q, has) => { mailCheck(); const M = mailBox(), L = M.i.m
 
 /* ---------- 一次認識好幾位朋友(招牌玩法用):先成為朋友,想上色再上色 ---------- */
 function newFriends(loc, fs, next) {
-  fs.forEach(f => { if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id; metAt(f, loc); }); save();
+  fs.forEach(f => { if (!S.friends.includes(f)) { const sd = seedFriend(f, loc); if (sd) toast(sd, 3200); S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id; metAt(f, loc); }); save();
   const o = overlay('認識了 ' + fs.length + ' 位新朋友!', `<div class="mgrid">${fs.map(f => `<div class="mwho" data-f="${f}">${face(f, 100)}<div>${zh(FRIENDS[f].n)}</div><small>${zh((S.stickers || {})[f] ? '有貼紙了' : '點我上色')}</small></div>`).join('')}</div>`, next, '好了'); say('認識新朋友了!點一位,可以幫牠上色變成貼紙。', 'guide');
   o.querySelectorAll('.mwho').forEach(e => e.onclick = () => { if ((S.stickers || {})[e.dataset.f]) return SND.soft(); o.remove(); stickerColor(e.dataset.f, () => { screen('bg-game', ''); newFriends(loc, fs, next); }); });
 }

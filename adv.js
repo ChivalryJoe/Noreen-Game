@@ -138,6 +138,7 @@ function rareShow(f, cb) {
     S.rare[f] = Date.now();
     if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); Object.values(S.eels).forEach(e => e.love += 3); }
     save(); overlay('✨ 稀有事件!', `<div data-sa="0" style="text-align:center;font-size:90px">${face(f, 110)}</div><div class="row">${zh('和' + F.rar + '的「' + F.n + '」成為朋友了!已登錄到圖鑑')}</div>`, cb, '太棒了');
+    const sd = advAt && seedFriend(f, LOCS.find(l => l.id === advAt)); if (sd) toast(sd, 3200);
   });
 }
 
