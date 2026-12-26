@@ -6,7 +6,7 @@ module.exports = async (page, ok, H) => {
   await page.goto(H.url + 'try/'); await page.waitForSelector('.scr'); await page.evaluate(() => { KIT.fast = 20; });
   const inside = await page.evaluate(() => { const o = {}; o.read = localStorage.getItem('eel_names'); localStorage.setItem('eel_names', '壞掉'); localStorage.removeItem('eel_測試'); localStorage.clear(); try { localStorage.eel_names = '壞掉'; } catch (e) { } try { delete localStorage.eel_names; } catch (e) { } o.len = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(k => !k.startsWith('try_')).length; o.idb = typeof indexedDB; o.ca = typeof caches; o.ses = sessionStorage.getItem('eel_s'); return o; });
   ok(inside.read === null && inside.ses === null && inside.len === 0, '試玩頁讀不到正式存檔'); ok(inside.idb === 'undefined' && inside.ca === 'undefined', 'IndexedDB 和快取都關掉');
-  for (const p of ['ranch', 'farm', 'town', 'clinic']) { await page.evaluate(p => go(p), p); await page.waitForTimeout(150); }
+  for (const p of ['ranch', 'farm', 'town', 'clinic', 'lab', 'make', 'gear', 'hole', 'hole3d']) { await page.evaluate(p => go(p), p); await page.waitForTimeout(150); }
   await page.evaluate(() => { nextDay(); }); await page.waitForTimeout(500); await page.evaluate(() => { saveNow(); });
   ok(await page.evaluate(() => !!localStorage.getItem('try_save_v1')), '試玩進度有存'); await page.reload(); await page.waitForSelector('.scr'); ok(await page.evaluate(() => T.day) === 2, '重新整理後進度還在');
   await page.evaluate(() => resetAll()); ok(await page.evaluate(() => T.day) === 1, '重新開始會回到第 1 天');

@@ -173,7 +173,7 @@ function openBag() {
 /* ---------- 上面一列、換頁、過一天 ---------- */
 function topbar(sc, t) {
   const b = el(`<div class="tb"><button class="tbb home" aria-label="回到小鎮">${ICN.home}</button><div class="tbt">${zh(t)}</div><div class="tbs"></div><div class="mny">${ICN.coin}<b>${T.money}</b></div><button class="tbb bag" aria-label="背包">${ICN.bag}</button><button class="tbb zyb ${T.zy ? 'on' : ''}" aria-label="注音">ㄅ</button><button class="tbb mu" aria-label="聲音">${T.mute ? ICN.mute : ICN.snd}</button><button class="bt day">${ICN.moon}<span>${zh('過一天')}</span></button></div>`, sc);
-  tap($('.home', b), () => { SND.pop(); go('home'); }); tap($('.bag', b), () => { SND.pop(); openBag(); });
+  tap($('.home', b), () => { SND.pop(); go(PAGE[KIT.page].back || 'home'); }); tap($('.bag', b), () => { SND.pop(); openBag(); });
   tap($('.zyb', b), () => { T.zy = T.zy ? 0 : 1; ZY_ON = !!T.zy; save(); go(KIT.page); }); tap($('.mu', b), () => { T.mute = T.mute ? 0 : 1; setMute(!!T.mute); save(); $('.mu', b).innerHTML = T.mute ? ICN.mute : ICN.snd; });
   tap($('.day', b), () => nextDay()); return b;
 }
