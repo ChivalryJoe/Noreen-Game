@@ -5,7 +5,7 @@ CJK = re.compile(r'[一-鿿]')
 out = []
 def add(who, t):
     if CJK.search(t) and '${' not in t: out.append([who, t])
-for f in ['game.js', 'life.js', 'minigames.js', 'games2.js', 'map.js', 'extras.js', 'places.js']:
+for f in ['uikit.js', 'game.js', 'life.js', 'minigames.js', 'games2.js', 'map.js', 'extras.js', 'places.js']:
     s = (root / f).read_text(encoding='utf-8')
     # say('文字') 或 say('文字', who)
     for m in re.finditer(r"say\((['\"])((?:(?!\1).)*)\1(?:\s*,\s*(['\"]?)(\w+)\3)?\)", s):

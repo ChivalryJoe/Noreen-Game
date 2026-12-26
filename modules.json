@@ -1,0 +1,130 @@
+{
+  "kit": {
+    "zh": "共用底座:注音、語音、伴讀、Emoji 圖、求解器",
+    "files": ["zhuyin.js","zhuyin2.js","zhuyin3.js","zhuyin4.js","uikit.js","voice.js","read.js","kidui.js","emolist.js","emoart.js","solverw.js"],
+    "tests": ["tools/emo_test.js"],
+    "also": ["tools/emo_art/","fonts/","img/emo/"],
+    "uses": ["adv","data","games","hall","home","port","town"]
+  },
+  "save": {
+    "zh": "存檔:升版、備份、保險箱",
+    "files": ["savedb.js"],
+    "tests": ["tools/adv_test.js save","tools/town_test.js"],
+    "uses": ["home","kit"]
+  },
+  "home": {
+    "zh": "家:兩隻鰻、房間、照顧、睡覺、書房、換裝、每日",
+    "files": ["game.js","growth.js","rooms.js","bath.js","sleep.js","life2.js","tales.js","books.js","history.js","study.js","outfits.js","doutfit.js"],
+    "tests": ["tools/eel_test.js","tools/adv_test.js trip study"],
+    "also": ["tools/study_art.js","img/home/","img/eels/"],
+    "uses": ["adv","data","fest","food","hall","kit","ranch","save","trip"]
+  },
+  "food": {
+    "zh": "料理和食材",
+    "files": ["icons.js","cook.js","cook2.js","dfood.js","dbento.js"],
+    "tests": ["tools/town_test.js"],
+    "uses": ["data","home","kit","ranch","save","town"]
+  },
+  "fest": {
+    "zh": "節慶和農曆",
+    "files": ["festival.js","festival2.js","dlunar.js","dfest.js"],
+    "uses": ["adv","data","food","hall","home","kit","ranch","save"]
+  },
+  "hall": {
+    "zh": "遊戲廳骨架:關卡表、星星、解鎖、共用自然資料",
+    "files": ["life.js","levels.js","emini.js","minigames.js","games2.js","ecodata.js"],
+    "docs": ["docs/game-hall-plan.md","docs/adr/0004-game-hall-fewer-games.md"],
+    "tests": ["tools/eel_test.js","tools/adv_test.js flow"],
+    "uses": ["adv","data","fest","food","games","home","kit","ranch","save"]
+  },
+  "games": {
+    "zh": "遊戲廳的單支小遊戲(每支各自獨立,只讀那一支)",
+    "files": ["sokoban.js","colorzzle.js","bubble.js","foodweb.js","photo.js","diffeco.js","ferry.js","animalhome.js","turtle.js","parking.js","parking_lv.js","veg.js","market.js","cookgame.js","mystery.js","rhythm.js","beelv.js","bee.js"],
+    "tests": ["tools/eel_test.js","tools/adv_test.js flow"],
+    "uses": ["adv","data","food","hall","home","kit","save"]
+  },
+  "hornet": {
+    "zh": "虎頭蜂來了!",
+    "files": ["hornet.js","hornet_ex.js","hornet_lv.js","hornet_ui.js","hornet_edit.js"],
+    "tests": ["tools/hn_check.js","tools/eel_test.js","tools/pack.js hornet --test"],
+    "also": ["tools/hn_"],
+    "uses": ["adv","hall","home","kit","save"]
+  },
+  "guard": {
+    "zh": "守護家園(塔防)",
+    "files": ["guard.js","guard_trait.js","guard_tech.js","guard_fx.js","guard_content.js","guard_auto.js","guard_lv.js","guard_art.js","guard_ui.js","guard_data.js","guard_bal.js"],
+    "docs": ["docs/guard-td-overhaul-spec.md","docs/多格塔位與全新關卡設計總結報告.md","docs/adr/0001-guard-trait-table.md","docs/adr/0002-guard-evolution-and-blocks.md"],
+    "tests": ["tools/gd_dmg_test.js","tools/gd_content_test.js","tools/gd_roundtrip_test.js","tools/gd_auto_test.js","tools/gd_check.js -u","tools/gd_smoke.js","tools/pack.js guard --test"],
+    "also": ["tools/gd_","tools/guard_","img/guard/"],
+    "uses": ["adv","hall","home","kit","save"]
+  },
+  "town": {
+    "zh": "小鎮地圖、海灣新區、雜貨舖、加工坊、場景底座",
+    "files": ["townmap.js","townbay.js","town2.js","grocer.js","works.js","scenekit.js","sceneart.js","sceneart_map.js"],
+    "docs": ["docs/town-city-plan.md","docs/town-handoff.md","docs/scene-art.md"],
+    "tests": ["tools/town_test.js"],
+    "also": ["img/town/","tools/scene_"],
+    "uses": ["adv","data","farm","food","hall","home","kit","port","ranch","save"]
+  },
+  "farm": {
+    "zh": "農場和護田",
+    "files": ["farmdata.js","farm.js","farmplay.js","farmcare.js"],
+    "docs": ["docs/farm-spec.md"],
+    "tests": ["tools/town_test.js"],
+    "uses": ["fest","games","home","kit","port","ranch","save","town"]
+  },
+  "ranch": {
+    "zh": "牧場和毛線工坊",
+    "files": ["ranch.js","ranch2.js","pasture.js","wool.js"],
+    "tests": ["tools/town_test.js"],
+    "uses": ["farm","fest","food","hall","home","kit","port","save","town"]
+  },
+  "port": {
+    "zh": "漁港",
+    "files": ["port.js","harbor.js"],
+    "tests": ["tools/town_test.js"],
+    "uses": ["farm","fest","home","kit","ranch","save","town"]
+  },
+  "data": {
+    "zh": "景點、朋友、題庫、圖的資料(很大,用 mod.js 或搜尋找,不要整份讀)",
+    "files": ["art.js","artindex.js","species.js","species2.js","extras.js","friends2.js","jpfriends.js","dfriends.js","dsea.js","dzoo.js","mapdata.js","regdata.js","twdata.js","jpdata.js","places.js","places2.js","scenes.js","scenes2.js","japan.js","japan2.js","jp3.js","tw3.js","tw4.js","dspots.js","quizdata.js","xdata.js","triptext.js"],
+    "tests": ["tools/adv_test.js data","tools/adv_test.js trip text"],
+    "uses": ["food","hall","home","kit","ranch"]
+  },
+  "adv": {
+    "zh": "出門冒險:地圖、景點頁、認識朋友、害蟲、全景",
+    "files": ["map.js","adv.js","adv2.js","advfit.js","advmeet.js","tripdir.js","tripspot.js","pano.js","pests.js"],
+    "tests": ["tools/adv_test.js data","tools/adv_test.js flow","tools/adv_test.js meet","tools/adv_test.js dir","tools/adv_test.js pano"],
+    "also": ["img/pano/","tools/pano/"],
+    "uses": ["data","fest","games","hall","home","kit","ranch","save","town","trip"]
+  },
+  "trip": {
+    "zh": "旅行去!:預算、行程、逛街、特殊條件、日記、家長頁",
+    "files": ["tripfare.js","trip.js","tripshop.js","tripfeat_data.js","tripfeat.js","tripguide.js","tripdiary.js","tripparent.js","tripride.js"],
+    "docs": ["docs/trip-spec.md","docs/trip-prices.md","docs/trip-feats.md","docs/adr/0003-trip-envelopes.md"],
+    "tests": ["tools/adv_test.js trip"],
+    "also": ["tools/trip_test/"],
+    "uses": ["adv","data","farm","fest","hall","home","kit","ranch","save","town"]
+  },
+  "sw": {
+    "zh": "離線快取(版號在這裡)",
+    "files": ["sw.js"],
+    "tests": ["tools/sw_test.js"],
+    "uses": []
+  },
+  "try": {
+    "zh": "試玩頁(和正式遊戲分開;實驗室、異洞雙鰻、動手做、診所…)",
+    "files": ["try/art.js","try/art_clinic.js","try/art_farm.js","try/art_ranch.js","try/art_town.js","try/clinic.css","try/clinic.js","try/clinic_data.js","try/craft.js","try/farm.css","try/farm.js","try/goo.js","try/goo_ui.js","try/hall.css","try/hall.js","try/hole.css","try/hole.js","try/hole3d.js","try/hole_lv.js","try/home.js","try/index.html","try/kit.js","try/lab.css","try/lab.js","try/lab_rule.js","try/ranch.css","try/ranch.js","try/town.css","try/town.js","try/try-safe.js","try/try.css"],
+    "docs": ["docs/try-pages.md","docs/game-hall-plan.md"],
+    "tests": ["tools/try_test.js"],
+    "also": ["tools/try_test/"],
+    "uses": []
+  },
+  "solo": {
+    "zh": "單獨打包:外殼和替身(正式遊戲不載入)",
+    "files": ["solo/host.js","solo/guard.js","solo/hornet.js"],
+    "docs": ["docs/modularity.md"],
+    "tests": ["tools/pack.js all --test"],
+    "also": ["solo/","tools/pack.js"]
+  }
+}
