@@ -1250,7 +1250,7 @@ em-i.on{display:inline-block;width:1.25em;height:1.2em;vertical-align:-.25em;bac
 .dy-pop{position:absolute;right:20px;top:90px;z-index:45;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:300px;text-align:center;background:rgba(255,251,232,.95);border-radius:26px;padding:12px 20px;font-size:21px;line-height:1.5;animation:dypop .5s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes dypop{from{transform:scale(1.7);opacity:0}to{transform:none;opacity:1}}
 .dy-prev{display:flex;gap:20px;align-items:center}
-.dy-prev img{flex:none;height:430px;border-radius:14px;box-shadow:0 4px 14px rgba(90,60,20,.3)}
+.dy-prev img{flex:none;height:430px;max-width:330px;object-fit:contain;border-radius:14px;box-shadow:0 4px 14px rgba(90,60,20,.3)}
 .dy-act{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:16px}
 .dy-act .btn{position:static;text-decoration:none;font-size:24px;min-height:48px}
 /* 家長密碼和家長頁(tripparent.js) */
@@ -1288,3 +1288,9 @@ em-i.on{display:inline-block;width:1.25em;height:1.2em;vertical-align:-.25em;bac
 .st-pick small{font-size:18px;line-height:1.5}
 .st-view{text-align:center}
 .st-view svg{border:12px solid #9a6238;border-radius:8px;max-width:100%}
+/* 日記的感想(tripdiary.js) */
+.dy-say{width:100%;box-sizing:border-box;background:#fffdf2;border-left:5px solid #ffc66b;border-radius:10px;padding:6px 14px;margin:4px 0;font-size:22px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.dy-ta{flex:1;min-height:0;width:100%;max-width:940px;box-sizing:border-box;border:5px solid #ffc66b;border-radius:28px;background:#fffdf2;color:var(--ink);font-family:inherit;font-size:46px;line-height:1.5;padding:18px 28px;resize:none;outline:none;touch-action:pan-y}
+.dy-ta.sm{font-size:38px}
+.dy-n{font-size:28px;background:rgba(255,251,232,.95);border-radius:999px;padding:2px 22px}
+.dy-n.full{color:#c0392b;font-weight:700}
