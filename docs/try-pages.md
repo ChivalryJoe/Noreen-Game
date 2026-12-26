@@ -3,8 +3,9 @@
 牧場、農場、小鎮打工、小鎮診所的新玩法試玩。給 12 歲小朋友玩，玩過再決定怎麼搬進正式遊戲。正式遊戲的玩法和存檔都沒有動。
 
 - 開法：正式遊戲網址後面加 `?try`，會轉到 `try/`；`try/#ranch`、`#farm`、`#town`、`#clinic` 直接開那一頁。
+- **遊戲廳新作的原型**（給孩子挑，挑中的才做精緻版；企劃看 `docs/game-hall-plan.md`）：`try/#hall` 是選單；`#lab`、`#make`、`#gear` 是鰻鰻實驗室的 3 個，`#hole`、`#hole3d` 是異洞雙鰻的側面版和第一人稱版。
 - 單一檔案版：`node tools/try_pack.js` 會產生一個 HTML，可以直接傳給別人打開。
-- 測試：`node tools/try_test.js [頁]`，`link` 測四頁互通。全部跑一次約 25 分鐘，可以拆開同時跑：`ZY=0`、`ZY=1` 只跑關、開注音；`RANCH=`、`TOWN=`、`CLINIC=` 只跑某幾段（段名看 `tools/try_test/<頁>.js`）。
+- 測試：`node tools/try_test.js [頁]`，`link` 測四頁互通。全部跑一次約 25 分鐘，可以拆開同時跑：`ZY=0`、`ZY=1` 只跑關、開注音；`RANCH=`、`TOWN=`、`CLINIC=`、`LAB=rule|lab|make|gear`、`HOLE=rule|1-6|7-12|ui`、`H3D=rule|play|ui` 只跑某幾段（段名看 `tools/try_test/<頁>.js`）。`HOLE`、`H3D` 的規則和過關只在 `ZY=0` 跑。**不要用 `timeout` 包短時限**：時間到會先砍掉分頁，看起來像 "Target crashed"（實驗室的動手做一次要將近 3 分鐘）。
 - 改了文字：跑 `try_test.js font` 看字型缺不缺字。缺的話用 `tools/font_extra.mjs` 重做，搬成 `try/NoreenTry.ttf`（那支工具會覆蓋 `fonts/NoreenRoundExtra.ttf`，要先還原正式檔），再改 `try/try.css` 的 `unicode-range`。
 - 還沒驗證：iPad 觸控手感、Safari、聲音、很多動物同時走的流暢度。診所的醫療內容已打開原頁逐句核對（`docs/診所知識來源.md`），放進正式遊戲前最好再請醫護看過；牧場、農場、打工的知識句（`docs/小鎮知識句清單.md`）來源還只看過搜尋摘要。
 
@@ -28,8 +29,11 @@
 | `art.js` | 共用的圖：按鈕圖示 `ICN`、東西 `ITEM`、動物 `animal()`、居民 `npc()`、花園鰻 `eelPic()`、飾品 `craftWear()`、`craftIcon()` |
 | `home.js` | 入口四個按鈕 |
 | `<頁>.js`、`<頁>.css`、`art_<頁>.js` | 各頁的玩法、樣式、圖 |
+| `hall.js` | 遊戲廳新作的選單 |
+| `lab_rule.js`、`lab.js` | 實驗室：反應規則（純函式，份量連續計算）、實驗台和 20 個實驗 |
+| `hole_lv.js`、`hole.js`、`hole3d.js` | 異洞雙鰻：規則、12 間房間、參考解和錯解；側面版；第一人稱版（原生 WebGL，第 1、4、7 間） |
 | `craft.js` | 手作桌，四頁共用 |
-| `NoreenTry.ttf` | 試玩頁才用到的 66 個字 |
+| `NoreenTry.ttf` | 試玩頁才用到的 74 個字 |
 | `clinic_data.js` | 病例資料表（加病例只改這裡） |
 
 ## 底座用法

@@ -303,7 +303,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/gd_bal.js [塔的代號]` | 每一條進化路線的性價比都要在 ±15% 內，不是只看平均 |
 | `node tools/gd_base.js > x.json` | 改 `guard.js` 前後各跑一次再 diff，看結果有沒有變 |
 | `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。也驗海灣新區的三棟建築和雜貨舖包裹，以及場景底座和農場的季節、任務、地力、星星、機器、市集、收成祭、護田。改了 `townmap.js`、`townbay.js`、`grocer.js`、`scenekit.js`、`farm.js`、`farmdata.js`、`farmplay.js`、`farmcare.js`、田地分類或食材、料理資料就跑 |
-| `node tools/try_test.js [頁]` | 小鎮試玩頁 `try/`（牧場、農場、打工、診所；網址加 `?try`，說明在 `docs/try-pages.md`）：存檔保護、規則、每個玩法、注音、字型、四頁互通。改了 `try/` 就跑，要有 playwright |
+| `node tools/try_test.js [頁]` | 試玩頁 `try/`（牧場、農場、打工、診所，和遊戲廳新作的 5 個原型；網址加 `?try`，說明在 `docs/try-pages.md`）：存檔保護、規則、每個玩法、注音、字型、四頁互通。改了 `try/` 就跑，要有 playwright |
 | `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
 | `node tools/eel_test.js` | 小遊戲（畫線保護、泡泡、渡河、停車、虎頭蜂）畫的鰻和大廳一樣，換衣服、睡衣、圖載不到都對。改了 `games2.js` 的 `eelImage`、`outfits.js` 的 `outfitImg` 就跑，要有 playwright |
 | `node tools/line_art.mjs [check]` | 把本機線稿母檔描成 `img/lines/` 的向量線圖；`check` 看有沒有和全彩圖成對、格子數合不合理 |
