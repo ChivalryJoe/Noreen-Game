@@ -77,6 +77,8 @@
   };
   const itemSvg = (g, st, w = 80, h = 100) => `<svg viewBox="0 0 80 100" width="${w}" height="${h}" style="overflow:visible"><g stroke="${K}" stroke-width="3" stroke-linejoin="round">${SHAPE[g.shape || 'bottle'](g.c, g.cup ? `<text x="40" y="70" font-size="18" fill="${K}" stroke="none" text-anchor="middle">${int(st[g.sk])} g</text>` : g.mark || SIGN.drop(g.c))}</g></svg>`;
 
+  window.LABART = { itemSvg };
+
   /* ---------- 實驗台 ---------- */
   let V = null;      // 目前打開的實驗:{ def, st, el… };測試用 LABUI 讀
   const VB = def => def.vb || [0, 0, 500, 560];
@@ -110,21 +112,17 @@
   // 桌上的瓶罐:點一下加一小份;抓起來拖到杯口上方,越往下、越往中間就倒得越快,往回就變少
   function grab(b, g, redraw, done) {
     let c = null, stop = null;
-    const feel = () => {      // 回傳傾斜程度 0~1
-      const m = mouthAt(g, c.x), d = m.x + m.hw + 40 - c.x, e = c.y - (m.rim - 10), over = d > 0 && c.x > m.x - m.hw - 60 && e > -150 && e < 260;
-      // 要從杯口上面進來才算,免得從桌上拿起來經過杯子就倒了
-      if (!over) c.armed = false; else if (e < 0) c.armed = true;
-      c.m = m; c.t = over && c.armed ? Math.max(0, Math.min(1, (d + e) / (m.hw + 150))) : 0;
-    };
+    // 瓶子在杯子上方就會倒,拿開就停。剛開始一滴一滴,放越久流越快(想倒準一點:短短地倒、或用點的)
+    const feel = dt => { const m = mouthAt(g, c.x), over = Math.abs(c.x - m.x) < m.hw + 70 && c.y > 70 && c.y < (g.into ? m.rim + 70 : 560); c.m = m; c.on = over ? c.on + dt : 0; c.t = over ? Math.min(1, .16 + c.on * .4) : 0; };
     const end = () => { if (!c) return; const tapped = !c.carry; stop && stop(); stop = null; c = null; V.carry = null; b.classList.remove('gone'); if (tapped) { if (g.cup) toast('抓起杯子，拖到高杯子上面倒。'); else { addAmt(g, g.int ? 1 : g.q); addBlob(g); g.solid ? SND.rub() : SND.water(); } } redraw(); done(); };
     drag(b, {
       down(x, y) {
-        if (c) return false; c = { g, x, y, x0: x, y0: y, t: 0, carry: false, armed: false, age: 0 }; V.acc = 0;
+        if (c) return false; c = { g, x, y, x0: x, y0: y, t: 0, on: 0, carry: false, age: 0 }; V.acc = 0;
         let snd = 0, drip = 0;
         stop = loop(dt => {
-          if (!c || !c.carry) return; c.age += dt;
+          if (!c || !c.carry) return; c.age += dt; feel(dt);
           if (c.t > 0) {
-            if (g.cup) { if (c.t > .35 && !c.done) { c.done = 1; g.pour(V.st); addBlob(g); } }
+            if (g.cup) { if (c.on > .2 && !c.done) { c.done = 1; g.pour(V.st); addBlob(g); } }
             else addAmt(g, (g.lo * .3 + (g.hi - g.lo * .3) * c.t * c.t) * dt);
             if ((drip += dt) > .16) { drip = 0; addBlob(g); }
             if ((snd += dt) > .13) { snd = 0; g.solid ? noise(.1, 0, .03 + .07 * c.t, 4600) : noise(.18, 0, .03 + .1 * c.t, 800 + 2000 * (1 - c.t)); }
@@ -132,7 +130,7 @@
           redraw();
         }, b);
       },
-      move(x, y) { if (!c) return; c.x = x; c.y = y; if (!c.carry && Math.hypot(x - c.x0, y - c.y0) > 14) { c.carry = true; V.carry = c; b.classList.add('gone'); SND.pop(); } if (c.carry) { feel(); redraw(); } },
+      move(x, y) { if (!c) return; c.x = x; c.y = y; if (!c.carry && Math.hypot(x - c.x0, y - c.y0) > 14) { c.carry = true; V.carry = c; b.classList.add('gone'); SND.pop(); } if (c.carry) { feel(0); redraw(); } },
       up: end
     });
   }
@@ -150,7 +148,7 @@
       for (let i = 0; i < 3; i++) { const u = (c.age * 2 + i / 3) % 1; s += `<ellipse cx="${lx}" cy="${ly}" rx="${6 + u * (24 + 34 * c.t)}" ry="${2 + u * (6 + 6 * c.t)}" fill="none" stroke="${g.solid ? '#b8a878' : '#5aa8d8'}" stroke-width="3" opacity="${(1 - u).toFixed(2)}"/>`; }
       for (let i = 0; i < int(3 + 7 * c.t); i++) { const u = (c.age * 2.6 + i * .37) % 1, a = -2.6 + (i % 5) * .5; s += ci(lx + Math.cos(a) * u * (20 + 30 * c.t), ly + Math.sin(a) * u * 34 + u * u * 26, 3, col, `stroke="${K}" stroke-width="1" opacity="${(1 - u).toFixed(2)}"`); }
     }
-    return `<svg class="lb-airsvg" viewBox="0 0 1024 768" width="1024" height="768">${s}<g class="lb-held" data-t="${c.t.toFixed(2)}" transform="translate(${cx} ${cy}) rotate(${th}) translate(-44 -55)">${itemSvg(g, V.st, 88, 110)}</g></svg>`;
+    return `<svg class="lb-airsvg" viewBox="0 0 1024 768" width="1024" height="768">${s}<g class="lb-held" data-t="${c.t.toFixed(2)}" transform="translate(${cx} ${cy}) rotate(${th}) translate(-44 -55)">${itemSvg(g, V.st, 88, 110)}</g>${g.cup ? '' : `<g class="lb-now" transform="translate(${Math.min(950, cx + 96)} ${Math.max(100, cy - 34)})"><rect x="-52" y="-26" width="104" height="52" rx="16" fill="#fffdf4" stroke="${K}" stroke-width="3"/>${tx(0, 10, g.int ? int(V.st[g.k]) : f1(V.st[g.k]), 28, 'font-weight="700"')}</g>`}</svg>`;
   }
   function slider(c, st, box, redraw, done) {
     const e = el(`<div class="lb-sl" data-k="${c.k}"><div class="lb-sn">${zh(c.n)} <b></b>${c.u ? zh(c.u) : ''}</div><div class="lb-tr"><i></i></div></div>`, box);
@@ -167,6 +165,7 @@
       $$('.lb-card', sc).forEach(b => tap(b, () => { SND.pop(); go(page, b.dataset.id); }));
       return;
     }
+    if (def.toy) return GOOUI.open(sc, id);
     const lv = def.levels ? Math.min(P.lv[def.id] || 0, 2) : 0;
     const st = def.init(lv), pots = (def.ings || []).filter(g => !g.hold), wide = def.wide ? 'wide' : '', tab = pots.length ? 'tab' : '';
     sc.innerHTML = `<div class="lb-head"><button class="lb-b lb-list">${zh('目錄')}</button><b>${zh(def.n)}</b><div class="lb-extra"></div></div>
@@ -415,57 +414,11 @@
   const unmix = (s, d) => { s.mix = Math.max(0, s.mix - d * .004); s.test = 0; };
   const mixBar = s => `<p>${zh(s.mix >= 1 ? '攪勻了！' : '在碗裡畫圈攪一攪。')}</p><div class="lb-bar"><i style="width:${s.mix * 100}%"></i></div>`;
   const BOWL = 'M80 340 Q90 520 250 520 Q410 520 420 340';
-  // 裁切框只做一次放在外面,不要每次重畫都重建(重建太快瀏覽器會當掉)
+  // 裁切框只做一次放在外面,不要每次重畫都重建
   const CLIPS = '<svg width="0" height="0" style="position:absolute"><clipPath id="lbbc"><path d="M80 0 H420 V340 Q410 520 250 520 Q90 520 80 340Z"/></clipPath><clipPath id="lbyc"><path d="M215 250 H285 V300 Q350 330 350 390 V470 Q350 490 330 490 H170 Q150 490 150 470 V390 Q150 330 215 300Z"/></clipPath></svg>';
   const bowl = (fill, level, s, more = '') => { const y = 510 - Math.min(160, level); return `<path d="${BOWL}Z" fill="#fff"/><g clip-path="url(#lbbc)">` + (level ? rc(60, y, 380, 200, fill) + `<ellipse cx="250" cy="${y}" rx="170" ry="9" fill="${fill}" stroke="#ffffffcc" stroke-width="3"/>` : '') + more + `</g><path d="${BOWL}" fill="none" stroke="${K}" stroke-width="6"/><ellipse cx="250" cy="340" rx="170" ry="12" fill="none" stroke="${K}" stroke-width="4"/>` + (s ? `<g transform="rotate(${s.spin % 40 - 20} 250 460)">${ln(250, 290, 300, 470, '#b08a5a', 14)}</g>` : ''); };
   const MK = [
-    {
-      id: 'snow', n: '人造雪', bg: '#dcefff', ic: '#eef8ff', sub: '堆出 300 毫升的雪', safe: '人造雪不能吃。',
-      ings: [{ k: 'p', n: '吸水粉', u: '公克', c: '#f4f4f4', q: .5, lo: 1, hi: 5, max: 30, solid: 1, on: unmix }, { k: 'w', n: '水', u: '毫升', c: '#bfe3f7', q: 2, lo: 8, hi: 60, max: 800, on: unmix }],
-      init: () => ({ p: 0, w: 0, mix: 0, spin: 0 }), gesture: stir,
-      made: s => s.mix >= 1 && R.snow(s.p, s.w).vol >= 250 && R.snow(s.p, s.w).kind === 'ok',
-      goal: () => '做一堆鬆鬆的雪，至少 300 毫升。這種粉 1 公克大約配 40 毫升水，別的牌子不一定一樣。',
-      draw(s) {
-        const r = R.snow(s.p, s.w), h = Math.min(260, Math.sqrt(r.vol) * 10);
-        let m = ''; if (r.kind === 'low' && s.p) m = dots(s.p * 8, 130, 440, 240, 60, 5, '#c9c4b8') + (s.w ? `<path d="M130 500 Q250 ${500 - h} 370 500Z" fill="#f4fbff" stroke="${K}" stroke-width="2"/>` + dots(30, 180, 500 - h * .5, 140, h * .4, 5, '#b9b4a8') : '');
-        else if (r.kind === 'ok') m = `<path d="M110 500 Q150 ${500 - h} 250 ${490 - h} Q350 ${500 - h} 390 500Z" fill="#fff" stroke="#8ab8d8" stroke-width="3"/>` + dots(r.vol / 5, 170, 510 - h * .8, 160, h * .7, 5, '#d6ecfa');
-        else if (s.w) m = rc(120, 450, 260, 55, '#bfe3f7') + (s.p ? `<path d="M130 490 Q180 440 250 475 Q310 440 370 490Z" fill="#eef8ff" stroke="#8ab8d8" stroke-width="3"/>` : '');
-        return bowl('#eef8ff', 0, s, m);
-      },
-      info(s) { const r = R.snow(s.p, s.w); return mixBar(s) + (!s.p || !s.w ? line('要有吸水粉和水。') : line({ low: '太乾了，還有一顆一顆的粉。加水。', ok: `鬆鬆的雪，大約 ${int(r.vol)} 毫升。`, high: '太濕了，一攤水。再加粉。' }[r.kind], 'big') + line(r.kind === 'ok' && r.vol < 250 ? '雪很鬆，可是還不夠多。' : '')); },
-      why: '人造雪的粉是很會吸水的聚合物，吸了水會脹得很大，看起來像雪。'
-    },
-    {
-      id: 'slime', n: '史萊姆', bg: '#e2f7c8', ic: '#8fd860', sub: '拉到 30 公分', safe: '硼砂不能吃、別碰眼睛，做完洗手。',
-      ings: [{ k: 'glue', n: 'PVA膠水', u: '毫升', c: '#ffffff', q: 2, lo: 10, hi: 60, max: 200, on: unmix }, { k: 'w', n: '水', u: '毫升', c: '#bfe3f7', q: 2, lo: 5, hi: 30, max: 250, on: unmix }, { k: 'act', n: '硼砂水', u: '毫升', c: '#c7a8f0', q: .5, lo: 1, hi: 6, max: 60, on: unmix }],
-      init: () => ({ glue: 0, w: 0, act: 0, mix: 0, spin: 0, pull: 0, test: 0, drag: 0, best: 0 }),
-      made: s => s.best >= 30,
-      goal: () => '做能拉到 30 公分的史萊姆。大約 100 毫升膠水配 10 毫升硼砂水。攪好以後抓住往上拉。',
-      gesture(s, phase, x, y, g) {
-        const r = R.slime(s.glue, s.w, s.act, s.mix);
-        if (phase === 'down') { s.drag = x > 130 && x < 370 && y > 410 && y < 500 && s.mix >= 1 && s.glue > 0 ? 1 : 0; if (s.drag) { s.pull = 0; s.test = 0; SND.pull(); } return; }
-        if (!s.drag) return stir(s, phase, x, y, g);
-        if (phase === 'move') { const cm = Math.max(0, (450 - y) / 9); if (s.test) return; s.pull = Math.min(cm, r.len); if (cm > r.len) { s.test = 1; r.kind === 'high' ? SND.snip() : SND.water(); } s.best = Math.max(s.best, int(s.pull)); }
-        if (phase === 'up') s.drag = 0;
-      },
-      draw(s) {
-        const r = R.slime(s.glue, s.w, s.act, s.mix), c = r.kind === 'high' ? '#5fae3c' : r.kind === 'low' && s.mix >= 1 ? '#b8ea98' : '#8fd860', lvl = ez('lv', (s.glue + s.w + s.act) * .6, 4), top = 450 - s.pull * 9, surf = 510 - Math.min(90, lvl);
-        const runny = s.glue && r.kind === 'low' && s.mix >= 1, hi = s.pull > 1;
-        let m = '';
-        if (hi) {
-          const waist = Math.max(3, 46 - s.pull * 1.15), mid = (top + surf) / 2;
-          // 沒斷:手上那團和碗裡的是同一塊,中間拉細;斷了才分開
-          m += s.test ? `<path d="M170 ${surf} Q235 ${surf - 12} 250 ${surf - Math.min(70, s.pull * 3)} Q265 ${surf - 12} 330 ${surf}Z M228 ${top + 8} Q248 ${top + 30} 250 ${mid} Q252 ${top + 30} 272 ${top + 8}Z" fill="${c}" stroke="${K}" stroke-width="3"/>`
-            : `<path d="M165 ${surf + 4} C225 ${surf - 4} ${250 - waist / 2} ${surf - 30} ${250 - waist / 2} ${mid} C${250 - waist / 2} ${top + 30} 228 ${top + 24} 228 ${top} L272 ${top} C272 ${top + 24} ${250 + waist / 2} ${top + 30} ${250 + waist / 2} ${mid} C${250 + waist / 2} ${surf - 30} 275 ${surf - 4} 335 ${surf + 4}Z" fill="${c}" stroke="${K}" stroke-width="3"/>`;
-          m += `<ellipse cx="250" cy="${top}" rx="30" ry="22" fill="${c}" stroke="${K}" stroke-width="3"/>` + rc(236, top - 62, 28, 56, '#f5c9a8', `rx="14" stroke="${K}" stroke-width="3"`);
-          if (runny) m += dots(7, 225, mid, 50, surf - mid - 10, 7, c);
-        }
-        let ruler = ''; for (let i = 0; i <= 40; i += 10) ruler += ln(440, 450 - i * 9, 465, 450 - i * 9, i === 30 ? '#d9483b' : K, i === 30 ? 5 : 3) + tx(488, 457 - i * 9, i, 18);
-        return bowl(c, s.glue ? (runny ? lvl * .8 : lvl) : lvl, hi ? null : s) + m + ln(440, 90, 440, 450) + ruler + (hi ? tx(120, 130, int(s.pull) + ' cm', 40) : '');
-      },
-      info(s) { const r = R.slime(s.glue, s.w, s.act, s.mix); return mixBar(s) + (!s.glue ? line('先倒 PVA 膠水。') : s.mix < 1 ? line('攪勻了才能拉。') : line({ low: '太稀了，黏黏地流掉。加一點硼砂水或膠水。', ok: s.test ? `拉到 ${r.len} 公分斷掉了。` : '軟軟的、有彈性！拉拉看。', high: s.test ? '一拉就斷！太硬了，加膠水救它。' : '摸起來硬硬的。' }[r.kind], 'big') + line(s.best ? `最長紀錄：${s.best} 公分` : '')); },
-      why: '膠水裡的聚乙烯醇是長長的分子。硼砂水把它們一條一條接起來，變成網子，所以又黏又有彈性。接得太多就變硬。'
-    },
+    { id: 'snow', n: '人造雪', bg: '#dcefff', sub: '看它從杯子湧出來', toy: 1 }, { id: 'slime', n: '史萊姆', bg: '#e2f7c8', sub: '揉一揉、拉長長', toy: 1 },      // 真的能抓、能拉的材料:goo.js、goo_ui.js
     {
       id: 'oob', n: '玉米粉流體', bg: '#fff1c2', ic: '#ffe48a', sub: '快打硬、慢戳軟', safe: '玩完丟垃圾桶。',
       ings: [{ k: 's', n: '玉米粉', u: '公克', c: '#fff4c4', q: 3, lo: 10, hi: 60, max: 500, solid: 1, on: unmix }, { k: 'w', n: '水', u: '毫升', c: '#bfe3f7', q: 2, lo: 8, hi: 40, max: 400, on: unmix }],
@@ -656,8 +609,6 @@
     color: { vb: [58, 76, 454, 430], blob: 1, mouth: s => cupAt(120, 110, 280, 380, s.w / 400), ing: { r: ['dropper', SIGN.drop('#e8433c')], y: ['dropper', SIGN.drop('#f7d51d')], b: ['dropper', SIGN.drop('#3b7ddd')], w: ['jug', SIGN.drop('#bfe3f7')] } },
     scope: { vb: [35, 55, 430, 430], mouth: () => at(250, 90, 100, 270), ing: { drops: ['dropper', SIGN.drop('#8fd0f0')] } },
     ink: { vb: [20, 0, 460, 545], mouth: () => at(400, 40, 55, 56), ing: { lemon: ['squeeze', SIGN.lemon], w: ['jug', SIGN.drop('#bfe3f7')] } },
-    snow: { vb: [60, 210, 380, 320], mouth: s => bowlAt(s.w * .2), ing: { p: ['jar', SIGN.dots('#fff')], w: ['jug', SIGN.drop('#bfe3f7')] } },
-    slime: { vb: [70, 60, 450, 470], mouth: s => bowlAt((s.glue + s.w + s.act) * .6), ing: { glue: ['glue', SIGN.drop('#fff')], w: ['jug', SIGN.drop('#bfe3f7')], act: ['bottle', SIGN.drop('#c7a8f0')] } },
     oob: { vb: [65, 190, 370, 345], mouth: s => bowlAt((s.s + s.w) * .3), ing: { s: ['pack', SIGN.dots('#ffe48a')], w: ['jug', SIGN.drop('#bfe3f7')] } },
     bub: { vb: [40, 0, 470, 530], mouth: s => bowlAt((s.w + s.soap + s.g) * .4), ing: { w: ['jug', SIGN.drop('#bfe3f7')], soap: ['squeeze', SIGN.bubble], g: ['bottle', SIGN.drop('#f7d9a0')] } },
     rocket: { vb: [0, 40, 500, 500], mouth: s => at(180, 374, 40, 470 - s.ml / 600 * 76), ing: { ml: ['jug', SIGN.drop('#bfe3f7')] } },

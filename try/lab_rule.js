@@ -92,19 +92,6 @@
   function ink(lemon, water, sec) { const c = lemon + water ? lemon / (lemon + water) : 0, d = c * sec; return { c, d, kind: d < 1.5 ? 'low' : d <= 7 ? 'ok' : 'high' }; }
 
   /* ---------- 乙:動手做(比例各家配方不同,這裡取大約值) ---------- */
-  // 人造雪:吸水粉 g、水 mL,大約 1 g 配 25~55 mL 最蓬鬆;雪的體積 ≈ 吸到的水 + 空隙
-  function snow(p, w) {
-    const r = p ? w / p : w ? 999 : 0, kind = r < 25 ? 'low' : r <= 55 ? 'ok' : 'high';
-    const vol = kind === 'low' ? w * 1.7 + p * 3 : kind === 'ok' ? w * 1.7 : p * 55 * 1.7 * Math.max(.2, 1 - (r - 55) / 80);
-    return { r, vol, kind, done: kind === 'ok' && vol >= 250 };
-  }
-  // 史萊姆:4% PVA 水 100 mL 配 4% 硼砂水約 10 mL,2~20 mL 軟硬有差(拉多長是遊戲用的)。mixed = 攪拌程度 0~1
-  function slime(glue, water, act, mixed) {
-    const a = glue ? act / glue : 0, w = glue ? water / glue : 9, kind = !glue || a < .05 || w > 1.3 ? 'low' : a <= .16 ? 'ok' : 'high';
-    const stretch = kind === 'ok' ? (glue + water) * .42 * (1 - Math.abs(a - .1) * 4) * (.75 + .5 * Math.min(w, 1)) : kind === 'high' ? Math.max(3, 14 - (a - .16) * 60) : 4;
-    const len = Math.round(stretch * lim(mixed, .15, 1));
-    return { a, w, kind, len, done: len >= 30 };
-  }
   // 玉米粉流體:粉 g / 水 g。約 1~1.4 時,快打變硬、慢戳陷下去
   function oobleck(starch, water) { const r = water ? starch / water : starch ? 9 : 0, kind = r < .95 ? 'low' : r <= 1.45 ? 'ok' : 'high'; return { r, kind, done: kind === 'ok' && starch >= 100 }; }
   const poke = (o, speed) => o.kind === 'low' ? 'splash' : o.kind === 'high' ? 'crumb' : speed > 600 ? 'hard' : 'sink';      // speed:像素/秒
@@ -211,6 +198,6 @@
     return { off, tuned, pass: tuned && (!l.tune || (s.tune || []).join() === l.tune.join()) };
   }
 
-  const LAB = { soda, pH, indicator, neutral, rho, layers, sol, crystal, ice, yeastPower, yeast, color, scope, ink, snow, slime, oobleck, poke, bubble, rocket, circuit, magnet, trace, seg, deviate, prism, HUE, freq, NOTE, cents, waterFor, GEAR, check };
+  const LAB = { soda, pH, indicator, neutral, rho, layers, sol, crystal, ice, yeastPower, yeast, color, scope, ink, oobleck, poke, bubble, rocket, circuit, magnet, trace, seg, deviate, prism, HUE, freq, NOTE, cents, waterFor, GEAR, check };
   if (typeof module !== 'undefined') module.exports = LAB; else window.LAB = LAB;
 })();

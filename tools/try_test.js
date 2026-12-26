@@ -1,10 +1,10 @@
-/* 小鎮試玩頁測試(要有 playwright)。用法:node tools/try_test.js [safe|entry|font|base|ranch|farm|craft|town|clinic|link|hall|lab|hole|hole3d ...] [--shot 資料夾]
+/* 小鎮試玩頁測試(要有 playwright)。用法:node tools/try_test.js [safe|entry|font|base|ranch|farm|craft|town|clinic|link|hall|lab|goo|hole|hole3d ...] [--shot 資料夾]
    每一頁的測試在 tools/try_test/<頁>.js:module.exports = async (page, ok, H) => {}。
    ok(條件, 說明);H 是下面的小工具。測試時 KIT.fast = 20(等待時間縮短)。
    慢的可以拆開同時跑:ZY=0 或 ZY=1 只跑關/開注音;RANCH=、TOWN=、CLINIC= 只跑某幾段(段名看各檔開頭)。 */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json' };
-const A = process.argv.slice(2), si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'ranch', 'farm', 'craft', 'town', 'clinic', 'link', 'hall', 'lab', 'hole', 'hole3d'], want = A.length ? A : all;
+const A = process.argv.slice(2), si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'ranch', 'farm', 'craft', 'town', 'clinic', 'link', 'hall', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
 const OVER = {}, LONE = ['safe', 'entry', 'font'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
 const serve = () => new Promise(res => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); } fs.readFile(/[\\/]$/.test(f) ? f + 'index.html' : f, (e, b) => { const o = OVER[path.relative(root, f).replace(/\\/g, '/')]; if (o) b = o; r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'text/html' }); r.end(b); }); }).listen(0, () => res(s)); });
 (async () => {

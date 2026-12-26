@@ -34,3 +34,12 @@
 .lb-why{background:#eef7ff;border-radius:16px;padding:8px 14px}.lb-mols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}.lb-mol{margin:0;text-align:center}
 .lb-swim{animation:lb-up 2s ease-in-out infinite alternate}.lb-shake{animation:shake .2s 6}
 @keyframes lb-up{from{translate:0 0}to{translate:4px -8px}}
+/* 史萊姆、人造雪 */
+.gu-play{position:absolute;left:0;top:64px;width:1024px;height:584px;touch-action:none;background:linear-gradient(transparent 0 526px,#b98350 526px 530px,#d9a870 530px)}.gu-c{position:absolute;left:0;top:0;width:1024px;height:584px;pointer-events:none}
+.gu .lb-head{z-index:3;pointer-events:none}.gu .lb-head button{pointer-events:auto}
+.gu-shelf{position:absolute;left:8px;right:8px;top:628px;height:112px;display:flex;justify-content:center;gap:6px;border-radius:18px;border:4px solid var(--line);background:#c8925a;padding:0 8px}
+.gu-it{flex:1;max-width:136px;position:relative;touch-action:none}.gu-it>span{position:absolute;left:0;right:0;top:-26px;display:flex;justify-content:center;pointer-events:none}.gu-it>b{position:absolute;left:0;right:0;bottom:4px;font-size:20px;line-height:1.25;background:#fffdf4;border:2px solid var(--line);border-radius:12px}.gu-it.gone>span{opacity:.2}
+.gu-hold{position:absolute;inset:0;pointer-events:none;z-index:30}.gu .lb-safe{bottom:0;font-size:20px;line-height:1.2}
+.gu-tip{position:absolute;left:112px;width:800px;top:132px;text-align:center;font-size:23px;line-height:1.45;color:#6b4a2c;pointer-events:none}.gu-tip.new{background:#fff7cf;border:3px solid var(--line);border-radius:18px;padding:6px 14px;font-weight:700}
+.gu-len{position:absolute;display:none;pointer-events:none;background:#fff;border:3px solid var(--line);border-radius:16px;padding:2px 14px;font-size:28px;font-weight:700}.gu-len small{display:block;font-size:20px;font-weight:400}
+.gu-tray{position:absolute;inset:0;width:1024px;height:768px;pointer-events:none}

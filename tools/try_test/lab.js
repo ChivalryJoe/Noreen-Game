@@ -5,10 +5,10 @@ module.exports = async (page, ok, H) => {
   const open = async (p, id) => { await H.open(p, id); await page.waitForTimeout(30); };
   const center = async sel => { const b = await box(sel); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const ing = k => `.lb-ing[data-k="${k}"]`, mouth = (k, fx) => H.ev(([k, fx]) => LABUI.mouth(k, fx), [k, fx || 0]);
-  // 抓起瓶子,從上面帶到杯口右上方(還沒倒),回傳杯口位置
-  const lift = async (k, fx) => { await page.mouse.move(...await center(ing(k))); await page.mouse.down(); const m = await mouth(k, fx); await page.mouse.move(m.x + m.hw + 30, m.rim - 90, { steps: 4 }); return m; };
+  // 抓起瓶子,帶到杯子右邊(還沒倒),回傳杯口位置
+  const lift = async (k, fx) => { await page.mouse.move(...await center(ing(k))); await page.mouse.down(); const m = await mouth(k, fx); await page.mouse.move(m.x + m.hw + 100, m.rim - 90, { steps: 4 }); return m; };
   const tip = async (m, deep = 1) => page.mouse.move(m.x + m.hw + 40 - (m.hw + 60) * deep, m.rim - 10 + 50 * deep, { steps: 4 });
-  const putBack = async m => { await page.mouse.move(m.x + m.hw + 30, m.rim - 90, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(60); };
+  const putBack = async m => { await page.mouse.move(m.x + m.hw + 100, m.rim - 90, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(60); };
   // 抓瓶子倒到 target:離目標遠就傾斜倒,快到了放回去,改成一下一下點(每點一下固定加一小份)
   const pour = async (k, target) => {
     const g = await H.ev(k => { const g = LABUI.v.def.ings.find(g => g.k === k); return { q: g.int ? 1 : g.q, max: g.max, hold: !!g.hold }; }, k), now = async () => (await st())[k];
@@ -69,20 +69,20 @@ module.exports = async (page, ok, H) => {
       await H.tap('.lb-book'); ok(await page.locator('.lb-found:not(.no)').count() >= 3 && await page.locator('.lb-why').count() === 1, id + ' 筆記看得到原理'); await H.look(id + '-筆記'); await H.shot(id + '-note'); await H.tap('.wx');
       await again(); ok(await H.ev(() => { const d = LABUI.v.def, a = LABUI.v.st, b = d.init(); return JSON.stringify(a) === JSON.stringify(b); }), id + ' 倒掉重來');
     }
-    // 倒的手感:點一下加一小份;抓起來越往杯子越斜、流越多,往回就停;放開回到桌上
+    // 倒的手感:點一下加一小份;拿到杯子上方就倒,先慢後快;拿開就停;放開回到桌上
     await open('lab', 'soda'); await H.tap(ing('vin')); const one = (await st()).vin; ok(one > 0 && one <= 3, '點一下只加一點:' + one);
     const amt = async () => (await st()).vin, rate = async () => { const a = await amt(); await page.waitForTimeout(500); return await amt() - a; };
     const held = () => H.ev(() => { const h = document.querySelector('.lb-held'); return h ? { t: +h.dataset.t, tf: h.getAttribute('transform') } : null; });
     const m = await lift('vin'); ok((await held()).t === 0 && await rate() === 0, '拿到杯口旁邊還不會倒');
-    await tip(m, .3); const t1 = (await held()).t, r1 = await rate(); await H.shot('pour-little'); await tip(m, .9); const t2 = (await held()).t, r2 = await rate(); await H.shot('pour-half'); await H.look('倒到一半');
-    ok(t1 > 0 && t2 > t1 && r2 > r1 * 1.5 && r1 > 0, `越往下越斜、流越多 ${t1} ${t2} ${r1.toFixed(1)} ${r2.toFixed(1)}`);
+    await H.ev(() => { KIT.fast = 1; }); await tip(m); await page.waitForTimeout(250); const t1 = (await held()).t; await page.waitForTimeout(1500); const t2 = (await held()).t; await H.shot('pour-half'); await H.look('倒到一半');
+    ok(t1 > 0 && t1 < .6 && t2 > t1 + .2, `先慢慢倒,再越倒越快 ${t1} ${t2}`); ok(/[1-9]/.test(await page.locator('.lb-now').textContent()), '手邊看得到倒了多少');
     const g = await H.ev(() => { const p = document.querySelector('.lb-stream').getAttribute('d').match(/-?[\d.]+/g).map(Number), mm = LABUI.mouth('vin'), h = document.querySelector('.lb-held').getAttribute('transform').match(/-?[\d.]+/g).map(Number); return { land: p.slice(-2), mm, cy: h[1] }; });
     ok(Math.abs(g.land[1] - g.mm.surf) < 40 && Math.abs(g.land[0] - g.mm.x) < g.mm.hw, '水柱落在液面上:' + JSON.stringify(g));
-    ok(g.cy < m.rim - 10 + 50 * .9 - 50, '瓶子畫在手指上方');
-    await page.mouse.move(m.x + m.hw + 70, m.rim - 40, { steps: 3 }); ok((await held()).t === 0 && await rate() === 0, '往回就停');
+    ok(g.cy < m.rim - 10, '瓶子畫在手指上方');
+    await page.mouse.move(m.x + m.hw + 100, m.rim - 40, { steps: 3 }); ok((await held()).t === 0 && await rate() === 0, '拿開就停'); await H.ev(() => { KIT.fast = 20; });
     await page.mouse.up(); await page.waitForTimeout(100); ok(!await held() && !await page.locator('.lb-ing.gone').count(), '放開瓶子回到桌上');
-    // 從桌上直接橫過杯子(沒有從上面進來)不會倒
-    const a0 = await amt(); await H.drag([await center(ing('vin')), [m.x, m.rim + 200], [m.x, m.rim + 60]], 4); ok(await amt() === a0, '沒從上面進來不會倒');
+    // 從哪個方向拿過來都倒得出來(以前一定要從上面進來,有時倒不出來)
+    for (const [dx, dy] of [[0, 60], [-m.hw - 40, 0], [m.hw + 30, -120], [0, -200]]) { const a0 = await amt(); await page.mouse.move(...await center(ing('vin'))); await page.mouse.down(); await page.mouse.move(m.x + dx, Math.max(90, m.rim + dy), { steps: 4 }); await page.waitForTimeout(400); await page.mouse.up(); ok(await amt() > a0, `從 ${dx},${dy} 拿過來也倒得出來`); }
     // 泡沫湧出來、氣球一點一點鼓起來
     await again(); await pour('vin', 100); await opt('cap', 1500); await H.ev(() => { KIT.fast = 1; }); const gas0 = []; const mm = await lift('soda'); await tip(mm); await page.waitForTimeout(1300); await H.shot('foam-surge'); gas0.push(await H.ev(() => LABUI.v.show.gas)); await putBack(mm); await page.waitForTimeout(600); gas0.push(await H.ev(() => LABUI.v.show.gas)); ok(gas0[1] > gas0[0], '氣球一點一點鼓起來 ' + gas0); await H.ev(() => { KIT.fast = 20; }); await again(); await opt('cap', 500);
     await pour('vin', 200); await pour('soda', 14); ok((await look()).info.length > 0 && await H.ev(() => T.lab.note['soda:over'] === 1), '滿出來記進筆記');
@@ -95,15 +95,6 @@ module.exports = async (page, ok, H) => {
     const mixed = async o => { await fill(o); await stir(); ok((await st()).mix === 1, '攪勻了 ' + (await st()).mix); };
     const three = async (id, list, kindOf) => { const seen = []; for (const [kind, o, after] of list) { await again(); await mixed(o); if (after) await after(); const k = await H.ev(kindOf); ok(k === kind, `${id} 要做出 ${kind},得到 ${k} ${JSON.stringify(await st()).slice(0, 90)}`); seen.push(await look()); await H.look(id + '-' + kind); await H.shot(id + '-' + kind); } ok(new Set(seen.map(s => s.cv)).size === 3 && new Set(seen.map(s => s.info)).size === 3, id + ' 三種結果不一樣'); };
     const done = async id => ok(await H.ev(id => T.make.done[id] === 1, id), id + ' 成品做出來了');
-    // 雪:太乾、太濕、剛好;太濕的補粉救回來
-    await open('make', 'snow'); await three('snow', [['low', { p: 8, w: 100 }], ['high', { p: 4, w: 320 }], ['ok', { p: 8, w: 320 }]], () => { const s = LABUI.v.st; return LAB.snow(s.p, s.w).kind; }); await done('snow');
-    await again(); await mixed({ p: 4, w: 320 }); await pour('p', 8); await stir(); ok(await H.ev(() => LABUI.v.def.made(LABUI.v.st)), '太濕補粉救得回來');
-    await open('make', 'slime');
-    const pull = () => finger([[250, 460], [250, 300], [250, 90]], 8), kindS = () => { const s = LABUI.v.st; return LAB.slime(s.glue, s.w, s.act, s.mix).kind; };
-    await three('slime', [['low', { glue: 100, act: 2 }, pull], ['high', { glue: 100, act: 30 }, pull], ['ok', { glue: 100, act: 10 }, pull]], kindS); ok((await st()).best >= 30, '拉到 30 公分:' + (await st()).best); await done('slime');
-    await again(); await mixed({ glue: 100, act: 10 }); await page.mouse.move(...await pt(250, 460)); await page.mouse.down(); await page.mouse.move(...await pt(250, 280), { steps: 6 }); await H.shot('slime-half'); await H.look('拉到一半'); await page.mouse.up(); ok((await look()).cv.includes('lbbc'), '碗裡的東西裁在碗裡');
-    await again(); await mixed({ glue: 40, act: 12 }); await pull(); ok((await st()).test === 1 && (await st()).best < 30, '太硬一拉就斷'); await pour('glue', 120); await stir(); await pull(); ok((await st()).best >= 30, '太硬的加膠水救回來:' + (await st()).best);
-    await again(); await mixed({ glue: 100, act: 2 }); await pull(); ok((await st()).best < 30, '太稀拉不到 30'); await pour('act', 10); await stir(); await pull(); ok((await st()).best >= 30, '太稀的加硼砂水救回來:' + (await st()).best);
     await open('make', 'oob');
     const fast = () => finger([[250, 200], [250, 470]], 1);
     const slow = async () => { await page.mouse.move(...await pt(250, 300)); await page.mouse.down(); for (let y = 320; y <= 480; y += 8) { await page.mouse.move(...await pt(250, y)); await page.waitForTimeout(40); } await page.mouse.up(); };
@@ -117,7 +108,7 @@ module.exports = async (page, ok, H) => {
     await three('bub', [['low', { w: 100, soap: 2 }, () => blow(8)], ['high', { w: 100, soap: 40 }, () => blow(14)], ['ok', { w: 100, soap: 11, g: 6 }, () => blow(22)]], kindB); await done('bub');
     await again(); await mixed({ w: 100, soap: 11, g: 6 }); await finger([[110, 150], [460, 150]], 1); ok((await st()).pop === 'fast', '拉太快會破');
     await H.tap('.lb-book'); await H.look('為什麼'); await H.tap('.wx');
-    await again(); ok((await st()).w === 0, '重來'); await H.tap('.lb-list'); ok((await page.locator('.lb-card').first().textContent()).includes('✓'), '目錄看得到做出來過');
+    await again(); ok((await st()).w === 0, '重來'); await H.tap('.lb-list'); ok((await page.locator('.lb-card[data-id="bub"]').textContent()).includes('✓'), '目錄看得到做出來過');
   }
 
   if (run('gear')) {
