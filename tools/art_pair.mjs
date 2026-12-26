@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 美術交接：著色線圖清理、全彩版合成、交件檢查。純 Node，不用安裝任何套件（計畫書第 77 項）。
-// 規格與流程見 AGENTS.md「成對流程」。
+// 規格與流程見 docs/art-spec.md「成對流程」。
 //   node tools/art_pair.mjs line    <原始線稿.png> <輸出線稿.png>
 //   node tools/art_pair.mjs compose <線稿.png> <上色圖.png> <輸出全彩版.png> [--ink #5b3a24]
 //   node tools/art_pair.mjs check   [清單.csv] [--root <repo 根目錄>] [--ink #5b3a24]

@@ -1,4 +1,4 @@
-// 產生 B 階段語音逐字稿:node tools/gen_b_voice.js  →  ../B階段語音逐字稿.csv
+// 產生 B 階段語音逐字稿:node tools/gen_b_voice.js  →  ../語音稿/B階段語音逐字稿.csv
 const fs = require('fs');
 const v = fs.readFileSync(__dirname + '/../voice.js', 'utf8').split('\n').filter(l => /^function (h32|vkey)\b/.test(l)).join('\n');
 const r = fs.readFileSync(__dirname + '/../rooms.js', 'utf8'), a = r.indexOf('const LINES'), b = r.indexOf('const DECOR');
@@ -23,4 +23,4 @@ MORN.couch.forEach(t => add('guide', 'guide', 'sleep_couch', t)); add('guide', '
 ERAS.forEach(E => add('guide', 'guide', 'era', E.n + '。' + E.t));
 Object.keys(HISTORY).forEach(id => add('guide', 'guide', 'history', HISTORY[id]));
 const csv = '\ufeffpath,speaker,situation,script,game_vkey\n' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
-fs.writeFileSync(__dirname + '/../../B階段語音逐字稿.csv', csv); fs.writeFileSync(__dirname + '/../B階段語音逐字稿.csv', csv); console.log(rows.length + ' 句');
+fs.writeFileSync(__dirname + '/../../語音稿/B階段語音逐字稿.csv', csv); fs.writeFileSync(__dirname + '/../B階段語音逐字稿.csv', csv); console.log(rows.length + ' 句');

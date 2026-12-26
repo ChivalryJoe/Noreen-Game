@@ -31,7 +31,7 @@ def load(path):
 
 here = os.path.dirname(os.path.abspath(__file__))
 args = [a for a in sys.argv[1:] if a != '--force']
-src = args[0] if args else os.path.join(here, '..', '..', '景點與問答內容.xlsx')
+src = args[0] if args else os.path.join(here, '..', '..', '知識查證', '景點與問答內容.xlsx')
 d = load(src)
 tr = str.maketrans({'，': ',', '！': '!', '？': '?', '：': ':', '；': ';'})   # 遊戲裡的標點用半形逗號、驚嘆號、問號
 n = lambda s: (s or '').translate(tr).strip()
