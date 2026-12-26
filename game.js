@@ -611,12 +611,11 @@ function start() {
   const list = names();
   const sc = screen('bg-start', `
     <div class="title" style="top:50px;font-size:62px">${zh('花園鰻大冒險')}</div>
-    <div style="position:absolute;left:90px;top:190px;width:150px;height:215px;overflow:hidden" class="wiggle">${eelSVG('a', null, 150)}</div>
-    <div class="mound" style="left:75px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
-    <div style="position:absolute;left:780px;top:190px;width:150px;height:215px;overflow:hidden" class="wiggle">${eelSVG('b', null, 150)}</div>
-    <div class="mound" style="left:765px;top:350px"><svg width="180" height="90" viewBox="0 0 180 90"><ellipse cx="90" cy="62" rx="86" ry="22" fill="rgba(90,70,30,.15)"/><ellipse cx="90" cy="56" rx="82" ry="26" fill="#f6dfaa" stroke="#4a3826" stroke-width="3"/><ellipse cx="90" cy="48" rx="58" ry="15" fill="#fbe9bd"/></svg></div>
-    <div class="say" style="left:290px;top:210px;width:450px;text-align:center">${zh('請輸入你的名字')}<br>
-      <input id="nm" style="font-size:36px;width:380px;text-align:center;border:3px solid #7fd0f0;border-radius:16px;padding:6px" maxlength="8" autocomplete="off"></div>`);
+    <div class="eelw wiggle" id="sa1" style="left:30px;top:190px;width:200px;height:280px;overflow:hidden">${eelSVG('a', null, 200)}</div><div class="mound" id="sm1" style="left:40px;top:430px"></div>
+    <div class="eelw wiggle" id="sa2" style="left:780px;top:190px;width:200px;height:280px;overflow:hidden;animation-delay:-1.3s">${eelSVG('b', null, 200)}</div><div class="mound" id="sm2" style="left:790px;top:430px"></div>
+    <div class="say" style="left:290px;top:210px;width:450px;text-align:center;background:rgba(255,251,232,.88)">${zh('請輸入你的名字')}<br>
+      <input id="nm" style="font-size:36px;width:380px;text-align:center;border:3px solid #7fd0f0;border-radius:16px;padding:6px" maxlength="8" autocomplete="off"></div>`, homeBg());      // 背景和沙洞跟主畫面一樣
+  burrowFit(sc, [['#sa1', '#sm1', .4], ['#sa2', '#sm2', .4]]);
   sc.querySelectorAll('.wiggle').forEach(w => { w.onclick = () => shy(w); });
   put(sc, btn('開始', 400, 400, () => {
     const name = document.getElementById('nm').value.trim();
@@ -628,12 +627,12 @@ function start() {
   }, 'big go'));
   if (list.length) {
     put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我是:') + list.map(n => `<button class="btn" style="position:static;margin:4px">${n}</button>`).join('') }));
-    const box = sc.lastChild; box.style.cssText += ';left:200px;top:540px;width:620px;text-align:center';
+    const box = sc.lastChild; box.style.cssText += ';left:200px;top:540px;width:620px;text-align:center;background:rgba(255,251,232,.88)';
     box.querySelectorAll('button').forEach((b, i) => b.onclick = () => { document.getElementById('nm').value = list[i]; SND.pop(); });
   }
 }
 function pick(name) {
-  const sc = screen('bg-start', `<div class="title" style="top:50px">${zh('選一隻鰻來冒險')}</div>`);
+  const sc = screen('bg-start', `<div class="title" style="top:50px">${zh('選一隻鰻來冒險')}</div>`, homeBg());
   [['a', '橘橘', 180], ['b', '小斑', 600]].forEach(([k, n, x]) => {
     const c = document.createElement('div'); c.className = 'card'; c.style.cssText = `left:${x}px;top:170px;width:240px;height:500px`;
     c.innerHTML = `<div class="wiggle" style="margin-top:20px">${eelSVG(k, null, 170)}</div><div style="white-space:nowrap;font-size:22px;letter-spacing:0">${zh(k === 'a' ? '橘白條紋鰻' : '白底黑斑鰻')}</div>`;
@@ -1010,4 +1009,4 @@ function befriend(loc, f, next) {
 const GAMES = {};
 
 
-start();
+// 開始畫面 start() 在 rooms.js 最後面呼叫:要用那裡的背景和沙洞

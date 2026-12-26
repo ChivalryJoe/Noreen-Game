@@ -124,8 +124,8 @@ function hnRender(g, W, L, now, o) {
   if (ghost && L.ref) (L.refC = L.refC || HN.clean(L, L.ref).lines).forEach(pl => {      // 提示:金色虛線(深色描邊,哪一章的背景都看得到),起點一個圓點;畫的是真正畫得出來的樣子
     g.setLineDash([12, 9]); [['rgba(90,55,0,.45)', 11], ['rgba(255,210,0,.9)', 7]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
     g.setLineDash([]); g.fillStyle = 'rgba(255,210,0,.95)'; g.strokeStyle = 'rgba(90,55,0,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(pl[0][0], pl[0][1], 9, 0, 7); g.fill(); g.stroke(); });
-  const ew = 36, eh = 64; HN.eels(L).forEach(e => { const near = W.wasps.some(b => b.alive && Math.hypot(b.x - e.x, b.y - e.y + 32) < 150);
-    if (imgReady(eelIm)) g.drawImage(eelIm, e.x - ew / 2, e.y - eh, ew, eh); else miniEel(g, e.x, e.y, eh);
+  const eh = 64; HN.eels(L).forEach(e => { const near = W.wasps.some(b => b.alive && Math.hypot(b.x - e.x, b.y - e.y + 32) < 150);
+    drawEel(g, eelIm, e.x, e.y, eh);
     g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if (now < sad) g.fillText('😢', e.x, e.y - eh - 6); else if (near && phase === 'run') g.fillText('😨', e.x, e.y - eh - 6); });
   W.wasps.forEach(b => { if (b.alive) hnWasp(g, b.x, b.y + (phase === 'draw' ? Math.sin(now / 200 + b.ph) * 3 : 0), now); });
   hnDrawEx(g, W, L, now, 1);

@@ -6,16 +6,17 @@ const BONUS = { n: 0 };            // 接星星得到的額外食材份數(過�
 const pickN = (n, max, min = 1) => shuffle(Array.from({ length: max - min + 1 }, (_, i) => i + min)).slice(0, n).sort((a, b) => a - b);   // 從 min~max 隨機取 n 關,由易到難
 const LV = (a, b, c) => [a, b, c][lvl()];   // 依難度設定取值:簡單、普通、困難
 
-// 目前扮演的鰻(含衣服),縮小成圖片,畫在 canvas 上
+// 目前扮演的鰻(和大廳一樣的圖、含衣服)畫成一張小畫布,給 canvas 遊戲用。.ok = 可以畫了、.bad = 圖載不到(改畫 miniEel);網頁元素直接用 eelSVG
 function eelImage(h = 80, k = S.active) {      // k:哪一隻鰻(守護家園的英雄兩隻都要畫)
-  const e = S.eels[k], w = Math.round(h / 1.8);
-  const svg = eelSVG(k, e.outfit, w).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ol">', '<g fill="none" stroke="none">')
-    .replace(/<image class="enew"[^>]*\/>/, '').replace(/<g class="ofs" transform="[^"]*">/g, '<g>');   // 圖片裡讀不到網頁樣式,外框要直接寫成不填色;也載不到外部圖檔,所以畫程式鰻,衣服放回程式鰻的位置
-  const im = new Image(w, Math.round(w * 1.8)); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  return im;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), z = h * 3 / 360, fit = S.eels[k].outfit, co = outfitImg(fit), im = new Image();
+  c.width = Math.round(200 * z); c.height = h * 3;
+  const wait = p => new Promise((ok, no) => { p.onload = ok; p.onerror = no; }); im.src = 'img/eels/eel_' + k + '_' + (outfitList(fit).some(n => /睡衣$/.test(n)) ? 'pajama' : 'base') + '.png';
+  Promise.all([wait(im), co && wait(co)]).then(() => { g.imageSmoothingQuality = 'high'; g.setTransform(z, 0, 0, z, 0, 35 * z); g.drawImage(im, ...EEL_BOX); if (co) g.drawImage(co, 0, -14, 200, 374); c.ok = 1; }).catch(() => { c.bad = 1; });      // 往下移 35:尾巴貼齊底邊,腳才踩在原本的位置
+  return c;
 }
-const imgReady = im => im && im.complete && im.naturalWidth > 0;
-// 鰻的圖片還沒載入、或這台裝置畫不出來時,改用 canvas 直接畫一隻縮小的鰻(底部中心 x,y;高 h),不要變成色塊
+// 把 eelImage 畫在 (x, y)(底部中心)、高 h;還在載入就先不畫
+function drawEel(g, im, x, y, h) { if (im && im.ok) g.drawImage(im, x - h / 3.6, y - h, h / 1.8, h); else if (!im || im.bad) miniEel(g, x, y, h); }
+// 鰻的圖片載不到時,改用 canvas 直接畫一隻縮小的鰻(底部中心 x,y;高 h),不要變成色塊
 function miniEel(g, x, y, h, k = S.active) {
   const w = h / 1.8, orange = k === 'a', top = y - h;
   g.save(); g.lineWidth = Math.max(2, h / 28); g.strokeStyle = '#d9cdb8';
@@ -86,8 +87,8 @@ GAMES.bridge = (play, done, loc, Ls) => {
     g.strokeStyle = '#7b4a1f'; g.lineWidth = LW * 2; g.lineCap = 'round'; g.lineJoin = 'round';
     [...W.bodies.filter(b => b.k === 's').map(b => b.wp), ...(cur ? [cur] : [])].forEach(pl => { g.beginPath(); g.moveTo(pl[0][0], pl[0][1]); pl.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
     // 被保護的小鰻(縮小的、現在扮演的鰻)
-    const ew = 36, eh = 64, near = W.bees.some(b => !b.dead && now && Math.hypot(b.x - L.ex, b.y - L.ey + 32) < 150 && (phase === 'run'));
-    if (imgReady(eelIm)) g.drawImage(eelIm, L.ex - ew / 2, L.ey - eh, ew, eh); else miniEel(g, L.ex, L.ey, eh);
+    const eh = 64, near = W.bees.some(b => !b.dead && now && Math.hypot(b.x - L.ex, b.y - L.ey + 32) < 150 && (phase === 'run'));
+    drawEel(g, eelIm, L.ex, L.ey, eh);
     g.font = '22px serif'; g.textAlign = 'center'; if (now < sad) g.fillText('😢', L.ex, L.ey - eh - 6); else if (near) g.fillText('😨', L.ex, L.ey - eh - 6);
     g.font = '26px serif'; g.textBaseline = 'middle';
     W.bees.forEach(b => {

@@ -141,8 +141,8 @@ const homeBg = () => 'backgrounds/home_' + todPhase() + '.jpg';
 /* ---------- 沙洞:立體沙洞圖(1024 見方)分兩層,鰻夾在中間。後層在鰻後面,前層在鰻前面並把洞口挖空,鰻就像從洞裡冒出來。
    洞心對齊鰻外框的底邊中央(外框底邊 = 洞心橫線);副角用同一張圖等比例縮小。圖載入失敗就維持原本程式畫的小沙丘。 ---------- */
 const BURROW = { hx: 503, hy: 420, rx: 78, ry: 36 };   // 洞口在圖上的中心與半徑(圖 1024×1024)
-function burrowFit(sc) {
-  upg('home/sand_burrow.png', () => [['#me', '#mdm', .6], ['#ot', '#mdo', .28]].forEach(([we, me, s]) => {
+function burrowFit(sc, list = [['#me', '#mdm', .6], ['#ot', '#mdo', .28]]) {      // [鰻, 沙丘, 沙洞圖縮放]
+  upg('home/sand_burrow.png', () => list.forEach(([we, me, s]) => {
     const w = sc.querySelector(we), m = sc.querySelector(me); if (!w || !m || !sc.isConnected) return;
     const B = BURROW, cx = w.offsetLeft + w.offsetWidth / 2, cy = w.offsetTop + w.offsetHeight, W = 1024 * s;
     if (!w.querySelector('.eel.noimg')) w.style.left = (w.offsetLeft + (100 - EEL_HOLE_X) * w.offsetWidth / 200) + 'px';   // 新鰻圖身體是彎的:洞口高度的身體在框內 x≈76(框寬 200),整隻往右移,身體才對準洞心
@@ -400,3 +400,5 @@ eelInfo = function () {
   pb.insertAdjacentHTML('afterbegin', row('a') + row('b') + `<div class="row"><button class="btn" id="ski" style="position:static;font-size:22px">⭐ ${zh('技能')}</button></div>`);
   pb.querySelector('#ski').onclick = () => magicMenu();
 };
+
+start();      // 遊戲從這裡開始(開始畫面在 game.js)

@@ -79,6 +79,12 @@ function outfitSVG(o, fit) {
   const l = outfitList(o);
   return OUTFIT_ORDER.map(s => { const g = l.filter(n => OUTFIT[n][0] === s).map(n => OUTFIT[n][1]).join(''); return g && fit ? `<g class="ofs" transform="${fit[s]}">${g}</g>` : g; }).join('');
 }
+/** 穿在新鰻圖上的衣服做成一張圖(畫布用),對應 200×360 外框的 (0,-14,200,374);沒穿、穿睡衣(畫在鰻圖裡)是 null */
+function outfitImg(o) {
+  if (outfitList(o).some(n => /睡衣$/.test(n)) || !outfitList(o).length) return null;
+  const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 -14 200 374" width="400" height="748">${outfitSVG(o, EEL_FIT)}</svg>`;
+  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(d.firstChild)); return im;      // 先給瀏覽器讀過再轉出來:有些衣服的屬性寫了兩次,直接當圖片會整張畫不出來
+}
 const OUTFIT_NAMES = Object.keys(OUTFIT);
 const OUTFIT_EXTRA = [];   // 不會在冒險掉落、要用別的方式取得的衣服(毛線工坊做的)
 
@@ -121,5 +127,5 @@ function outfitMenu(back = () => roomScreen('bed')) {
   render();
 }
 
-Object.assign(window, { OUTFIT, OUTFIT_NAMES, OUTFIT_EXTRA, OUTFIT_SLOTS, outfitList, outfitSVG, outfitMenu });
+Object.assign(window, { OUTFIT, OUTFIT_NAMES, OUTFIT_EXTRA, OUTFIT_SLOTS, outfitList, outfitSVG, outfitImg, outfitMenu });
 })();

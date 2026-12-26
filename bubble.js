@@ -218,7 +218,7 @@ GAMES.bubble = (play, done, loc, Ls) => {
     fx.forEach(f => { g.globalAlpha = Math.max(0, 1 - f.t * 2); g.strokeStyle = BBL.COL[f.c]; g.lineWidth = 4; g.beginPath(); g.arc(f.x, f.y, R + f.t * 40, 0, 7); g.stroke(); g.globalAlpha = 1; });
     // 小鰻(發射台)與現在、下一顆
     aimLine();
-    const eh = 96, ew = eh / 1.8; if (imgReady(eelIm)) g.drawImage(eelIm, gun[0] - ew / 2, gun[1] - eh / 2 - 6, ew, eh); else miniEel(g, gun[0], gun[1] + eh / 2 - 6, eh);
+    drawEel(g, eelIm, gun[0], gun[1] + 42, 96);
     ball(gun[0] + Math.cos(aim) * 58, gun[1] + Math.sin(aim) * 58, cur, null);
     ball(gun[0] + 44, gun[1] + 44, nxt, null, 1, 12);
     g.font = 'bold 16px sans-serif'; g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('⇄', gun[0] + 60, gun[1] + 44);

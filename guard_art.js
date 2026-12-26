@@ -39,9 +39,9 @@ function gdArtSpr(p, px, k, flip) {
 /** 單位是鰻的 200×360 外框:沙洞圖縮放 s(主畫面是 .48,這裡縮小才不會擋到塔)、洞心 (x, y)、鰻底部的圓弧 rx、ry;l、t、w、h 是整張小圖的範圍 */
 const GD_EELB = { s: .3, x: 84, y: 254.7, rx: 46, ry: 15, l: -30, t: -14, w: 236, h: 376 };
 function gdEelLoad(k) {
-  const o = { spr: {} }, fit = S.eels[k].outfit, pj = outfitList(fit).some(n => /睡衣$/.test(n)), cl = pj ? '' : outfitSVG(fit, EEL_FIT);      // 睡衣畫在鰻圖裡,不用再疊衣服
+  const o = { spr: {} }, fit = S.eels[k].outfit, pj = outfitList(fit).some(n => /睡衣$/.test(n)), cl = outfitImg(fit);
   upg('eels/eel_' + k + '_' + (pj ? 'pajama' : 'base') + '.png', im => { o.im = im; }); upg('home/sand_burrow.png', im => { o.sand = im; });
-  if (!cl) o.cl = 0; else { const im = new Image(); im.onload = () => { o.cl = im; }; im.onerror = () => { o.cl = 0; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 200 374" width="400" height="748">' + cl + '</svg>'); }
+  if (!cl) o.cl = 0; else { cl.onload = () => { o.cl = cl; }; cl.onerror = () => { o.cl = 0; }; }
   return o;
 }
 /** 縮好的小圖 [沙洞, 鰻]:u = 一個單位幾像素,k = 畫布倍率。洞心在 (-l, y - t) × u;圖還沒好回傳 null。

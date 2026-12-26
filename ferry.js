@@ -108,7 +108,7 @@ STAR_RULES.ferry = ['過關', '趟數不超過最少趟數的 1.5 倍', '用最�
 
 GAMES.ferry = (play, done, loc, Ls) => {
   const RS = loadResume(); let si = RS ? Math.min(RS.si || 0, Ls.length - 1) : 0, stopped = false, trips = RS ? RS.trips || 0 : 0, minSum = RS ? RS.minSum || 0 : 0, fin = false, busy = false;
-  const im = eelImage(64), eelSrc = im.src, told = new Set();
+  const told = new Set();
   if (!document.getElementById('ferrycss')) document.head.insertAdjacentHTML('beforeend', `<style id="ferrycss">
     .fa{position:absolute;width:82px;height:96px;text-align:center;font-size:50px;line-height:58px;cursor:pointer;transition:left .75s ease,top .75s ease;user-select:none;touch-action:manipulation;z-index:5}
     .fa small{display:block;font-size:20px;line-height:22px;font-weight:700;color:#3b3226;background:rgba(255,251,232,.85);border-radius:10px;padding:0 2px}
@@ -130,7 +130,7 @@ GAMES.ferry = (play, done, loc, Ls) => {
       <div style="position:absolute;left:754px;top:130px;width:270px;height:470px;background:linear-gradient(#a8dc8a,#7cc26e);border-left:8px solid #6aa85e;border-radius:40px 0 0 40px"></div>
       <div style="position:absolute;left:278px;top:130px;width:468px;height:470px;background:linear-gradient(#8fd4f2,#4fa8d8);opacity:.9"></div>
       ${P === 3 ? '<div style="position:absolute;left:' + (L.g ? 341 : 385) + 'px;top:205px;width:' + (L.g ? 342 : 250) + 'px;height:225px;border-radius:50%;background:radial-gradient(#e9d79a,#c9b06a);border:6px solid #b19a52"></div>' : ''}
-      ${L.g ? '<div id="fst" class="say"></div>' : ''}<div id="fctl"></div><div id="fboat"><img src="${eelSrc}" style="position:absolute;left:14px;top:-52px;height:64px"></div>`;
+      ${L.g ? '<div id="fst" class="say"></div>' : ''}<div id="fctl"></div><div id="fboat"><div style="position:absolute;left:14px;top:-52px;height:58px;overflow:hidden">${eelSVG(S.active, S.eels[S.active].outfit, 36)}</div></div>`;
     ctl = play.querySelector('#fctl');
     parts = L.an.map((a, i) => {
       const el = document.createElement('div'); el.className = 'fa' + (a[2] > 1 ? ' heavy' : ''); el.innerHTML = `${a[0]}<small>${zh(a[1])}</small>`; el.onclick = () => tap(i); play.appendChild(el); return el;

@@ -114,7 +114,6 @@ GAMES.parking = (play, done, loc, Ls) => {
   let L, CH, st, hist = [], sel = -1, cs, ox, oy, vEls = [], markers = [], steps0 = 0, viol0 = 0, gEls = [];
   const SW = solverWorker('PK', PK, ['LV']); let asking = false;      // asking:提示還在算,車子先不能動;上一步、重來、離開會立刻取消
   const cancelAsk = () => { SW.cancel(); if (asking) PERF.hint--; asking = false; };
-  const im = eelImage(56), eelSrc = im.src;
   if (!document.getElementById('pkcss')) document.head.insertAdjacentHTML('beforeend', `<style id="pkcss">
     .pkv{position:absolute;box-sizing:border-box;border:3px solid rgba(0,0,0,.35);border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:left .3s ease,top .3s ease,opacity .5s;z-index:5;user-select:none;touch-action:manipulation;overflow:hidden}
     .pkv.sel{outline:5px solid #ffb300;z-index:6}.pkv.hint{animation:pkh .7s ease-in-out 4}@keyframes pkh{50%{transform:scale(1.08)}}
@@ -144,7 +143,7 @@ GAMES.parking = (play, done, loc, Ls) => {
     vEls = L.v.map((v, i) => {
       const e = document.createElement('div'), K = PK.KIND[v.k], n = K[2], w = v.o === 'h' ? n * cs : cs, h = v.o === 'v' ? n * cs : cs;
       e.className = 'pkv'; e.style.cssText = `width:${w - 6}px;height:${h - 6}px;background:${/^(raft|fraft|boat|coast)$/.test(v.k) ? K[3] : 'transparent'};border:${/^(raft|fraft|boat|coast)$/.test(v.k) ? '3px solid rgba(60,40,20,.45)' : 'none'};font-size:${cs * .62}px;margin:3px`;
-      e.innerHTML = carArt(v.k, v.o, w, h, K[3]) + (v.k === 'eel' ? `<img src="${eelSrc}" style="position:absolute;height:${cs * .75}px;${v.o === 'h' ? 'right' : 'bottom'}:2px">` : '') +
+      e.innerHTML = carArt(v.k, v.o, w, h, K[3]) + (v.k === 'eel' ? `<div style="position:absolute;height:${cs * .75}px;${v.o === 'h' ? 'right' : 'bottom'}:2px">${eelSVG(S.active, S.eels[S.active].outfit, cs * .75 / 1.8)}</div>` : '') +
         (v.ow ? `<span style="position:absolute;left:3px;top:0;font-size:${cs * .3}px">${v.o === 'h' ? (v.ow > 0 ? '➡️' : '⬅️') : (v.ow > 0 ? '⬇️' : '⬆️')}</span>` : '') + (v.pr ? `<span style="position:absolute;right:3px;top:0;font-size:${cs * .3}px">🚨</span>` : '');
       e.onclick = () => pickVehicle(i); bd.appendChild(e); return e;
     });
