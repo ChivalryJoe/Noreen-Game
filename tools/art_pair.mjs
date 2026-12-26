@@ -345,9 +345,11 @@ function selftest() {
 }
 
 /* ---------- 主程式 ---------- */
+export { readPng, inkMask, dilate, regions };      // tools/line_art.mjs 用
+const MAIN = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 const [cmd, ...args] = process.argv.slice(2);
 const opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
-try {
+if (MAIN) try {
   const ink = opt('--ink'), root = opt('--root');
   if (cmd === 'line' && args.length === 2) cmdLine(...args);
   else if (cmd === 'compose' && args.length === 3) cmdCompose(...args, ink);

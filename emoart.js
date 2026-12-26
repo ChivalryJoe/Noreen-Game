@@ -25,7 +25,7 @@ function emImg(p, done) {
 }
 
 /* ---------- 網頁 ---------- */
-const EMO_KEEP = '#sv,svg[viewBox="0 0 600 400"],svg[viewBox="-14 -12 238 224"],.fface,[data-sa="0"]';      // 著色頁 #sv 的內容會存進存檔,絕對不能換
+const EMO_KEEP = '#sv,svg[viewBox="0 0 600 400"]:not(.dfn),svg[viewBox="-14 -12 238 224"],.fface,[data-sa="0"]';      // 著色頁 #sv 的內容會存進存檔,絕對不能換;.dfn 是找不同的新風景,不存檔
 const emTheirs = (el, em) => typeof saOwn === 'function' && saOwn(el, em);
 const EMO_SKIP = /^(EM-I|SCRIPT|STYLE|TEXTAREA|OPTION|TITLE|INPUT)$/i;
 function emEl(t, p) {

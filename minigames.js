@@ -49,7 +49,39 @@ function stkBB(c) {
   let bb = [150, 52, 314, 300]; try { const q = m.getBBox(); if (q.width > 10) bb = [Math.round(q.x - 4), Math.round(q.y - 4), Math.round(q.width + 8), Math.round(q.height + 8)]; } catch (e) { } m.remove();
   c.bb = bb; return bb;
 }
+/* ===== 新線圖:朋友和景點的著色線圖(img/lines,tools/line_art.mjs 從交件的線稿描出來),和全彩圖是同一張。用到才下載 =====
+   作品記 la(明信片是線圖的景點 id,貼紙是 1);沒有 la 的是舊線圖畫的「珍藏版」,永遠保留、照樣能編輯。
+   原本的位置被珍藏版占住時,新作品存在「原本的 key~n」。新玩家沒有珍藏版,一律用原本的 key。 */
+const LINE = new Map(), LINE_INK = '#5b3a24', PAPER = '#fffdf6';
+/** kind 'friends'(360×360)或 'postcards'(600×400)→ Promise<{ regs:[格子的 path], line:線條的 path }> */
+function lineArt(kind, id) {
+  const k = kind + '/' + id;
+  if (!LINE.has(k)) LINE.set(k, fetch(`img/lines/${k}.svg`).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => { const L = t.match(/<path [^>]*>/g), line = / d="([^"]+)"/.exec(L.pop())[1]; return { regs: L, line }; }).catch(e => { LINE.delete(k); throw e; }));
+  return LINE.get(k);
+}
+const lineTop = (A, T = '') => `<path stroke="none" fill="${LINE_INK}" fill-rule="evenodd" ${T} d="${A.line}"/>`;
+/** 等線圖下載好再 ok(線圖);沒有網路又沒存過就說一聲,走 no()。等的時候離開了就算了 */
+function withLine(kind, id, ok, no) {
+  const sc = screen('bg-game', `<div class="title" style="top:320px;font-size:34px">${zh('正在準備畫紙…')}</div>`);
+  lineArt(kind, id).then(A => { if (sc.isConnected) ok(A); }, () => { if (!sc.isConnected) return; toast('現在沒有網路,線圖拿不到。連上網路以後再畫喔!', 3200); no && no(); });
+}
+const artId = k => k.replace(/~n$/, '');
+/** 這張明信片是不是舊圖(珍藏版);還沒有新圖的景點不算。圖要從備份還原時看不出來,先當成新的 */
+function cardOld(k) {
+  const c = (S.cards || {})[k], l = cardLoc(k); if (!c || c.la || ART.missing.has('c:' + k)) return false;
+  return k.startsWith('card_') ? !!lineBg(k.slice(5)) : !!l && CARD_IMG.has(l.id) && !(k.startsWith('scene_') && String(c.svg).includes('img/postcards/'));
+}
+const cardKey = k => cardOld(k) ? k + '~n' : k;
+const stkOld = f => !!(S.stickers || {})[f] && FRIEND_COLOR.has(f) && !S.stickers[f].la, stkKey = f => stkOld(f) ? f + '~n' : f;
+/** 這位朋友還能不能上色(還沒畫過,或只有珍藏版) */
+const stkTodo = f => !(S.stickers || {})[stkKey(f)] && !!FRIEND_ART[f];
+const stkOf = f => (S.stickers || {})[f + '~n'] || (S.stickers || {})[f];
+/** 朋友明信片的背景:牠住的景點裡有新線圖的那一個;都沒有是 '' */
+function lineBg(f) { const b = String(FRIEND_BG[f] || '').replace('loc_', ''); if (CARD_IMG.has(b) && LOCS.some(l => l.id === b)) return b; const l = LOCS.find(l => l.friends.includes(f) && CARD_IMG.has(l.id)); return l ? l.id : ''; }
+
+// opts.la:regs 是新線圖的格子(不加打光濾鏡、不用拆;存檔只留塗過的格子)
 function colorGame(play, done, regs, extra, init, opts) {
+  const la = !!(opts && opts.la);
   const filled = new Set(); let col = PAL[0], tool = 'fill', size = 7; const strokes = [];
   play.innerHTML = `<svg id="sv" class="frame" viewBox="0 0 600 400" width="720" height="480" style="position:absolute;left:28px;top:18px;background:#fffdf6">
     <defs>
@@ -57,13 +89,13 @@ function colorGame(play, done, regs, extra, init, opts) {
       <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .55 0"/></filter>
       <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity=".28"/></radialGradient>
     </defs>
-    ${regs.map((r, i) => `<g class="rg" data-i="${i}" filter="url(#paint)" fill="#fffdf6" stroke="#4a3826" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${r[1]}</g>`).join('')}
+    ${regs.map((r, i) => la ? `<g class="rg" data-i="${i}" fill="${PAPER}" fill-rule="evenodd">${r[1]}</g>` : `<g class="rg" data-i="${i}" filter="url(#paint)" fill="#fffdf6" stroke="#4a3826" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${r[1]}</g>`).join('')}
     <g style="pointer-events:none" fill="none" stroke="#4a3826" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${extra || ''}</g>
     <g id="stk" style="pointer-events:none"></g>
     <g id="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></g>
     <rect width="600" height="400" filter="url(#grain)" opacity=".2" style="pointer-events:none"/><rect width="600" height="400" fill="url(#vig)" style="pointer-events:none"/></svg>
     <div id="pal" style="position:absolute;left:790px;top:18px;width:206px;display:flex;flex-wrap:wrap;gap:4px"></div>`;
-  splitRegions(document.getElementById('sv'));
+  if (!la) splitRegions(document.getElementById('sv'));
   const pal = document.getElementById('pal');
   PAL.forEach((c, i) => {
     const b = document.createElement('button');
@@ -183,19 +215,20 @@ function colorGame(play, done, regs, extra, init, opts) {
   put(play, btn('✅ 完成', 776, 560, () => {
     select(null);
     if (!filled.size) { SND.soft(); toast('至少要幫一個地方塗上顏色喔'); return; }   // 不用每一塊都上色,至少一塊就可以完成
-    done(document.getElementById('sv').innerHTML, getState());
+    const out = document.getElementById('sv').cloneNode(true); if (la && !opts.all) { out.querySelectorAll(`.rg[fill="${PAPER}"]`).forEach(g => g.remove()); out.insertAdjacentHTML('afterbegin', `<rect width="600" height="400" fill="${PAPER}"/>`); }
+    done(out.innerHTML, getState());
   }, 'ok'));
   say('選一個顏色。點圖案填色,也可以用畫筆自己畫畫。不需要每個地方都上色,畫好了就按完成');
   return {
     hint() {
       const g = [...play.querySelectorAll('.rg')].find(x => !filled.has(x.dataset.i)); if (!g) return;
       g.setAttribute('stroke', '#ffb02e'); g.setAttribute('stroke-width', 6);
-      setTimeout(() => { g.setAttribute('stroke', '#3a3a3a'); g.setAttribute('stroke-width', 1.8); }, 1800);
+      setTimeout(() => { g.setAttribute('stroke', la ? 'none' : '#3a3a3a'); g.setAttribute('stroke-width', 1.8); }, 1800);
       say('這裡還沒有顏色喔');
     }
   };
 }
-function saveCard(key, title, svg, st, v2) { S.cards[key] = { t: title, svg, st, v: v2 ? 2 : undefined }; save(); }
+function saveCard(key, title, svg, st, v2, la) { S.cards[key] = { t: title, svg, st, v: v2 ? 2 : undefined, la: la || undefined }; save(); }
 
 // 舊版收藏沒有存「顏色與筆畫」,從存下來的圖形裡讀回來,讓舊的明信片也能繼續編輯
 function stateFromSvg(svg) {
@@ -213,8 +246,8 @@ function editCard(key) {
   const c = S.cards && S.cards[key]; if (!c) return;
   if (ART.missing.has('c:' + key)) { toast('這張明信片的圖要先從備份還原'); return; }
   const st = Object.assign({}, c.st || stateFromSvg(c.svg), { legacy: !c.v }), back = () => { home(); collection(); };
-  if (key.startsWith('card_')) postcard(key.slice(5), back, st, back);
-  else if (/^(scene|mine)_/.test(key)) { const l = cardLoc(key); if (l) scenePostcard(l, back, st, back, key); }
+  if (key.startsWith('card_')) postcard(artId(key).slice(5), back, st, back, key, c.la);
+  else if (/^(scene|mine)_/.test(key)) { const l = cardLoc(key); if (l) scenePostcard(l, back, st, back, key, c.la); }
 }
 
 /* ===== 景點明信片:每個景點一張精緻的插圖(scenes.js),完成後收藏 ===== */
@@ -222,33 +255,38 @@ const sceneFrame = loc => `<rect x="7" y="7" width="586" height="386" rx="16" st
     <rect x="7" y="7" width="586" height="386" rx="16" stroke="#6fa8ef" stroke-width="10" stroke-dasharray="30 18" stroke-dashoffset="24"/>
     <g transform="translate(500 22)"><rect width="74" height="90" fill="#fffdf2" stroke="#d99" stroke-width="3" stroke-dasharray="5 4"/><text x="37" y="64" font-size="46" text-anchor="middle" stroke="none" fill="#333">${loc.e}</text></g>
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
-// key:'scene_' 是旅行拿到的(以前是自己上色的),'mine_' 是自己設計的(tripdir.js)
-function scenePostcard(loc, done, init, onLeave, key = 'scene_' + loc.id) {
-  const make = SCENES[loc.scene]; if (!make) { done && done(); return; }
-  const art = make();
+// key:'scene_' 是旅行拿到的(以前是自己上色的),'mine_' 是自己設計的(tripdir.js)。la:用新線圖;編輯舊作品時沒有 la,照舊線圖
+function scenePostcard(loc, done, init, onLeave, key = 'scene_' + loc.id, la = init ? '' : CARD_IMG.has(loc.id) && loc.id, A = null) {
+  if (la && !A) return withLine('postcards', la, a => scenePostcard(loc, done, init, onLeave, key, la, a), onLeave || done);
+  const make = SCENES[loc.scene]; if (!make && !A) { done && done(); return; }
+  const art = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : make();
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;
   const play = sc.querySelector('#play'); midTitle(sc.querySelector('.title'));
   const frame = sceneFrame(loc);
-  colorGame(play, (svg, st) => { saveCard(key, loc.n + '的明信片', svg, st); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, art.regs, art.extra + frame, init);
+  colorGame(play, (svg, st) => { saveCard(key, loc.n + '的明信片', svg, st, 0, la); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, art.regs, art.extra + frame, init, { la });
 }
 
 /* ===== 明信片:朋友插圖 + 景點背景 + 郵票郵戳,完成後收藏 ===== */
 const FRIEND_BG = { mochi: 'oldst', biscuit: 'fort', dot: 'wharf', tide: 'mangrove', pen: 'mangrove', mud: 'mangrove' };
 /* 新朋友:先單獨上色,存成「貼紙」(之後可以貼在任何明信片) */
-function stickerColor(f, done) {
-  const F = FRIENDS[f], art = FRIEND_ART[f], T = 'translate(160 62) scale(1.4)';
+function stickerColor(f, done, A = null) {
+  if (FRIEND_COLOR.has(f) && !A) return withLine('friends', f, a => stickerColor(f, done, a), done);
+  const F = FRIENDS[f], T = A ? 'translate(120 20)' : 'translate(160 62) scale(1.4)', key = stkKey(f), art = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : FRIEND_ART[f];
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px">${zh('幫' + F.n + '上色,變成貼紙')}</div><div id="play"></div>`);
   const regs = art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`]);
   colorGame(sc.querySelector('#play'), svg => {
     const box = document.createElement('div'); box.innerHTML = `<svg>${svg}</svg>`;
     box.querySelectorAll('svg > rect').forEach(r => r.remove());   // 紙張顆粒、暗角不要跟著貼紙
     box.querySelectorAll('.rg').forEach(g => g.setAttribute('class', 'sg')); box.querySelectorAll('[id=ink]').forEach(e => e.removeAttribute('id'));
-    S.stickers[f] = { svg: box.firstChild.innerHTML.replace(/ id="(stk|ink)"/g, '') }; S.stickers[f].bb = stkBB(S.stickers[f]); save(); SND.ok(); toast(F.n + '變成貼紙了!'); setTimeout(done, 900);
-  }, regs, `<g transform="${T}">${art.extra}</g>`, null, { noStk: true });
+    box.querySelectorAll('defs').forEach(d => A && d.remove());
+    S.stickers[key] = { svg: box.firstChild.innerHTML.replace(/ id="(stk|ink)"/g, ''), la: A ? 1 : undefined }; S.stickers[key].bb = stkBB(S.stickers[key]); save(); SND.ok(); toast(F.n + '變成貼紙了!'); setTimeout(done, 900);
+  }, regs, `<g transform="${T}">${art.extra}</g>`, null, { noStk: true, la: !!A, all: 1 });
 }
-function postcard(f, done, init, onLeave) {
-  const F = FRIENDS[f], art = FRIEND_ART[f], bg = BG_ART[FRIEND_BG[f]], legacy = !!(init && init.legacy), stk = (S.stickers || {})[f];
+function postcard(f, done, init, onLeave, key = '', la = init ? '' : lineBg(f), A = null) {
+  if (la && !A) return withLine('postcards', la, a => postcard(f, done, init, onLeave, key, la, a), onLeave || done);
+  key = key || cardKey('card_' + f);
+  const F = FRIENDS[f], art = FRIEND_ART[f], bg = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : BG_ART[FRIEND_BG[f]], legacy = !A && !!(init && init.legacy), stk = init && !A ? (S.stickers || {})[f] : stkOf(f);
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
   if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;   // 編輯舊明信片時,可以不存檔就離開
   const play = sc.querySelector('#play'); midTitle(sc.querySelector('.title'));
@@ -262,7 +300,7 @@ function postcard(f, done, init, onLeave) {
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
   const extra = bg.extra + frame + (legacy ? `<g transform="${T}">${art.extra}</g>` : '');
   if (!legacy && stk && !init) setTimeout(() => toast(F.n + '變成郵票,貼在明信片的右上角了!', 2600), 400);
-  colorGame(play, (svg, st) => { saveCard('card_' + f, F.n + '的明信片', svg, st, !legacy); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init);
+  colorGame(play, (svg, st) => { saveCard(key, F.n + '的明信片', svg, st, !legacy, la); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init, { la });
 }
 
 /* ===== 1. 找不同:用這個景點的彩色風景圖(有朋友站在裡面),三回合,差異愈來愈多 ===== */
@@ -275,7 +313,8 @@ function regColor(name, i) {
 GAMES.diff = (play, done, loc, Ls) => {
   const make = SCENES[(loc && loc.scene) || 'oldst'] || SCENES.oldst, art = make();
   const fid = loc && loc.friends && loc.friends[0];
-  const pic = () => `<svg class="frame" viewBox="0 0 600 400" width="480" height="320" style="background:#fffdf6">
+  const nl = loc && CARD_IMG.has(loc.id); let LA = null;      // 有新圖的景點:全彩圖上面疊透明的格子,變色、沒塗到顏色時才塗滿;線條最後再疊一次
+  const pic = () => LA ? `<svg class="frame dfn" viewBox="0 0 600 400" width="480" height="320" style="background:#fffdf6"><image href="img/postcards/${loc.id}.webp" width="600" height="400" preserveAspectRatio="none"/>${LA.regs.map(d => d.replace('<path ', '<path class="rg" fill="none" fill-rule="evenodd" ')).join('')}${lineTop(LA)}${fid ? `<g class="fr" transform="translate(396 232) scale(.8)">${friendInner(fid)}</g>` : ''}</svg>` : `<svg class="frame" viewBox="0 0 600 400" width="480" height="320" style="background:#fffdf6">
     ${art.regs.map((r, i) => `<g class="rg" fill="${regColor(r[0], i)}" stroke="#4a3826" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${r[1]}</g>`).join('')}
     <g fill="none" stroke="#4a3826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${art.extra || ''}</g>
     ${fid && typeof friendInner === 'function' ? `<g class="fr" transform="translate(396 232) scale(.8)">${friendInner(fid)}</g>` : ''}</svg>`;
@@ -288,10 +327,10 @@ GAMES.diff = (play, done, loc, Ls) => {
   function build(sp) {        // 依這一關的種類,在右邊那張圖做出 n 個不一樣的地方
     const n = sp.n || 5, ks = [...(sp.k || 'chs')], fs = sp.sm ? 28 : 40, L = play.querySelectorAll('svg')[0], R = play.querySelectorAll('svg')[1];
     const lg = [...L.querySelectorAll('.rg')], rg = [...R.querySelectorAll('.rg')];
-    const cand = shuffle(lg.map((g, i) => { const b = g.getBBox(); return { i, x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(c => sp.sm ? c.w * c.h > 250 && c.w * c.h < 5000 : c.w < 330 && c.h < 260 && c.w * c.h > 500));
-    const out = [], far = (x, y) => out.every(d => Math.hypot(d.x - x, d.y - y) > 90);
+    const cand = shuffle(lg.map((g, i) => { const b = g.getBBox(); return { i, x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height, a: +g.dataset.a, c: g.dataset.c }; }).filter(c => !LA || (c.a > (sp.sm ? 150 : 450) && c.a > c.w * c.h * .4)).filter(c => sp.sm ? c.w * c.h > 250 && c.w * c.h < 5000 : c.w < 330 && c.h < 260 && c.w * c.h > 500));
+    const out = [], far = (x, y) => !(LA && fid && x > 370 && y > 210) && out.every(d => Math.hypot(d.x - x, d.y - y) > 90);      // 新圖:不疊在朋友身上
     for (let k = 0; out.length < n && k < 300; k++) {
-      let kind = ks[out.length % ks.length];
+      let kind = ks[out.length % ks.length]; if (LA) kind = { b: 'c', m: 'h' }[kind] || kind;      // 新圖的格子移開或放大會露出破洞:改成變色、沒塗到顏色
       const c = 'chbm'.includes(kind) && cand.find(c => !c.used && far(c.x, c.y) && (kind !== 'h' || c.w * c.h < 9000) && (kind !== 'b' || c.w * c.h < 30000));
       if ('chbm'.includes(kind) && !c) kind = 's';      // 找不到合適的東西,就改成貼紙
       if (kind === 'k') {      // 知識型差異:同一個地方,左邊是前一個樣子,右邊是後一個樣子
@@ -306,7 +345,8 @@ GAMES.diff = (play, done, loc, Ls) => {
         out.push({ x, y, r: sp.sm ? 22 : 28 }); continue;
       }
       c.used = 1; const rad = Math.max(24, Math.min(70, Math.max(c.w, c.h) / 2 + 4)), el = rg[c.i];   // 整個物件都要點得到(例如一整棟房子)
-      if (kind === 'h') { el.style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
+      if (LA) { const w = kind === 'h' && cdif(c.c, PAPER) > 130; el.setAttribute('fill', w ? PAPER : rand(NEWC.filter(q => cdif(q, c.c) > 180))); if (!w) el.setAttribute('fill-opacity', .82); out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
+      else if (kind === 'h') { el.style.display = 'none'; out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
       else if (kind === 'c') { el.setAttribute('fill', rand(NEWC.filter(q => cdif(q, el.getAttribute('fill')) > 130))); out.push({ x: c.x, y: c.y, r: rad, w: c.w, h: c.h }); }
       else if (kind === 'b') { el.setAttribute('transform', `translate(${c.x} ${c.y}) scale(1.35) translate(${-c.x} ${-c.y})`); out.push({ x: c.x, y: c.y, r: rad * 1.35, w: c.w * 1.35, h: c.h * 1.35 }); }
       else { const dx = rand([-1, 1]) * rnd(26, 40), dy = rand([-1, 1]) * rnd(14, 26); el.setAttribute('transform', `translate(${dx} ${dy})`); out.push({ x: c.x + dx / 2, y: c.y + dy / 2, r: rad + 20, w: c.w + Math.abs(dx), h: c.h + Math.abs(dy) }); }
@@ -323,7 +363,7 @@ GAMES.diff = (play, done, loc, Ls) => {
     }
     const zw = x => `<div class="zw" style="position:absolute;left:${x}px;top:70px;width:480px;height:320px;overflow:hidden;border-radius:10px">${pic()}</div>`;
     play.innerHTML = zw(20) + zw(524) + cntDiv + `<button id="zbtn" style="position:absolute;left:20px;top:466px;font-size:26px;padding:4px 18px;border-radius:20px;border:4px solid #8a6d3b;background:#fff">🔍 放大</button>`;
-    play.querySelectorAll('svg').forEach(splitRegions);
+    if (!LA) play.querySelectorAll('svg').forEach(splitRegions);
     diffs = build(sp); found = new Set();
     const cnt = () => io.cnt(found.size, diffs.length); cnt();
     const setZ = (z, ox, oy) => { zoom = Math.max(1, Math.min(2.6, z)); if (ox != null) play.querySelectorAll('.zw svg').forEach(v => v.style.transformOrigin = ox + '% ' + oy + '%'); play.querySelectorAll('.zw svg').forEach(v => v.style.transform = 'scale(' + zoom + ')'); document.getElementById('zbtn').innerHTML = zh(zoom > 1.05 ? '↩ 還原' : '🔍 放大'); };
@@ -358,12 +398,12 @@ GAMES.diff = (play, done, loc, Ls) => {
     say('找出左右兩張圖,' + diffs.length + '個不一樣的地方');
     window.__diffTap = tap;
   }
-  round();
-  window.__diff = { get diffs() { return diffs; }, get found() { return found; }, get cur() { return cur; }, get plan() { return plan; }, get r() { return r; } };
+  if (nl) lineArt('postcards', loc.id).then(a => { LA = a; }, () => { }).then(() => { if (!stopped) round(); }); else round();      // 線圖拿不到(離線)就用舊的風景
+  window.__diff = { get la() { return !!LA; }, get diffs() { return diffs; }, get found() { return found; }, get cur() { return cur; }, get plan() { return plan; }, get r() { return r; } };
   return {
     stop() { stopped = true; },
     hint() {
-      if (cur && cur.hint) return cur.hint();
+      if (cur && cur.hint) return cur.hint(); if (!diffs) return;
       const k = diffs.findIndex((d, i) => !found.has(i)); if (k < 0) return; const d = diffs[k]; if (zoom > 1.05) { play.querySelectorAll('.zw svg').forEach(v => v.style.transform = 'scale(1)'); zoom = 1; }
       const s = play.querySelectorAll('svg')[1];
       s.insertAdjacentHTML('beforeend', `<circle class="hn" cx="${d.x}" cy="${d.y}" r="${d.r + 18}" fill="none" stroke="#ffb02e" stroke-width="6" stroke-dasharray="8"/>`);

@@ -30,12 +30,13 @@ const _cookParse = s => s.split('#').map(x => { const [t, y, tm] = x.split('|');
 
 // 景點的額外明信片 key;一個景點最多 3 張(本身 + 2 個地標)
 const cardKeys = l => ['scene_' + l.id].concat((l.cards || []).map((c, i) => 'scene_' + l.id + '~' + (i + 1)));
-const cardsDone = l => cardKeys(l).every(k => !!(S.cards || {})[k]);
-const cardLoc = key => { const id = key.replace(/^(scene|mine)_/, ''); return LOCS.find(l => l.id === id) || CARD_LOCS[id]; };      // 明信片的 key → 景點(或額外地標)
-// 下一張還沒拿到的明信片(回傳「像景點的物件」);都拿到了回 null
+const cardsDone = l => cardKeys(l).every(k => !!(S.cards || {})[k]);      // 舊圖、新圖都算
+const cardLoc = key => { const id = key.replace(/^(scene|mine)_/, '').replace(/~n$/, ''); return LOCS.find(l => l.id === id) || CARD_LOCS[id]; };      // 明信片的 key → 景點(或額外地標)
+// 下一張還沒拿到的明信片(回傳「像景點的物件」);都拿到了回 null。手上只有舊圖(珍藏版)的,新圖還可以再拿一次
 function nextCardLoc(l) {
-  if (!(S.cards || {})['scene_' + l.id]) return l.scene ? l : null;
-  const i = (l.cards || []).findIndex((c, i) => !(S.cards || {})['scene_' + l.id + '~' + (i + 1)]);
+  const no = k => !(S.cards || {})[cardKey(k)];
+  if (l.scene && no('scene_' + l.id)) return l; if (!(S.cards || {})['scene_' + l.id]) return null;
+  const i = (l.cards || []).findIndex((c, i) => no('scene_' + l.id + '~' + (i + 1)));
   return i < 0 ? null : CARD_LOCS[l.id + '~' + (i + 1)];
 }
 

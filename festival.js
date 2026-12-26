@@ -119,6 +119,7 @@ function showFestivalChain(list, done) {
 }
 
 /* ---------- 收藏:有搜尋框,可以一次搜尋紀念章、朋友、明信片、節慶、食材 ---------- */
+const OLD_TAG = () => `<br><small class="oldtag">🏅 ${zh('珍藏版')}</small>`;      // 舊圖的作品:以前就玩的人才有
 const COLL_EXTRA = {};   // 其他檔案可以加收藏頁:COLL_EXTRA['頁名'] = (搜尋字, 是否符合) => html
 function collection() {
   const ov = overlay('收藏', `<div class="row" style="padding:2px 10px"><span style="font-size:30px">🔍</span><input id="cq" placeholder="${'搜尋朋友、明信片、節慶、食材…'}" style="font-size:24px;flex:1;min-width:0;border:3px solid #c9b48a;border-radius:14px;padding:2px 10px;font-family:inherit"></div><div id="ctabs" style="margin:8px 0 0"></div><div id="cbody"></div>`);
@@ -145,11 +146,11 @@ function collection() {
       if (fr) h += sec('朋友', `<div id="fg">${fr}</div>`, '點一下聽自我介紹');
     } else if (tab === '明信片') {
       const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !/^(scene|mine)_/.test(k) || ((cardLoc(k) || {}).country || 'tw') === CTRY));
-      if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh((k.startsWith('mine_') ? '🎨 ' : '') + S.cards[k].t)}</div></div>`).join(''), '點一下放大');
+      if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh((k.startsWith('mine_') ? '🎨 ' : '') + S.cards[k].t)}${cardOld(k) ? OLD_TAG() : ''}</div></div>`).join(''), '點一下放大');
       else if (!q) h += sec('明信片', zh('旅行拿到的明信片,會收藏在這裡!'));
     } else if (tab === '貼紙') {
-      const sks = Object.keys(S.stickers || {}).filter(k => FRIENDS[k] && has(FRIENDS[k].n));
-      if (sks.length) h += sec('貼紙', sks.map(k => `<span style="display:inline-block;text-align:center;margin-right:10px"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="110" height="105">${stkSvg(S.stickers[k])}</svg><br>${zh(FRIENDS[k].n)}</span>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去');
+      const sks = Object.keys(S.stickers || {}).filter(k => FRIENDS[artId(k)] && has(FRIENDS[artId(k)].n));
+      if (sks.length) h += sec('貼紙', sks.map(k => `<span style="display:inline-block;text-align:center;margin-right:10px"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="110" height="105">${stkSvg(S.stickers[k])}</svg><br>${zh(FRIENDS[artId(k)].n)}${stkOld(k) ? OLD_TAG() : ''}</span>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去');
       else if (!q) h += sec('貼紙', zh('認識新朋友、幫他上色,就會變成貼紙收藏在這裡!'));
     } else if (tab === '節慶') {
       const fes = FESTIVALS.filter(f => (CTRY === 'all' || (f.ctry || 'tw') === CTRY) && (has(f.n) || (q && (f.intro + f.how + f.food).includes(q))));

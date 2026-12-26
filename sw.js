@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v234';
+const VERSION = 'eel-v235';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'emolist.js', 'emoart.js', 'growth.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'bath.js', 'sleep.js',
@@ -48,7 +48,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // 朋友、明信片、景點、節慶、鰻、家具、農場、背景、Emoji 換的圖、360 全景(大又多,用到才下載):存在 eel-art,改版時不會被清掉;存過的直接顯示(不用等網路),背景再抓新的,下次看到就是新圖
-  const art = /\/img\/(friends|postcards|places|fest|eels|home|town|backgrounds|guard|emo|pano)\//.test(e.request.url) ? 'eel-art' : null;
+  const art = /\/img\/(friends|postcards|lines|places|fest|eels|home|town|backgrounds|guard|emo|pano)\//.test(e.request.url) ? 'eel-art' : null;
   const net = () => fetch(e.request, { cache: 'no-cache' }).then(r => { const c = r.clone(); if (r.ok) e.waitUntil(caches.open(art || VERSION).then(ch => ch.put(e.request, c)).catch(() => { })); return r; });
   if (!art) {      // 逾時而且有快取才用快取;沒有快取就繼續等。晚到的新檔照樣存起來,下次用
     const n = net(); let tm; e.waitUntil(n.catch(() => { }));

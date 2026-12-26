@@ -300,15 +300,15 @@ const CARD_WAY = {
 };
 /** 給下一張還沒拿到的明信片;過關(game.js meet)也用這個 */
 function giveCard(loc, next) {
-  const pc = nextCardLoc(loc); if (!pc) return next(); const key = 'scene_' + pc.id;
-  saveCard(key, pc.n + '的明信片', cardScene(pc) + `<g fill="none">${sceneFrame(pc)}</g>`, null); S.cards[key].pre = 1; save(); SND.ok();
+  const pc = nextCardLoc(loc); if (!pc) return next(); const key = cardKey('scene_' + pc.id);
+  saveCard(key, pc.n + '的明信片', cardScene(pc) + `<g fill="none">${sceneFrame(pc)}</g>`, null, 0, CARD_IMG.has(pc.id) && pc.id); S.cards[key].pre = 1; save(); SND.ok();
   const o = overlay('💌 拿到一張明信片!', `<div style="text-align:center"><svg viewBox="0 0 600 400" width="${ZY_ON ? 480 : 540}" class="frame" data-sa="0">${S.cards[key].svg}</svg><div style="font-size:24px">${zh(pc.n)}</div></div>`, next, '收好');
   o.querySelector('.pf').prepend(btn('🎨 自己設計一張', 0, 0, () => { o.remove(); designCard(pc, next); }, 'ok')); say('拿到一張明信片!也可以自己設計一張,寄給朋友。', 'guide');
 }
 /** 自己設計一張(從線稿開始上色),畫好了問要不要寄 */
 function designCard(pc, next) {
-  const key = 'mine_' + pc.id, c = S.cards[key]; if (c && ART.missing.has('c:' + key)) { toast('這張明信片的圖要先從備份還原'); return next(); }
-  scenePostcard(pc, () => mailPick(key, next), c ? c.st || stateFromSvg(c.svg) : null, next, key);
+  const key = cardKey('mine_' + pc.id), c = S.cards[key]; if (c && ART.missing.has('c:' + key)) { toast('這張明信片的圖要先從備份還原'); return next(); }
+  scenePostcard(pc, () => mailPick(key, next), c ? c.st || stateFromSvg(c.svg) : null, next, key, c ? c.la : undefined);
 }
 
 /* ---------- 寄信和回信(只在遊戲裡) ---------- */
@@ -346,8 +346,8 @@ COLL_EXTRA['信箱'] = (q, has) => { mailCheck(); const M = mailBox(), L = M.i.m
 /* ---------- 一次認識好幾位朋友(招牌玩法用):先成為朋友,想上色再上色 ---------- */
 function newFriends(loc, fs, next) {
   fs.forEach(f => { if (!S.friends.includes(f)) { const sd = seedFriend(f, loc); if (sd) toast(sd, 3200); S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id; metAt(f, loc); }); save();
-  const o = overlay('認識了 ' + fs.length + ' 位新朋友!', `<div class="mgrid">${fs.map(f => `<div class="mwho" data-f="${f}">${face(f, 100)}<div>${zh(FRIENDS[f].n)}</div><small>${zh((S.stickers || {})[f] ? '有貼紙了' : '點我上色')}</small></div>`).join('')}</div>`, next, '好了'); say('認識新朋友了!點一位,可以幫牠上色變成貼紙。', 'guide');
-  o.querySelectorAll('.mwho').forEach(e => e.onclick = () => { if ((S.stickers || {})[e.dataset.f]) return SND.soft(); o.remove(); stickerColor(e.dataset.f, () => { screen('bg-game', ''); newFriends(loc, fs, next); }); });
+  const o = overlay('認識了 ' + fs.length + ' 位新朋友!', `<div class="mgrid">${fs.map(f => `<div class="mwho" data-f="${f}">${face(f, 100)}<div>${zh(FRIENDS[f].n)}</div><small>${zh(stkTodo(f) ? '點我上色' : '有貼紙了')}</small></div>`).join('')}</div>`, next, '好了'); say('認識新朋友了!點一位,可以幫牠上色變成貼紙。', 'guide');
+  o.querySelectorAll('.mwho').forEach(e => e.onclick = () => { if (!stkTodo(e.dataset.f)) return SND.soft(); o.remove(); stickerColor(e.dataset.f, () => { screen('bg-game', ''); newFriends(loc, fs, next); }); });
 }
-/** 朋友介紹裡:還沒有貼紙的朋友可以補上色(game.js introduce 呼叫) */
-function stickerBtn(o, f) { if (S.friends.includes(f) && !(S.stickers || {})[f] && FRIEND_ART[f]) o.querySelector('.pf').prepend(btn('🎨 幫牠上色', 0, 0, () => { stopVoice(); stickerColor(f, () => { home(); collection(); }); }, 'ok')); }
+/** 朋友介紹裡:還沒有貼紙、或只有舊線圖貼紙的朋友可以上色(game.js introduce 呼叫);朋友明信片也是舊背景的,接著畫一張新的 */
+function stickerBtn(o, f) { if (S.friends.includes(f) && stkTodo(f)) o.querySelector('.pf').prepend(btn('🎨 幫牠上色', 0, 0, () => { stopVoice(); const back = () => { home(); collection(); }; stickerColor(f, () => !stkTodo(f) && cardOld('card_' + f) && !S.cards['card_' + f + '~n'] ? postcard(f, back, null, back) : back()); }, 'ok')); }
