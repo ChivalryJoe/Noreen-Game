@@ -7,27 +7,27 @@
 
 （第 1～10 節在 `docs/art-spec.md`，章節號碼不變。）
 
-## 11. 專案全貌與技術棧
+## 11. 專案全貌與找檔案的方法
 
 - iPad 用的繁體中文網頁遊戲（靜態 PWA），主要玩家 12 歲。照顧花園鰻、到台灣和日本冒險、玩小遊戲學自然知識。
-- **純 Web**：HTML、CSS、JavaScript，沒有框架、沒有打包、沒有編譯。`index.html` 用 `<script>` 依序載入，改完重新整理就看得到。唯一的執行期套件是 `vendor/planck.min.js`（物理引擎）。
-- **JS 有 135 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 134 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
-- **全域腳本**：檔案共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。改函式前先搜尋整個專案有沒有別的檔也在改它。
-- 預計未來用 **Capacitor** 打包成 App（還沒開始，見第 18 節）。
+- **純 Web**：HTML、CSS、JavaScript，沒有框架、打包、編譯。唯一的執行期套件是 `vendor/planck.min.js`。
+- **全域腳本**：`index.html` 用 `<script>` 依序載入，共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。
 
-| 分組 | 主要檔案 |
+**先問模組表，不要整個專案搜尋，也不要整份讀大檔：**
+
+| 想知道 | 指令 |
 |---|---|
-| 核心、存檔、成長 | `game.js`、`savedb.js`、`growth.js`、`life*.js`、`levels.js`、`kidui.js` |
-| 語音、注音、伴讀 | `voice.js`、`zhuyin*.js`、`read.js` |
-| 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`study.js`（書房：書櫃 6 本書、書桌上的日記和護照、足跡地圖、3 個相框；房間代號還是 `coll`，家具圖 `img/home/study_*.webp` 由 `tools/study_art.js` 畫）、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`townbay.js`（海灣新區：遊戲場、公寓、健身房，稱號和城市規劃總覽；`townMap('bay')`）、`town2.js`（頁籤、田地分類、雜貨舖的買和賣）、`grocer.js`（雜貨舖店面和包裹櫃台：包裝訂單、居民喜好）、`sceneart.js`（繪本風：把場景裡的 Emoji 和向量圖換成畫好的圖；圖用 `tools/scene_art.js` 和 `tools/scene_paint.js` 產生，**改了場景的向量圖要重跑 `scene_paint.js`**，看 `docs/scene-art.md`）、`sceneart_map.js`（自動產生的對照表，不要手改）、`scenekit.js`（場景共用底座：四季、10 級、任務，之後的場景都接它）、`farmdata.js`（農場資料和規則）、`farm.js`（農場畫面）和 `farmplay.js`（農場的手勢和視窗）、`farmcare.js`（護田：稻草人換裝、抓害蟲、防旱、小本子；規格 `docs/farm-spec.md`）、`ranch*.js`（規則）和 `pasture.js`（牧場畫面、帶去吃草、收成手勢）、`port.js`（規則）和 `harbor.js`（漁港畫面、照顧手勢、一起出海）、`works.js`（加工坊；資料在 `ranch.js`、`wool.js`、`japan2.js`）、`wool.js`（毛線工坊）、`cook*.js`、`outfits.js` |
-| 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js`（害蟲只在 `PEST_AT` 列的景點出現，第一次才演，之後看「觀察紀錄」；加景點要附出處）、`advfit.js`（動物和景點的對照：`FIT_DEL`、`FIT_ADD`，標準是當地常見或有名，附出處；原始資料檔不動）、`advmeet.js`（再遇到老朋友：句子在 `MEET`、景點專屬的在 `MEET_AT`；新朋友要補一句）、`tripdir.js`（旅行導演：每次抵達的開場 `DIR_OPEN`、景點頁的「走走看看」、認識朋友的方法 `MEET_ACT`、明信片三種拿法和寄信、做過什麼記在 `S.did`；最近用過的不連續重複，稀有、傳說的朋友要看小遊戲星數。加新朋友時照習性加進 `MEET_CALL`、`MEET_QUIET`、`MEET_NIGHT`、`MEET_TRACK`、`MEET_HELP`、`MEET_POSE`，線索不清楚就寫進 `CLUE`；**不做餵食、觸摸、追逐野生動物的互動**）、`tripspot.js`（景點招牌玩法 `SIG`：猴硐、野柳、七股、武陵、奈良；重算野柳全景要重看 `ROCK_ASK` 的取景）、`pano.js`（360 度環顧，原生 WebGL；資料在 `PANO`，圖在 `img/pano/`，用 `tools/pano/yehliu.py` 算。現在只有野柳；畫風已選定**繪本感**，之後的景點都照這個做）。玩家看到的名稱是「旅行去！」，程式代號還是 `adv` |
-| 旅行去！：預算、行程、花費（規格 `docs/trip-spec.md`） | `tripfare.js`（價格、路線、門票、住宿、停留時間；改價格要附出處，看 `docs/trip-prices.md`）、`trip.js`（選住家、大禮包、行程、信封、過夜、回家、借錢；**旅行中扣錢一律走 `trPay()`**）、`tripshop.js`（逛街、門票、種子、朋友請客）、`tripfeat.js`＋`tripfeat_data.js`（189 個景點的特殊條件：表格由 `docs/trip-feats.md` 產生，玩法內容在 `FEAT_D`；`locGames` 決定景點有哪些小遊戲）、`tripguide.js`（導遊團、晚上）、`tripdiary.js`（日記、評分、感想、護照、紀念章）、`tripparent.js`（家長密碼和家長頁；密碼不在存檔 `S` 裡）、`tripride.js`（車窗景、抵達；檔尾把 `map()` 改成「旅行中回到行程，不然從家出發」，單純選站用 `mapPick()`）、`triptext.js`（138 篇介紹和 828 題，查證過；改一句要在 `tools/trip_test/text.js` 的 `CHG` 寫原因） |
-| 小遊戲 | `emini.js`（名稱和順序）、`minigames.js`、`games2.js`、`foodweb.js`、`photo.js`、`ecodata.js`（共用自然資料：誰吃誰、腳印、叫聲）、`parking*.js`、`sokoban.js`、`ferry.js`、`rhythm.js` 等；求解器走 `solverw.js` |
-| Emoji 換成圖 | `emoart.js`（顯示時才換）、`emolist.js`（自動產生的對照表），圖在 `img/emo/` |
-| 虎頭蜂來了！ | `hornet*.js` |
-| 守護家園 | `guard*.js`（見第 14 節） |
+| 有哪些模組 | `node tools/mod.js` |
+| 改這一塊要讀什麼、會影響誰、跑哪些測試、有什麼陷阱 | `node tools/mod.js <模組>`，例如 `guard`、`farm`、`trip` |
+| 這個函式在哪、被誰改寫、誰在用 | `node tools/mod.js <名稱>` |
+| 這次改動要跑的測試 | `node tools/mod.js test`（加 `--run` 直接跑） |
+| 模組界線有沒有被破壞 | `node tools/mod.js check` |
+| 把一款遊戲單獨打包 | `node tools/pack.js <代號>`（`docs/modularity.md`） |
 
-名詞照 `GLOSSARY.md`；架構決定在 `docs/adr/`；本機工作票的寫法在 `docs/agents/`。
+- 模組表在 `modules.json`，每個模組手寫的注意事項在 `docs/modules/`（上面的指令會一起印）。新的 JS 要登記進去。
+- **界線**：`uikit.js` 是共用底座，不可以碰存檔 `S` 和遊戲內容。新的小遊戲只用底座和 `GAMES` 介面，不直接呼叫小鎮、旅行、料理。
+- 玩家看到「旅行去！」，程式代號是 `adv`。名詞照 `GLOSSARY.md`；架構決定在 `docs/adr/`；本機工作票的寫法在 `docs/agents/`。
+- 文件目錄看 `docs/README.md`。
 
 ## 12. 紅線與防呆
 
@@ -91,92 +91,25 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 
 ## 14. 守護家園的檔案
 
-| 檔案 | 內容 |
-|---|---|
-| `guard.js`、`guard_trait.js`、`guard_tech.js`、`guard_fx.js` | 規則（積木表 `GD.FXB` 在 `guard_fx.js`；困難模式的害蟲特性在 `guard_trait.js`，波次字串加 `*代號`） |
-| `guard_content.js` | 新塔、3-5-5 進化樹、合體、戰術領域、互動的資料 |
-| `guard_data.js` | 編輯器寫回的覆蓋檔，最後載入 |
-| `guard_auto.js`、`guard_ui.js` | 英雄自動戰鬥、畫面 |
-| `guard_art.js` | 圖片：用到才載入、還沒好就用 Emoji；Emoji 對圖示的表 `GD_ICO`、每張地圖的裝飾 `GD_SCN`、背景 `gdScene`。圖在 `img/guard/`，由 `tools/guard_art.js` 畫。兩隻鰻不用這裡的圖：`gdEelSpr` 把主畫面的鰻圖、穿的衣服和沙洞疊起來 |
-| `guard_lv.js` | 18 張地圖（虛線格子）、6 章普通 36 關 + 困難 36 關 |
-| `guard_bal.js` | 平衡計算（遊戲不載入） |
-| `tools/guard_editor.html`、`tools/guard_dashboard.html` | 編輯器、唯讀試看板 |
+看 `docs/modules/guard.md`，或 `node tools/mod.js guard`。
 
-現況：28 座塔加 2 座政策建築（發電機、檢疫站），佔 1、2、4 格；科技樹 6 枝 × 8 層，共 122 個節點。每一關的設計看 `docs/多格塔位與全新關卡設計總結報告.md`。
+## 15. 測試與驗證
 
-## 15. 測試與驗證指令
+- `node tools/mod.js test --run`：依改過的檔案挑測試來跑。全部指令和說明在 `docs/tests.md`。
+- 改過的 JS 都先跑 `node --check <檔案>`。測試同時最多跑 3 支，再多會記憶體不足而誤報。
+- 改了 `guard.js` 前後各跑 `node tools/gd_base.js > x.json` 再 diff，看結果有沒有變。
+- 沒跑的測試在回報寫明。觸控手感、iPad Safari 才有的行為，電腦測不到，一律標「待實機驗證」。
 
-用法以各檔檔頭為準。改完守護家園跑這一串（可以同時跑）：
+## 16. 注音、字型、Emoji
 
-```bash
-node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roundtrip_test.js && node tools/gd_auto_test.js && node tools/gd_check.js -u && node tools/gd_smoke.js
-```
-
-| 指令 | 驗什麼 |
-|---|---|
-| `node tools/gd_check.js -u` | 機制單元測試和守護家園文字的注音缺字。不加 `-u` 會多跑「科技樹全部點滿」的整關模擬 |
-| `node tools/gd_dmg_test.js` | 攻防公式：物理、魔法、真實、克制、元素 |
-| `node tools/gd_content_test.js` | 內容：塔、積木、進化、合體、戰術領域、平衡 |
-| `node tools/gd_grid_test.js` | 虛線格子和佔地 |
-| `node tools/gd_school_test.js` | 流派規則(座位、群落、換元素、狀態疊加)、雷達圖的六軸只有一個來源、座數和強度的關係(`-q` 不跑實戰)。`-r` 量理化派比其他三派強幾倍(約 3 分鐘,上限 2 倍,2026-12-24 是 2.17 倍,還沒達標)。改了 `GD.SCHOOLS`、`guard_bal.js` 就跑 |
-| `node tools/gd_roundtrip_test.js` | 編輯器匯出 `guard_data.js` 再載入，值真的進去 |
-| `node tools/gd_auto_test.js` | 英雄自動戰鬥（`-v` 印每一關的比較） |
-| `node tools/gd_smoke.js [game\|editor\|board]` | 遊戲、編輯器、試看板的畫面冒煙測試。**要有 playwright 才測得到遊戲畫面**；沒有的話自動改跑下一列，只測編輯器和試看板 |
-| `node tools/gd_page_smoke.js` | 編輯器、試看板冒煙測試，只要電腦有 Chrome。改了編輯器或試看板就跑 |
-| `node tools/gd_campaign.js 1` | 第 1 章整章實戰驗證；1～6 可以分開同時跑 |
-| `node tools/gd_campaign.js n3 h5` | 只看普通第 3 關、困難第 5 關 |
-| `node tools/gd_campaign.js seq` | 只打普通模式，一路打到最後 |
-| `node tools/gd_campaign.js adv` | 出門冒險的短關 |
-| `node tools/gd_campaign.js card` | 補給箱每次都選第一張，72 關照樣過得了（後面加 1～6 只看那一章）。改了 `GD.DRAFT` 就跑 |
-| `node tools/card_art.js [代號]` | 重畫補給箱卡片的圖（`img/guard/cards/`），要有 playwright 和 Pillow |
-| `node tools/gd_bal.js [塔的代號]` | 每一條進化路線的性價比都要在 ±15% 內，不是只看平均 |
-| `node tools/gd_base.js > x.json` | 改 `guard.js` 前後各跑一次再 diff，看結果有沒有變 |
-| `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。也驗海灣新區的三棟建築和雜貨舖包裹，以及場景底座和農場的季節、任務、地力、星星、機器、市集、收成祭、護田。改了 `townmap.js`、`townbay.js`、`grocer.js`、`scenekit.js`、`farm.js`、`farmdata.js`、`farmplay.js`、`farmcare.js`、田地分類或食材、料理資料就跑 |
-| `node tools/try_test.js [頁]` | 試玩頁 `try/`（牧場、農場、打工、診所，和遊戲廳新作的 5 個原型；網址加 `?try`，說明在 `docs/try-pages.md`）：存檔保護、規則、每個玩法、注音、字型、四頁互通。改了 `try/` 就跑，要有 playwright |
-| `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
-| `node tools/eel_test.js` | 小遊戲（畫線保護、泡泡、渡河、停車、虎頭蜂）畫的鰻和大廳一樣，換衣服、睡衣、圖載不到都對。改了 `games2.js` 的 `eelImage`、`outfits.js` 的 `outfitImg` 就跑，要有 playwright |
-| `node tools/line_art.mjs [check]` | 把本機線稿母檔描成 `img/lines/` 的向量線圖；`check` 看有沒有和全彩圖成對、格子數合不合理 |
-| `node tools/study_art.js [代號]` | 重畫書房的家具和書（`--sheet x.png` 排總表）；位置要和 `study.js` 的 `ST` 一起改。`node tools/icon_art.js` 重做主畫面圖示和網址預覽圖 `og.jpg`。都要有 playwright |
-| `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、全景圖看過一次離線也能開、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
-| `node tools/adv_test.js [data\|flow\|meet\|dir\|save\|pano\|trip\|fps]` | 旅行去！：189 個景點、375 位朋友、14 種害蟲都在而且遇得到；日本的害蟲規則、交通工具；動物和景點的對照表；進景點 → 過關 → 回景點頁；再遇到老朋友的每一種；`dir` 是旅行導演（開場不連續重複、每種認識方法、明信片和寄信、紀念章、5 個招牌玩法，約 1 分半）；舊存檔數量不變；野柳全景能拖、換站、點介紹、退回平面圖；新文字的注音和字型。`trip` 跑 `tools/trip_test/` 的每一支（價格路線、算錢、逛街、特殊條件、日記、走完一趟、文字和查證版本一致），後面加組名只跑那幾組，例如 `trip money`；`trip lines` 是新線圖上色和珍藏版，`trip study` 是書房，`trip diary` 含感想。`fps` 只量全景每秒張數。要有 playwright。改了 `pests.js`、`adv*.js`、`trip*.js`、`pano.js`、景點或朋友資料就跑 |
-| `python tools/pano/yehliu.py --out img/pano` | 重算野柳全景（繪本感 3 站），要有 Python 3.13 和 `bpy`、`numpy`、`pillow`；`--quick` 先出小圖，參數看檔頭。全部重算約 15 分鐘（4 核心 CPU，不需要顯示卡） |
-| `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
-| `node tools/gd_art_test.js` | 每座塔、合體塔、害蟲、機關、地上區域、圖示、地圖裝飾都有圖，也沒有多出來的。加了新塔、害蟲、地圖就跑 |
-| `node tools/guard_art.js [類別/代號]` | 重畫守護家園的場景、塔、害蟲、朋友英雄、圖示（`--sheet x.png` 另外排總表），要有 playwright 和 Pillow。共用的畫法在 `tools/art_kit.js`，改了補給箱卡片也會變 |
-| `node tools/emo_art.js [代號或檔名]` | 重畫全遊戲 Emoji 換的圖（`img/emo/`）並重做 `emolist.js`（`--list` 只重做對照表，`--sheet x.png` 排總表），要有 playwright 和 Pillow。圖的程式在 `tools/emo_art/` |
-| `node tools/web.mjs <網址> [關鍵字]` | 查網頁的工具（第 13 節「查資料、開網頁」）。改了它就跑 `node tools/web.mjs selftest`，不連網路 |
-| `node tools/zy_dict.mjs 字或詞` | 查讀音：教育部辭典加 3 份公開資料，和遊戲現在標的注音。`--missing` 列出全遊戲沒有注音的字。資料在 `.scratch/`，第一次會下載 |
-| `node tools/emo_test.js` | 遊戲檔裡的 Emoji 都有圖、對照表指到的圖都在、沒有多的圖。用了新的 Emoji 或改了 `img/emo/` 就跑（`-v` 列出不換的） |
-
-- 改了關卡、塔、害蟲的數值：跑整章實戰驗證 `gd_campaign.js`，再用 `gd_bal.js` 看數值有沒有偏掉。
-- `tools/gd_smoke_edit.js` 是 `gd_smoke.js` 用的模組，不能單獨跑；`gd_fix.js`、`gd_test_nodes.js` 是測試資料。
-- 改過的 JS 都先跑 `node --check <檔案>`。
-- 沒有 playwright 時，遊戲畫面要用專案負責人本機的冒煙工具（不在這個倉庫）；沒跑就在回報寫明。
-- 觸控手感、iPad Safari 才有的行為，電腦測不到，一律標「待實機驗證」。
-
-## 16. 注音與字型
-
-- 新增的玩家文字都要有注音。`gd_check.js -u` 會列出**守護家園**缺的字，補進 `zhuyin4.js`；虎頭蜂用 `hn_check.js`。它不查 `guard_data.js` 和其他檔案的文字，改到那些要自己對 `zhuyin*.js`。
-- 破音字在文字裡用 `字[注音]` 指定，或加進 `zhuyin3.js` 的上下文規則。文字不要為了避開讀音而改得不自然。
-- 裝置朗讀念錯：改 `voice.js` 的 `TTS_FIX`，不要改句子（配音檔的檔名是照句子算出來的，改句子就對不到檔）。
-- 字型只留遊戲用到的字，檔案是 `fonts/NoreenRound.woff2`。`gd_check.js` **不查字型**；有新的字要重做字型（`tools/font_subset.py`）。重做前先讀檔頭：有一批字是後來另外補的，直接重跑會少掉。只缺幾個字就用 `node tools/font_extra.mjs <全部要補的字>`（不用裝套件），產生 `fonts/NoreenRoundExtra.ttf`，再改 `style.css` 的 `unicode-range`。
-- 字型改過字，不能用原本的保留名稱，所以叫 `NoreenRound`；授權檔 `fonts/OFL.txt` 要跟著字型走。
-
-### Emoji 換成的圖
-
-- 程式和資料裡照樣寫 Emoji，`emoart.js` 在顯示時換成 `img/emo/` 的圖（網頁文字、SVG 的 `<text>`、畫布的 `fillText` 都會換）；圖還沒下載好或載不到就顯示原本的 Emoji。文字內容沒變，所以配音檔名、注音、伴讀、存檔都不受影響。
-- **和 `sceneart.js` 的分工**（同一個 Emoji 只有一支檔會換，判斷寫在 `sceneart.js` 的 `saOwn()`）：小鎮的場景裡，`SA_IC` 有畫的小圖示歸 `sceneart.js`，沒有畫的、照名字指定圖的歸 `emoart.js`；小鎮以外的 Emoji 全部歸 `emoart.js`，向量圖和按鈕圖示（`img/ui`、`img/games`）歸 `sceneart.js`。明信片、著色頁 `#sv`（內容會存進存檔）、冒險遇到的朋友、標 `data-sa="0"` 的，兩支都不換（`EMO_KEEP`、`SA_KEEP`）。
-- 用了新的 Emoji：在 `tools/emo_art/` 加一張圖，跑 `emo_art.js` 和 `emo_test.js`。純文字符號（▶ ✔ ✖…）和國旗不換，寫在 `emo_test.js` 的 `KEEP`。
-- 同一個 Emoji 代表不同東西（🐟 是虱目魚也是沙丁魚）：在 `tools/emo_art/names.js` 寫「名字 → 圖」，資料加進 `emoart.js` 的 `emTagAll()`，或顯示時用 `emFor(Emoji, 名字)`。有畫家圖的朋友會自動用朋友圖。**加過記號的 Emoji 不能寫進存檔，也不能拿來比對**，所以 `FRIENDS` 不加。
+- 新增的玩家文字都要有注音：守護家園跑 `node tools/gd_check.js -u`，缺字補進 `zhuyin4.js`；破音字用 `字[注音]`。文字不要為了避開讀音而改得不自然。
+- 字型只留遊戲用到的字，有新字要補字型。用了新的 Emoji 要補圖。
+- 做法、陷阱全部在 `docs/text-font-emoji.md`，動到才讀。
 
 ## 17. 發版與 git
 
 - 改了遊戲會載入的檔案，`sw.js` 的 `VERSION` 加一（`eel-vN`）。
-- 收到美術交件（ZIP 或雲端資料夾）：解壓到 `img/` 對應的資料夾 → `node tools/art_pair.mjs check <該批清單>` → 跑 `python3.12 tools/art_index.py` → 更新 `ART_CHANGELOG.md` → `sw.js` 版號加一 → 只 commit WebP、`artindex.js` 和紀錄。`art_index.py` 做的事：把全彩 PNG 轉成遊戲用的 `img/friends/<id>.webp`、`img/postcards/<id>.webp`，並重做 `artindex.js`。遊戲不直接讀 PNG 母檔。**線稿也要轉檔**：跑 `node tools/line_art.mjs`，把 `img/*_line/` 描成遊戲著色用的 `img/lines/friends/<id>.svg`、`img/lines/postcards/<id>.svg`（一格一塊），一起 commit，再跑 `node tools/trip_test/lines.js`。
-- **原始 PNG 母檔不進 git**（`img/friends_*`、`img/pests_*`、`img/postcards_*` 的 `_color`、`_line`，已列進 `.gitignore`），只留專案負責人本機；倉庫只放 WebP。每次接圖同步更新 `ART_CHANGELOG.md`。
-  - 萬一有人還是把 PNG commit 進 `main`，合併進工作分支後：跑 `art_index.py` → `git rm -r --cached --ignore-unmatch img/friends_color img/friends_line img/postcards_color img/postcards_line` → commit。
-  - **放母檔的電腦不要 `git checkout main`**：`main` 還追蹤這些 PNG 時，切過去再切回來，或在 `main` 上合併工作分支，本機母檔會被 git 刪掉。上線改用 `git push origin claude/content-overhaul:main`，不用切分支。
-  - 母檔不見了，可以從歷史取回（第 1～10 批在 `1c6f6b9`）：`git restore --source=1c6f6b9 --worktree -- img/friends_color img/friends_line img/postcards_color img/postcards_line`。
+- 收到美術交件、PNG 母檔怎麼處理：看 [`docs/art-receive.md`](docs/art-receive.md)。**放母檔的電腦不要 `git checkout main`**（母檔會被刪），上線用 `git push origin claude/content-overhaul:main`。
 - 新的 JS 要同時加進 `index.html` 的 `<script>` 和 `sw.js` 的 `FILES`。`FILES` 只要有一個檔案不存在，離線快取就整批裝不起來，刪檔、改名時要一起改。
 - 工作分支是 `claude/content-overhaul`。`main` 是線上正式版（GitHub Pages），使用者說「上線」才動。開工前先 `git fetch`，看別人有沒有更新。
 - 只 stage 自己改的檔案，不用 `git add .`。
@@ -184,26 +117,4 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 ## 18. 待辦路線圖
 
-都還沒開始，沒有使用者指示不要動手。
-
-1. **語音**：暫時維持現狀（`audio/` 的 mp3，沒有的句子用裝置朗讀），未來換成 BreezyVoice。檔名的算法要和 `voice.js` 的 `vkey()` 一樣，並重做清單 `audio/index.json`，可參考 `tools/gen_voice.py`。
-2. **搬到 Cloudflare Pages**：
-   - 網址一變，瀏覽器裡的舊存檔不會跟過去，要先用「存檔保險箱」匯出，到新網址再匯入。
-   - 倉庫有一萬多個檔案（大多是 `audio/`），先查官方現在的檔案數和大小限制。
-3. **Capacitor 打包 App**：用白名單挑檔案，不要整個倉庫打包。
-
-| 要不要進 App | 檔案 |
-|---|---|
-| 要 | `index.html`、`style.css`、`index.html` 載入的 134 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
-| 不要 | `tools/`（含編輯器、試看板）、`guard_bal.js`、`docs/`、`handoff_for_friend/`、所有 `*.md`、`.env`、`.scratch/`、`.github/`、`node_modules/`、`package*.json`、`serve.ps1` |
-| 待決定 | `eel_adventure/`（闖關篇，目前停用）；`audio/`、`img/` 合計約 320 MB，全部放進去還是分批下載；`img/` 裡遊戲還沒用到的圖 |
-
-- 不能直接拿 `sw.js` 的 `FILES` 當白名單：它沒有列 `audio/` 和大部分的 `img/`，又列了試看板用的 `guard_bal.js`、`tools/guard_view.js`、`tools/guard_dashboard.html`。
-- **service worker 在 App 裡要不要用：待決定**。檔案已經在 App 裡，不需要離線快取；不用就不註冊（`index.html` 最後一段）。要用就先把 `tools/` 那幾個檔從 `FILES` 拿掉。
-- App 的存檔和網頁版分開，要用「存檔保險箱」搬。App 裡的語音、音效、存檔都要實機驗證。
-- 上架前先看 `game.js` 的 `CREDITS`：要標示的授權都在那裡；日本地圖資料營利使用還要通知對方。
-
-4. **守護家園科技樹和新塔的收尾**（原本的設計和工作票已封存，不在這個倉庫）：
-   - **🦸 游泳課**（英雄枝第 2 層，key `swim`，`ch: 2`）：點了以後兩隻鰻可以站在淡水水路上。節點已經在科技樹裡、標「（之後開放）」，效果還沒做（`GD.TECH_TODO` 只剩它）。現在有 2 張地圖有水道（`GD.MAPS[].water`），但只影響路的顏色，誰都能站；所以要先決定並做出「哪些英雄能站水道」的限制，這個節點才有意義。做完要加單元測試（沒點不能站、點了能站），並看科技樹第 2 層 3 個選項的版面。
-   - **知識句查證**：科技樹和新塔的 45 句等使用者回填結果（清單在專案負責人本機），標「要改」的再改回程式。
-   - **新塔圖示**：油塔、天敵棲地、藍調塔、搖滾塔、監測站、流行音樂塔，加上地上區域（油區、熱地、卵片）、小天敵、鳥巢箱、特殊事件燈。先列規格清單（檔名、尺寸、內容、備援），圖由使用者製作；放進 `img/` 後用 `upg` 接上，載入失敗就用現在的 Emoji。
+語音、搬到 Cloudflare Pages、Capacitor 打包 App、守護家園收尾：看 `docs/roadmap.md`。都還沒開始，沒有使用者指示不要動手。

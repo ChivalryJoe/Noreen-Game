@@ -5,6 +5,7 @@ node_modules/
 tools/.venv/
 tools/fonts/
 .scratch/
+dist/
 參考圖片/
 # 美術原始母檔(PNG)只留本機,遊戲用 tools/art_index.py 轉好的 WebP;清單在 ART_CHANGELOG.md
 img/friends_color/
