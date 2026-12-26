@@ -169,6 +169,8 @@ function trPay(k, n, c = 'twd', x = '', o = {}) {
   trLog(k, n, c, x, o.need); save(); return { ok: true };
 }
 /** 零用錢信封剩多少(沒在旅行是錢包) */
+/** 旅行中記下一件事(例如收到的植物卡),日記會寫;不重複 */
+function trNote(k, v) { const t = S.trip; if (!t) return; const a = t[k] = t[k] || []; if (!a.includes(v)) a.push(v); save(); }
 const trLeft = (c = 'twd') => S.trip ? S.trip.env.own[c] : wallet()[c];
 /** 加進預算:src 'wallet' 從錢包、'bank' 從活期存款(提款機) */
 function trAdd(n, src = 'wallet', c = 'twd') {
