@@ -179,7 +179,8 @@ function topbar(sc, t) {
 }
 function go(p, arg) {      // 換頁;arg 會傳給那一頁的 open(例如 go('clinic', { from:'town', npc:'rabbit' }))
   if (!PAGE[p]) p = 'home'; stopVoice(); KIT.page = p; try { history.replaceState(null, '', p === 'home' ? '#' : '#' + p); } catch (e) { }
-  const sc = screen('pg-' + p, ''); PAGE[p].open(sc, arg); if (p !== 'home') topbar(sc, PAGE[p].t); saveNow(); return sc;
+  const sc = screen('pg-' + p, ''); try { PAGE[p].open(sc, arg); } finally { if (p !== 'home') topbar(sc, PAGE[p].t); }      // 那一頁就算出錯,還是有「家」可以按
+  saveNow(); return sc;
 }
 let dayBusy = false;
 async function nextDay() {      // 試玩專用:一按就到明天。每一頁的 day() 都會跑,所以在牧場過夜,田裡也會長大

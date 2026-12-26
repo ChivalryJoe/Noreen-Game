@@ -239,11 +239,13 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
   const jump = (h1, h2) => { const m = HOLE3D.turn(h1, h2), q = h2.w / h1.w; return M4(m, add(h2.p, mv(m, h1.p), -q), q); }, frame = (h, k = 1, off = 0) => M4([cross(h.u, h.n), h.u, h.n], add(h.p, h.n, off), [h.w / 2 * k, h.w / 2 * k, 1]);
   const at4 = (m, p) => [0, 1, 2, 3].map(r => m[r] * p[0] + m[r + 4] * p[1] + m[r + 8] * p[2] + m[r + 12]);
 
+  /* 每一間共用同一張畫布和同一個 WebGL 環境。以前每換一間就丟掉舊的、馬上建新的,新的有時在準備到一半就失效,整間變全黑(2026-12-27 實機遇到) */
+  let GLC = null; const glCanvas = () => { const g = GLC && GLC.getContext('webgl'); if (!g || g.isContextLost()) { GLC = document.createElement('canvas'); GLC.className = 'h3-c'; } return GLC; };
   /** 建好 WebGL;不行就回傳 null */
   function view(cv, L) {
     const gl = cv.getContext('webgl', { alpha: false, antialias: true, stencil: true, powerPreference: 'high-performance' }); if (!gl || gl.isContextLost()) return null; gl.getExtension('OES_standard_derivatives');
-    const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); } const names = ['p', 'n', 't', 'c', 'm']; names.forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getContextAttributes().stencil) return null;
-    gl.useProgram(pr); const U = Object.fromEntries(['vp', 'mo', 'clip', 'mat', 'tint', 'eye', 'time', 'tex'].map(n => [n, gl.getUniformLocation(pr, n)])), V = { gl, calls: 0, max: 3 }, mesh = a => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { b, n: a.length / 12 }; };
+    const pr = gl.createProgram(), BUF = [], TEX = []; for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); } const names = ['p', 'n', 't', 'c', 'm']; names.forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getContextAttributes().stencil) return null;
+    gl.useProgram(pr); const U = Object.fromEntries(['vp', 'mo', 'clip', 'mat', 'tint', 'eye', 'time', 'tex'].map(n => [n, gl.getUniformLocation(pr, n)])), V = { gl, calls: 0, max: 3 }, mesh = a => { const b = gl.createBuffer(); BUF.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { b, n: a.length / 12 }; };
     const Q = { room: mesh(roomMesh(L)), cube: mesh(box([], [-.5, -.5, -.5, .5, .5, .5], [1, 1, 1])), disc: mesh(disc([])), tube: mesh(tube([])), rim: mesh(ring([], .9, 1)), round: mesh(ring([], .86, 1, false)), a: mesh(eelMesh('a')), b: mesh(eelMesh('b')), flat: mesh((o => { quad(o, [[-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5], [-.5, 0, -.5]], UP, [1, 1, 1], 0); return o; })([])), card: mesh((o => { quad(o, [[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0]], [0, 0, 1], [1, 1, 1], 0, [[0, 1], [1, 1], [1, 0], [0, 0]]); return o; })([])) };
     names.forEach((n, i) => gl.enableVertexAttribArray(i)); let last = null, cam; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.enable(gl.STENCIL_TEST); gl.enable(gl.SCISSOR_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.tex, 0);
     function D(q, mo, mat = 0, tint = [1, 1, 1], a = 1) {
@@ -253,7 +255,7 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
     const cube = (r, mat, tint, a) => D(Q.cube, M4(I3, [0, 1, 2].map(i => (r[i] + r[i + 3]) / 2), [0, 1, 2].map(i => r[i + 3] - r[i])), mat, tint, a), I4 = M4(I3, [0, 0, 0]);
     // 出口的牌子:畫上是哪一隻鰻
     const sign = L.exit.map(z => { const t = gl.createTexture(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; const who = z.who ? [z.who] : ['a', 'b'], im = who.map(k => { const i = new Image(); i.onload = put; i.src = eelSrc('eel_' + k); return i; });
-      function put() { if (gl.isContextLost()) return; g.clearRect(0, 0, 256, 256); g.beginPath(); g.arc(128, 128, 118, 0, 7); g.fillStyle = '#fffbe8'; g.fill(); g.lineWidth = 16; g.strokeStyle = '#4ea564'; g.stroke(); im.forEach((i, k) => { if (i.complete && i.naturalWidth) { const h = who.length > 1 ? 158 : 200, w = h * .75; g.drawImage(i, 128 - w / 2 + (k - (who.length - 1) / 2) * 92, 128 - h / 2, w, h); } }); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+      TEX.push(t); function put() { if (V.off || gl.isContextLost()) return; g.clearRect(0, 0, 256, 256); g.beginPath(); g.arc(128, 128, 118, 0, 7); g.fillStyle = '#fffbe8'; g.fill(); g.lineWidth = 16; g.strokeStyle = '#4ea564'; g.stroke(); im.forEach((i, k) => { if (i.complete && i.naturalWidth) { const h = who.length > 1 ? 158 : 200, w = h * .75; g.drawImage(i, 128 - w / 2 + (k - (who.length - 1) / 2) * 92, 128 - h / 2, w, h); } }); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
       put(); return t; });
 
     V.draw = (S, o = {}) => {      // o = { late 最後一步之後過了幾秒, time, ghost 準星對到的洞, color, at 提示要看的地方 }
@@ -297,7 +299,7 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
       }
       scene({ vp: mul(P, vm), view: vm, pos, clip: [0, 0, 0, 1], sc: [0, 0, cv.width, cv.height] }, 0);
     };
-    V.free = () => { const x = gl.getExtension('WEBGL_lose_context'); if (x && !gl.isContextLost()) x.loseContext(); };
+    V.free = () => { V.off = 1; BUF.forEach(b => gl.deleteBuffer(b)); TEX.forEach(t => gl.deleteTexture(t)); gl.deleteProgram(pr); };
     return V;
   }
 
@@ -335,14 +337,15 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
 
   function room(sc, i) {
     cur = i; const L = HOLE3D.LV[i];
-    sc.innerHTML = `<style>${CSS}</style><canvas class="h3-c"></canvas><div class="h3-p l" style="left:0"></div><div class="h3-p r" style="left:512px"></div><div class="h3-s" style="left:140px;top:630px"><i></i></div><svg class="h3-x" viewBox="0 0 60 60" fill="none" stroke-linecap="round"></svg><div class="h3-f"></div>
+    sc.innerHTML = `<style>${CSS}</style><div class="h3-p l" style="left:0"></div><div class="h3-p r" style="left:512px"></div><div class="h3-s" style="left:140px;top:630px"><i></i></div><svg class="h3-x" viewBox="0 0 60 60" fill="none" stroke-linecap="round"></svg><div class="h3-f"></div>
       <div class="h3-top">${btn('選房間', 'w', IC.list)}${btn('提示', '', IC.bulb)}${btn('退一步', 'w', IC.undo)}${btn('重來', 'w', IC.again)}</div><div class="h3-i"><span>${zh(`${L.i + 1}　${L.t}`)}</span>${L.ring ? `<button aria-label="說明">${IC.size}</button>` : ''}</div>
       ${[['w', 12, 76, '換另一隻鰻'], ['b', 804, 548, '開藍洞'], ['o', 914, 548, '開橘洞'], ['t', 804, 658, '拿或放箱子'], ['j', 914, 658, '跳']].map(([k, x, y, n]) => `<button class="h3-k ${k}" data-k="${k}" style="left:${x}px;top:${y}px" aria-label="${n}">${IC[k] || ''}</button>`).join('')}`;
-    const C = $('.h3-c', sc), V = view(C, L), q0 = Math.min(1.5, (window.devicePixelRatio || 1) * SC), size = q => { x.q = q; C.width = Math.round(W * q); C.height = Math.round(H * q); }, x = X = { S: null, V, C, L, I: {}, key: {}, stick: null, col: 'b', demo: null, busy: false, time: 0, acc: 0, at: 0, ms: [], off: [], frames: 0 };
-    const T4 = $$('.h3-top .bt', sc); tap(T4[0], () => { SND.pop(); go('hole3d', -1); }); if (!V) { X = null; $$('.h3-k,.h3-p,.h3-s,.h3-x,.h3-i', sc).forEach(e => e.remove()); T4.slice(1).forEach(b => b.remove()); return sorry(sc, i); }
+    const C = glCanvas(); sc.insertBefore(C, $('.h3-p', sc)); let V = null, err = null; try { V = view(C, L); } catch (e) { err = e; console.warn('3D 準備失敗', e); } if (!V) GLC = null;
+    const q0 = Math.min(1.5, (window.devicePixelRatio || 1) * SC), size = q => { x.q = q; C.width = Math.round(W * q); C.height = Math.round(H * q); }, x = X = { S: null, V, C, L, I: {}, key: {}, stick: null, col: 'b', demo: null, busy: false, time: 0, acc: 0, at: 0, ms: [], off: [], frames: 0 };
+    const T4 = $$('.h3-top .bt', sc); tap(T4[0], () => { SND.pop(); go('hole3d', -1); }); if (!V) { X = null; $$('.h3-k,.h3-p,.h3-s,.h3-x,.h3-i', sc).forEach(e => e.remove()); T4.slice(1).forEach(b => b.remove()); return sorry(sc, i, !!err); }
     size(q0); x.size = size; restart();
     KIT.stops.push(() => { x.off.forEach(f => f()); x.dead = true; V.free(); if (X === x) X = null; });
-    C.addEventListener('webglcontextlost', e => { e.preventDefault(); if (x.dead) return; x.dead = true; x.stop(); $$('.h3-k,.h3-p', sc).forEach(e => e.remove()); sorry(sc, i, true); });
+    const lost = e => { e.preventDefault(); if (x.dead) return; x.dead = true; x.stop(); $$('.h3-k,.h3-p', sc).forEach(e => e.remove()); sorry(sc, i, true); }; C.addEventListener('webglcontextlost', lost); x.off.push(() => C.removeEventListener('webglcontextlost', lost));
     tap(T4[1], () => { if (x.busy) return; SND.pop(); hint(sc); }); tap(T4[2], () => { if (x.busy) return; x.demo = null; if (x.S.undo()) { SND.soft(); fade(); mark(); } else SND.no(); }); tap(T4[3], () => { if (x.busy) return; SND.soft(); fade(); restart(); });
     $$('.h3-k', sc).forEach(b => { const k = b.dataset.k; drag(b, { down() { b.classList.add('on'); if (k === 'j') { x.demo = null; x.I.j = x.I.q = 1; } else press(k); }, up() { b.classList.remove('on'); if (k === 'j') x.I.j = 0; } }); });
     // 左半邊:手指放哪裡,搖桿就從哪裡開始;右半邊:看四周
