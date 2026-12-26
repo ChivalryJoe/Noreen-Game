@@ -160,10 +160,13 @@ const JP_LABELS = [
   { t: '東海', lon: 124.5, lat: 29.5, c: '#4f86b8', it: 1 }, { t: '鄂霍次克海', lon: 145.5, lat: 45.0, c: '#4f86b8', it: 1 }
 ];
 
-function map() {
+/** 地圖畫面。o 沒給就是一般看地圖;旅行去!(trip.js)用來選站:
+ * @param {{lv?:(loc)=>0|1|2, order?:Object<string,number>, note?:(loc)=>string, act?:(loc)=>[string,Function]|null, back?:Function, title?:string, foot?:HTMLElement, home?:string}} [o]
+ * lv 0 錢不夠(變淡)、1 剛剛好、2 還有錢買東西(發亮);order 景點 → 第幾站;note 介紹卡多一行;act 介紹卡的主要按鈕;foot 放在最下面的一條;home 一開始要看哪一個景點 */
+function map(o) {
   buildMapSVG();
   const sc = screen('', `<div id="mapv" style="position:absolute;inset:0;background:#aadaff;overflow:hidden;touch-action:none">${MAP_SVG}<div id="pins"></div></div>
-    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">${iconLabel('🗺️ ' + (MAPC === 'jp' ? '日本地圖' : '台灣地圖'))}</div>
+    <div class="say" style="right:20px;top:14px;font-size:26px;padding:2px 22px;z-index:6">${iconLabel('🗺️ ' + (o && o.title || (MAPC === 'jp' ? '日本地圖' : '台灣地圖')))}</div>
     <div style="position:absolute;left:12px;bottom:6px;font-size:13px;color:#777;z-index:6;background:rgba(255,255,255,.7);padding:0 6px;border-radius:6px">© OpenStreetMap contributors</div>`);
   const mv = sc.querySelector('#mapv'), g = sc.querySelector('#mg'), pinsEl = sc.querySelector('#pins');
   const JP = MAPC === 'jp'; mv.dataset.c = MAPC;
@@ -177,7 +180,8 @@ function map() {
   mine.forEach(([l, i]) => {
     const [bx, by] = mapProj(l.lon, l.lat), done = S.stamps.includes(l.id);
     const el = document.createElement('div'); el.className = 'pin' + (done ? ' done' : '') + (i === nextI ? ' pulse' : '');
-    el.innerHTML = `<div class="pinbody"><svg width="46" height="58" viewBox="0 0 46 58"><path d="M23 56 C23 56 4 34 4 22 A19 19 0 1 1 42 22 C42 34 23 56 23 56Z" fill="${done ? '#43a047' : '#ea4335'}" stroke="#fff" stroke-width="3"/><circle cx="23" cy="22" r="14" fill="#fff"/></svg><span>${locIcon(l, 30)}</span>${done ? '<b class="ck">✓</b>' : ''}</div><div class="pinlabel">${zh(l.n)}</div>${i === nextI ? PTR : ''}`;
+    el.innerHTML = `<div class="pinbody"><svg width="46" height="58" viewBox="0 0 46 58"><path d="M23 56 C23 56 4 34 4 22 A19 19 0 1 1 42 22 C42 34 23 56 23 56Z" fill="${done ? '#43a047' : '#ea4335'}" stroke="#fff" stroke-width="3"/><circle cx="23" cy="22" r="14" fill="#fff"/></svg><span>${locIcon(l, 30)}</span>${done ? '<b class="ck">✓</b>' : ''}</div><div class="pinlabel">${zh(l.n)}</div>${i === nextI && !o ? PTR : ''}`;
+    if (o) { el.classList.remove('pulse'); if (o.lv) el.classList.add('lv' + o.lv(l)); if (o.order && o.order[l.id]) el.querySelector('.pinbody').insertAdjacentHTML('beforeend', `<b class="pno">${o.order[l.id]}</b>`); }
     el.onclick = () => { if (moved < 8) select(i); };
     pinsEl.appendChild(el); items.push({ el, bx, by, i });
   });
@@ -225,7 +229,7 @@ function map() {
       if (!hide) { boxes.push([x - 24, y - 68, x + 38, y]); return; }
       const key = q.m.map(p => p.i).join(','); let c = clusters.get(key);
       if (!c) {
-        const nx = q.m.some(p => p.i === nextI), alld = q.m.every(p => S.stamps.includes(LOCS[p.i].id));
+        const nx = !o && q.m.some(p => p.i === nextI), alld = q.m.every(p => S.stamps.includes(LOCS[p.i].id));
         const el = document.createElement('div'); el.className = 'pin cluster' + (alld ? ' done' : '') + (nx ? ' pulse' : '');
         el.innerHTML = `<div class="cdot">${n}</div>${nx ? PTR : ''}`; el.onclick = () => { if (moved < 8) expand(q); };
         pinsEl.appendChild(el); c = { el };
@@ -266,7 +270,7 @@ function map() {
     SND.pop(); animateTo(512 - nk * mx, 384 - nk * my, nk);
   }
   // 一開始的視角:孩子下一個該去的景點(都去過了就是最近去的那一個)附近,而且那個釘子要看得到、不被合併
-  const focus = nextI >= 0 ? nextI : LOCS.findIndex(l => l.id === lastId);
+  const focus = o && o.home && pinOf(LOCS.findIndex(l => l.id === o.home)) ? LOCS.findIndex(l => l.id === o.home) : nextI >= 0 ? nextI : LOCS.findIndex(l => l.id === lastId);
   if (focus >= 0 && pinOf(focus)) {
     const f = pinOf(focus); k = Math.max(KMIN, Math.min(7, Math.max(JP ? .03 : .25, aloneK(focus))));
     tx = 512 - k * f.bx; ty = 400 - k * f.by;
@@ -296,9 +300,10 @@ function map() {
   cleanup = () => { removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); clearTimeout(busyT); };
 
   // 按鈕
-  put(sc, btn('🏠 回家', 840, 90, () => home(), 'go')).style.zIndex = 6;
-  put(sc, btn('🧑‍🤝‍🧑 朋友', 840, 166, friendList, 'ok')).style.zIndex = 6;
-  put(sc, btn(JP ? '🏝️ 台灣' : '🗾 日本', 840, 242, () => { MAPC = JP ? 'tw' : 'jp'; SND.pop(); map(); }, '')).style.zIndex = 6;
+  if (o && o.back) put(sc, btn('↩ 返回', 840, 90, o.back, 'go')).style.zIndex = 6; else put(sc, btn('🏠 回家', 840, 90, () => home(), 'go')).style.zIndex = 6;
+  if (!o) put(sc, btn('🧑‍🤝‍🧑 朋友', 840, 166, friendList, 'ok')).style.zIndex = 6;
+  if (o && o.foot) { o.foot.classList.add('mfoot'); sc.appendChild(o.foot); }
+  put(sc, btn(JP ? '🏝️ 台灣' : '🗾 日本', 840, 242, () => { MAPC = JP ? 'tw' : 'jp'; SND.pop(); o ? mapPick(o) : map(); }, '')).style.zIndex = 6;
   const zp = put(sc, btn('＋', 940, 560, () => zoomAt(512, 384, 1.5), '', 64)); zp.style.zIndex = 6; zp.style.padding = '0'; zp.style.fontSize = '36px';
   const zm = put(sc, btn('－', 940, 640, () => zoomAt(512, 384, 1 / 1.5), '', 64)); zm.style.zIndex = 6; zm.style.padding = '0'; zm.style.fontSize = '36px';
 
@@ -316,9 +321,10 @@ function map() {
     card = document.createElement('div'); card.className = 'say mcard';
     // 左右分欄:左邊只放文字、右邊只放按鈕,不會互相壓到;卡片從下往上長
     card.style.cssText = 'left:132px;top:auto;bottom:14px;width:760px;box-sizing:border-box;z-index:7;padding:10px 18px 14px 28px;display:flex;align-items:center;gap:16px';
-    card.innerHTML = `<div style="flex:1;min-width:0"><div style="font-size:34px"><b>${zh(l.n)}</b> ${done ? '✅' : ''}</div><div style="font-size:24px">${zh(blurbShort(l))}</div></div><div class="mcb" style="flex:none;display:flex;flex-direction:column;gap:14px"></div>`;
-    const go = btn('▶ 出發', 0, 0, () => { runLevel(l); }, 'go');
+    card.innerHTML = `<div style="flex:1;min-width:0"><div style="font-size:34px"><b>${zh(l.n)}</b> ${done ? '✅' : ''}</div><div style="font-size:${o && o.note ? 20 : 24}px">${zh(blurbShort(l))}</div>${o && o.note ? `<div class="mnote">${zh(o.note(l))}</div>` : ''}</div><div class="mcb" style="flex:none;display:flex;flex-direction:column;gap:14px"></div>`;
+    const A = o ? o.act && o.act(l) : ['▶ 出發', () => runLevel(l)], go = A ? btn(A[0], 0, 0, () => A[1](l), 'go') : null;
     const more = btn('📖 完整介紹', 0, 0, () => { overlay(l.n, `<div style="font-size:26px;line-height:1.8">${zh(l.blurb)}</div>`, () => { }, '關閉'); say(l.blurb, 'guide'); }, ''); more.style.fontSize = '20px';
-    [go, more].forEach(b => { b.style.position = 'static'; card.querySelector('.mcb').appendChild(b); }); sc.appendChild(card);
+    [go, more].filter(Boolean).forEach(b => { b.style.position = 'static'; card.querySelector('.mcb').appendChild(b); }); sc.appendChild(card);
   }
 }
+const mapPick = map;      // 選站用:map 之後會被別的檔換掉(adv2.js、trip.js),這個一直是原本的地圖畫面

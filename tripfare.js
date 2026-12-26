@@ -72,15 +72,15 @@ const HSR = [['台北', 25.0478, 121.517, 0, 0], ['桃園', 25.013, 121.2149, 16
 const MRT = [['淡水', 25.1679, 121.4457], ['紅樹林', 25.154, 121.4589], ['北投', 25.132, 121.4986], ['劍潭', 25.0848, 121.5251], ['士林', 25.0933, 121.5262], ['台北車站', 25.0461, 121.5174], ['台北 101', 25.033, 121.5637], ['中正紀念堂', 25.0327, 121.5182], ['龍山寺', 25.0353, 121.4999], ['動物園', 24.998, 121.5795], ['大橋頭', 25.0633, 121.5126], ['新店', 24.9578, 121.5375], ['板橋', 25.0143, 121.4637]];
 // 日本沒有鐵路到門口、最後要轉公車的景點
 const JP_BUS = new Set('shirakawago kusatsu shiretoko toyama jigokudani zao takachiho kumano naruto tottori kochi fuji noboribetsu kushiro makinohara churaumi hiraizumi yoshinogari asahiyama iriomote yakushima amami sado'.split(' '));
-const hv = (a, b) => { const r = Math.PI / 180, x = (b.lat - a.lat) * r, y = (b.lon - a.lon) * r, q = Math.sin(x / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(y / 2) ** 2; return 12742 * Math.asin(Math.sqrt(q)); };
+const tfKm = (a, b) => { const r = Math.PI / 180, x = (b.lat - a.lat) * r, y = (b.lon - a.lon) * r, q = Math.sin(x / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(y / 2) ** 2; return 12742 * Math.asin(Math.sqrt(q)); };
 const lerpT = (T, x) => { let i = 1; while (i < T.length - 1 && x > T[i][0]) i++; const [a, p] = T[i - 1], [b, q] = T[i]; return p + (q - p) * (x - a) / (b - a); };
 const FB = { bus: [[0, 15], [8, 25], [15, 45], [45, 190], [60, 240], [100, 330], [400, 1100]], tra: [[0, 15], [28, 60], [97, 300], [194, 583], [372, 994], [440, 1130]], jr: [[0, 180], [40, 860], [80, 1690], [120, 2500]], shin: [[60, 4300], [100, 5600], [200, 9800], [300, 11800], [364, 14170], [400, 14720], [570, 18110], [1000, 25000]] };
 const seg = (m, to, p, c, h, km) => ({ m, to, p: Math.round(p), c, h, km });
 const short1 = (d, to, c) => d <= 1.2 ? seg('walk', to, 0, c, d / 4, d) : d <= 5 ? seg('bike', to, 0, c, d / 11, d) : null;      // 自己的腳踏車,不用錢
-const busSeg = (a, b, to) => { const d = hv(a, b); return short1(d, to, 'twd') || seg('bus', to, lerpT(FB.bus, d), 'twd', .2 + d / 30, d); };
+const busSeg = (a, b, to) => { const d = tfKm(a, b); return short1(d, to, 'twd') || seg('bus', to, lerpT(FB.bus, d), 'twd', .2 + d / 30, d); };
 /** 同一塊陸地上的所有走法 */
 function landWays(a, b, g, to) {
-  const d = hv(a, b), jp = JP_G.has(g), W = [];
+  const d = tfKm(a, b), jp = JP_G.has(g), W = [];
   const s = short1(d, to, jp ? 'jpy' : 'twd'); if (s) return [[s]];
   if (jp) {
     const end = JP_BUS.has(b.id), st = JP_BUS.has(a.id), wrap = x => [...(st && d > 12 ? [seg('bus', '車站', 800, 'jpy', .7, 7)] : []), x, ...(end && d > 12 ? [seg('bus', to, 800, 'jpy', .7, 7)] : [])];
@@ -92,12 +92,12 @@ function landWays(a, b, g, to) {
   }
   if (d <= 90 || g !== 'tw') W.push([busSeg(a, b, to)]);
   if (g !== 'tw') return W;
-  const near = (T, p) => T.map((x, i) => [i, hv(p, { lat: x[1], lon: x[2] })]).sort((x, y) => x[1] - y[1]).slice(0, 2), P = x => ({ lat: x[1], lon: x[2] });
+  const near = (T, p) => T.map((x, i) => [i, tfKm(p, { lat: x[1], lon: x[2] })]).sort((x, y) => x[1] - y[1]).slice(0, 2), P = x => ({ lat: x[1], lon: x[2] });
   const via = (T, m, cost, hrs, kms) => near(T, a).slice(0, m === 'hsr' ? 1 : 2).forEach(([i]) => near(T, b).slice(0, m === 'hsr' ? 1 : 2).forEach(([j]) => { if (i === j) return; const A = T[i], B = T[j]; W.push([busSeg(a, P(A), A[0] + '站'), seg(m, B[0] + '站', cost(A, B), 'twd', hrs(A, B), kms(A, B)), busSeg(P(B), b, to)]); }));
   const rk = (A, B) => { const x = Math.abs(A[3] - B[3]); return Math.min(x, 876 - x) + (A[4] || 0) + (B[4] || 0); };
   via(TRA, 'tra', (A, B) => lerpT(FB.tra, rk(A, B)), (A, B) => .3 + rk(A, B) / 80, rk);
   if (d > 30) via(HSR, 'hsr', (A, B) => Math.abs(A[3] - B[3]), (A, B) => .4 + Math.abs(A[4] - B[4]) / 190, (A, B) => Math.abs(A[4] - B[4]));
-  if (d < 45) via(MRT, 'mrt', (A, B) => Math.min(65, 20 + hv(P(A), P(B)) * 1.6), (A, B) => .1 + hv(P(A), P(B)) / 30, (A, B) => hv(P(A), P(B)));
+  if (d < 45) via(MRT, 'mrt', (A, B) => Math.min(65, 20 + tfKm(P(A), P(B)) * 1.6), (A, B) => .1 + tfKm(P(A), P(B)) / 30, (A, B) => tfKm(P(A), P(B)));
   return W;
 }
 const segW = (s, fast) => { const t = s.c === 'jpy' ? s.p / 5 : s.p; return fast ? s.h * 600 + t * .12 : t + s.h * 45; };      // 省一點:錢最重要;快一點:時間最重要
