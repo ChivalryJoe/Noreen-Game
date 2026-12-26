@@ -1,0 +1,21 @@
+// 零星規則:過關只給錢和食材、小遊戲名稱不寫死、舊話不見了、玩到一半的舊關卡能接著玩、車窗景每秒張數
+const fs = require('fs'), path = require('path'), { run } = require('./lib');
+run('misc', async ({ open, ok, wait, clear, root }) => {
+  const js = fs.readdirSync(root).filter(f => f.endsWith('.js') && f !== 'triptext.js').map(f => fs.readFileSync(path.join(root, f), 'utf8').replace(/^const XQ_.*$/gm, '')).join('\n');
+  ok(!/件不同的事/.test(js), '找不到「3 件不同的事」');
+  const [pg, er] = await open({ live: '新北市淡水區', twd: 100, save: { friends: ['egret'], played: { oldst: ['quiz'] }, stamps: ['oldst'], kit: 1 } });
+  const T = "const T = e => e.textContent.replace(/[ㄅ-ㄩˊˇˋ˙\\s]/g, '');";
+  // 過關:食譜、配件、錢
+  let r = await pg.evaluate(async () => {
+    Object.keys(GAMES).forEach(k => { GAMES[k] = (b, done) => { setTimeout(() => done({ stars: 3, sc: 3, ok: [1, 1] }), 20); return { stop() { } }; }; }); S.compSet = 1; S.comp = ''; stickerColor = (f, cb) => cb(); postcard = (f, cb) => cb(); scenePostcard = (l, cb) => cb();
+    window.__s = () => JSON.stringify([S.recipes.filter(r => (S.recipeSrc || {})[r] !== '升級獎勵'), S.outfits.length]);      /* 升級送的不算 */ const a = __s(), w = wallet().twd; for (const id of ['jiufen', 'lotus', 'nagasaki']) { advGo(LOCS.find(l => l.id === id), 'quiz'); const t = Date.now(); while (Date.now() - t < 9000 && !((S.played || {})[id] && document.querySelector('#cmp') && !document.querySelector('.overlay'))) { const o = [...document.querySelectorAll('.overlay')].pop(), b = o ? o.querySelector('.pf .btn.go') || o.querySelector('.pf .btn') || o.querySelector('.btn') || o : [...stage.querySelectorAll('.btn')].find(b => /領取/.test(b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙\s]/g, ''))); if (b) b.click(); await new Promise(r => setTimeout(r, 50)); } } return { same: a === __s(), a, b: __s(), earn: wallet().twd - w, n: Object.keys(S.played).length };
+  }); ok(r.same && r.earn > 0 && r.n === 4, '過關給錢,不再送食譜和配件 ' + JSON.stringify(r));
+  // 名稱不寫死:只改 emini.js 一個地方,重開以後每個畫面都跟著變
+  const [p2, , c2] = await open({}); await c2.route('**/emini.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(root, 'emini.js'), 'utf8').replace("ferry: '動物過河'", "ferry: '測試新名字'") })); await p2.reload({ waitUntil: 'load' }); await p2.evaluate(() => { S = migrateSave({ name: 't', active: 'a', eels: { a: mkEel('橘橘'), b: mkEel('白白') }, ver: SAVE_VER, t: Date.now() }); S.settings = { mute: true, live: '新北市淡水區' }; setMute(true); }); await pg.evaluate(() => { eval("window.__T = e => e.textContent.replace(/[ㄅ-ㄩˊˇˋ˙\\s]/g, '')"); });
+  r = await p2.evaluate(async () => { eval("window.__T = e => e.textContent.replace(/[ㄅ-ㄩˊˇˋ˙\\s]/g, '')"); const k = 'ferry', l = LOCS.find(l => FEATS[l.id].g.includes(k)); advMenu(l); [...document.querySelectorAll('#tabs .btn')].find(b => b.dataset.t === 'play').click(); await new Promise(r => setTimeout(r, 100)); const a = __T(document.querySelector('#tc')).includes('測試新名字'), c = dirText(l, { k: 'game', g: k })[1]; return { a, c, k }; }); ok(r.a && r.c === '測試新名字', '改小遊戲名稱,景點頁和走走看看都跟著變 ' + JSON.stringify(r));
+  // 舊存檔玩到一半的關卡:不用買票就能接著玩
+  r = await pg.evaluate(async () => { const g = Object.keys(GAMES)[0]; S.resume = { loc: 'jiufen', g }; tripHome(); await new Promise(r => setTimeout(r, 200)); const b = [...document.querySelectorAll('.btn')].find(b => /接著玩/.test(__T(b))), w = wallet().twd; if (b) b.click(); await new Promise(r => setTimeout(r, 300)); return { b: !!b, w: w === wallet().twd, trip: S.trip }; }); ok(r.b && r.w && !r.trip, '玩到一半的關卡可以接著玩,不用買票 ' + JSON.stringify(r));
+  // 車窗景每秒張數(報告用)
+  r = await pg.evaluate(async () => { document.querySelectorAll('.overlay').forEach(o => o.remove()); const o = {}; for (const m of ['tra', 'ferry', 'plane']) { rideShow({ m: RIDE[m] ? m : 'bus', from: '家', to: '九份老街', loc: LOCS.find(l => l.id === 'jiufen'), line: '到了!' }, () => { }); await new Promise(r => setTimeout(r, 400)); let n = 0; const t = performance.now(); while (performance.now() - t < 1500) { await new Promise(requestAnimationFrame); n++; } o[m] = Math.round(n / (performance.now() - t) * 1000); } home(); return o; }); console.log('  車窗景每秒張數(無頭瀏覽器):' + JSON.stringify(r)); ok(Object.values(r).every(x => x > 5), '車窗景有在動');
+  ok(!er.length, '沒有錯誤 ' + er.slice(0, 3));
+});

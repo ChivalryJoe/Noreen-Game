@@ -121,7 +121,7 @@ function dirOpenPick(loc) {
   const D = DIR(), last = D.o[D.o.length - 1], lo = D.lo[loc.id];
   if (last !== 'free' && lo !== 'free' && Math.random() < .5) return 'free';
   const ks = Object.keys(DIR_OPEN).filter(k => k !== 'free' && k !== lo && k !== last && DIR_OPEN[k].ok(loc)), un = ks.filter(k => !D.o.includes(k));
-  return rand(un.length ? un : ks);
+  return rand(un.length ? un : ks) || 'free';
 }
 /** 抵達以後、進景點頁以前。同一天同一個景點只有一次;skip:剛剛已經有害蟲的旁白,就不再多說 */
 function dirOpen(loc, cb, skip) {

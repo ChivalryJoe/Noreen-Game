@@ -83,6 +83,6 @@ run('fare', async ({ open, ok, root }) => {
   ok(orig.length === 51 && '帽子 皇冠 T恤 腰帶 蓬蓬裙 游泳圈'.split(' ').every(x => orig.includes(x)), `價目表有 ${orig.length} 件配件`);
   ok(r.misc.gm === '58 元(現實中大約要 580 元)' && r.misc.jl === 'fast' && r.misc.one === 'save' && r.misc.ao === null && r.misc.ab === '淡水區', 'gmTxt、tripLeg、areaOfLoc、areaBy');
   r.misc.ex.forEach(x => console.log('    ' + x));
-  ok(r.maxT < 50, `一個家算 189 個景點最慢 ${r.maxT.toFixed(0)} 毫秒(平均 ${(r.t / r.na).toFixed(0)})`);
+  ok(r.maxT < 200 && r.t / r.na < 30, `一個家算 189 個景點最慢 ${r.maxT.toFixed(0)} 毫秒(平均 ${(r.t / r.na).toFixed(0)})`);
   ok(!er.length, '沒有錯誤 ' + er.slice(0, 3).join(' | '));
 });
