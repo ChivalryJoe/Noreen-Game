@@ -182,7 +182,7 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 
 - iPad 用的繁體中文網頁遊戲（靜態 PWA），主要玩家 12 歲。照顧花園鰻、到台灣和日本冒險、玩小遊戲學自然知識。
 - **純 Web**：HTML、CSS、JavaScript，沒有框架、沒有打包、沒有編譯。`index.html` 用 `<script>` 依序載入，改完重新整理就看得到。唯一的執行期套件是 `vendor/planck.min.js`（物理引擎）。
-- **JS 有 134 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 133 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
+- **JS 有 135 支**：根目錄的 `*.js` 扣掉 `sw.js`。其中 134 支由 `index.html` 載入；`guard_bal.js` 只給編輯器、試看板和測試用。
 - **全域腳本**：檔案共用同一個全域範圍，**載入順序有意義**，後面的檔可以包住或換掉前面的函式。改函式前先搜尋整個專案有沒有別的檔也在改它。
 - 預計未來用 **Capacitor** 打包成 App（還沒開始，見第 18 節）。
 
@@ -190,9 +190,9 @@ Colour this exact line drawing. Do not move, add or remove any line; keep everyt
 |---|---|
 | 核心、存檔、成長 | `game.js`、`savedb.js`、`growth.js`、`life*.js`、`levels.js`、`kidui.js` |
 | 語音、注音、伴讀 | `voice.js`、`zhuyin*.js`、`read.js` |
-| 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`townbay.js`（海灣新區：遊戲場、公寓、健身房，稱號和城市規劃總覽；`townMap('bay')`）、`town2.js`（頁籤、田地分類、雜貨舖的買和賣）、`grocer.js`（雜貨舖店面和包裹櫃台：包裝訂單、居民喜好）、`sceneart.js`（繪本風：把場景裡的 Emoji 和向量圖換成畫好的圖；圖用 `tools/scene_art.js` 和 `tools/scene_paint.js` 產生，**改了場景的向量圖要重跑 `scene_paint.js`**，看 `docs/scene-art.md`）、`sceneart_map.js`（自動產生的對照表，不要手改）、`scenekit.js`（場景共用底座：四季、10 級、任務，之後的場景都接它）、`farmdata.js`（農場資料和規則）、`farm.js`（農場畫面）和 `farmplay.js`（農場的手勢和視窗）、`farmcare.js`（護田：稻草人換裝、抓害蟲、防旱、小本子；規格 `docs/farm-spec.md`）、`ranch*.js`（規則）和 `pasture.js`（牧場畫面、帶去吃草、收成手勢）、`port.js`（規則）和 `harbor.js`（漁港畫面、照顧手勢、一起出海）、`works.js`（加工坊；資料在 `ranch.js`、`wool.js`、`japan2.js`）、`wool.js`（毛線工坊）、`cook*.js`、`outfits.js` |
+| 家和小鎮 | `rooms.js`、`bath.js`、`sleep.js`、`books.js`、`study.js`（書房：書櫃 6 本書、書桌上的日記和護照、足跡地圖、3 個相框；房間代號還是 `coll`，家具圖 `img/home/study_*.webp` 由 `tools/study_art.js` 畫）、`townmap.js`（小鎮地圖、訂單、訪客、建設、佈置；`town()` 開地圖，`town('farm')` 開場景）、`townbay.js`（海灣新區：遊戲場、公寓、健身房，稱號和城市規劃總覽；`townMap('bay')`）、`town2.js`（頁籤、田地分類、雜貨舖的買和賣）、`grocer.js`（雜貨舖店面和包裹櫃台：包裝訂單、居民喜好）、`sceneart.js`（繪本風：把場景裡的 Emoji 和向量圖換成畫好的圖；圖用 `tools/scene_art.js` 和 `tools/scene_paint.js` 產生，**改了場景的向量圖要重跑 `scene_paint.js`**，看 `docs/scene-art.md`）、`sceneart_map.js`（自動產生的對照表，不要手改）、`scenekit.js`（場景共用底座：四季、10 級、任務，之後的場景都接它）、`farmdata.js`（農場資料和規則）、`farm.js`（農場畫面）和 `farmplay.js`（農場的手勢和視窗）、`farmcare.js`（護田：稻草人換裝、抓害蟲、防旱、小本子；規格 `docs/farm-spec.md`）、`ranch*.js`（規則）和 `pasture.js`（牧場畫面、帶去吃草、收成手勢）、`port.js`（規則）和 `harbor.js`（漁港畫面、照顧手勢、一起出海）、`works.js`（加工坊；資料在 `ranch.js`、`wool.js`、`japan2.js`）、`wool.js`（毛線工坊）、`cook*.js`、`outfits.js` |
 | 冒險、地圖、內容資料 | `adv*.js`、`map*.js`、`places*.js`、`species*.js`、`japan*.js`、`jp*.js`、`tw*.js`、`d*.js`、`quizdata.js`、`festival*.js`、`pests.js`（害蟲只在 `PEST_AT` 列的景點出現，第一次才演，之後看「觀察紀錄」；加景點要附出處）、`advfit.js`（動物和景點的對照：`FIT_DEL`、`FIT_ADD`，標準是當地常見或有名，附出處；原始資料檔不動）、`advmeet.js`（再遇到老朋友：句子在 `MEET`、景點專屬的在 `MEET_AT`；新朋友要補一句）、`tripdir.js`（旅行導演：每次抵達的開場 `DIR_OPEN`、景點頁的「走走看看」、認識朋友的方法 `MEET_ACT`、明信片三種拿法和寄信、做過什麼記在 `S.did`；最近用過的不連續重複，稀有、傳說的朋友要看小遊戲星數。加新朋友時照習性加進 `MEET_CALL`、`MEET_QUIET`、`MEET_NIGHT`、`MEET_TRACK`、`MEET_HELP`、`MEET_POSE`，線索不清楚就寫進 `CLUE`；**不做餵食、觸摸、追逐野生動物的互動**）、`tripspot.js`（景點招牌玩法 `SIG`：猴硐、野柳、七股、武陵、奈良；重算野柳全景要重看 `ROCK_ASK` 的取景）、`pano.js`（360 度環顧，原生 WebGL；資料在 `PANO`，圖在 `img/pano/`，用 `tools/pano/yehliu.py` 算。現在只有野柳；畫風已選定**繪本感**，之後的景點都照這個做）。玩家看到的名稱是「旅行去！」，程式代號還是 `adv` |
-| 旅行去！：預算、行程、花費（規格 `docs/trip-spec.md`） | `tripfare.js`（價格、路線、門票、住宿、停留時間；改價格要附出處，看 `docs/trip-prices.md`）、`trip.js`（選住家、大禮包、行程、信封、過夜、回家、借錢；**旅行中扣錢一律走 `trPay()`**）、`tripshop.js`（逛街、門票、種子、朋友請客）、`tripfeat.js`＋`tripfeat_data.js`（189 個景點的特殊條件：表格由 `docs/trip-feats.md` 產生，玩法內容在 `FEAT_D`；`locGames` 決定景點有哪些小遊戲）、`tripguide.js`（導遊團、晚上）、`tripdiary.js`（日記、評分、護照、紀念章）、`tripparent.js`（家長密碼和家長頁；密碼不在存檔 `S` 裡）、`tripride.js`（車窗景、抵達；檔尾把 `map()` 改成「旅行中回到行程，不然從家出發」，單純選站用 `mapPick()`）、`triptext.js`（138 篇介紹和 828 題，查證過；改一句要在 `tools/trip_test/text.js` 的 `CHG` 寫原因） |
+| 旅行去！：預算、行程、花費（規格 `docs/trip-spec.md`） | `tripfare.js`（價格、路線、門票、住宿、停留時間；改價格要附出處，看 `docs/trip-prices.md`）、`trip.js`（選住家、大禮包、行程、信封、過夜、回家、借錢；**旅行中扣錢一律走 `trPay()`**）、`tripshop.js`（逛街、門票、種子、朋友請客）、`tripfeat.js`＋`tripfeat_data.js`（189 個景點的特殊條件：表格由 `docs/trip-feats.md` 產生，玩法內容在 `FEAT_D`；`locGames` 決定景點有哪些小遊戲）、`tripguide.js`（導遊團、晚上）、`tripdiary.js`（日記、評分、感想、護照、紀念章）、`tripparent.js`（家長密碼和家長頁；密碼不在存檔 `S` 裡）、`tripride.js`（車窗景、抵達；檔尾把 `map()` 改成「旅行中回到行程，不然從家出發」，單純選站用 `mapPick()`）、`triptext.js`（138 篇介紹和 828 題，查證過；改一句要在 `tools/trip_test/text.js` 的 `CHG` 寫原因） |
 | 小遊戲 | `emini.js`（名稱和順序）、`minigames.js`、`games2.js`、`foodweb.js`、`photo.js`、`ecodata.js`（共用自然資料：誰吃誰、腳印、叫聲）、`parking*.js`、`sokoban.js`、`ferry.js`、`rhythm.js` 等；求解器走 `solverw.js` |
 | Emoji 換成圖 | `emoart.js`（顯示時才換）、`emolist.js`（自動產生的對照表），圖在 `img/emo/` |
 | 虎頭蜂來了！ | `hornet*.js` |
@@ -305,8 +305,11 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/town_test.js` | 小鎮骨架：訂單和心願一定拿得到、不會重複給獎勵、換日、施工、藍圖、舊存檔。也驗農場：小鎮需要的作物、每種作物都有田和圖。也驗海灣新區的三棟建築和雜貨舖包裹，以及場景底座和農場的季節、任務、地力、星星、機器、市集、收成祭、護田。改了 `townmap.js`、`townbay.js`、`grocer.js`、`scenekit.js`、`farm.js`、`farmdata.js`、`farmplay.js`、`farmcare.js`、田地分類或食材、料理資料就跑 |
 | `node tools/try_test.js [頁]` | 小鎮試玩頁 `try/`（牧場、農場、打工、診所；網址加 `?try`，說明在 `docs/try-pages.md`）：存檔保護、規則、每個玩法、注音、字型、四頁互通。改了 `try/` 就跑，要有 playwright |
 | `node tools/hn_check.js` | 虎頭蜂關卡（`1-8 12` 只看指定的關） |
+| `node tools/eel_test.js` | 小遊戲（畫線保護、泡泡、渡河、停車、虎頭蜂）畫的鰻和大廳一樣，換衣服、睡衣、圖載不到都對。改了 `games2.js` 的 `eelImage`、`outfits.js` 的 `outfitImg` 就跑，要有 playwright |
+| `node tools/line_art.mjs [check]` | 把本機線稿母檔描成 `img/lines/` 的向量線圖；`check` 看有沒有和全彩圖成對、格子數合不合理 |
+| `node tools/study_art.js [代號]` | 重畫書房的家具和書（`--sheet x.png` 排總表）；位置要和 `study.js` 的 `ST` 一起改。`node tools/icon_art.js` 重做主畫面圖示和網址預覽圖 `og.jpg`。都要有 playwright |
 | `node tools/sw_test.js` | service worker：語音快取、分段請求（206）、全景圖看過一次離線也能開、離線、逾時，`FILES` 列的檔案都存在。改了 `sw.js` 或增刪檔案就跑 |
-| `node tools/adv_test.js [data\|flow\|meet\|dir\|save\|pano\|trip\|fps]` | 旅行去！：189 個景點、375 位朋友、14 種害蟲都在而且遇得到；日本的害蟲規則、交通工具；動物和景點的對照表；進景點 → 過關 → 回景點頁；再遇到老朋友的每一種；`dir` 是旅行導演（開場不連續重複、每種認識方法、明信片和寄信、紀念章、5 個招牌玩法，約 1 分半）；舊存檔數量不變；野柳全景能拖、換站、點介紹、退回平面圖；新文字的注音和字型。`trip` 跑 `tools/trip_test/` 的每一支（價格路線、算錢、逛街、特殊條件、日記、走完一趟、文字和查證版本一致），後面加組名只跑那幾組，例如 `trip money`。`fps` 只量全景每秒張數。要有 playwright。改了 `pests.js`、`adv*.js`、`trip*.js`、`pano.js`、景點或朋友資料就跑 |
+| `node tools/adv_test.js [data\|flow\|meet\|dir\|save\|pano\|trip\|fps]` | 旅行去！：189 個景點、375 位朋友、14 種害蟲都在而且遇得到；日本的害蟲規則、交通工具；動物和景點的對照表；進景點 → 過關 → 回景點頁；再遇到老朋友的每一種；`dir` 是旅行導演（開場不連續重複、每種認識方法、明信片和寄信、紀念章、5 個招牌玩法，約 1 分半）；舊存檔數量不變；野柳全景能拖、換站、點介紹、退回平面圖；新文字的注音和字型。`trip` 跑 `tools/trip_test/` 的每一支（價格路線、算錢、逛街、特殊條件、日記、走完一趟、文字和查證版本一致），後面加組名只跑那幾組，例如 `trip money`；`trip lines` 是新線圖上色和珍藏版，`trip study` 是書房，`trip diary` 含感想。`fps` 只量全景每秒張數。要有 playwright。改了 `pests.js`、`adv*.js`、`trip*.js`、`pano.js`、景點或朋友資料就跑 |
 | `python tools/pano/yehliu.py --out img/pano` | 重算野柳全景（繪本感 3 站），要有 Python 3.13 和 `bpy`、`numpy`、`pillow`；`--quick` 先出小圖，參數看檔頭。全部重算約 15 分鐘（4 核心 CPU，不需要顯示卡） |
 | `node tools/gd_sprite_test.js` | 守護家園的 emoji 離屏小圖快取 |
 | `node tools/gd_art_test.js` | 每座塔、合體塔、害蟲、機關、地上區域、圖示、地圖裝飾都有圖，也沒有多出來的。加了新塔、害蟲、地圖就跑 |
@@ -340,7 +343,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 ## 17. 發版與 git
 
 - 改了遊戲會載入的檔案，`sw.js` 的 `VERSION` 加一（`eel-vN`）。
-- 收到美術交件（ZIP 或雲端資料夾）：解壓到 `img/` 對應的資料夾 → `node tools/art_pair.mjs check <該批清單>` → 跑 `python3.12 tools/art_index.py` → 更新 `ART_CHANGELOG.md` → `sw.js` 版號加一 → 只 commit WebP、`artindex.js` 和紀錄。`art_index.py` 做的事：把全彩 PNG 轉成遊戲用的 `img/friends/<id>.webp`、`img/postcards/<id>.webp`，並重做 `artindex.js`。遊戲不直接讀 PNG 母檔。線稿（`*_line`）還沒接進著色畫面。
+- 收到美術交件（ZIP 或雲端資料夾）：解壓到 `img/` 對應的資料夾 → `node tools/art_pair.mjs check <該批清單>` → 跑 `python3.12 tools/art_index.py` → 更新 `ART_CHANGELOG.md` → `sw.js` 版號加一 → 只 commit WebP、`artindex.js` 和紀錄。`art_index.py` 做的事：把全彩 PNG 轉成遊戲用的 `img/friends/<id>.webp`、`img/postcards/<id>.webp`，並重做 `artindex.js`。遊戲不直接讀 PNG 母檔。**線稿也要轉檔**：跑 `node tools/line_art.mjs`，把 `img/*_line/` 描成遊戲著色用的 `img/lines/friends/<id>.svg`、`img/lines/postcards/<id>.svg`（一格一塊），一起 commit，再跑 `node tools/trip_test/lines.js`。
 - **原始 PNG 母檔不進 git**（`img/friends_*`、`img/pests_*`、`img/postcards_*` 的 `_color`、`_line`，已列進 `.gitignore`），只留專案負責人本機；倉庫只放 WebP。每次接圖同步更新 `ART_CHANGELOG.md`。
   - 萬一有人還是把 PNG commit 進 `main`，合併進工作分支後：跑 `art_index.py` → `git rm -r --cached --ignore-unmatch img/friends_color img/friends_line img/postcards_color img/postcards_line` → commit。
   - **放母檔的電腦不要 `git checkout main`**：`main` 還追蹤這些 PNG 時，切過去再切回來，或在 `main` 上合併工作分支，本機母檔會被 git 刪掉。上線改用 `git push origin claude/content-overhaul:main`，不用切分支。
@@ -362,7 +365,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 | 要不要進 App | 檔案 |
 |---|---|
-| 要 | `index.html`、`style.css`、`index.html` 載入的 133 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
+| 要 | `index.html`、`style.css`、`index.html` 載入的 134 支 JS、`vendor/`、`fonts/`（連 `OFL.txt`）、`manifest.json`、圖示、`img/`、`audio/`（連 `index.json`） |
 | 不要 | `tools/`（含編輯器、試看板）、`guard_bal.js`、`docs/`、`handoff_for_friend/`、所有 `*.md`、`.env`、`.scratch/`、`.github/`、`node_modules/`、`package*.json`、`serve.ps1` |
 | 待決定 | `eel_adventure/`（闖關篇，目前停用）；`audio/`、`img/` 合計約 320 MB，全部放進去還是分批下載；`img/` 裡遊戲還沒用到的圖 |
 
