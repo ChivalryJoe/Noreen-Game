@@ -9,6 +9,8 @@
 const DY_KEEP = 40, DY_TAG = ['風景漂亮', '好玩', '東西好吃', '學到新知識', '想再來', '有點遠', '有點貴'], DY_MOOD = [['😆', '超開心'], ['😊', '開心'], ['🙂', '很平靜'], ['🥱', '有點累'], ['😢', '有點難過']];
 const DY_CAT = { car: '交通', bed: '住宿', gate: '門票', food: '美食', buy: '飾品和紀念品', plant: '種子和盆栽', tour: '團費', other: '其他' }, DY_LOG = { wear: 'buy', souv: 'buy', seed: 'plant', pot: 'plant' };
 const DY_AID = { back: '回家的車錢', bed: '臨時住一晚', abroad: '從國外回家' };
+/** 小朋友打的字放進畫面以前都要先過這裡 */
+const dyEsc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const dyPage = id => (S.trips || []).find(p => p.id === id), dyFull = p => !!(p && p.star);
 const dyDay = k => `${+k.slice(0, 4)}年${+k.slice(5, 7)}月${+k.slice(8, 10)}日`, dyNames = ids => ids.map(i => locBy(i)).filter(Boolean).map(l => l.n);
 /** [元, 円] 或 { twd, jpy } 換成大約多少元;p 是那一頁(用那天的匯率) */
@@ -135,18 +137,12 @@ function dyRate(id, next) {
 }
 /** 旅行日記的目錄;tab 1 = 我的評分 */
 function diaryBook(tab) {
-  tab = tab === 1 ? 1 : 0; const back = () => { home(); collection(); }, L = (S.trips || []).slice().reverse(), sc = trPage('📖 旅行日記', '<div class="tr-top"></div><div class="dy-list scroll"></div>', back), top = sc.querySelector('.tr-top'), box = sc.querySelector('.dy-list');
+  tab = tab === 1 ? 1 : 0; const back = () => roomScreen('coll'), L = (S.trips || []).slice().reverse(), sc = trPage('📖 旅行日記', '<div class="tr-top"></div><div class="dy-list scroll"></div>', back), top = sc.querySelector('.tr-top'), box = sc.querySelector('.dy-list');
   top.append(trB('📖 日記', () => diaryBook(0), tab ? '' : 'go'), trB('⭐ 我的評分', () => diaryBook(1), tab ? 'go' : ''), trB('📕 旅行護照', () => passport(() => diaryBook(tab))));
   if (!tab) { L.forEach(p => { const a = dyFull(p) && dyTrip(p), m = dyFull(p) && DY_MOOD[p.mood]; box.append(trCard(`<b>${zh(dyDay(p.d0))}</b> ${m ? m[0] : ''} ${a ? `<em class="dy-a">${zh('我的評分')} ★ ${a.toFixed(1)}</em>` : ''}<br>${zh(dyNames(p.route).join(' → '))}`, () => diaryShow(p.id, { back: () => diaryBook(0) }))); }); if (!L.length) box.innerHTML = `<div class="tr-big">${zh('還沒有日記。去旅行,回家就會寫好一頁!')}</div>`; return; }
   const R = LOCS.map(l => [l, rateOf(l.id)]).filter(x => x[1]).sort((a, b) => b[1].avg - a[1].avg || b[1].n - a[1].n), cnt = [5, 4, 3, 2, 1].map(s => [s, R.filter(x => Math.round(x[1].avg) === s).length]), max = Math.max(1, ...cnt.map(c => c[1]));
   box.innerHTML = R.length ? `<div class="dy-bars dy-hist">${cnt.map(([s, n]) => `<div><span>${s} ${zh('星')}</span><u><i style="width:${n / max * 100}%"></i></u><b>${zh(n + ' 個景點')}</b></div>`).join('')}</div>` + R.map(([l, r]) => `<div class="row dy-rw" data-l="${l.id}">${locIcon(l, 48)}<span>${zh(l.n)}</span>${dyStars(Math.round(r.avg))}<small>${zh(rateTxt(l.id))}</small></div>`).join('') : `<div class="tr-big">${zh('還沒有評分。打開一頁日記,就能評分!')}</div>`;
 }
-/** 收藏頁的按鈕用:打開第 i 頁 */
-const dyOpen = i => { const p = (S.trips || [])[i]; if (p) diaryShow(p.id, { back: () => diaryBook(0) }); };
-COLL_EXTRA['旅行日記'] = (q, has) => {
-  const b = (t, f) => `<button class="btn tr-b" onclick="SND.pop();${f}">${zh(t)}</button>`;
-  return `<div class="tr-foot2" style="margin:8px 0">${b('📖 打開日記', 'diaryBook(0)')}${b('⭐ 我的評分', 'diaryBook(1)')}${b('📕 旅行護照', 'passport(()=>{home();collection()})')}</div>` + ((S.trips || []).map((p, i) => [p, i]).filter(([p]) => has(dyNames(p.route).join('、'))).reverse().map(([p, i]) => `<div class="row" style="cursor:pointer" onclick="SND.pop();dyOpen(${i})"><div><b>${zh(dyDay(p.d0))}</b><br>${zh(dyNames(p.route).join(' → '))}</div></div>`).join('') || `<div style="margin-top:10px">${zh(q ? '找不到喔,換個字試試看!' : '還沒有日記。去旅行,回家就會寫好一頁!')}</div>`);
-};
 /** 旅行護照:左邊選區,右邊一個景點一格 */
 function passport(back = () => home(), at) {
   const A = ppAreas(), last = [...S.stamps].reverse().map(id => A.findIndex(x => x.ls.some(l => l.id === id))).find(i => i >= 0); if (at == null) at = last || 0; const X = A[at], n = ppGot(X);

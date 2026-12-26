@@ -5,7 +5,7 @@ const ROOMS = {
   kitchen:{ n: '廚房',   ic: '🍳', bg: 'home/room_kitchen.jpg' },
   bed:    { n: '臥室',   ic: '🛏️', bg: 'home/bedroom/room_night.jpg' },   // 白天用 room_day.jpg(bedBg)
   bath:   { n: '浴室',   ic: '🛁', bg: 'home/bathroom/room_day.jpg' },
-  coll:   { n: '收藏室', ic: '📚', bg: 'home/room_collection.jpg' }
+  coll:   { n: '書房', ic: '📚', bg: 'home/room_collection.jpg' }
 };
 const NEED_ROOM = { mood: 'hall', hunger: 'kitchen', thirst: 'kitchen', sleep: 'bed', energy: 'bed', clean: 'bath' };
 const RING_IMG = { mood: 'ring_mood', hunger: 'ring_hunger', thirst: 'ring_thirst', sleep: 'ring_sleep', energy: 'ring_energy', clean: 'ring_clean' };
@@ -302,6 +302,7 @@ function myHome(room) {
 function roomScreen(id, noButtons) {
   if (id === 'bed' && !noButtons) return sleepRoom();   // 臥室就是睡覺場景(life2.js);佈置模式才用這裡的空房+家具
   if (id === 'bath' && !noButtons) return bathRoom();   // 浴室場景在 bath.js
+  if (id === 'coll') return studyRoom(noButtons);      // 書房在 study.js
   const R = ROOMS[id] || { n: '海底', ic: '🌊', bg: '' }, e = S.eels[S.active], ok = S.active === 'a' ? 'b' : 'a', o = S.eels[ok]; dirtTick();
   const hall = id === 'hall', kit = id === 'kitchen', sea = id === 'sea', big = hall ? 'left:250px;top:190px' : sea ? 'left:380px;top:150px' : 'left:380px;top:190px';   // 房間裡整隻鰻站在地板上(尾巴約在 y585);海底從沙裡探出來,下緣淡出
   // 家具和背景一起寫進畫面(擺在背景之後、鰻與按鈕之前),不會晚一拍才冒出來;圖載不到就拿掉,維持空房
@@ -320,7 +321,6 @@ function roomScreen(id, noButtons) {
   const need = f => () => { if (dirty >= 80) { toast('這間房很髒,先打掃一下吧!', 1800); say('這間房很髒,先打掃一下吧!', 'guide'); } else f(); };
   if (hall) hallRoom(sc, e, o, ok, A);
   if (kit) { A('🍱 拖曳餵食', need(() => feedDrag()), 'ok'); A('🍳 料理', need(() => cookMenu())); }
-  if (id === 'coll') A('📚 書櫃', () => bookshelf());
   if (!hall && !kit) {}
   return sc;
 }
@@ -378,19 +378,6 @@ function feedDrag() {
   backBtn(sc, () => roomScreen('kitchen'));
 }
 
-/* ---------- 收藏室書櫃 ---------- */
-function bookshelf() {
-  const BK = [['旅遊書', '#e8604c', 'book_travel', travelBook], ['動植物圖鑑', '#5fc36b', 'book_animals', collection], ['要小心的生物', '#d9a21c', 'book_danger', pestBook], ['料理書', '#f08a4b', 'book_cooking', collection], ['節慶書', '#c46ad8', 'book_festival', festBook], ['我的作品集', '#4b8fe8', 'book_works', collection]];
-  const sc = roomScreen('coll', true); sc.querySelector('#me').remove();   // 書櫃這頁不放鰻(會擋在卡片後面)
-  BK.forEach(([n, col, img, fn], i) => {
-    // 不透明卡片:上面書本圖、下面書名(書名用 div 包起來,不然 flex 會把每個字排成一欄變直排)
-    const b = document.createElement('div'); b.className = 'card'; b.style.cssText = `left:${100 + (i % 3) * 290}px;top:${120 + Math.floor(i / 3) * 290}px;width:250px;height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:24px;line-height:1.4;background:rgba(255,251,232,.92);border-color:${col}`;
-    b.innerHTML = `<div style="height:140px;font-size:96px;line-height:140px">📕</div><div style="padding:0 8px;text-wrap:balance">${zh(n)}</div>`; b.onclick = () => { SND.pop(); fn(); };
-    upg('home/' + img + '.png', () => { b.firstChild.innerHTML = imgT('home/' + img + '.png', 'height:140px;vertical-align:top'); }); sc.appendChild(b);
-  });
-  backBtn(sc, () => roomScreen('coll'));
-  put(sc, btn('📄 今日一頁', 20, 14, () => todayPage(), 'ok'));
-}
 /* ---------- 鰻資訊面板:補上兩隻鰻狀態和技能入口 ---------- */
 const _eelInfo = eelInfo;
 eelInfo = function () {

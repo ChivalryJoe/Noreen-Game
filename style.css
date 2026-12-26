@@ -1265,3 +1265,26 @@ em-i.on{display:inline-block;width:1.25em;height:1.2em;vertical-align:-.25em;bac
 .pr-ov .pf .btn{min-height:48px;font-size:23px}
 .pr-h{margin:14px 0 0;font-size:25px;line-height:1.7}
 .pr-page .tr-kv .btn{flex:none;margin-left:auto}
+
+/* ---------- 書房(study.js) ---------- */
+.st>img,.st-b img,.st-b>svg{position:absolute;pointer-events:none}
+.st-b{position:absolute;padding:0;border:0;background:none;color:var(--ink);font-family:inherit;cursor:pointer;touch-action:manipulation;transition:transform .15s}
+.st-b:active{transform:translateY(-5px)}
+.st.bare .st-b{pointer-events:none}
+.st-lb{position:absolute;display:flex;align-items:center;justify-content:center;line-height:1.1;text-wrap:balance}
+.st-lb .zy{margin-top:0;margin-bottom:0}
+.st.no .st-lb{background:#fbf2dc;border-radius:8px}
+.st-in{position:absolute;left:13px;top:23px;width:124px;height:88px;background:#e6d8b8;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.st-in svg{position:static;flex:none}
+.st-in i,.st-pick i,.st-view i{font-style:normal}
+.st-in:empty::before{content:'+';font-size:44px;line-height:1;color:#a5875a}
+.st-map>svg{flex:none;border-radius:24px;box-shadow:0 0 0 4px #fff;touch-action:manipulation}
+.st-map circle.on{stroke:#c0392b}
+.st-loc{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:26px;line-height:1.6;text-align:center;margin-top:8px}
+.st-loc small{font-size:21px}
+.st-loc img{max-width:100%;border-radius:14px}
+.st-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
+.st-pick>div{background:#fff;border-radius:16px;padding:8px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.st-pick small{font-size:18px;line-height:1.5}
+.st-view{text-align:center}
+.st-view svg{border:12px solid #9a6238;border-radius:8px;max-width:100%}
