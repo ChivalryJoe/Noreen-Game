@@ -111,7 +111,7 @@ function outfitMenu(back = () => roomScreen('bed')) {
     pb.querySelector('[data-clear]').onclick = () => { e.outfit = []; save(); SND.pop(); render(); };
     const inp = pb.querySelector('#oq'); inp.oninput = () => { q = inp.value.trim(); render(); const i2 = pb.querySelector('#oq'); i2.focus(); i2.setSelectionRange(q.length, q.length); };
     pb.querySelectorAll('[data-n]').forEach(c => c.onclick = () => {
-      const n = c.dataset.n; if (c.dataset.own !== '1') { SND.soft(); toast(window.outfitHint ? outfitHint(n) : '冒險過關,就有機會得到這件衣服!', 3200); return; }
+      const n = c.dataset.n; if (c.dataset.own !== '1') { SND.soft(); toast(window.outfitHint ? outfitHint(n) : '到景點的「逛街」找找看!', 3200); return; }
       const sl = OUTFIT[n][0];
       if (e.outfit.includes(n)) e.outfit = e.outfit.filter(x => x !== n);
       else { e.outfit = e.outfit.filter(x => OUTFIT[x][0] !== sl).concat(n); const inf = window.OUTFIT_INFO && OUTFIT_INFO[n]; if (inf && inf.k) { toast(n + ':' + inf.k, 4200); say(inf.k, 'guide'); } }

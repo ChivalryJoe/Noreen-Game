@@ -60,6 +60,7 @@ const SHOP = [
   { id: 'sh_chime', ic: '🎐', n: '風鈴', cat: '裝飾', p: 30, w: 'in', k: '風一吹,風鈴就叮叮噹噹響。' },
   { id: 'sh_lamp', ic: '💡', n: '檯燈', cat: '裝飾', p: 35, w: 'in', k: '晚上看書有檯燈,眼睛比較不累。' },
   { id: 'sh_vase', ic: '🏺', n: '花瓶', cat: '裝飾', p: 30, w: 'in', k: '花瓶可以插花,讓房間香香的。' },
+  { id: 'sh_lav', ic: '🪻', n: '薰衣草盆栽', cat: '裝飾', p: 30, w: 'in', at: 'furano', k: '這盆薰衣草是在台灣種的。國外的植物和種子,要有檢疫證明,也要申報,不能自己放進行李帶回來。' },      // at:去過那個景點才會賣
   { id: 'sh_tank', ic: '🐠', n: '小魚缸', cat: '裝飾', p: 50, w: 'both', k: '養魚要記得換水和餵飼料。' },
   { id: 'sh_soap', ic: '🧼', n: '肥皂', cat: '衛浴', p: 15, w: 'in', k: '用肥皂洗手,可以把細菌洗掉。' },
   { id: 'sh_tub', ic: '🛁', n: '小浴缸', cat: '衛浴', p: 70, w: 'in', k: '泡澡會讓身體暖暖的。' },
@@ -76,7 +77,7 @@ const NEED_WANT = '想一想:這是「需要」還是「想要」?口袋的錢�
 
 function shopWallet() { const w = document.getElementById('shw'); if (w) w.innerHTML = zh('口袋裡有') + ' ' + money(wallet().twd, 'twd'); }
 function shopBuy(cat = '全部') {
-  const LIST = SHOP.filter(i => DIRT_ON || i.cat !== '清潔');   // 打掃關閉時,清潔用品先下架(已買的照樣保留)
+  const LIST = SHOP.filter(i => (DIRT_ON || i.cat !== '清潔') && (!i.at || S.stamps.includes(i.at)));   // 打掃關閉時,清潔用品先下架(已買的照樣保留)
   const cats = ['全部', ...new Set(LIST.map(i => i.cat))];
   const o = overlay('🛒 買東西', `<div id="shc" style="margin-bottom:8px"></div><div id="shr"></div>`);
   function draw() {

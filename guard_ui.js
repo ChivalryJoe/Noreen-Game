@@ -218,7 +218,7 @@ GAMES.guard = (play, done, loc, Ls) => {
       const r2 = line(); SC.starts.concat(GD_ATK.filter(k => !SC.starts.includes(k))).forEach(k => { const T = GD.TOWERS[k]; pbtn(r2, (SC.starts.includes(k) ? '🚩' : '') + (free(k) ? '🎁' : '') + gdTT(k) + ' ' + T.n, () => { toggleTower(k); render(); }, LO.towers.includes(k) ? 'ok' : '').insertAdjacentHTML('beforeend', gdFoot(T)); });
       if (gdInvN('辣椒') > 0 || chiliPaid) pbtn(r2, '🌶️ 用辣椒做火焰塔' + (chiliPaid ? '(這次已經用了)' : '(還有 ' + gdInvN('辣椒') + ' 個)'), () => { toggleChili(); render(); }, LO.chili ? 'ok' : '');
       pbtn(r2, '🎁 隱藏獎勵', hideTable);
-      pb.insertAdjacentHTML('beforeend', gdRow('🦸 ' + zh('英雄:這一派最多帶 ' + SC.heroes + ' 位,點一下帶或不帶' + (av.length < 5 ? '。去旅行交到麻糬、餅乾、點點,牠們也能來幫忙' : ''))));
+      pb.insertAdjacentHTML('beforeend', gdRow('🦸 ' + zh('英雄:這一派最多帶 ' + SC.heroes + ' 位,點一下帶或不帶' + (av.length < 5 ? '。按「旅行去!」認識麻糬、餅乾、點點,牠們也能來幫忙' : ''))));
       const r3 = line(); av.forEach(id => { const R = G.heroes[id] || {}; pbtn(r3, gdHeroName(id) + ' Lv' + GD.heroLv(R.xp || 0) + (GD.heroDue(id, R) ? ' ❗' : '') + (gdCare(id) ? ' 💖' : ''), () => { toggleHero(id); render(); }, LO.team.includes(id) ? 'ok' : ''); });
       pbtn(r3, '🌟 天賦', () => talents(render));
       if (av.some(gdCare)) pb.insertAdjacentHTML('beforeend', gdRow('💖 ' + zh('小鰻的心情和飽足都在 70 以上:大絕招充得快一點'), 'font-size:19px'));

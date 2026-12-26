@@ -150,6 +150,7 @@ const CREDITS = [
   ['物理引擎', 'planck.js ・ Erin Catto, Ali Shakiba ・ MIT License', ''],
   ['淡水地圖', '© OpenStreetMap contributors ・ ODbL', '經過簡化'],
   ['台灣縣市地圖', 'g0v/twgeojson ・ Chia-liang Kao ・ CC0 1.0', '經過簡化'],
+  ['車票、門票、住宿的價錢', '各景點、鐵路、客運、航空公司的官方網站和政府公開資料', '2026 年 12 月查的,四捨五入成遊戲裡的錢。現實中的價錢會變,出門前請再查一次。遊戲用的是兒童票;滿 12 歲,有些地方要買學生票或全票。'],
   ['日本地圖', 'Global Map Japan ・ dataofjapan/land', '出處是日本國土地理院的「日本地球地圖」,經過轉換和簡化']      // 原名「地球地図日本」(字型沒有「図」「国」);要標出處,營利使用還要通知對方
 ];
 function credits() {
@@ -199,10 +200,6 @@ const ICON = {
 const ico = n => (typeof iconSVG === 'function' && iconSVG(n)) || (ICON[n] && emFor(ICON[n], n)) || '🍽️';
 // 衣服的種類在 outfits.js(OUTFIT),共 51 件
 // 升級學到的生活技能(2 級、3 級);魔法要用魔法碎片兌換
-const STAMP_NEED = 3;   // 在同一個景點做過 3 件不同的事(每種小遊戲算一件;認識朋友、拿明信片、招牌玩法也各算一件,記在 S.did),就得到紀念章
-const didN = id => ((S.played || {})[id] || []).length + ((S.did || {})[id] || []).length;
-/** 做滿 3 件就蓋紀念章;回傳要顯示的話(沒有就是空字串)。不存檔,由呼叫的人存 */
-function stampTry(loc) { if (didN(loc.id) < STAMP_NEED || S.stamps.includes(loc.id)) return ''; S.stamps.push(loc.id); return '🏅得到' + loc.n + '紀念章!'; }
 const SKILLS = ['點心達人', '牧場達人', '農場達人', '工廠達人'];   // 拍照達人已隱藏(資料保留,不再出現也不再有效果)
 const SKILL_INFO = { 點心達人: '做料理時,一次多做出 1 份(每升一級,多一份)', 拍照達人: '過關時,多拍到魔法碎片(已隱藏)', 牧場達人: '牧場裡的動物長得更快(每升一級,等待時間少 15%)', 農場達人: '農場裡的植物長得更快(每升一級,等待時間少 15%)', 工廠達人: '工廠做東西更快(每升一級,等待時間少 15%)', 雷魔法: '畫線保護時,讓蜜蜂暈暈的停下來', 醫療魔法: '在家裡一按,所有狀態都變好' };
 const MAGICS = [{ n: '雷魔法', cost: 5, e: '⚡' }, { n: '醫療魔法', cost: 5, e: '✨' }];
@@ -644,7 +641,7 @@ function pick(name) {
       const nm = (typeof askText === 'function' ? await askText('幫牠取個名字吧!', n) : prompt('幫牠取個名字吧!', n)) || n;   // 遊戲裡的輸入框(kidui.js),有注音
       const other = k === 'a' ? '白白' : '橘橘';
       S = migrateSave({ name, active: k, eels: { a: mkEel(k === 'a' ? nm : other), b: mkEel(k === 'b' ? nm : other) }, ver: SAVE_VER, t: Date.now() });
-      SND.eel(); save(); home(true);
+      SND.eel(); save(); livePick(() => home(true), { first: 1 });      // 先選住在哪裡(trip.js)
     };
     sc.appendChild(c);
   });
@@ -691,7 +688,7 @@ function home(fresh, swap) {
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
     ['🏡 我的家', () => myHome(), ''], ['🏘️ 小鎮', () => town(), ''], ['🎮 遊戲廳', miniGames, ''],
-    ['🧳 去旅行', map, 'go']
+    ['🧳 旅行去!', () => map(), 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', style: 'top:650px' }));   // 主畫面:讓出沙坑下「LV 名字」的位置
   bs.forEach(([l, f, c]) => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); });
@@ -756,6 +753,8 @@ function settings() {
     <div class="row">🟠 ${zh('橘白條紋鰻')}<input id="na" class="ti" value="${String(S.eels.a.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" maxlength="6"></div>
     <div class="row">⚪ ${zh('白底黑斑鰻')}<input id="nb" class="ti" value="${String(S.eels.b.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" maxlength="6"></div>
     <div class="row">🎂 ${zh('生日')}<input id="bm" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="12" placeholder="月" value="${S.settings.bm || ''}">${zh('月')}<input id="bd" class="ti" style="width:90px;margin:0 6px" type="number" min="1" max="31" placeholder="日" value="${S.settings.bd || ''}">${zh('日')}</div>
+    <div class="row">🏠 ${zh('住的地方')}<span id="lvn" style="flex:1;margin-left:10px">${zh((S.settings.live || '還沒選').replace('桃園縣', '桃園市'))}</span><button class="btn" id="lvb">${zh('改')}</button></div>
+    <div class="row">👪 ${zh('家長頁')}<button class="btn" id="pab">${zh('打開')}</button></div>
     <div class="row">🔤 ${zh('注音')}<button class="btn" id="zt">${zh(ZY_ON ? '開' : '關')}</button></div>
     <div class="row"><span id="mi" style="font-size:36px">${MUTE ? '🔇' : '🔊'}</span>${zh('聲音')}<button class="btn" id="mt">${zh(MUTE ? '關' : '開')}</button></div>
     <div style="font-size:20px;line-height:2;margin-top:8px">
@@ -770,6 +769,8 @@ function settings() {
     save(); home();
   });
   vaultWire(o); bkWire(o);
+  o.querySelector('#lvb').onclick = () => { const w = liveWhy(); if (w) { SND.soft(); return toast(w, 3600); } o.remove(); livePick(() => home()); };      // 還不能改就說原因(trip.js)
+  o.querySelector('#pab').onclick = () => parentGate(() => parentPage());
   o.querySelector('#mt').onclick = () => {
     S.settings.mute = !S.settings.mute; setMute(S.settings.mute); save();
     o.querySelector('#mi').textContent = MUTE ? '🔇' : '🔊'; o.querySelector('#mt').innerHTML = zh(MUTE ? '關' : '開');
@@ -824,7 +825,7 @@ function cookMenu() {
     o.querySelector('#rrows').innerHTML = list.map(r => {
       const R = RECIPES[r], can = canMake(R);
       return `<div class="row"><span style="font-size:40px">${ico(R.n)}</span><div style="flex:1;min-width:0">${zh(R.n)} <small style="color:#8a6a2a">${zh('來源:' + recipeSrc(r) + (typeof COMMON_FOOD !== 'undefined' && COMMON_FOOD.includes(R.n) ? '(常見美食)' : ''))}</small><br><small>${Object.keys(R.need).map(k => { const lack = (S.inv[k] || 0) < R.need[k]; return `<span style="${lack ? 'color:#c0392b' : ''}">${ico(k)}${zh(k)}${S.inv[k] || 0}/${R.need[k]}${lack && typeof KIND !== 'undefined' && KIND[k] === 'made' ? '🏭' : ''}</span>`; }).join(' ')}</small></div><button class="btn" data-r="${r}" ${can ? '' : 'disabled style="opacity:.4"'}>${zh('做')}</button></div>`;
-    }).join('') || `<div>${zh(S.recipes.length ? '這裡沒有食譜喔,換個篩選或搜尋看看!' : '還沒有食譜,去旅行就會得到!')}</div>`;
+    }).join('') || `<div>${zh(S.recipes.length ? '這裡沒有食譜喔,換個篩選或搜尋看看!' : '還沒有食譜。按「旅行去!」,到景點買美食就會得到!')}</div>`;
     { const cb = o.querySelector('#cbar'); cb.innerHTML = ctryBar(); bindCtryBar(cb, draw); }
     o.querySelector('#rbar').innerHTML = F.map(([k, t]) => `<button class="btn" data-f="${k}" style="position:static;padding:0 12px;margin-right:8px;font-size:20px;${cookFilter === k ? 'background:#ffd54f' : 'opacity:.8'}">${zh(t)}</button>`).join('') + (typeof KIND !== 'undefined' ? `<small style="margin-left:6px">🏭 ${zh('= 要到工廠做')}</small>` : '');
     o.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cookFilter = b.dataset.f; draw(); });
@@ -852,7 +853,7 @@ function magicMenu() {
     return `<div class="row"><span style="font-size:40px">${{ 點心達人: '🍰', 牧場達人: '🐄', 農場達人: '🌱', 工廠達人: '🏭' }[k]}</span><div style="flex:1">${zh(k)} <span style="color:#e08a00">${'★'.repeat(L)}${'☆'.repeat(MAX_SK - L)}</span><br><small>${zh(SKILL_INFO[k])}</small></div>` +
       (full ? `<span>${zh('滿級了')}</span>` : `<button class="btn" data-k="${k}" ${pts > 0 ? '' : 'disabled style="opacity:.4"'}>${zh(L ? '升級' : '學會')}</button>`) + '</div>';
   }).join('');
-  const o = overlay('技能', `<div class="row" style="background:#fff7d6">${zh(e.name)} ${zh('等級')} ${lv(e)}　⭐ ${zh('技能點數')} ${pts}</div>${rows}<div style="font-size:20px;margin-top:8px">${zh('鰻每升一級,就得到一點技能點數!去旅行過關,就能讓鰻升級。')}</div>`);
+  const o = overlay('技能', `<div class="row" style="background:#fff7d6">${zh(e.name)} ${zh('等級')} ${lv(e)}　⭐ ${zh('技能點數')} ${pts}</div>${rows}<div style="font-size:20px;margin-top:8px">${zh('鰻每升一級,就得到一點技能點數!按「旅行去!」,過關就能讓鰻升級。')}</div>`);
   o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k; if (skPts(e) <= 0 || skLv(k, e) >= MAX_SK) return;
     e.sklv[k] = skLv(k, e) + 1; if (!e.skills.includes(k)) e.skills.push(k);
@@ -876,11 +877,6 @@ function magicMenuOld() {
 
 /* ===== 地圖與關卡 ===== */
 // 選關地圖在 map.js(像 Google 地圖,依真實位置)
-const GAME_LINE = {
-  diff: '這一關是生態觀察家:找不同、找出不屬於這裡的東西、比一比長得很像的動物!', quiz: '這一關是知識問答:我出五個問題考考你!',
-  bridge: '這一關是虎頭蜂來了:用手指畫線保護小鰻,不要被虎頭蜂叮到!', ferry: '這一關是動物過河:小鰻划船,把動物都載到對岸,不要讓會吃對方的動物單獨在一起!',
-  maze: '這一關是動物回家:先選對家,再一步一步帶動物走回去!', stars: '這一關是海龜吃什麼:幫海龜找到真正的食物,不要誤吃垃圾,還要記得換氣!'
-};
 function runLevel(loc) {
   S.played = S.played || {};
   const rs = S.resume && S.resume.loc === loc.id && GAMES[S.resume.g] ? S.resume : null;   // 已經刪掉的遊戲(密碼鎖)留下的進度直接忽略   // 上次玩到一半的關卡
@@ -953,8 +949,8 @@ function pickLoot(loc, taken) {
   const wanted = lack.filter(k => loc.recipes.some(r => RECIPES[r].need[k]));
   return rand(wanted.length ? wanted : lack.length ? lack : loc.loot);
 }
-/** 過關結算:只改存檔(食材、配件、食譜、錢、經驗、鰻、紀念章),不畫畫面。
- * @returns {{got: string[], notes: string[]}} got:拿到的東西;notes:要特別標出來的訊息(紀念章、升級) */
+/** 過關結算:只改存檔(食材、錢、經驗、鰻),不畫畫面。食譜和配件改成在景點買(tripshop.js),紀念章是抵達就蓋(tripdiary.js)。
+ * @returns {{got: string[], notes: string[]}} got:拿到的東西;notes:要特別標出來的訊息(升級) */
 function rewardSettle(loc, first, ex) {
   const got = [], taken = {};
   const stars = ex.J ? ex.J.s : 1;
@@ -962,12 +958,7 @@ function rewardSettle(loc, first, ex) {
   const nLoot = 1 + stars + (BONUS.n || 0); BONUS.n = 0;      // 星越多食材越多
   for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; invAdd(it); got.push('🥕' + it); }
   (ex.items || []).forEach(it => { invAdd(it); got.push('🌟' + it); });
-  if (ex.outfit) { const o2 = OUTFIT_NAMES.filter(x => !S.outfits.includes(x)); if (o2.length) { const x = rand(o2); S.outfits.push(x); got.push('👕限定配件:' + x); } }
-  const un = loc.recipes.filter(r => !S.recipes.includes(r));
-  if (un.length && (first || Math.random() < .5)) { S.recipes.push(un[0]); (S.recipeSrc = S.recipeSrc || {})[un[0]] = loc.n; got.push('📜食譜:' + RECIPES[un[0]].n); }
   if (first && typeof COLD !== 'undefined' && COLD.has(loc.id)) { const wp = grantPattern(); if (wp) got.push('🧶編織圖樣:' + wp.n); }   // 寒冷地區第一次過關:給一張毛線編織圖樣
-  const ou = OUTFIT_NAMES.filter(x => !S.outfits.includes(x));
-  if (ou.length && Math.random() < .65) { const x = rand(ou); S.outfits.push(x); got.push('👕' + x); }
   // 錢:台灣景點給台幣、日本景點給日圓;第一次拿到的星星另外加
   const jp = isJapanLoc(loc), cur = jp ? 'jpy' : 'twd', pay = (jp ? 100 : 20) + (ex.newStars || 0) * (jp ? 50 : 10);
   const net = earn(pay, cur, '過關獎勵'); got.push('💰' + money(pay, cur) + (net < pay ? '(先還銀行 ' + (pay - net) + ' 元)' : ''));
@@ -985,9 +976,8 @@ function rewardSettle(loc, first, ex) {
     ups.push('升到' + n + '級了!得到:' + lvUnlockText(n).join('、'));
     const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push('學會做' + RECIPES[r].n + '!'); }
   });
-  const stampMsg = stampTry(loc);
   save();
-  return { got, notes: [stampMsg, ...ups].filter(Boolean) };
+  return { got, notes: ups };
 }
 function reward(loc, first, ex = {}) {
   const { got, notes } = rewardSettle(loc, first, ex);

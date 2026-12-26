@@ -147,7 +147,7 @@ const LOC_HAB = {
 };
 function locHabs(l) {
   if (LOC_HAB[l.id]) return LOC_HAB[l.id].slice();
-  const t = (l.n + (l.blurb || '')).replace(/[台臺]灣/g, ''), h = [];
+  const t = (l.n + (l.hab0 || l.blurb || '')).replace(/[台臺]灣/g, ''), h = [];
   if (/山|森林|林|瀑布|峽谷|溫泉|高原|牧場|步道|嶺/.test(t)) h.push('mount');
   if (/農場|茶|田|果園|稻|花圃|薰衣草|花海|蔥|莊園/.test(t)) h.push('farm');
   if (/濕地|沼|溪|河|湖|潭|池|運河|水庫|瀑布/.test(t)) h.push('wet');
@@ -197,7 +197,7 @@ function pestPre(l, cb) {   // ① 旁白說發生什麼事 → ② 朋友閃爍
 runLevel = function (loc) {
   if (S.resume && S.resume.loc === loc.id) return _rl(loc);
   const nw = !(S.pestSeen || {})[loc.id] && pestFor(loc);
-  arrival(loc, () => pestPre(loc, () => dirOpen(loc, () => advMenu(loc), nw)));      // 剛說完害蟲,就不再接開場(tripdir.js)
+  arrival(loc, () => tripIn(loc, () => pestPre(loc, () => dirOpen(loc, () => advMenu(loc), nw))));      // tripIn:蓋章、買門票(tripride.js);剛說完害蟲,就不再接開場(tripdir.js)
 };
 
 /* ---------- 景點頁的「📋 觀察紀錄」:看過這裡的害蟲以後才有,想看再點 ---------- */
@@ -215,6 +215,6 @@ function pestBook() {
   const P = S.pests || {}, got = PESTS.filter(p => P[p.id]).length;
   overlay('要小心的生物', `<div class="row" style="background:#fff7d6;display:block;font-size:22px">${zh('這些生物不是朋友。遇到的時候:不要碰、離遠一點、告訴大人。')} ${zh(got + ' / ' + PESTS.length)}</div>` + PESTS.map(p => {
     const k = P[p.id];
-    return `<div class="row" style="display:block;${k ? '' : 'opacity:.5'}"><span style="font-size:44px">${k ? imgE('guard/pests/' + p.id + '.webp', 'width:84px;height:66px;object-fit:contain;vertical-align:middle', p.em) : '❔'}</span> ${zh(k ? p.n : '還沒遇到')} ${k ? `<small style="color:#c0392b">${zh(p.kind)}</small><div style="margin-top:4px">${zh(p.b)}</div><div style="margin-top:4px;color:#6b4a1a">${zh('怎麼認:' + pestNote(p)[1])}</div>` : `<div style="color:#8a6a2a">${zh('去旅行,有機會遇到')}</div>`}</div>`;
+    return `<div class="row" style="display:block;${k ? '' : 'opacity:.5'}"><span style="font-size:44px">${k ? imgE('guard/pests/' + p.id + '.webp', 'width:84px;height:66px;object-fit:contain;vertical-align:middle', p.em) : '❔'}</span> ${zh(k ? p.n : '還沒遇到')} ${k ? `<small style="color:#c0392b">${zh(p.kind)}</small><div style="margin-top:4px">${zh(p.b)}</div><div style="margin-top:4px;color:#6b4a1a">${zh('怎麼認:' + pestNote(p)[1])}</div>` : `<div style="color:#8a6a2a">${zh('按「旅行去!」,有機會遇到')}</div>`}</div>`;
   }).join(''));
 }

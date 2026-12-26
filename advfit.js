@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 去旅行:動物和景點對得起來 =====
+/* ===== 旅行去!:動物和景點對得起來 =====
    標準是「當地常見」或「當地有名」。FIT_DEL 拿掉對不上的,FIT_ADD 加上常見或有名的;原始資料檔不動,每位朋友至少留一個景點。
    網址是查證時的依據(2026-12-25,看的是搜尋摘要,沒有逐頁打開)。沒有網址的是到處都常見的(麻雀、白頭翁、燕子、鴿子、白鷺鷥…)或同一筆資料的另一邊。
    只剩一個景點、又不住在那裡的,先留著,重逢時會說牠真正的家在哪裡(advmeet.js):短尾信天翁、角嘴海雀、御崎馬、北極燕鷗。
@@ -136,4 +136,11 @@ const FIT_ADD = {
   });
   Object.keys(out).forEach(f => { if (out[f].some(id => FRIEND_BG[f] === 'loc_' + id)) FRIEND_BG[f] = 'loc_' + LOCS.find(l => l.friends.includes(f)).id; });      // 舊明信片的背景換成還住著牠的景點
   _ctry.f = null;      // 朋友屬於哪個國家,重算一次
+}
+/* 料理和景點對得起來(食譜的代號不變,以前學會的都還在):
+   棺材板是台南小吃,搬到赤崁樓;蓮池潭以前就種菱角,改賣菱角排骨湯(農業部「左營菱角」https://fae.moa.gov.tw/redirect_files.php?id=24406 、微笑台灣 https://smiletaiwan.cw.com.tw/article/1217);
+   長崎蛋糕和長崎卡斯提拉是同一種東西,只留長崎蛋糕。 */
+{
+  const L = id => LOCS.find(l => l.id === id), mv = (l, del, add) => { l.recipes = l.recipes.filter(r => r !== del); if (add && !l.recipes.includes(add)) l.recipes.push(add); };
+  mv(L('lotus'), 'lotus_r', 'longtan_r'); L('lotus').loot.push('菱角', '豬肉'); mv(L('chikan'), '', 'lotus_r'); mv(L('nagasaki'), 'nagasaki_r3');
 }

@@ -36,14 +36,14 @@ const GROW = {
   farm: {
     save: 'farm', title: '開心農場', skill: '農場達人', base: 3 * 60 * 1000, stages: 3, ok: k => KIND[k] === 'plant',
     hint: '點空地種植物,定時澆水,長大就能收成!', welcome: '歡迎來到開心農場!', first: { 蔥: 2 }, firstSay: '歡迎來到開心農場!送你兩個蔥,種下去試試看吧',
-    pick: '種什麼?', verb: '種', act: '澆水', actIcon: '💧', empty: '還沒有植物類的食材,去旅行就會得到!',
+    pick: '種什麼?', verb: '種', act: '澆水', actIcon: '💧', empty: '還沒有植物類的食材,按「旅行去!」就會得到!',
     start: k => `種下${k}了!先澆水吧`, startSay: k => `種下${k}了,先澆水吧`, grown: k => `${k}長大了,可以收成!`, grownSay: k => `${k}長大了,可以收成了`,
     done: '咕嚕咕嚕~澆好水了', doneSay: '澆好水了,要慢慢長大喔', tired: '還不渴,', sky: 'bg-map'
   },
   ranch: {
     save: 'ranch', title: '快樂牧場', skill: '牧場達人', base: 3 * 60 * 1000, stages: 3, ok: k => KIND[k] === 'animal',
     hint: '點空欄放養動物,定時餵食,長大就能收成!', welcome: '歡迎來到快樂牧場!', first: { 雞蛋: 2 }, firstSay: '歡迎來到快樂牧場!送你兩顆雞蛋,孵出小雞養養看吧',
-    pick: '養什麼?', verb: '養', act: '餵食', actIcon: '🌾', empty: '還沒有動物類的食材,去旅行就會得到!',
+    pick: '養什麼?', verb: '養', act: '餵食', actIcon: '🌾', empty: '還沒有動物類的食材,按「旅行去!」就會得到!',
     start: k => `開始養${ANIMAL_NAME[k] || k}了!先餵牠吃東西吧`, startSay: k => `開始養${ANIMAL_NAME[k] || k}了,先餵牠吃東西吧`, grown: k => `${ANIMAL_NAME[k] || k}長大了,可以收成!`, grownSay: k => `${ANIMAL_NAME[k] || k}長大了,可以收成了`,
     done: '吃得飽飽的~', doneSay: '吃飽了,要慢慢長大喔', tired: '還不餓,', sky: 'bg-map'
   }

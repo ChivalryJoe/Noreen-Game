@@ -238,6 +238,10 @@ grep -n "needsAiDesign\|_pendingAiSpecs" guard_data.js
 - 驗證網頁只用 headless 瀏覽器確認沒有 console error、DOM 正常渲染；**除非明確要求，否則不產生截圖**。
 - 完成後只輸出精簡的 Markdown 表格和驗收摘要。沒跑的測試、沒做的事要寫出來。
 
+### 跑很久的工作
+
+預計超過 1 小時的工作，開工前先用 `.claude/skills/long-job/`（寫進度檔，撞到額度上限後自動接著做）。使用者說「繼續」，就看進度檔接著做。
+
 ### 查資料、開網頁
 
 照這個順序，前面查得到就不往下：

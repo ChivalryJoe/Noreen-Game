@@ -1,12 +1,12 @@
 'use strict';
-/* ===== 去旅行:旅行導演 =====
+/* ===== 旅行去!:旅行導演 =====
    同一個景點每次來都不太一樣。導演只做兩件事:
    ① 開場(dirOpen):抵達後從 DIR_OPEN 抽一種,約三成是「什麼事都沒有」;最近三次用過的、這個景點上次用過的不抽。
    ② 走走看看(dirTab):景點頁第一個頁籤,抽 2～4 件現在可以做的事;全部做完再抽一輪。沒有一定要做的事,也沒有順序。
    認識朋友的方法看牠的習性(MEET_HOW),不出現餵食、觸摸、追逐野生動物;答錯、太早按都只是再試一次。
    明信片拿到的是已經上色的(giveCard),再問要不要自己設計一張寄給朋友;隔天收到回信(只在遊戲裡,不連網)。以前自己上色的都留著。
    存檔 S.dir = { d 哪一天, L 今天每個景點的安排, o 最近的開場, lo 每個景點上次的開場, m 最近的認識方法, c 最近的明信片拿法, want 正在幫忙的朋友 };
-   S.did[景點] 做過的事(紀念章用);S.mail = { o 寄出去還沒回的, i 回信 };明信片 S.cards['mine_…'] 是自己設計的。舊存檔沒有就當空的。
+   S.did[景點] 做過的事;S.mail = { o 寄出去還沒回的, i 回信 };明信片 S.cards['mine_…'] 是自己設計的。舊存檔沒有就當空的。
    景點的招牌玩法在 tripspot.js。 */
 const DIR = () => {
   const D = S.dir = S.dir || {}; ['o', 'm', 'c'].forEach(k => { D[k] = D[k] || []; }); D.lo = D.lo || {};
@@ -14,10 +14,9 @@ const DIR = () => {
 };
 const dirL = loc => { const L = DIR().L; return L[loc.id] = L[loc.id] || {}; };
 const dirPush = (a, k, n) => { a.push(k); while (a.length > n) a.shift(); };
-/** 記下在這個景點做過一件事;做滿 3 件蓋紀念章 */
+/** 記下在這個景點做過一件事 */
 function dirDid(loc, k) {
-  const D = S.did = S.did || {}, a = D[loc.id] = D[loc.id] || []; if (!a.includes(k)) a.push(k);
-  const m = stampTry(loc); save(); if (m) setTimeout(() => { SND.ok(); toast(m, 2600); }, 500);
+  const D = S.did = S.did || {}, a = D[loc.id] = D[loc.id] || []; if (!a.includes(k)) a.push(k); save();
 }
 // 稀有、傳說的朋友看這個景點小遊戲的最高星數(和 adv.js rareCheck 一樣:稀有 2 顆、傳說 3 顆),還沒拿到就不會自己出現;「幫牠的忙」本來就要過關,不受限
 const dirStar = loc => Math.max(0, ...Object.values((S.best || {})[loc.id] || {}).map(r => r.s || 0)), dirNeed = f => ({ 稀有: 2, 傳說: 3 })[FRIENDS[f].rar] || 0, dirShy = (loc, f) => dirStar(loc) < dirNeed(f);
@@ -113,7 +112,7 @@ const DIR_OPEN = {
   wx: { ok: () => true, run: (l, cb, T) => { const w = rand(dirWxOf(l)); T.wx = w[0]; dirSay1(w[1], cb); } },
   now: { ok: l => dirNowOf(l).length > 0, run: (l, cb) => dirSay1(rand(dirNowOf(l)), cb) },
   old: { ok: l => { const D = S.metDay, x = D && D.d === gDay(); return !(x && D.ids.includes(l.id)) && l.friends.some(f => S.friends.includes(f) && !(x && D.last === f)); }, run: (l, cb) => { const f = reunionPick(l); f ? reunion(f, l, cb) : cb(); } },
-  shoot: { ok: () => true, run: (l, cb, T) => { T.f = { k: 'game', g: 'photo' }; dirSay1('今天的光線很漂亮,最適合拍動物了。相機帶了嗎?', cb); } },
+  shoot: { ok: l => locGames(l).includes('photo'), run: (l, cb, T) => { T.f = { k: 'game', g: 'photo' }; dirSay1('今天的光線很漂亮,最適合拍動物了。相機帶了嗎?', cb); } },
   fest: { ok: l => !!dirFest(l), run: (l, cb) => dirSay1('這幾天是' + dirFest(l).f.n + ',路上比平常熱鬧。', cb) },
   free: { ok: () => true, run: (l, cb) => cb() }
 };
@@ -142,8 +141,9 @@ function dirDraw(loc, T) {
   if (nf.length && Math.random() < .85) add(dirMeetCard(rand(pets.length ? pets : nf)));
   if (Math.random() < .8) add({ k: 'card', m: rand(Object.keys(CARD_T).filter(k => !D.c.includes(k))) });
   if (PANO[loc.id] && Math.random() < .5) add({ k: 'pano' });
-  const rec = shuffle(advRecommend(loc).slice()); add({ k: 'game', g: rec[0] || ADV_GAMES[0][0] }); if (o.length < 3 && rec[1] && Math.random() < .5) add({ k: 'game', g: rec[1] });
-  const keep = o.slice(0, 4); if (!keep.some(c => c.k === 'game')) keep[3] = o.find(c => c.k === 'game');      // 至少有一個小遊戲
+  const own = (FEATS[loc.id] || { g: [] }).g, rec = shuffle(advRecommend(loc).filter(g => own.includes(g))); if (rec[0] && (o.length < 2 || Math.random() < .7)) add({ k: 'game', g: rec[0] });      // 這裡有配的小遊戲才會抽到
+  if (!o.length) add({ k: 'game', g: 'quiz' });
+  const keep = o.slice(0, 4);
   keep.forEach(c => { if (c.k === 'meet') dirPush(D.m, c.m, 2); if (c.k === 'card') dirPush(D.c, c.m, 1); }); return shuffle(keep);
 }
 function dirCards(loc) {
@@ -158,6 +158,10 @@ function dirTab(loc, tc, sc) {
   const cs = dirCards(loc), T = dirL(loc);
   tc.innerHTML = cs.map((c, i) => { const [e, t, d] = dirText(loc, c); return `<div class="card dirc" data-i="${i}" data-k="${c.k}" style="position:relative;left:auto;top:auto;width:auto;min-height:92px;display:flex;align-items:center;gap:14px;padding:6px 14px;margin-bottom:12px;box-sizing:border-box;text-align:left;cursor:pointer${c.x ? ';opacity:.55' : c.k === 'sig' ? ';border-color:#ff8a3d;background:#fff3d6' : ''}">${c.k === 'sig' ? `<span style="position:absolute;right:14px;top:8px;background:#ff8a3d;color:#fff;font-size:16px;border-radius:10px;padding:0 8px">${zh('只有這裡有')}</span>` : ''}<div style="font-size:46px;width:56px;text-align:center">${e}</div><div style="flex:1;min-width:0;line-height:1.3"><b style="font-size:24px">${zh(t)}</b><br><small style="font-size:18px;color:#8a6a2a">${zh(d)}</small></div>${c.x ? '<div style="font-size:30px">✅</div>' : ''}</div>`; }).join('')
     + `<div style="font-size:18px;color:#8a6a2a;text-align:center;line-height:1.5">${zh('都不想做也沒關係。旁邊的頁籤有全部的小遊戲。')}</div>`;
+  if (FEATS[loc.id]) {      // 特殊條件固定有一張,不算在上面 2~4 件裡,想做再做(tripfeat.js)
+    const F = FEATS[loc.id], ok = featHas(loc.id), e = document.createElement('div'); e.className = 'tcard featc'; e.innerHTML = `<b>🏆 ${zh(ok ? F.t : '特殊條件')}</b>${ok ? ' ✅' : ''}<br>${zh(F.c)}`;
+    e.onclick = () => { SND.pop(); featGo(loc, () => advMenu(loc)); }; tc.appendChild(e);
+  }
   tc.querySelectorAll('.dirc').forEach(r => r.onclick = () => { const c = cs[r.dataset.i]; if (c.x) { SND.soft(); return toast('這個做過了,看看別的吧!'); } dirGo(loc, c); });
   if (T.wx && !T.wxs) { T.wxs = 1; dirWx(sc, T.wx); }
 }

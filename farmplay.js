@@ -126,7 +126,7 @@ function fmBeeGo(A) {
   fmTask(A, 'fmbee', '🐝 傳花粉', '帶著蜜蜂飛過每一朵花', [fmData().plots[L[0]].k], () => { const r = fmPollen(); if (!r) return; fmSay(A, `蜜蜂幫 ${r.n} 塊田傳好花粉了!收成會多 1 個` + (r.honey ? `,還得到 ${r.honey} 罐蜂蜜` : ''), FM_KNOW.bee); });
 }
 function fmTransGo(A) {
-  const n = fmPaddy().length, ks = FM_RICE.filter(fmCan), no = !n ? '水田都種[ㄓㄨㄥˋ]滿了,收成以後再來插秧' : !ks.length ? '手上沒有稻米或糯米的種子,到種子攤看看,或去旅行吧' : '';
+  const n = fmPaddy().length, ks = FM_RICE.filter(fmCan), no = !n ? '水田都種[ㄓㄨㄥˋ]滿了,收成以後再來插秧' : !ks.length ? '手上沒有稻米或糯米的種子,到種子攤看看,或按「旅行去!」找找看' : '';
   if (no) { SND.soft(); toast(no, 2800); say(no, 'guide'); return; }
   const go = k => fmTask(A, 'fmtrans', '🚜 插秧', '拖著插秧機,沿著白線來回走', [], () => { const r = fmTrans(k); fmSay(A, `插好 ${r} 塊水田的${k}了,也澆好水了`, FM_KNOW.trans); });
   if (ks.length === 1) return go(ks[0]);

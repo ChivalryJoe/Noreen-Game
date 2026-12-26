@@ -1013,3 +1013,37 @@ em-i.on{display:inline-block;width:1.25em;height:1.2em;vertical-align:-.25em;bac
 .tcard:disabled,.tcard.no{opacity:.5}
 .tcard b{font-size:25px}
 .tcard small{color:#8a6a2a;font-size:18px}
+
+/* 走走看看最下面的「特殊條件」(tripdir.js) */
+.featc{border-color:#e8b83a;background:#fff8dc;font-size:19px;padding:8px 14px;margin-top:12px}
+.featc b{font-size:20px}
+/* 車窗景(tripride.js) */
+.rdscr{background:#eef4f8;overflow:hidden}
+.rdsky{position:absolute;inset:0;overflow:hidden}
+.rdlay{position:absolute;left:0;top:50px;display:flex;width:4096px;height:420px;animation:rdmove var(--d) linear infinite;will-change:transform}
+.rdlay svg{flex:none;display:block}
+.rdscr.open .rdlay{top:200px}
+.rdscr.stop .rdlay{animation-play-state:paused}
+@keyframes rdmove{to{transform:translateX(-2048px)}}
+.rdmoon{position:absolute;left:760px;top:90px;width:70px;height:70px;border-radius:50%;background:#fff3c4;box-shadow:0 0 30px #fff3c4}
+.rddk{position:absolute;inset:0;background:#1a1a22;opacity:0;transition:opacity .4s}
+.ev-tunnel .rddk{animation:rddk 2.4s}
+@keyframes rddk{15%,75%{opacity:.93}}
+.rdin{position:absolute;inset:0;width:1024px;height:768px}
+.rdroad{position:absolute;left:0;right:0;top:610px;bottom:0}
+.rdus{position:absolute;left:46px;top:412px;display:flex;gap:28px}
+.rdeel{position:relative;animation:rdbob 1.1s ease-in-out infinite}
+.rdeel.b{animation-delay:-.5s}
+.rdscr.stop .rdeel{animation:none}
+.m-plane .rdeel,.m-ferry .rdeel{animation-duration:2.6s}
+@keyframes rdbob{50%{transform:translateY(-7px)}}
+.rdbk{position:absolute;left:4px;bottom:-14px;font-size:120px;line-height:1}
+.rdr{position:absolute;left:412px;right:28px;top:430px;height:250px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;z-index:6}
+.say.rdl{position:static;box-sizing:border-box;width:100%;background:rgba(255,251,232,.97);font-size:26px;line-height:1.6;padding:8px 22px}
+.rdtk{flex:none;align-self:flex-start;max-width:100%;min-height:64px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;background:#fffdf3;border:3px dashed #d8a860;border-radius:16px;padding:6px 18px;font:inherit;font-size:20px;color:var(--ink);cursor:pointer;text-align:left}
+.rdst{display:flex;align-items:center;gap:8px}.rdst i{font-style:normal;font-size:26px}
+.rdtk small{font-size:17px;color:#8a6a2a}
+.rdtk.ok{border-style:solid;border-color:#5fae5a;background:linear-gradient(90deg,#e6f6dc,#fffdf3)}
+.rdtk.ok::after{content:'✔';color:#2e9e3a;font-size:26px}
+.rdscr.stop .rdtk{display:none}
+@media (prefers-reduced-motion:reduce){.rdlay,.rdeel{animation:none}}

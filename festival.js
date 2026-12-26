@@ -167,7 +167,7 @@ function collection() {
     body.innerHTML = h || `<div style="margin-top:14px">${zh('找不到喔,換個字試試看!')}</div>`;
     body.querySelectorAll('.stp').forEach(el => el.onclick = () => {
       const l = LOCS.find(x => x.id === el.dataset.id); if (!l) return;
-      if (!S.stamps.includes(l.id)) { SND.soft(); toast('在' + l.n + '做過 3 件不同的事,就能得到這個紀念章喔!', 2600); return; }
+      if (!S.stamps.includes(l.id)) { SND.soft(); toast('去過' + l.n + ',就能得到這個紀念章喔!', 2600); return; }
       const fr = (l.friends || []).filter(f => FRIENDS[f]).map(f => face(f, 40) + zh(FRIENDS[f].n)).join('  ');
       overlay(LOC_IMG.has(l.id) ? l.n : l.e + ' ' + l.n, `${LOC_IMG.has(l.id) ? `<div style="float:right;margin:0 0 8px 16px">${locIcon(l, 170)}</div>` : ''}<div style="font-size:26px;line-height:1.8">${zh(l.blurb || '')}</div>${fr ? `<div style="margin-top:12px;font-size:26px">${zh('在這裡認識的朋友')}:${fr}</div>` : ''}`, stopVoice).style.zIndex = 50;
       say(l.blurb || l.n);

@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 去旅行:再遇到老朋友 =====
+/* ===== 旅行去!:再遇到老朋友 =====
    過關以後,這個景點沒有新朋友可以認識時,偶爾會遇到已經認識的朋友(一個景點一天最多一次,也常常什麼事都沒有)。
    第 2 次見面:說牠在這裡的生活(MEET_AT 是這個景點才有的句子,沒有就用 MEET);第 3 次:一起合照;
    第 4 次以後從四種裡面抽,不和上次一樣:打招呼、帶你找到一樣食材、陪你走一站、告訴你牠的朋友住在哪裡。
@@ -543,7 +543,8 @@ function metRow(f) {
 }
 
 /** 遇到老朋友 */
-function reunion(f, loc, cb) {
+function reunion(f, loc, done) {
+  const cb = () => treatTry(f, loc, done);      // 有時候請吃當地美食(tripshop.js)
   const F = FRIENDS[f], old = (S.met || {})[f], from = old && old.a.length && !old.a.includes(loc.id) ? LOCS.find(l => l.id === old.a[old.a.length - 1]) : null, m = metAt(f, loc);
   m.n++; S.metDay.ids.push(loc.id); S.metDay.last = f; Object.values(S.eels).forEach(e => add(e, 'mood', 3));
   const say1 = t => [F.e, F.n, t, null], hi = [F.e, F.n, from ? `上次在${from.n}見過面吧?${loc.n}也有我的同伴喔!` : rand(isStill(f) ? MEET_HI_P : MEET_HI), F.snd], line = say1(meetLine(f, loc));
@@ -561,7 +562,7 @@ function reunion(f, loc, cb) {
   return dialog([hi, line], cb);
 }
 /* 沒有新朋友的時候:有時候遇到老朋友,再照原本的走(明信片、回景點頁)。
-   只在去旅行的過關(遊戲廳、玩耍不算);ADV.rare 是稀有朋友要出場,讓牠先 */
+   只在旅行的過關(遊戲廳、玩耍不算);ADV.rare 是稀有朋友要出場,讓牠先 */
 function reunionOr(loc, next) {
   const f = !ADV.mg && Math.random() < MEET_P ? reunionPick(loc) : null;
   f ? reunion(f, loc, next) : next();

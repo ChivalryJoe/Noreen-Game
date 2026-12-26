@@ -1,7 +1,7 @@
 'use strict';
 /* ===== D-7 換裝擴充:+52 件(台灣、日本、職業、自然、節慶)+ 2 套專屬睡衣 =====
    每件有一句知識(OUTFIT_INFO[名稱].k)和解鎖方式:
-   spot=在該景點拿到紀念章(玩過 STAMP_NEED 種小遊戲);fest=完成節慶三件事(得徽章);stamps=紀念章累積數量。
+   spot=在該景點拿到景點成就(tripfeat.js);fest=完成節慶三件事(得徽章);stamps=紀念章累積數量。
    這些衣服放在 OUTFIT_EXTRA(不會隨機掉落),回到主畫面時自動檢查、補發。 */
 (function () {
 const OK = 'stroke="#4a3826" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
@@ -148,13 +148,13 @@ WOOLS.filter(w => w.t === 'wear').forEach(w => { OUTFIT_INFO[w.fit] = { k: w.k, 
 const spotName = id => { const x = LOCS.find(q => q.id === id); return x ? x.n : id; };
 const outfitHint = n => {
   const i = OUTFIT_INFO[n]; if (i && i.hint) return i.hint;
-  const u = unlockOf[n]; if (!u) return '冒險過關,就有機會得到這件衣服!';
-  if (u[0] === SP) return '在「' + spotName(u[1]) + '」做過 ' + STAMP_NEED + ' 件不同的事,就能得到!';
+  const u = unlockOf[n]; if (!u) return (LOCS.filter(l => wearAt(l).includes(n)).slice(0, 2).map(l => l.n).join('、') || '景點') + '的「逛街」買得到!';
+  if (u[0] === SP) return '在「' + spotName(u[1]) + '」完成特殊條件,拿到景點成就,就能得到!';
   if (u[0] === FE) return '在「' + (FESTIVALS.find(f => f.id === u[1]) || { n: u[1] }).n + '」完成三件事,拿到徽章,就能得到!';
-  return '集滿 ' + u[1] + ' 個紀念章,就能得到!';
+  return '去過 ' + u[1] + ' 個景點,集滿紀念章,就能得到!';
 };
 const festBadge = id => { const rec = S.fest2 && S.fest2.rec && S.fest2.rec[id]; return !!rec && Object.values(rec.y || {}).some(y => y.badge); };
-const unlocked = u => u[0] === SP ? S.stamps.includes(u[1]) : u[0] === FE ? festBadge(u[1]) : S.stamps.length >= u[1];
+const unlocked = u => u[0] === SP ? featHas(u[1]) : u[0] === FE ? festBadge(u[1]) : S.stamps.length >= u[1];
 // 檢查並補發(回主畫面時、衣帽間打開時都會呼叫)
 function grantOutfitsD(quiet) {
   const got = [];

@@ -226,7 +226,7 @@ function farm2() {
     if (ev.target.closest('[data-bd]')) { SND.pop(); farmToBoard(); return; }
     const c = ev.target.closest('[data-n]'); if (!c) return; SND.pop(); const k = c.dataset.n, Z = ZONES.find(z => z.id === zoneOf(k)), i = fmAll().find(j => !data.plots[j] && ZONES[j % 4].id === Z.id);
     const mine = data.plots.filter(p => p && p.k === k); if (mine.length) { toast(k + (mine.some(fmRipe) ? '可以收成了!' : '正在田裡長大')); return; }
-    if (!fmCan(k)) { toast(k === '小麥' && !S.factory ? '加工坊會送你小麥,先去加工坊看看吧!' : '手上沒有' + k + ',去旅行就會得到!', 2400); return; }      // 第一次進加工坊送 2 袋小麥(ranch.js factory)
+    if (!fmCan(k)) { toast(k === '小麥' && !S.factory ? '加工坊會送你小麥,先去加工坊看看吧!' : '手上沒有' + k + ',按「旅行去!」就會得到!', 2400); return; }      // 第一次進加工坊送 2 袋小麥(ranch.js factory)
     if (i == null) { toast(Z.n + '種[ㄓㄨㄥˋ]滿了,收成以後再種[ㄓㄨㄥˋ]'); return; }
     FM_PG = i >> 3; render(); picker(i);
   };
