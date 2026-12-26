@@ -131,7 +131,8 @@ const rules = async ({ open, ok }) => {
     const bad = [], eq = (a, b, m) => { if (a !== b) bad.push(`${m}:${a}≠${b}`); }, n = stayPrice('cheap'), at = o => { go1('台北市中正區', ['taroko'], o); trGo(0); for (const b of ['bed', 'gate', 'own']) S.trip.env[b].twd = 0; wallet().twd = 0; };
     at(); const back = S.trip.back.twd; let r = trNight({ at: 'here', k: 'cheap' }); eq(r.lack, n, '差多少'); eq(S.trip.back.twd, back, '沒動車錢'); eq(S.trip.day, 1, '沒過夜'); S.trip.env.own.twd = n; eq(trNight({ at: 'here', k: 'cheap' }).ok, true, '零用錢付'); eq(S.trip.day, 2, '隔天'); eq(S.trip.min, 480, '早上 8 點'); eq(S.trip.back.twd, back, '車錢還在');
     at(); wallet().twd = n; eq(trAdd(n), true, '從錢包加'); eq(trNight({ at: 'here', k: 'cheap' }).ok, true, '錢包付'); at({ bal: 200 }); eq(trAdd(n, 'bank'), true, '提款'); eq(trNight({ at: 'here', k: 'cheap' }).ok, true, '存款付'); eq(bank().bal, 200 - n, '存款');
-    at(); const g = Math.min(n, 90); S.trip.env.own.twd = n - g; eq(famAsk('bed', g).ok, true, '家人肯'); famLend('bed', g); trAdd(g); eq(trNight({ at: 'here', k: 'cheap' }).ok, true, '家人付'); eq(famOwe(), g, '記帳'); eq(famAsk('bed', 10).ok, false, '沒還清不肯'); eq(famAsk('bed', 101).ok, false, '最多 100'); eq(bankOwe(), 0, '沒有銀行');
+    at(); const g = n;      // 身上完全沒錢,整晚都由家人先付
+    S.trip.env.own.twd = n - g; eq(famAsk('bed', g).ok, true, '家人肯'); famLend('bed', g); trAdd(g); eq(trNight({ at: 'here', k: 'cheap' }).ok, true, '家人付'); eq(famOwe(), g, '記帳'); eq(famAsk('bed', 10).ok, false, '沒還清不肯'); S.fam = []; eq(famAsk('bed', 120).ok, true, '120 可以'); eq(famAsk('bed', 121).ok, false, '最多 120'); eq(bankOwe(), 0, '沒有銀行');
     go1('台北市中正區', ['taroko']); trGo(0); if (S.trip.min + stayMin(locBy('taroko')) > 1200) bad.push('一開始就太晚'); go1('台北市中正區', ['jiufen', 'pingxi']); trGo(0); for (let i = 0; i < 12; i++) trMore(); eq(!!trGo(1).late, true, '再多玩一會會太晚'); go1('台北市中正區', ['jiufen']); trGo(0); off += 0; eq(trHomeQuote().late, false, '玩很久(沒按再多玩)不會觸發'); return { bad, info: `(平價 ${n} 元)` };
   });
 

@@ -5,7 +5,7 @@
    前半是規則:只改 S、不碰畫面,金額都是遊戲的錢、整數。不變的規則:信封 + 錢包 + 存款的總和,只會因為花掉、退錢、賺到、借錢、還錢而改變。
    後半是畫面:tripHome 出發前、tripRoad 旅行中、livePick 選住的地方、purse 小錢包、trBuy 買東西。
    一天是早上 8 點(480 分)到晚上 8 點(1200 分);S.trip.min 是到現在這個地方的時間,離開時才加上停留時間(trNow)。 */
-const TR_AM = 480, TR_PM = 1200, TR_FAM = { n: 3, max: 200, bed: 100 }, TR_WAIT = 7, TR_LIVE = [3, 7];
+const TR_AM = 480, TR_PM = 1200, TR_FAM = { n: 3, max: 200, bed: 120 }, TR_WAIT = 7, TR_LIVE = [3, 7];
 let TR_RIDE = null;      // 剛剛付的那一段 { m, from, to, twd, jpy, fam },只在記憶體,車窗景用
 
 /* ---------- 地點、時間、走法 ---------- */

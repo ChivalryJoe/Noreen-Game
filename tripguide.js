@@ -83,7 +83,7 @@ function guDone(t) {
 /* ==================== 晚上 ==================== */
 const GU_NM = 'shilin keelung fengchia chiayi luodong fukuoka'.split(' ');      // 真的有夜市(福岡是屋台)
 /* 賞螢:景點 → 月份(真實日期)。內灣、鯉魚潭看 docs/trip-sources.md,關子嶺、奮起湖(冬天的螢火蟲)看 advfit.js、advmeet.js;
-   日月潭 https://www.cna.com.tw/news/ahel/202503260135.aspx 古坑 https://news.ltn.com.tw/news/local/paper/1278664 南庄 https://news.ltn.com.tw/news/life/breakingnews/3918526 🟡 */
+   日月潭 https://www.cna.com.tw/news/ahel/202503260135.aspx 古坑 https://news.ltn.com.tw/news/local/paper/1278664 南庄 https://news.ltn.com.tw/news/life/breakingnews/3918526(使用者 2026-12-26 確認 4~5 月) */
 const GU_GLOW = { neiwan: [4, 5], liyu: [4, 5], guanziling: [4, 5], gukeng: [4, 5], sunmoonlake: [4, 5], nanzhuang: [4, 5], fenqihu: [11, 12] };
 /* 四季的星星:照順序連起來。p 是位置,x 是最後再補的線 https://starwalk.space/zh-Hant/news/constellations-northern-hemisphere */
 const GU_STAR = [
