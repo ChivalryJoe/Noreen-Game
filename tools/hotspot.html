@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>大圖熱點標註</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 "Microsoft JhengHei",sans-serif;color:#3a2e20;background:#f4efe2;display:grid;grid-template-columns:1fr 340px;height:100vh;overflow:hidden}
+main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:8px;gap:6px}aside{overflow:auto;padding:10px;background:#fffbe8;border-left:2px solid #c9b88c}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}button,select,input,textarea{font:inherit}button,.file{padding:4px 10px;border:2px solid #8a7450;border-radius:8px;background:#fff;cursor:pointer}button.on{background:#ffd966}
+canvas{flex:1;min-height:0;width:100%;background:#333;touch-action:none;cursor:crosshair}
+#list div{padding:3px 8px;border-radius:6px;cursor:pointer}#list div.on{background:#ffd966}#form label{display:block;margin:4px 0}#form input,#form select,#form textarea{width:100%}
+#issues li{background:#ffeeb0;margin:2px 0;border-radius:6px;padding:2px 6px}#issues{list-style:none;padding:0}
+body.preview aside{display:none}body.preview{grid-template-columns:1fr}body.preview .edit{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><label class="file">選圖<input type="file" id="file" accept="image/*" hidden></label>
+    <span class="edit row"><button data-t="move">選取/移動</button><button data-t="rect">矩形</button><button data-t="circle">圓</button><button data-t="poly">多邊形</button><button id="undo">復原</button><button id="redo">重做</button><button id="del">刪除</button></span>
+    <button id="fit">整張</button><button id="pv">預覽</button><span id="msg">先選一張圖(也可以拖進來)</span></div>
+  <canvas id="c"></canvas>
+  <div class="edit">滾輪縮放,按住空白鍵或右鍵拖曳平移。多邊形:一點一點按,點回第一點或按 Enter 完成,Esc 取消。</div>
+</main>
+<aside>
+  <div id="list"></div>
+  <div id="form" hidden><label>id<input id="f-id"></label><label>名稱<input id="f-name"></label><label>種類<select id="f-kind"></select></label><label>說明<textarea id="f-note" rows="3"></textarea></label></div>
+  <h3>檢查</h3><ul id="issues"></ul>
+  <div class="row"><button id="save">匯出 JSON</button><label class="file">匯入<input type="file" id="load" accept=".json" hidden></label><button id="clear">全部清掉</button></div>
+</aside>
+<script src="hotspot_core.js"></script>
+<script>
+'use strict';
+const q = s => document.querySelector(s), C = q('#c'), KEY = 'hotspot_v1';
+let img = null, image = { name: '', w: 1024, h: 768 }, spots = [], sel = -1, tool = 'move', view = { s: 1, x: 0, y: 0 }, undo = [], redo = [], act = null, poly = null, space = false, preview = false, lit = -1, mouse = [0, 0];
+try { const d = HS.unpack(localStorage.getItem(KEY)); image = d.image; spots = d.spots; } catch (e) { }
+const store = () => { try { localStorage.setItem(KEY, HS.pack(image, spots)); } catch (e) { q('#msg').textContent = '瀏覽器存不下了,請匯出'; } };
+const remember = was => { undo.push(was); if (undo.length > 200) undo.shift(); redo = []; };
+function edit(fn) { const was = JSON.stringify(spots); fn(); if (JSON.stringify(spots) !== was) { remember(was); refresh(); } }
+function back(from, to) { if (!from.length) return; to.push(JSON.stringify(spots)); spots = JSON.parse(from.pop()); sel = -1; refresh(); }
+const newId = () => { let n = spots.length + 1; while (spots.some(s => s.id === 'spot' + n)) n++; return 'spot' + n; };
+const add = s => edit(() => { spots.push(Object.assign({ id: newId(), name: '', kind: 'clue', note: '' }, s)); sel = spots.length - 1; });
+
+function fit() { view.s = Math.min(C.width / image.w, C.height / image.h) || 1; view.x = (C.width - image.w * view.s) / 2; view.y = (C.height - image.h * view.s) / 2; draw(); }
+const toScreen = (x, y) => [view.x + x * image.w * view.s, view.y + y * image.h * view.s];
+const toRatio = (px, py) => [(px - view.x) / view.s / image.w, (py - view.y) / view.s / image.h];
+// 可以拖的點:矩形四角、圓的右緣、多邊形頂點
+const handles = s => s.type === 'rect' ? [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.h], [s.x, s.y + s.h]] : s.type === 'circle' ? [[s.x + s.r, s.y]] : s.pts;
+function draw() {
+  const g = C.getContext('2d'); g.clearRect(0, 0, C.width, C.height);
+  if (img) g.drawImage(img, view.x, view.y, image.w * view.s, image.h * view.s); else { g.fillStyle = '#777'; g.fillRect(view.x, view.y, image.w * view.s, image.h * view.s); }
+  const path = s => { g.beginPath(); HS.outline(s, image.w, image.h).forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](view.x + x * view.s, view.y + y * view.s)); g.closePath(); };
+  spots.forEach((s, i) => {
+    if (preview && i !== lit) return; path(s);
+    const col = { clue: '255,210,60', noise: '240,90,70', part: '80,190,255' }[s.kind]; g.fillStyle = `rgba(${col},${preview ? .45 : .22})`; g.fill(); g.lineWidth = i === sel || preview ? 3 : 1.5; g.strokeStyle = `rgb(${col})`; g.stroke();
+    if (!preview) { const [x, y] = toScreen(...handles(s)[0]); g.fillStyle = '#fff'; g.font = '13px sans-serif'; g.fillText(s.id, x + 4, y - 4); }
+  });
+  if (!preview && spots[sel]) handles(spots[sel]).forEach(p => { const [x, y] = toScreen(...p); g.fillStyle = '#fff'; g.fillRect(x - 5, y - 5, 10, 10); g.strokeStyle = '#000'; g.lineWidth = 1; g.strokeRect(x - 5, y - 5, 10, 10); });
+  if (poly) { g.beginPath(); poly.concat([toRatio(...mouse)]).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...toScreen(...p))); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+}
+function refresh() {
+  if (sel >= spots.length) sel = -1; store(); draw();
+  const L = q('#list'); L.textContent = '';
+  spots.forEach((s, i) => { const d = document.createElement('div'); d.textContent = `${s.id} ${s.name}(${HS.KINDS[s.kind]})`; d.className = i === sel ? 'on' : ''; d.onclick = () => { sel = i; refresh(); }; L.appendChild(d); });
+  q('#form').hidden = !spots[sel]; if (spots[sel]) for (const k of ['id', 'name', 'kind', 'note']) q('#f-' + k).value = spots[sel][k] || '';
+  const U = q('#issues'); U.textContent = ''; (spots.length ? HS.check(spots, image.w, image.h) : []).forEach(m => { const li = document.createElement('li'); li.textContent = m; U.appendChild(li); });
+}
+q('#f-kind').innerHTML = Object.entries(HS.KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+for (const k of ['id', 'name', 'kind', 'note']) q('#f-' + k).onchange = e => edit(() => { spots[sel][k] = e.target.value.trim(); });
+const setTool = t => { tool = t; poly = null; document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); draw(); };
+document.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => setTool(b.dataset.t); });
+const finishPoly = () => { const p = poly; poly = null; if (p && p.length >= 3) add({ type: 'poly', pts: p }); else draw(); };
+const at = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left) * C.width / r.width, (e.clientY - r.top) * C.height / r.height]; };
+const near = (p, m) => { const [x, y] = toScreen(...p); return Math.hypot(x - m[0], y - m[1]) < 9; };
+C.oncontextmenu = e => e.preventDefault();
+C.onpointerdown = e => {
+  const m = at(e), p = toRatio(...m); C.setPointerCapture(e.pointerId);
+  if (e.button || space) { act = { pan: m }; return; }
+  if (preview) { lit = HS.pick(spots, p[0], p[1], image.w, image.h); q('#msg').textContent = lit < 0 ? '沒點中' : '點中:' + (spots[lit].name || spots[lit].id); draw(); return; }
+  if (tool === 'poly') { if (poly && poly.length >= 3 && near(poly[0], m)) finishPoly(); else { (poly = poly || []).push(p); draw(); } return; }
+  if (tool === 'rect' || tool === 'circle') { act = { from: p }; return; }
+  const h = spots[sel] ? handles(spots[sel]).findIndex(v => near(v, m)) : -1;
+  if (h < 0) { sel = HS.pick(spots, p[0], p[1], image.w, image.h); refresh(); }
+  act = spots[sel] ? { was: JSON.stringify(spots), h, from: p, s: JSON.parse(JSON.stringify(spots[sel])) } : { pan: m };
+};
+function shape(a, b) { return tool === 'rect' ? { type: 'rect', x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1]) } : { type: 'circle', x: a[0], y: a[1], r: Math.hypot((b[0] - a[0]) * image.w, (b[1] - a[1]) * image.h) / image.w }; }
+C.onpointermove = e => {
+  mouse = at(e); const p = toRatio(...mouse);
+  if (!act) { if (poly) draw(); return; }
+  if (act.pan) { view.x += mouse[0] - act.pan[0]; view.y += mouse[1] - act.pan[1]; act.pan = mouse; draw(); return; }
+  if (act.was) {
+    const s = spots[sel], o = act.s, dx = p[0] - act.from[0], dy = p[1] - act.from[1], h = act.h;
+    if (h < 0) { if (s.type === 'poly') s.pts = o.pts.map(([x, y]) => [x + dx, y + dy]); else { s.x = o.x + dx; s.y = o.y + dy; } }
+    else if (s.type === 'poly') s.pts[h] = p;
+    else if (s.type === 'circle') s.r = Math.hypot((p[0] - o.x) * image.w, (p[1] - o.y) * image.h) / image.w;
+    else { const c = handles(o)[(h + 2) % 4]; Object.assign(s, { x: Math.min(c[0], p[0]), y: Math.min(c[1], p[1]), w: Math.abs(p[0] - c[0]), h: Math.abs(p[1] - c[1]) }); }
+    draw(); return;
+  }
+  draw(); const g = C.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); HS.outline(shape(act.from, p), image.w, image.h).forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](view.x + x * view.s, view.y + y * view.s)); g.closePath(); g.stroke();
+};
+C.onpointerup = C.onpointercancel = e => {
+  const a = act; act = null; if (!a || a.pan) return;
+  if (a.was) { if (JSON.stringify(spots) !== a.was) { remember(a.was); refresh(); } return; }
+  const s = shape(a.from, toRatio(...at(e))); if ((s.type === 'rect' ? Math.min(s.w * image.w, s.h * image.h) : s.r * image.w) * view.s > 3) add(s); else draw();      // 只是點一下,不算
+};
+C.addEventListener('wheel', e => { e.preventDefault(); const m = at(e), s = Math.max(.05, Math.min(40, view.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2))), k = s / view.s; view.x = m[0] - (m[0] - view.x) * k; view.y = m[1] - (m[1] - view.y) * k; view.s = s; draw(); }, { passive: false });
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === ' ') { space = true; e.preventDefault(); } else if (preview) return; else if (e.key === 'Enter') { e.preventDefault(); finishPoly(); } else if (e.key === 'Escape') { poly = null; draw(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') q('#del').click(); else if (e.ctrlKey && e.key === 'z') back(undo, redo); else if (e.ctrlKey && e.key === 'y') back(redo, undo);
+});
+addEventListener('keyup', e => { if (e.key === ' ') space = false; });
+q('#del').onclick = () => edit(() => { if (spots[sel]) { spots.splice(sel, 1); sel = -1; } });
+q('#undo').onclick = () => back(undo, redo); q('#redo').onclick = () => back(redo, undo); q('#fit').onclick = fit;
+q('#pv').onclick = () => { preview = !preview; lit = -1; poly = null; document.body.classList.toggle('preview', preview); q('#pv').classList.toggle('on', preview); q('#msg').textContent = preview ? '預覽:點圖找找看' : ''; size(); };
+function open(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const i = new Image(); i.onload = () => {
+    if (spots.length && image.name && (image.name !== file.name || image.w !== i.width || image.h !== i.height) && !confirm(`目前的標註是「${image.name}」的,要套到這張圖上嗎?(取消 = 不換圖)`)) return;
+    img = i; image = { name: file.name, w: i.width, h: i.height }; q('#msg').textContent = `${file.name} ${i.width}×${i.height}`; refresh(); fit(); }; i.onerror = () => { q('#msg').textContent = '這張圖打不開'; }; i.src = URL.createObjectURL(file);
+}
+q('#file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); open(e.dataTransfer.files[0]); });
+q('#save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([HS.pack(image, spots)], { type: 'application/json' })); a.download = (image.name.replace(/\.\w+$/, '') || 'hotspots') + '.json'; a.click(); };
+q('#load').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = HS.unpack(await f.text()); remember(JSON.stringify(spots)); if (!img) image = d.image; spots = d.spots; sel = -1; refresh(); if (!img) fit(); if (img && (d.image.w !== image.w || d.image.h !== image.h)) alert('這份標註的圖大小和現在的圖不一樣,請檢查位置'); } catch (err) { alert('匯入失敗:' + err.message); }
+};
+q('#clear').onclick = () => { if (confirm('清掉全部標註?(可以復原)')) edit(() => { spots = []; sel = -1; }); };
+function size() { C.width = C.clientWidth; C.height = C.clientHeight; fit(); }
+addEventListener('resize', size);
+setTool('move'); size(); refresh();
+</script>
+</body>
+</html>

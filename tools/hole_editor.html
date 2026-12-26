@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>異洞雙鰻 關卡編輯器</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 "Microsoft JhengHei",sans-serif;color:#3a2e20;background:#f4efe2;display:grid;grid-template-columns:1fr 430px;height:100vh}
+main{display:flex;flex-direction:column;min-width:0;padding:10px;gap:8px}aside{overflow:auto;padding:10px;background:#fffbe8;border-left:2px solid #c9b88c}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}button,select,input,textarea{font:inherit}button{padding:4px 10px;border:2px solid #8a7450;border-radius:8px;background:#fff;cursor:pointer}button.on{background:#ffd966}
+#wrap{flex:1;min-height:0;overflow:auto}canvas{touch-action:none;cursor:crosshair}textarea{width:100%;font:13px Consolas,monospace}input[type=number]{width:60px}
+h3{margin:14px 0 4px;font-size:16px}.obj{display:flex;gap:4px;margin:3px 0}.obj b{width:52px}.obj input{flex:1;font:13px Consolas,monospace}
+#out{margin:6px 0;padding:0;list-style:none}#out li{padding:2px 6px;border-radius:6px;margin:2px 0}.ok{background:#dff1d8}.warn{background:#ffeeb0}.fail{background:#ffcfc6}
+#play{position:fixed;inset:0;background:rgba(30,25,20,.85);display:none;flex-direction:column;align-items:center;gap:8px;padding:8px;z-index:5;grid-column:1/-1}#play .row{color:#fff}#frameBox iframe{border:0;width:1024px;height:768px;transform-origin:0 0;background:#fff}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><select id="tpl"></select><button id="new">空白關卡</button><button id="undo">復原</button><button id="redo">重做</button>
+    寬 <input type="number" id="w" min="6" max="40"> 高 <input type="number" id="h" min="5" max="24">
+    <button id="try">試玩(錄解)</button><button id="replay">重播參考解</button></div>
+  <div class="row" id="brush"></div>
+  <div id="wrap"><canvas id="c"></canvas></div>
+  <div id="tip">左鍵畫,右鍵擦。開關:點它腳下是地板的那一格;接收器、光源、門、半格牆:點一格放上去,再到右邊改數字。</div>
+</main>
+<aside>
+  <div class="row">名字 <input id="t" size="12"> 環 <select id="ring"><option value="">沒有</option><option value="size">大小環</option><option value="down">重力環</option></select></div>
+  <h3>提示(看哪裡/想什麼/第一步)</h3><textarea id="hint" rows="3" placeholder="一行一段"></textarea>
+  <div class="row">at <input id="at" size="12" placeholder="[x, y, 半徑]"> demo <input type="number" id="demo" min="1"></div>
+  <h3>物件</h3><div id="objs"></div>
+  <h3>參考解</h3><textarea id="sol" rows="4"></textarea>
+  <h3>錯解</h3><textarea id="bad" rows="3" placeholder="{ 名稱: [步驟…] }"></textarea>
+  <h3>檢查</h3><div class="row">亂玩 <input type="number" id="n" value="20" min="0" max="500"> 次(每次一分鐘)<button id="check">檢查</button></div><ul id="out"></ul>
+  <h3>匯出/匯入</h3><div class="row"><button id="copy">複製</button><button id="imp">從下面的文字匯入</button></div><textarea id="exp" rows="8"></textarea>
+</aside>
+<div id="play"><div class="row"><span id="msg"></span><button id="keepBad">把這次存成錯解</button><button id="close">關閉</button></div><div id="frameBox"></div></div>
+<script src="../vendor/planck.min.js"></script>
+<script src="../try/hole_lv.js"></script>
+<script src="hole_editor.js"></script>
+<script>
+'use strict';
+const q = s => document.querySelector(s), KEY = 'hole_editor_v1', ORIG = HED.copy(HOLE.LV);
+const BRUSH = [['.', '橡皮擦', '#dcecef'], ['#', '鐵牆', '#4b5365'], ['W', '白牆', '#fffdf4'], ['G', '玻璃', '#9fd0e8'], ['^', '深坑', '#40375f'], ['a', '橘白鰻', '#e8893a'], ['b', '黑斑鰻', '#6d6a76'], ['c', '箱子', '#e2ab66'], ['x', '出口', '#9fd8a0'], ['1', '橘白出口', '#f3c99a'], ['2', '黑斑出口', '#c4c2cb'], ['btn', '開關'], ['gate', '門'], ['beam', '光源'], ['eye', '接收器'], ['ex', '半格牆']];
+const DEF = {      // 點 (x, y) 那一格時放的東西
+  btn: (x, y, id) => [id, x, y + 1, 1.6, [0, -1], 1], gate: (x, y, id) => [id, x, y, .6, 2, 'u'], beam: (x, y) => [x, y + .5, [1, 0]], eye: (x, y, id) => [id, x + 1, y + .5, [-1, 0]], ex: (x, y) => [x, y, 1, .5]
+};
+const blank = () => ({ t: '新關卡', ring: '', map: Array.from({ length: 10 }, (_, y) => y === 0 || y === 9 ? '#'.repeat(16) : '#' + '.'.repeat(14) + '#'), hint: ['', '', ''], at: [8, 5, 1.5], demo: 1, sol: [], bad: {} });
+let L = blank(), brush = 'W', U = 40, undo = [], redo = [];
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && !HED.validate(s).fail.some(f => f.startsWith('地圖要'))) L = s; } catch (e) { }
+
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { } };
+// 改之前記一份
+function edit(fn) { const was = JSON.stringify(L); fn(); if (JSON.stringify(L) === was) return; undo.push(was); if (undo.length > 200) undo.shift(); redo = []; refresh(); }
+function step(from, to) { if (!from.length) return; to.push(JSON.stringify(L)); L = JSON.parse(from.pop()); refresh(); }
+const cell = (x, y, c) => { if (L.map[y] && x >= 0 && x < L.map[y].length) L.map[y] = L.map[y].slice(0, x) + c + L.map[y].slice(x + 1); };
+const box = (k, a) => k === 'btn' ? [a[1], a[2] + (a[4][1] < 0 ? -1 : 0), a[1] + a[3], a[2] + (a[4][1] < 0 ? 0 : 1)] : k === 'gate' ? [a[1], a[2], a[1] + a[3], a[2] + a[4]] : k === 'ex' ? [a[0], a[1], a[0] + a[2], a[1] + a[3]] : k === 'beam' ? [a[0] - .5, a[1] - .5, a[0] + .5, a[1] + .5] : [a[1] - .5, a[2] - .5, a[1] + .5, a[2] + .5];
+function paint(x, y, erase) {
+  if (!erase && DEF[brush]) {
+    const list = L[brush] || [], id = brush === 'gate' ? ((L.btn || []).concat(L.eye || []).find(o => !(L.gate || []).some(g => g[0] === o[0])) || ['d'])[0] : ['d', 's', 'e', 'f'].find(i => !(L.btn || []).concat(L.eye || []).some(o => o[0] === i)) || 'z', a = DEF[brush](x, y, id);
+    if (!list.some(o => JSON.stringify(o) === JSON.stringify(a))) L[brush] = list.concat([a]);
+    return;
+  }
+  const c = erase ? '.' : brush;
+  if (c === '.') for (const k in DEF) if (L[k]) { L[k] = L[k].filter(a => { const r = box(k, a); return !(x + .5 > r[0] && x + .5 < r[2] && y + .5 > r[1] && y + .5 < r[3]); }); if (!L[k].length) delete L[k]; }
+  if (c === 'a' || c === 'b') L.map = L.map.map(r => r.split(c).join('.'));
+  cell(x, y, c);
+}
+function draw() {
+  const C = q('#c'), W = L.map[0].length, H = L.map.length, wrap = q('#wrap'); U = Math.max(20, Math.floor(Math.min(wrap.clientWidth / W, wrap.clientHeight / H)));
+  C.width = W * U; C.height = H * U; const g = C.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+  L.map.forEach((r, y) => [...r].forEach((c, x) => {
+    g.fillStyle = (BRUSH.find(b => b[0] === c) || [, , '#f0f'])[2]; g.fillRect(x * U, y * U, U, U); g.strokeStyle = 'rgba(0,0,0,.15)'; g.strokeRect(x * U + .5, y * U + .5, U, U);
+    if (!'.#W'.includes(c)) { g.fillStyle = c === '^' ? '#fff' : '#222'; g.font = `${U * .6}px sans-serif`; g.fillText(c, (x + .5) * U, (y + .55) * U); }
+  }));
+  const COL = { btn: '#e8604f', gate: '#c9a23c', beam: '#ffd24d', eye: '#7b5fd0', ex: '#4b5365' }, NM = { btn: '開', gate: '門', beam: '光', eye: '收', ex: '' };
+  for (const k in COL) (L[k] || []).forEach(a => {
+    if (!HED.SHAPE[k](a)) return; const r = box(k, a), y = k === 'btn' ? (a[4][1] < 0 ? r[3] - .25 : r[1]) : r[1], h = k === 'btn' ? .25 : r[3] - r[1];
+    g.globalAlpha = .85; g.fillStyle = COL[k]; g.fillRect(r[0] * U, y * U, (r[2] - r[0]) * U, h * U); g.globalAlpha = 1; g.fillStyle = '#000'; g.font = `${U * .4}px sans-serif`;
+    const d = k === 'eye' ? a[3] : k === 'beam' ? a[2] : null;
+    g.fillText(NM[k] + (k === 'btn' || k === 'gate' || k === 'eye' ? a[0] : '') + (d ? d[0] > 0 ? '→' : d[0] < 0 ? '←' : d[1] > 0 ? '↓' : '↑' : ''), (r[0] + r[2]) / 2 * U, (y + h / 2) * U);
+  });
+  if (L.at && L.at.length === 3) { g.strokeStyle = '#ff5fa0'; g.setLineDash([6, 4]); g.beginPath(); g.arc(L.at[0] * U, L.at[1] * U, Math.abs(L.at[2]) * U, 0, 7); g.stroke(); g.setLineDash([]); }
+}
+function lit(text, what) { try { return HED.parseLit(text); } catch (e) { alert(what + '\n' + e.message); refresh(); return undefined; } }
+function refresh() {
+  store(); draw();
+  q('#w').value = L.map[0].length; q('#h').value = L.map.length; q('#t').value = L.t || ''; q('#ring').value = L.ring; q('#hint').value = (L.hint || []).join('\n');
+  q('#at').value = L.at ? JSON.stringify(L.at) : ''; q('#demo').value = L.demo || 1; q('#sol').value = JSON.stringify(L.sol || []); q('#bad').value = JSON.stringify(L.bad || {}); q('#exp').value = HED.fmtLevel(L);
+  const O = q('#objs'); O.textContent = '';
+  for (const k in DEF) (L[k] || []).forEach((a, i) => {
+    const d = document.createElement('div'); d.className = 'obj'; d.innerHTML = `<b>${BRUSH.find(b => b[0] === k)[1]}</b><input><button>刪</button>`; const I = d.querySelector('input'); I.value = JSON.stringify(a);
+    I.onchange = () => { const v = lit(I.value, '物件'); if (v === undefined) return; if (!Array.isArray(v) || !HED.SHAPE[k](v)) { alert('格式不對'); return refresh(); } edit(() => { L[k][i] = v; }); };
+    d.querySelector('button').onclick = () => edit(() => { L[k].splice(i, 1); if (!L[k].length) delete L[k]; }); O.appendChild(d);
+  });
+}
+BRUSH.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.onclick = () => { brush = k; document.querySelectorAll('#brush button').forEach(x => x.classList.toggle('on', x === b)); }; q('#brush').appendChild(b); });
+q('[data-k="W"]').click();
+// 一次拖曳算一步復原
+{ const C = q('#c'); let was = null, erase = false;
+  const at = e => { const r = C.getBoundingClientRect(); paint(Math.floor((e.clientX - r.left) / U), Math.floor((e.clientY - r.top) / U), erase); draw(); };
+  C.oncontextmenu = e => e.preventDefault();
+  C.onpointerdown = e => { was = JSON.stringify(L); erase = e.button === 2; C.setPointerCapture(e.pointerId); at(e); };
+  C.onpointermove = e => { if (was && (erase || !DEF[brush])) at(e); };
+  C.onpointerup = C.onpointercancel = () => { if (was && JSON.stringify(L) !== was) { undo.push(was); redo = []; refresh(); } was = null; }; }
+q('#undo').onclick = () => step(undo, redo); q('#redo').onclick = () => step(redo, undo);
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName) || !(e.ctrlKey || e.metaKey)) return; if (e.key === 'z') { step(undo, redo); e.preventDefault(); } else if (e.key === 'y') { step(redo, undo); e.preventDefault(); } });
+addEventListener('resize', draw);
+q('#tpl').innerHTML = '<option value="">載入範本…</option>' + ORIG.map((r, i) => `<option value="${i}">${i + 1} ${r.t}</option>`).join('');
+q('#tpl').onchange = e => { if (e.target.value !== '') edit(() => { L = HED.copy(ORIG[+e.target.value]); }); e.target.value = ''; };
+q('#new').onclick = () => edit(() => { L = blank(); });
+const resize = () => edit(() => { const w = Math.max(6, Math.min(40, +q('#w').value || 16)), h = Math.max(5, Math.min(24, +q('#h').value || 10)); L.map = Array.from({ length: h }, (_, y) => (L.map[y] || '').slice(0, w).padEnd(w, '.')); });
+q('#w').onchange = q('#h').onchange = resize;
+q('#t').onchange = e => edit(() => { L.t = e.target.value; });
+q('#ring').onchange = e => edit(() => { L.ring = e.target.value; });
+q('#hint').onchange = e => edit(() => { const a = e.target.value.split('\n'); L.hint = [0, 1, 2].map(i => a[i] || ''); });
+q('#demo').onchange = e => edit(() => { L.demo = +e.target.value || 1; });
+for (const [k, name, ok] of [['at', 'at', v => Array.isArray(v) && v.length === 3], ['sol', '參考解', v => Array.isArray(v) && v.every(Array.isArray)], ['bad', '錯解', v => v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(Array.isArray)]])
+  q('#' + k).onchange = e => { const v = lit(e.target.value, name); if (v === undefined) return; if (!ok(v)) { alert(name + '格式不對'); return refresh(); } edit(() => { L[k] = v; }); };
+q('#copy').onclick = () => { const t = q('#exp'); t.value = HED.fmtLevel(L); t.select(); if (navigator.clipboard) navigator.clipboard.writeText(t.value).catch(() => document.execCommand('copy')); else document.execCommand('copy'); };
+q('#imp').onclick = () => { const v = lit(q('#exp').value, '匯入'); if (v === undefined) return; const f = v && typeof v === 'object' ? HED.validate(v).fail : ['不是關卡']; if (f.length) return alert(f.join('\n')); edit(() => { L = v; }); };
+
+let checking = 0;
+q('#check').onclick = () => {
+  const out = q('#out'), run = ++checking, now = HED.copy(L), add = (s, m) => { const li = document.createElement('li'); li.className = s; li.textContent = m; out.appendChild(li); return li; };
+  out.textContent = ''; const busy = add('warn', '檢查中…');
+  setTimeout(() => {
+    let R; try { R = HED.check(now); } catch (e) { busy.className = 'fail'; busy.textContent = '檢查失敗(步驟寫法不對?):' + e.message; return; }
+    busy.remove(); R.forEach(r => add(r.s, r.m));
+    const N = Math.max(0, Math.min(500, +q('#n').value || 0)); if (!N || HED.validate(now).fail.length) return;
+    const li = add('warn', ''), T = { screen: 0, wall: 0 }, modes = Object.keys(T); let i = 0;
+    const next = () => {
+      if (run !== checking) return;
+      const m = modes[i % 2], e = Math.floor(i / 2); if (HED.randomWin(now, e, m)) T[m]++; i++;
+      const done = Math.ceil(i / 2), pct = k => Math.round(100 - T[k] / Math.max(1, done) * 100);
+      li.textContent = `亂玩 ${done}/${N}:過不了的比例 亂點畫面 ${pct('screen')}%、專點白牆 ${pct('wall')}%`;
+      li.className = i < N * 2 ? 'warn' : T.screen <= N / 3 ? 'ok' : 'fail';
+      if (i < N * 2) setTimeout(next);
+    }; next();
+  }, 30);
+};
+
+function play(replay) {
+  const v = HED.validate(L); if (v.fail.length) return alert('先修好才能試玩:\n' + v.fail.join('\n'));
+  if (replay && !(L.sol || []).length) return alert('還沒有參考解');
+  const f = document.createElement('iframe'), s = Math.min(1, (innerWidth - 16) / 1024, (innerHeight - 60) / 768), B = q('#frameBox');
+  f.src = 'hole_play.html#' + encodeURIComponent(JSON.stringify({ level: L, replay })); f.style.transform = `scale(${s})`; B.style.cssText = `width:${1024 * s}px;height:${768 * s}px`; B.textContent = ''; B.appendChild(f);
+  q('#play').style.display = 'flex'; q('#msg').textContent = replay ? '重播參考解' : '過關時自動存成參考解'; q('#keepBad').style.display = replay ? 'none' : ''; f.onload = () => f.contentWindow.focus();
+}
+q('#try').onclick = () => play(false); q('#replay').onclick = () => play(true);
+q('#close').onclick = () => { q('#play').style.display = 'none'; q('#frameBox').textContent = ''; };
+q('#keepBad').onclick = () => { const f = q('#frameBox iframe'); if (f) f.contentWindow.postMessage({ type: 'get' }, '*'); };
+addEventListener('message', e => {
+  const d = e.data, f = q('#frameBox iframe'); if (!f || e.source !== f.contentWindow || !d || d.from !== 'hole_play') return;
+  if (d.type === 'won') { if (!d.ok) { q('#msg').textContent = '過關了,但重播對不上(用過「退一步」?),請按重來再錄一次'; return; } edit(() => { L.sol = d.steps; if (!(L.demo < d.steps.length)) L.demo = 1; }); q('#msg').textContent = `已存成參考解:${d.steps.length} 步、${d.t.toFixed(1)} 秒`; }
+  if (d.type === 'log') { if (HOLE.run(L, d.steps, 3).won) { q('#msg').textContent = '這次過關了,不能當錯解'; return; } const n = prompt('這個錯解叫什麼?', '直接走過去'); if (n) edit(() => { L.bad = Object.assign({}, L.bad, { [n]: d.steps }); }); }
+});
+refresh();
+</script>
+</body>
+</html>

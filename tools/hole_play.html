@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>異洞雙鰻試玩(編輯器用)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../try/try.css">
+<link rel="stylesheet" href="../try/hole.css">
+<style>.tb .bag,.tb .day,.tb .mny,.tb .home,.tb .zyb{display:none}.tbt{margin-right:200px}</style>
+</head>
+<body>
+<div id="sa"></div>
+<div id="vp"><div id="stage"></div></div>
+<script>
+// 這一頁不准動任何存檔(試玩頁和正式遊戲的存檔都在 localStorage)
+Object.defineProperty(window, 'localStorage', { value: { getItem: () => null, setItem() { }, removeItem() { } } });
+window.fetch = () => Promise.reject(new Error('沒有配音'));
+const DATA = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+</script>
+<script src="../zhuyin.js"></script>
+<script src="../voice.js"></script>
+<script src="../try/kit.js"></script>
+<script src="../zhuyin2.js"></script>
+<script src="../zhuyin3.js"></script>
+<script src="../zhuyin4.js"></script>
+<script src="../try/art.js"></script>
+<script src="../vendor/planck.min.js"></script>
+<script src="../try/hole_lv.js"></script>
+<script src="../try/hole.js"></script>
+<script src="hole_editor.js"></script>
+<script>
+// 遊戲的畫面和操作照原樣用:只把要試的關卡放成第 1 間,並在每一局外面包一層錄解
+['a', 'b'].forEach(k => ['', '_happy', '_eat', '_yawn'].forEach(m => { TRY_IMG[`eel_${k}${m}`] = `../try/img/eel_${k}${m}.webp`; }));
+const L = DATA.level; L.hint = [0, 1, 2].map(i => (L.hint || [])[i] || '(還沒寫提示)'); L.at = L.at || [1, 1, 1];
+if (DATA.replay) L.demo = L.sol.length;
+HOLE.LV.splice(0, HOLE.LV.length, L);
+const post = m => parent.postMessage(Object.assign({ from: 'hole_play' }, m), '*'), make = HOLE.make;
+let rec;
+HOLE.make = lv => {
+  const S = make(lv); rec = HED.record(S, () => PAGE.hole.see().demo, () => { const steps = rec.steps(), r = HOLE.run(lv, steps); post({ type: 'won', steps, ok: r.won, t: r.t }); });
+  return S;
+};
+addEventListener('message', e => { if (e.data && e.data.type === 'get' && rec) post({ type: 'log', steps: rec.steps() }); });
+PAGE.home = PAGE.hall = { t: '', open() { } };
+vpEl = $('#vp'); stage = $('#stage'); fit(); addEventListener('resize', fit);
+T = T0(); T.mute = 1; setMute(true); PAGE.hole.init(); T.hole.seen = { base: 1, size: 1, down: 1, light: 1 };
+go('hole', 0);
+if (DATA.replay) { $$('.ho-top .bt')[1].click(); for (let i = 0; i < 3; i++) $('.ho-h .bt').click(); }      // 用遊戲的「示範」重播整個參考解
+</script>
+</body>
+</html>

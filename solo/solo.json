@@ -1,0 +1,12 @@
+{
+  "guard": {
+    "title": "守護家園", "sub": "蓋塔、帶英雄,把害蟲請出花園", "store": "solo_guard", "color": "#8fd8a0", "games": ["guard", "guardH"],
+    "files": ["guard.js", "guard_trait.js", "guard_tech.js", "guard_fx.js", "guard_content.js", "guard_auto.js", "guard_lv.js", "guard_art.js", "guard_ui.js", "guard_data.js"],
+    "img": ["guard", "ui", "home/sand_burrow.png", "eels/eel_a_base.png", "eels/eel_b_base.png", "eels/eel_a_base_happy.png", "eels/eel_b_base_happy.png"]
+  },
+  "hornet": {
+    "title": "虎頭蜂來了!", "sub": "畫線擋住虎頭蜂,保護小鰻", "store": "solo_hornet", "color": "#ffd76a", "games": ["bridge"],
+    "files": ["vendor/planck.min.js", "hornet.js", "hornet_ex.js", "hornet_lv.js", "hornet_ui.js", "hornet_edit.js"],
+    "img": ["ui", "games/bridge.svg", "eels/eel_a_base.png", "eels/eel_b_base.png", "eels/eel_a_base_happy.png", "eels/eel_b_base_happy.png"]
+  }
+}
