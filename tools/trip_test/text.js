@@ -1,0 +1,18 @@
+// 遊戲裡看到的介紹、題目、條件,要和查證過的版本(31ed209)一樣;有改過的一定要列在 CHG,寫原因
+const { execFileSync } = require('child_process'), vm = require('vm'), fs = require('fs'), path = require('path'), { run } = require('./lib');
+const BASE = '31ed209', CHG = {};      // { 'loc:景點 id' | 'q:題目開頭' | 'feat:景點 id': '原因' }
+run('text', async ({ open, ok, root }) => {
+  const old = f => execFileSync('git', ['show', BASE + ':./' + f], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }).replace(/\r\n/g, '\n');
+  const o = JSON.parse(vm.runInNewContext(old('triptext.js') + '\n;JSON.stringify({ L: TT_LOC, Q: TT_Q })'));
+  const row = t => Object.fromEntries(t.split('\n').filter(l => /^\|.*\|.*\|/.test(l)).map(l => [l.split('|').slice(1, 3).map(x => x.trim()).join('/'), l]));
+  const a = row(old('docs/trip-feats.md')), b = row(fs.readFileSync(path.join(root, 'docs/trip-feats.md'), 'utf8').replace(/\r\n/g, '\n'));
+  const [pg, er] = await open({ live: '新北市淡水區' });
+  const r = await pg.evaluate(o => {
+    const by = id => LOCS.find(l => l.id === id), all = l => JSON.stringify(l.quiz);
+    return { L: Object.keys(o.L).filter(id => by(id).blurb !== o.L[id]), Q: Object.entries(o.Q).flatMap(([id, qs]) => qs.filter(q => { const s = all(by(id)); return ![q[0], q[1], q[2], q[3], q[4]].every(x => s.includes(JSON.stringify(x).slice(1, -1))); }).map(q => id + ' ' + q[0].slice(0, 20))), nl: Object.keys(o.L).length, nq: Object.values(o.Q).flat().length, k: Object.keys(LOCS[0]).join() };
+  }, o);
+  const un = (k, l) => l.filter(x => !Object.keys(CHG).some(c => c.startsWith(k + ':') && x.startsWith(c.slice(k.length + 1))));
+  ok(r.nl === 138 && !un('loc', r.L).length, '138 篇介紹一樣 ' + un('loc', r.L).slice(0, 5)); ok(r.nq === 828 && !un('q', r.Q).length, '828 題一樣 ' + un('q', r.Q).length + ' ' + un('q', r.Q).slice(0, 5));
+  const d = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => a[k] !== b[k]); ok(Object.keys(a).length >= 189 && !un('feat', d).length, `189 個條件一樣(${Object.keys(a).length} 列)` + un('feat', d).slice(0, 5)); ok(!er.length, '沒有錯誤 ' + er.slice(0, 3));
+  if (process.argv.includes('-k')) console.log(r.k);
+});

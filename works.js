@@ -101,7 +101,7 @@ function wkScene(ph) {
 
 /* ---------- 畫面 ---------- */
 const WK_HELP = '點空的機台,選要做的東西。手指在手把上轉圈圈,機器會轉得更快。做好以後點一下機台,就能裝箱。';
-const WK_GO = { port: ['去漁港', '漁港'], ranch: ['去牧場', '牧場'], farm: ['去農場', '農場'], adv: ['去冒險', '冒險的時候'] };
+const WK_GO = { port: ['去漁港', '漁港'], ranch: ['去牧場', '牧場'], farm: ['去農場', '農場'], adv: ['旅行去!', '旅行的時候'] };
 function wkMain() {
   const e = S.eels[S.active], key = S.active === 'a' ? 'eelA' : 'eelB', first = !S.factory;
   if (first) { S.factory = { slots: [null, null, null] }; invAdd('小麥', 2); }

@@ -1,12 +1,13 @@
-// 去旅行(程式代號 adv)測試,無頭瀏覽器、不截圖。要有 playwright。
+// 「旅行去!」(程式代號 adv)測試,無頭瀏覽器、不截圖。要有 playwright。
 //   node tools/adv_test.js            全部(約 1 分鐘)
-//   node tools/adv_test.js data|flow|meet|dir|pano|save   只跑一部分
+//   node tools/adv_test.js data|flow|meet|dir|pano|save|trip   只跑一部分;trip 後面可以加組名,例如 trip money shop
 //   node tools/adv_test.js fps        只量野柳全景的每秒張數(無頭瀏覽器通常是軟體算圖,數字比真的電腦低)
 // data:景點、朋友、害蟲都在而且遇得到,動物和景點的對照表,日本的害蟲規則,交通工具,環境判斷,新文字的注音和字型
 // flow:地圖 → 景點頁 → 過關 → 回景點頁;害蟲只演一次;遊戲廳過關不會跳進景點頁;開注音不破版
 // meet:再遇到老朋友(第 2 次說生活、第 3 次合照、之後不連續重複)、一個景點一天一次、認識新朋友的順序、朋友介紹裡的紀錄
 // dir:旅行導演(開場不連續重複、約三成沒事)、走走看看、7 種認識方法、明信片三種拿法和寄信、紀念章、5 個招牌玩法
 // save:舊存檔載入後,朋友、紀念章、明信片、紀念品數量不變
+// trip:預算、行程、花費、日記(tools/trip_test/ 裡的每一支,一次跑 3 支)
 // pano:野柳全景可以拖、換站、點圈圈;圖壞掉或沒有 WebGL 時退回平面風景圖
 const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 let pw; try { pw = require('playwright'); } catch (e) { console.log('沒有 playwright,這支測試跑不了'); process.exit(1); }
@@ -23,7 +24,7 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
     pg.on('pageerror', e => er.push('pageerror ' + e.message)); pg.on('console', m => { if (m.type() === 'error' && !(o.quiet && /Failed to load resource/.test(m.text()))) er.push(m.text().slice(0, 200)); });
     if (o.init) await pg.addInitScript(o.init); if (o.route) await o.route(pg);
     await pg.goto(base + '/index.html', { waitUntil: 'load' }); await pg.waitForTimeout(300);
-    await pg.evaluate(zy => { S = migrateSave({ name: 'advtest', active: 'a', eels: { a: mkEel('橘橘'), b: mkEel('白白') }, ver: SAVE_VER, t: Date.now() }); S.settings = Object.assign(S.settings || {}, { mute: true, zy }); setMute(true); ZY_ON = !!zy; }, !!o.zy);
+    await pg.evaluate(zy => { S = migrateSave({ name: 'advtest', active: 'a', eels: { a: mkEel('橘橘'), b: mkEel('白白') }, ver: SAVE_VER, t: Date.now() }); S.settings = Object.assign(S.settings || {}, { mute: true, zy, live: '新北市淡水區', live0: '2026-01-01' }); S.kit = 1; setMute(true); ZY_ON = !!zy; }, !!o.zy);
     return [pg, er, cx];
   };
   const wait = (pg, f, a, ms = 9000) => pg.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
@@ -77,8 +78,8 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
       const run = async zy => {
         const N = zy ? '注音' : '一般', [pg, er, cx] = await open({ zy });
         await pg.evaluate(() => home()); await pg.waitForTimeout(200);
-        ok(await pg.evaluate(() => { const b = [...document.querySelectorAll('.btn')].filter(b => cleanSpeech(b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '')).includes('去旅行')); if (b.length !== 1 || !b[0].querySelector('img,svg,em-i')) return false; b[0].click(); return true; }), N + ':主畫面有「去旅行」,有圖示'); await pg.waitForTimeout(500);
-        ok(await pg.evaluate(() => !!document.querySelector('#mapv')), N + ':按下去是地圖');
+        ok(await pg.evaluate(() => { const b = [...document.querySelectorAll('.btn')].filter(b => cleanSpeech(b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '')).includes('旅行去')); if (b.length !== 1 || !b[0].querySelector('img,svg,em-i')) return false; b[0].click(); return true; }), N + ':主畫面有「旅行去!」,有圖示'); await pg.waitForTimeout(500);
+        ok(await pg.evaluate(() => !!document.querySelector('.tr-cards')), N + ':按下去先選行程');
         // 有害蟲的景點:第一次演、之後不演、看得到觀察紀錄
         await pg.evaluate(() => { dirOpenPick = () => 'free'; window.__dlg = []; const d = dialog; dialog = function (l, cb) { __dlg.push(...l.map(x => x[2])); return d(l, cb); }; window.__arr = 0; const a = arrival; arrival = function (l, cb) { const n = (S.arrive || { ids: [] }).ids.length; a(l, cb); if (S.arrive.ids.length > n) __arr++; }; runLevel(LOCS.find(l => l.id === 'chishang')); });
         const skip = () => pg.evaluate(() => { const b = [...document.querySelectorAll('.btn')].find(b => b.textContent.includes('下') && b.textContent.includes('車')); if (b) b.click(); });
@@ -216,8 +217,8 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
         }); ok(!r.length, N + ':自己設計一張不會蓋掉舊的,寄出去隔天有回信,主畫面信封不擋東西 ' + r.join('|'));
         // 收藏頁:拿到的可以自己設計、以前上色的照樣能改
         r = await pg.evaluate(async () => { const o = [], l = L('chishang'); S.cards = { scene_chishang: { t: '舊', svg: '<g/>', st: {}, v: 2 } }; home(); editCard('scene_chishang'); await w8(150); if (!/繼續編輯/.test(T(document.querySelector('.title').textContent))) o.push('舊的不能改'); S.cards.mine_chishang = { t: '新', svg: '<g/>', st: {}, v: 2 }; editCard('mine_chishang'); await w8(150); if (!/繼續編輯/.test(T(document.querySelector('.title').textContent))) o.push('自己設計的不能改'); home(); const fr = L('oldst').friends[0]; S.friends = [fr]; S.stickers = {}; introduce(fr); const b = [...document.querySelectorAll('.overlay .pf .btn')].find(b => /幫牠上色/.test(T(b.textContent))); if (!b) o.push('沒有補上色'); document.querySelectorAll('.overlay').forEach(e => e.remove()); return o; }); ok(!r.length, N + ':以前上色的、自己設計的都能繼續改 ' + r);
-        // 紀念章:任意 3 件不同的事
-        r = await pg.evaluate(() => { const l = L('oldst'); S.stamps = []; S.played = { oldst: ['quiz'] }; S.did = {}; dirDid(l, 'meet'); const a = S.stamps.length; dirDid(l, 'meet'); const b = S.stamps.length; dirDid(l, 'card'); const c = S.stamps.join(); dirDid(l, 'sig'); return [a, b, c, S.stamps.length].join(); }); ok(r === '0,0,oldst,1', N + ':做 3 件不同的事得到紀念章,不重複給 ' + r);
+        // 紀念章:到了就蓋章(tripdiary.js stampGo),做事情不再送章
+        r = await pg.evaluate(() => { const l = L('oldst'); S.stamps = []; S.played = { oldst: ['quiz'] }; S.did = {}; ['meet', 'card', 'sig'].forEach(k => dirDid(l, k)); const a = S.stamps.length; stampGo(l); stampGo(l); return [a, S.stamps.join()].join(); }); ok(r === '0,oldst', N + ':到了就有紀念章,不重複給 ' + r);
         }
         if (part === 3) {
         // 招牌玩法
@@ -288,13 +289,19 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
       ok(F.join() === 'yehliu_1_book.webp,yehliu_2_book.webp,yehliu_3_book.webp' && kb.every(k => k >= 400 && k <= 1024), '全景圖 3 張(繪本感),每張 0.4~1 MB:' + F.map((f, i) => f.slice(7, 8) + ' ' + kb[i].toFixed(0) + 'KB').join('、'));
     },
 
+    async trip() {
+      const D = path.join(__dirname, 'trip_test'), want = process.argv.slice(3), q = fs.readdirSync(D).filter(f => f !== 'lib.js' && (!want.length || want.includes(f.slice(0, -3))));
+      const one = async () => { for (let f; (f = q.shift());) await new Promise(r => require('child_process').execFile(process.execPath, [path.join(D, f)], { maxBuffer: 1e8 }, (e, out) => { console.log(out.trim()); if (e) bad++; r(); })); };
+      await Promise.all([one(), one(), one()]);
+    },
+
     async fps() {
       const [pg, , cx] = await open();
       const r = await pg.evaluate(async () => { panoView(LOCS.find(l => l.id === 'yehliu')); while (!(PANO_V && PANO_V.ready && PANO_V.frames)) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 800)); const g = document.querySelector('#pcv').getContext('webgl'), x = g.getExtension('WEBGL_debug_renderer_info'); PANO_V.spin = .03; PANO_V.wake(); const n = PANO_V.frames, t = performance.now(); await new Promise(r => setTimeout(r, 5000)); const f = (PANO_V.frames - n) / (performance.now() - t) * 1000; PANO_V.spin = 0; return { f, gpu: x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?', w: document.querySelector('#pcv').width }; });
       console.log(`全景轉動時 ${r.f.toFixed(1)} FPS(畫布寬 ${r.w};${r.gpu})`); await cx.close();
     }
   };
-  try { if (only) await T[only](); else { await Promise.all([T.data(), T.save(), T.flow(), T.meet()]); await Promise.all([T.dir(), T.pano()]); await T.fps(); } }
+  try { if (only) await T[only](); else { await Promise.all([T.data(), T.save(), T.flow(), T.meet()]); await Promise.all([T.dir(), T.pano()]); await T.trip(); await T.fps(); } }
   catch (e) { ok(false, '測試中斷:' + (e.stack || e).toString().slice(0, 600)); }
   await br.close(); srv.close(); console.log(bad ? `有問題 ${bad} 項` : 'ALL OK'); process.exit(bad ? 1 : 0);
 })();
