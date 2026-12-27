@@ -135,7 +135,7 @@ const HOLE3D = (() => {
         const sp3 = len(b.v); if (sp3 > R.VMAX) b.v = b.v.map(v => v * R.VMAX / sp3);
         const list = hard.concat(shut(), S.B.filter(o => o !== b && o.kind === 'box' && !o.held).map(o => rect(o)), open() ? both().filter(h => b.lid[h.c]).map(tun) : []); b.gnd = false;
         for (const i of [0, 2, 1]) { const was = rect(b), d = b.v[i] * DT; b.p[i] += d; for (const r of list) if (hit(rect(b), r) && !hit(was, r)) { b.p[i] = d > 0 ? r[i] - s : r[i + 3] + s; if (i === 1 && d < 0) b.gnd = true; b.v[i] = 0; } }
-        if (open()) through(b); const F = [-1, 1].every(x => [-1, 1].every(z => hard.some(r => inR([b.p[0] + x * s * .9, b.p[1] - s - .03, b.p[2] + z * s * .9], r)))), trap = L.trap && inR(b.p, L.trap) && b.gnd;
+        if (open()) through(b); const F = [-1, 1].every(x => [-1, 1].every(z => hard.some(r => inR([b.p[0] + x * s * .9, b.p[1] - s - .03, b.p[2] + z * s * .9], r)))), trap = L.trap && inR(b.p, L.trap);
         const low = eel && b.gnd && !(open() && both().some(h => h.n[1] > 0 && inside(b.p, h))) && ray(b.p, DN, hard); b.brink = !!low && low.t > s + 2;      // 身體探出懸崖邊:慢下來,有時間往下看
         b.stuck = trap ? (b.stuck || 0) + 1 : 0; if (b.stuck > 100 || (L.pit || []).some(r => inR(b.p, r)) || b.p.some((v, i) => v < -1.5 || v > L.size[i] + 1.5)) back(b); else if (eel && b.gnd && !b.out && !trap && F) b.safe = { p: b.p.slice(), k: b.k };
       }

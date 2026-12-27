@@ -17,6 +17,8 @@ function rule(ok) {
   }
   // 從深洞掉下去,從牆上飛出來:掉多快就飛多快,0.32 秒後站直
   const S = G.make(LV[1]), p = G.play(S, LV[1].sol); while (p.i < 3) p.tick(); let v0; while (!S.passN) { v0 = len(S.get('a').v); p.tick(); } ok(Math.abs(len(S.get('a').v) - v0) < .4 && v0 > 18, `進去 ${v0.toFixed(1)},出來 ${len(S.get('a').v).toFixed(1)}`); ok(S.get('a').turn, '剛出來時是歪的'); for (let k = 0; k < 40; k++) S.step(); ok(!S.get('a').turn, '站直了');
+  // 深洞底下出不來:站著、一直跳、亂走,都要很快送回上面(2026-12-27 孩子一直跳,計時一直歸零,關在白色的洞底)
+  for (const [n, I] of [['站著', () => ({})], ['一直跳', t => ({ j: t % 20 < 10 ? 1 : 0 })], ['邊走邊跳', t => ({ x: Math.sin(t / 50), y: 1, j: t % 20 < 10 ? 1 : 0 })]]) { const Q = G.make(LV[1]), b = Q.get('a'); Q.step(); b.p = [4, .45, 6]; let t = 0; while (b.p[1] < 8 && t < 1200) Q.step(I(t++)); ok(t < 180, `深洞底下${n}:${(t / 120).toFixed(1)} 秒才回到上面`); }
   // 退一步
   const U = G.make(LV[0]); U.look(Math.PI, 0); ok(U.tap('b') === '' && U.holes.b, '開洞'); U.undo(); ok(!U.holes.b && !U.hist.length, '退一步'); U.look(Math.PI / 2, 0); ok(U.tap('b') === 'far', '不是白牆不能開');
 }

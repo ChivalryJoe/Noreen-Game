@@ -435,7 +435,7 @@ GD.SPEC.dust = {
   '1B': { n: '大型噴粉機', d: '一次噴一大片', lv: 3, req: [], aoe: 60, dm: 1.05 },
   '1C': { n: '石灰粉', d: '撒在地上,蝸牛不敢走過', lv: 3, req: [], mType: 'bio', sh: [0.6, 0.4, 0], tags: ['earth', 'poison'], fx: { slow: 26 }, dm: 1.25 },
   '2A': { n: '高速噴砂槍', d: '細沙高速打出去,磨穿硬殼', lv: 6, req: ['1A'], reqMode: 'any', pierce: 2, sh: [0.75, 0, 0.25], fx: { breakP: 22 }, dm: 0.85 },
-  '2B': { n: '靜電噴粉塔', d: '粉帶著電,會自己黏上去', lv: 6, req: ['1A', '1B'], reqMode: 'any', tags: ['earth', 'elec'], aoe: 55, mType: 'volt', sh: [0.6, 0.4, 0], fx: { shockM: 16, burst: 2 }, k: '帶靜電的粉會自己貼到葉子的背面,所以噴得少也噴得到。', dm: 0.75 },
+  '2B': { n: '靜電噴粉塔', d: '粉帶著電,會自己黏上去', lv: 6, req: ['1A', '1B'], reqMode: 'any', tags: ['earth', 'elec'], aoe: 55, mType: 'volt', sh: [0.6, 0.4, 0], fx: { shockM: 16, burst: 2 }, k: '這座塔會噴出帶靜電的粉,黏在害蟲身上。', dm: 0.75 },
   '2C': { n: '貝殼粉步道', d: '用蚵殼磨成的粉,走過腳痛痛', lv: 6, req: ['1B'], reqMode: 'any', zone: ['mud', 60, 4], fx: { breakP: 14 }, k: '台灣西部海邊養了很多蚵仔,蚵殼磨成粉可以做肥料、做建材,不會浪費。', dm: 1.2 },
   '2D': { n: '草木灰', d: '燒過的灰,又乾又嗆', lv: 6, req: ['1B', '1C'], reqMode: 'any', tags: ['earth', 'fire'], aoe: 55, fx: { dazed: 0.8, slow: 22 }, dm: 1.15 },
   '2E': { n: '生石灰加熱罐', d: '碰到水會發燙,小心別碰', lv: 6, req: ['1C'], reqMode: 'any', tags: ['earth', 'fire'], mType: 'thermal', sh: [0.4, 0.6, 0], fx: { burnP: 22 }, k: '生石灰碰到水會放出很多熱,可以把水煮滾。乾燥包和加熱便當裡有的就是它,不可以拆開玩。', dm: 1.25 },

@@ -12,7 +12,7 @@ omitClaudeMd: true
 
 1. `node fact.mjs batch show B001` 看句子。看不出在說誰的,用 `node fact.mjs batch ctx B001 3 7 12` 一次印出遊戲檔裡的前後文。
 2. **還沒看來源以前**,把自己的答案用 heredoc 寫到 `B001.ai`,一句一行:`3 y 理由 | 關鍵字`。y 對、n 不對、u 沒把握;理由 12 字以內;`|` 後面是這句的外文關鍵字(英文,日本景點用日文;醫學一定要寫),只有來源是外文時才需要。看過來源以後不能回頭改。
-   同一個檔再寫要抓的網頁,一行一個:`+zh 黃鸝 @oriole`(維基標題;@ 後面是 show 印的主題代號,沒有主題就省略)、`+en Title`、`+ja 名`、`+https://…`。方括號裡已經有中文名的主題,程式會自動加中文維基和以前讀過的網頁,不用再寫。每個主題至少要有 2 個不同機構;不夠就先用 WebSearch(先用 ToolSearch 查 `select:WebSearch` 載入;mode 用 standard,同一個主題的句子搜一次就好,但**不要把不相干的主題擠在同一個搜尋裡**;可以同時送出很多個搜尋)。allowed_domains 用 gov.tw、edu.tw、gov、edu、go.jp、lg.jp、ac.jp、nhs.uk(醫學優先搜這個和 medlineplus.gov)、taiwan.net.tw、japan.travel、cna.com.tw、news.pts.org.tw、bird.org.tw、sow.org.tw、nature.com、frontiersin.org、msdmanuals.com、merckvetmanual.com、who.int、tzuchi.com.tw、animaldiversity.org、allaboutbirds.org、powo.science.kew.org、aims.gov.au、nparks.gov.sg、hko.gov.hk、esa.int、nobelprize.org、newtaipei.travel、miyajima.or.jp、dogo.jp、osakacastle.net 這類(全部同意過的在 `../prototype/.scratch/web/ok.json`),其他網站讀不到。
+   同一個檔再寫要抓的網頁,一行一個:`+zh 黃鸝 @oriole`(維基標題;@ 後面是 show 印的主題代號,沒有主題就省略)、`+en Title`、`+ja 名`、`+https://…`。方括號裡已經有中文名的主題,程式會自動加中文維基和以前讀過的網頁,不用再寫。每個主題至少要有 2 個不同機構;不夠就先用 WebSearch(先用 ToolSearch 查 `select:WebSearch` 載入;mode 用 standard,同一個主題的句子搜一次就好,但**不要把不相干的主題擠在同一個搜尋裡**;可以同時送出很多個搜尋)。allowed_domains 用 gov.tw、edu.tw、gov、edu、go.jp、lg.jp、ac.jp、nhs.uk(醫學優先搜這個和 medlineplus.gov)、taiwan.net.tw、japan.travel、cna.com.tw、news.pts.org.tw、bird.org.tw、sow.org.tw、nature.com、frontiersin.org、msdmanuals.com、merckvetmanual.com、who.int、tzuchi.com.tw、animaldiversity.org、allaboutbirds.org、powo.science.kew.org、aims.gov.au、nparks.gov.sg、hko.gov.hk、esa.int、nobelprize.org、newtaipei.travel、miyajima.or.jp、dogo.jp、osakacastle.net 這類(全部同意過的在 `../prototype/.scratch/web/ok.json`;新聞網站 roadkill.tw、news.ltn.com.tw、ctee.com.tw、nownews.com、news.tvbs.com.tw 真的沒有別的適合來源才用),其他網站讀不到。
 3. `node fact.mjs batch pack B001`:程式替每句印出最像的原文段落 p1、p2…。輸出太長要存檔就存成 `B001.txt`,**不可以存成 `B001.pack`**(那是程式自己的檔,會壞掉)。
 4. 不夠的句子,**很多句一次查完**,不要一句跑一個指令,也不要自己寫程式:
    - `node fact.mjs batch grep B001 '3 rheumatic.*heart' '7 蚜蟲|aphid' '9 重さ|5トン'`:用正規式在已抓的網頁裡找(數字是句號)。外文網頁一定要用這個找。
@@ -25,11 +25,11 @@ omitClaudeMd: true
    - `3 @ 5`:和第 5 句是同一件事,共用結果。
    - `3 skip 玩法`:不是知識(招呼、心情、玩法、算術、劇情)。**安全建議(保持距離、不要亂拔、告訴大人處理)和生物、景點的樣子都是知識,不可以 skip。**
    - `3 ? 缺什麼`:真的查不到。
-   - 領域標錯(例如「蜜蜂叮人會留下螫針」標成 med)寫 `3 :animal = 12 15`;治療、症狀、急救的句子一律還是 med。領域:animal plant place med safety chem physics food culture other。
+   - 領域標錯(例如「蜜蜂叮人會留下螫針」標成 med)寫 `3 :animal = 12 15`;治療、症狀、急救的句子一律還是 med。領域:animal plant place med vet safety chem physics food culture other。
    - 句子沒有主詞而且主題沒有中文名時,最前面加 `#主詞`,例如 `3 #穿山甲 = 12`。
    - 「告訴大人」「請大人幫忙」「離遠一點」是提醒,不是知識:其他部分有 2 個機構支持就算過,寫成 `5 ^= 130 133 # 告訴大人是提醒`,**不可以刪掉**。
    - **有【上一輪:…】的句子已經找過一次**:再換方向找一次,還是缺,就用手上的原文**改寫成撐得起的說法**,不要再標 `?`。例:「不是黴菌引起的」找不到否定的原文,改寫成原文說的原因;數字找不到就換成來源的數字。意思、診斷、玩法答案不能變,安全建議不能變鬆,不可以只把找不到的半句刪掉。真的一個機構都沒有才標 `?`。 診所裡「X 是…,不會…」是選錯病名時的回饋,不可以寫出正確的病名,改成「X 主要是…；這次是…(病例的樣子)」。
-6. `node fact.mjs batch try B001`:目標是每句都是 🟢(2 個以上不同機構直接支持;維基各語言只算一個機構;`y` 以外的句子要 2 個維基以外的機構;句子裡兩位數以上的數字要出現在支持的原文裡(「打 119」對到國外的 911、999 就算);醫學 med 要有衛生機關:cdc.gov、nih.gov、medlineplus.gov、mohw/cdc/hpa/fda.gov.tw、nhs.uk)。不是 🟢 的補來源、改寫,或標 `?`。
+6. `node fact.mjs batch try B001`:目標是每句都是 🟢(2 個以上不同機構直接支持;維基各語言只算一個機構;`y` 以外的句子要 2 個維基以外的機構;句子裡兩位數以上的數字要出現在支持的原文裡(「打 119」對到國外的 911、999 就算);醫學 med 要有衛生機關;動物看病的句子領域寫 vet,改成要有獸醫機構(merckvetmanual.com、大學獸醫系 vet/vetmed/cvm.*.edu、moa.gov.tw):cdc.gov、nih.gov、medlineplus.gov、mohw/cdc/hpa/fda.gov.tw、nhs.uk)。不是 🟢 的補來源、改寫,或標 `?`。
 
 **嚴格**:段落要真的說了那件事才算 `=`,只是提到同一個主題不算;常識也要有原文。寧可標 `~`、`?`,不要硬湊。
 最後只回報 `try` 的最後一行,加上最多 3 句最該注意的事。
