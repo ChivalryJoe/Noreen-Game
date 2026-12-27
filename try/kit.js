@@ -155,7 +155,7 @@ function puff(x, y, svg, n = 6, r = 70) { for (let i = 0; i < n; i++) { const e 
 
 /* ---------- 存檔、背包 ---------- */
 const SAVE_KEY = 'try_save_v1'; let T;
-const T0 = () => ({ v: 1, day: 1, money: 60, zy: 0, mute: 0, eel: 'a', bag: {}, craft: [], wear: {}, seen: {} });
+const T0 = () => ({ v: 1, day: 1, money: 60, zy: 1, mute: 0, eel: 'a', bag: {}, craft: [], wear: {}, seen: {} });
 let saveTm; const save = () => { clearTimeout(saveTm); saveTm = setTimeout(saveNow, 300); }, saveNow = () => { clearTimeout(saveTm); try { localStorage.setItem(SAVE_KEY, JSON.stringify(T)); } catch (e) { } };
 function loadT() { let d = null; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { } T = Object.assign(T0(), d && d.v === 1 ? d : {}); ZY_ON = !!T.zy; setMute(!!T.mute); Object.values(PAGE).forEach(p => p.init && p.init()); }
 // 東西都登記在 ITEM(art.js):ITEM.corn = { n:'玉米', k:'food', ic:'<svg…>' }。k:food 食材、seed 種子、mat 手作材料、fun 紀念品
