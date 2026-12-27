@@ -6,6 +6,8 @@
 |---|---|
 | 每次都要遵守的規範 | `../AGENTS.md` |
 | 寫程式的慣例和陷阱 | `conventions.md` |
+| commit、推送、發版 | `release.md` |
+| 查資料、開網頁 | `web-lookup.md` |
 | 重構 | `refactor.md` |
 | 選測試、跑測試 | `tests.md`（或直接 `node tools/mod.js test --run`） |
 | 模組怎麼分、哪些能單獨打包販售 | `modularity.md`、`modules/` |

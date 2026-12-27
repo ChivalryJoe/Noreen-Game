@@ -127,7 +127,7 @@ OB.SP = {
   owl: { n: '領角鴞', f: 'owl', v: ['night', 'low', 'one', 'talk'], call: ['C', [0]] },
   sparrow: { n: '麻雀', f: 'mochi', v: ['day', 'high', 'chirp', 'talk'], call: ['G', [0, .4, 1.1]] },
 
-  spotFrog: { n: '斑腿樹蛙', inv: 1, v: ['pad', 'dots', 'soft', 'none', 'brown'], know: '斑腿樹蛙是外來種,大腿內側是黑底白點。牠 2006 年在台中被發現,後來擴散到很多縣市,會和長得很像的布氏樹蛙競爭。' },
+  spotFrog: { n: '斑腿樹蛙', inv: 1, v: ['pad', 'dots', 'soft', 'none', 'brown'], know: '斑腿樹蛙是外來種,大腿內側是黑底白點。牠 2006 年在台灣被發現,後來擴散到很多縣市,會和長得很像的布氏樹蛙競爭。' },
   netFrog: { n: '布氏樹蛙', v: ['pad', 'net', 'soft', 'none', 'brown'], know: '布氏樹蛙是台灣原生種,大腿內側是白底黑網。背上的花紋兩種都可能有,所以要看大腿。叫聲也不同:牠是一下一下的「答、答、答」。' },
   blackToad: { n: '黑眶[ㄎㄨㄤ]蟾蜍', v: ['bare', 'plain', 'ridge', 'long', 'brown'], know: '黑眶[ㄎㄨㄤ]蟾蜍是台灣原生種,眼睛周圍有黑色的稜線,像戴了黑框眼鏡。牠常常出現在平地的農田和校園。' },
   mtToad: { n: '盤古蟾蜍', v: ['bare', 'plain', 'soft', 'long', 'brown'], know: '盤古蟾蜍是台灣特有種,全世界只有台灣有。牠也有長橢圓形的毒腺,外側是黑色的,但是頭上沒有黑色的稜線。' },
