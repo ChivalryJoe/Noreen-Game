@@ -1,6 +1,9 @@
 // 遊戲裡看到的介紹、題目、條件,要和查證過的版本(31ed209)一樣;有改過的一定要列在 CHG,寫原因
 const { execFileSync } = require('child_process'), vm = require('vm'), fs = require('fs'), path = require('path'), { run } = require('./lib');
-const BASE = '31ed209', CHG = {};      // { 'loc:景點 id' | 'q:題目開頭' | 'feat:景點 id': '原因' }
+const BASE = '31ed209', CHG = {
+  'loc:izumo': '大草繩的重量:島根縣寫 4.4 公噸,國土交通省寫 5.2 公噸,改寫「好幾公噸」',
+  'q:以前人們把釧路川的一段拉直': '研究說是泥沙讓赤楊林變大,不是草長不好',
+};      // { 'loc:景點 id' | 'q:題目開頭' | 'feat:景點 id': '原因' }
 run('text', async ({ open, ok, root }) => {
   const old = f => execFileSync('git', ['show', BASE + ':./' + f], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }).replace(/\r\n/g, '\n');
   const o = JSON.parse(vm.runInNewContext(old('triptext.js') + '\n;JSON.stringify({ L: TT_LOC, Q: TT_Q })'));

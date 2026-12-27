@@ -11,22 +11,22 @@ omitClaudeMd: true
 
 1. `node fact.mjs batch show B001` 看句子。看不出在說誰的,用 `node fact.mjs batch ctx B001 3 7 12` 一次印出遊戲檔裡的前後文。
 2. **還沒看來源以前**,把自己的答案用 heredoc 寫到 `B001.ai`,一句一行:`3 y 理由 | 關鍵字`。y 對、n 不對、u 沒把握;理由 12 字以內;`|` 後面是這句的外文關鍵字(英文,日本景點用日文;醫學一定要寫),只有來源是外文時才需要。看過來源以後不能回頭改。
-   同一個檔再寫要抓的網頁,一行一個:`+zh 黃鸝 @oriole`(維基標題;@ 後面是 show 印的主題代號,沒有主題就省略)、`+en Title`、`+ja 名`、`+https://…`。方括號裡已經有中文名的主題,程式會自動加中文維基和以前讀過的網頁,不用再寫。每個主題至少要有 2 個不同機構;不夠就先用 WebSearch(先用 ToolSearch 查 `select:WebSearch` 載入;mode 用 standard,同一個主題的句子搜一次就好,但**不要把不相干的主題擠在同一個搜尋裡**;可以同時送出很多個搜尋)。allowed_domains 用 gov.tw、edu.tw、gov、edu、go.jp、lg.jp、ac.jp、taiwan.net.tw、japan.travel、cna.com.tw、news.pts.org.tw、bird.org.tw、sow.org.tw、nature.com、frontiersin.org 這類,其他網站讀不到。
-3. `node fact.mjs batch pack B001`:程式替每句印出最像的原文段落 p1、p2…。
+   同一個檔再寫要抓的網頁,一行一個:`+zh 黃鸝 @oriole`(維基標題;@ 後面是 show 印的主題代號,沒有主題就省略)、`+en Title`、`+ja 名`、`+https://…`。方括號裡已經有中文名的主題,程式會自動加中文維基和以前讀過的網頁,不用再寫。每個主題至少要有 2 個不同機構;不夠就先用 WebSearch(先用 ToolSearch 查 `select:WebSearch` 載入;mode 用 standard,同一個主題的句子搜一次就好,但**不要把不相干的主題擠在同一個搜尋裡**;可以同時送出很多個搜尋)。allowed_domains 用 gov.tw、edu.tw、gov、edu、go.jp、lg.jp、ac.jp、nhs.uk(醫學優先搜這個和 medlineplus.gov)、taiwan.net.tw、japan.travel、cna.com.tw、news.pts.org.tw、bird.org.tw、sow.org.tw、nature.com、frontiersin.org、msdmanuals.com、merckvetmanual.com、who.int、tzuchi.com.tw、animaldiversity.org、allaboutbirds.org、powo.science.kew.org、aims.gov.au、nparks.gov.sg、hko.gov.hk、esa.int、nobelprize.org、newtaipei.travel、miyajima.or.jp、dogo.jp、osakacastle.net 這類(全部同意過的在 `../prototype/.scratch/web/ok.json`),其他網站讀不到。
+3. `node fact.mjs batch pack B001`:程式替每句印出最像的原文段落 p1、p2…。輸出太長要存檔就存成 `B001.txt`,**不可以存成 `B001.pack`**(那是程式自己的檔,會壞掉)。
 4. 不夠的句子,**很多句一次查完**,不要一句跑一個指令,也不要自己寫程式:
    - `node fact.mjs batch grep B001 '3 rheumatic.*heart' '7 蚜蟲|aphid' '9 重さ|5トン'`:用正規式在已抓的網頁裡找(數字是句號)。外文網頁一定要用這個找。
    - `node fact.mjs batch more B001 '3 關鍵字 +https://… +https://…' '7 關鍵字 +https://…'`:加新網頁再找,很多句一次寫完。
-   - 還是沒有才 WebSearch。一句最多試 2 輪,不行就標 `?`。
+   - 還是沒有才 WebSearch。一句最多試 2 輪,不行才標 `?`。**標 `?` 以前,那一句一定要真的單獨搜過**(中文搜 gov.tw、edu.tw,英文搜 gov、edu,各一次);主題很雜的批,第一次就每句各搜一次、全部同時送出。讀不到的(PDF、403、陌生網站)直接換別的來源,不要重試。
 5. 判斷寫到 `B001.out`,一句一行:
    - `3 = 12 15+16`:p12 直接支持整句;同一頁的 p15 加 p16 合起來支持整句。前面加 `~` 是只支持一部分,加 `!` 是說法相反(**看到相反的一定要寫**)。
    - `3 > 新句子 = 12 15 # 為什麼改`:原句不對、說太滿、或只查得到一部分,改成來源撐得起的說法。只動有問題的地方,保留語氣、標點和角色口吻。**不可以把查不到的那一半刪掉了事**:先拆開查(`&`),還是缺就標 `?`,留給下一輪;只有來源說它不對、或說太滿,才改。問答題寫成 `問→答`。自己沒把握時用 `>?`。
    - `3 & 急救用的吸入藥要隨身帶著 = 12 15 & 每天保養的藥沒有不舒服也要用 = 24 42`:一句話講了兩三件事、沒有網頁一次講完時,**拆開來各找 2 個機構**,遊戲句子不用改。每段寫成看得懂的完整短句,合起來要涵蓋整句的意思(原句說「所以」的因果也要在其中一段裡)。改寫後再拆:`3 > 新句子 & 小句 = … & 小句 = …`。
    - `3 @ 5`:和第 5 句是同一件事,共用結果。
-   - `3 skip 玩法`:不是知識(招呼、心情、玩法、算術、提醒語、劇情)。
+   - `3 skip 玩法`:不是知識(招呼、心情、玩法、算術、劇情)。**安全建議(保持距離、不要亂拔、告訴大人處理)和生物、景點的樣子都是知識,不可以 skip。**
    - `3 ? 缺什麼`:真的查不到。
    - 領域標錯(例如「蜜蜂叮人會留下螫針」標成 med)寫 `3 :animal = 12 15`;治療、症狀、急救的句子一律還是 med。領域:animal plant place med safety chem physics food culture other。
    - 句子沒有主詞而且主題沒有中文名時,最前面加 `#主詞`,例如 `3 #穿山甲 = 12`。
-6. `node fact.mjs batch try B001`:目標是每句都是 🟢(2 個以上不同機構直接支持;維基各語言只算一個機構;`y` 以外的句子要 2 個維基以外的機構;句子裡兩位數以上的數字要出現在支持的原文裡;醫學 med 要有衛生機關:cdc.gov、nih.gov、medlineplus.gov、mohw/cdc/hpa/fda.gov.tw)。不是 🟢 的補來源、改寫,或標 `?`。
+6. `node fact.mjs batch try B001`:目標是每句都是 🟢(2 個以上不同機構直接支持;維基各語言只算一個機構;`y` 以外的句子要 2 個維基以外的機構;句子裡兩位數以上的數字要出現在支持的原文裡;醫學 med 要有衛生機關:cdc.gov、nih.gov、medlineplus.gov、mohw/cdc/hpa/fda.gov.tw、nhs.uk)。不是 🟢 的補來源、改寫,或標 `?`。
 
 **嚴格**:段落要真的說了那件事才算 `=`,只是提到同一個主題不算;常識也要有原文。寧可標 `~`、`?`,不要硬湊。
 最後只回報 `try` 的最後一行,加上最多 3 句最該注意的事。
