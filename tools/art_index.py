@@ -3,6 +3,7 @@
 用法:python3.12 tools/art_index.py(要有 Pillow;約半分鐘)。母檔不在 git 裡;沒有母檔時不轉檔,只照現有的 WebP 重做 artindex.js
 新增或刪除圖片之後跑一次。交件的 PNG 是母檔,遊戲不直接讀(一張 1~3 MB,iPad 一次列很多張會撐不住):
   img/friends_color/<id>.png   → img/friends/<id>.webp(512×512,背景透明)
+  img/pests_color/<id>.png     → img/pests/<id>.webp(512×512,背景透明;「要小心的生物」和觀察紀錄用,14 種都有,不列進 artindex.js)
   img/postcards_color/<id>.png → img/postcards/<id>.webp(960×640)
 """
 import os
@@ -22,7 +23,7 @@ def to_webp(src: str, dst: str, size: tuple[int, int]) -> None:
 
 
 jobs = []
-for master, out, size in (('img/friends_color', 'img/friends', (512, 512)), ('img/postcards_color', 'img/postcards', (960, 640))):
+for master, out, size in (('img/friends_color', 'img/friends', (512, 512)), ('img/pests_color', 'img/pests', (512, 512)), ('img/postcards_color', 'img/postcards', (960, 640))):
     os.makedirs(os.path.join(root, out), exist_ok=True)
     jobs += [(f'{master}/{i}.png', f'{out}/{i}.webp', size) for i in ids(master, '.png')]
 for j in jobs:

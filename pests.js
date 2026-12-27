@@ -204,7 +204,7 @@ runLevel = function (loc) {
 function pestLog(l) {
   const p = pestFor(l); if (!p) return;
   const N = pestNote(p, l), row = (t, x) => `<div class="row" style="display:block;font-size:24px;line-height:1.5"><b style="color:#8a5a1a">${zh(t)}</b><br>${zh(x)}</div>`;
-  overlay('觀察紀錄', `<div class="row" style="background:#fff7d6;gap:14px">${imgE('guard/pests/' + p.id + '.webp', 'width:110px;height:88px;object-fit:contain', p.em)}<div style="flex:1;min-width:0;font-size:28px">${zh(p.n)} <small style="color:#c0392b">${zh(p.kind)}</small><br><small>${zh('不一定每次都看得到。')}</small></div></div>`
+  overlay('觀察紀錄', `<div class="row" style="background:#fff7d6;gap:14px">${imgE('pests/' + p.id + '.webp', 'width:110px;height:88px;object-fit:contain', p.em)}<div style="flex:1;min-width:0;font-size:28px">${zh(p.n)} <small style="color:#c0392b">${zh(p.kind)}</small><br><small>${zh('不一定每次都看得到。')}</small></div></div>`
     + row('怎麼認', N[1]) + row('看到怎麼辦', N[2]) + row(['要小心', '害蟲'].includes(p.kind) ? '平常做什麼' : '為什麼會來到這裡', N[3]));
   SND.pop(); say(p.n + '。' + N[1] + N[2], 'guide');
 }
@@ -215,6 +215,6 @@ function pestBook() {
   const P = S.pests || {}, got = PESTS.filter(p => P[p.id]).length;
   overlay('要小心的生物', `<div class="row" style="background:#fff7d6;display:block;font-size:22px">${zh('這些生物不是朋友。遇到的時候:不要碰、離遠一點、告訴大人。')} ${zh(got + ' / ' + PESTS.length)}</div>` + PESTS.map(p => {
     const k = P[p.id];
-    return `<div class="row" style="display:block;${k ? '' : 'opacity:.5'}"><span style="font-size:44px">${k ? imgE('guard/pests/' + p.id + '.webp', 'width:84px;height:66px;object-fit:contain;vertical-align:middle', p.em) : '❔'}</span> ${zh(k ? p.n : '還沒遇到')} ${k ? `<small style="color:#c0392b">${zh(p.kind)}</small><div style="margin-top:4px">${zh(p.b)}</div><div style="margin-top:4px;color:#6b4a1a">${zh('怎麼認:' + pestNote(p)[1])}</div>` : `<div style="color:#8a6a2a">${zh('按「旅行去!」,有機會遇到')}</div>`}</div>`;
+    return `<div class="row" style="display:block;${k ? '' : 'opacity:.5'}"><span style="font-size:44px">${k ? imgE('pests/' + p.id + '.webp', 'width:84px;height:66px;object-fit:contain;vertical-align:middle', p.em) : '❔'}</span> ${zh(k ? p.n : '還沒遇到')} ${k ? `<small style="color:#c0392b">${zh(p.kind)}</small><div style="margin-top:4px">${zh(p.b)}</div><div style="margin-top:4px;color:#6b4a1a">${zh('怎麼認:' + pestNote(p)[1])}</div>` : `<div style="color:#8a6a2a">${zh('按「旅行去!」,有機會遇到')}</div>`}</div>`;
   }).join(''));
 }
