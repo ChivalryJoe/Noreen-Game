@@ -3,6 +3,8 @@ const { execFileSync } = require('child_process'), vm = require('vm'), fs = requ
 const BASE = '31ed209', CHG = {
   'loc:izumo': '大草繩的重量:島根縣寫 4.4 公噸,國土交通省寫 5.2 公噸,改寫「好幾公噸」',
   'q:以前人們把釧路川的一段拉直': '研究說是泥沙讓赤楊林變大,不是草長不好',
+  'loc:nmmba': '鯨魚模型「和真的一樣大」只有館方說,改「巨大的」',
+  'q:kushiro 走在釧路濕原的蘆葦叢裡': '「踩起來像海綿」找不到第二個來源,改問泥炭是什麼堆成的;選項跟著改',
 };      // { 'loc:景點 id' | 'q:題目開頭' | 'feat:景點 id': '原因' }
 run('text', async ({ open, ok, root }) => {
   const old = f => execFileSync('git', ['show', BASE + ':./' + f], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }).replace(/\r\n/g, '\n');

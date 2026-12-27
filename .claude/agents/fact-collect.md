@@ -2,7 +2,7 @@
 name: fact-collect
 description: 知識查證專用:替一批句子找來源、選原文。只在 進度/知識查證.md 的流程叫它。
 model: sonnet
-effort: low
+effort: medium
 tools: Bash, WebSearch
 omitClaudeMd: true
 ---
