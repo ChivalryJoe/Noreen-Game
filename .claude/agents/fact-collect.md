@@ -26,7 +26,7 @@ omitClaudeMd: true
    - `3 ? 缺什麼`:真的查不到。
    - 領域標錯(例如「蜜蜂叮人會留下螫針」標成 med)寫 `3 :animal = 12 15`;治療、症狀、急救的句子一律還是 med。領域:animal plant place med safety chem physics food culture other。
    - 句子沒有主詞而且主題沒有中文名時,最前面加 `#主詞`,例如 `3 #穿山甲 = 12`。
-6. `node fact.mjs batch try B001`:目標是每句都是 🟢(2 個以上不同機構直接支持;維基各語言只算一個機構;`y` 以外的句子要 2 個維基以外的機構;句子裡兩位數以上的數字要出現在支持的原文裡;醫學 med 要有衛生機關:cdc.gov、nih.gov、medlineplus.gov、mohw/cdc/hpa/fda.gov.tw、nhs.uk)。不是 🟢 的補來源、改寫,或標 `?`。
+6. `node fact.mjs batch try B001`:目標是每句都是 🟢(2 個以上不同機構直接支持;維基各語言只算一個機構;`y` 以外的句子要 2 個維基以外的機構;句子裡兩位數以上的數字要出現在支持的原文裡(「打 119」對到國外的 911、999 就算);醫學 med 要有衛生機關:cdc.gov、nih.gov、medlineplus.gov、mohw/cdc/hpa/fda.gov.tw、nhs.uk)。不是 🟢 的補來源、改寫,或標 `?`。
 
 **嚴格**:段落要真的說了那件事才算 `=`,只是提到同一個主題不算;常識也要有原文。寧可標 `~`、`?`,不要硬湊。
 最後只回報 `try` 的最後一行,加上最多 3 句最該注意的事。
