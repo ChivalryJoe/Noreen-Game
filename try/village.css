@@ -1,0 +1,95 @@
+/* 農牧園區 */
+.es-brand{display:flex;align-items:center;gap:22px;justify-content:center}
+.pg-ranch .eelp{position:relative}
+.es-brand>div{width:84px;height:142px;position:relative}.es-brand p{max-width:630px}
+.es-badge svg{width:48px;height:48px}
+.es-brand .vl-apron,.feel .vl-apron,.eelp .vl-apron{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.es-window .wb{padding:12px 22px}
+.es-tabs,.es-line,.es-meadow,.es-market{display:flex;gap:12px;align-items:center;justify-content:center}
+.es-tabs{height:75px;padding-right:55px}
+.es-tabs b{display:flex;align-items:center}.es-tabs svg{width:32px;height:32px}
+.es-body.scroll{height:596px;padding:0 8px}
+.es-line{min-height:90px;border-bottom:2px solid #efdfb8;justify-content:space-between}
+.es-line b{min-width:138px;max-width:245px;overflow-wrap:anywhere;font-size:21px}
+.es-line .vl-sign,.es-market .vl-sign,.es-poster .vl-sign{width:344px}
+.es-market{background:#feedd2;padding:8px;border-radius:20px}
+.es-pic svg{width:84px;height:80px}
+.es-box{display:flex;align-items:center;border:3px solid;border-radius:14px;padding:6px}
+.es-box svg{width:42px;height:45px}
+.es-poster{padding:30px;border:6px double #9a734a;border-radius:32px;text-align:center;background:linear-gradient(#bde9ff,#fff7de 65%,#c5e69d)}
+.es-poster .vl-sign{margin:auto}
+.es-layout{display:grid;grid-template-columns:545px 1fr;gap:18px;margin-top:12px}
+.es-grid{display:grid;gap:8px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,150px)}
+.es-cell{position:relative;border-radius:18px;border:4px solid #c89457;background:#ffe1ac;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+.es-cell span:first-child svg{display:block;width:52px;height:52px;margin:0 auto 5px}
+.es-cell i{position:absolute;top:4px;left:3px;font-style:normal}
+.es-cell.wet{background:#bef0f6;border-color:#358cab}.es-cell.pipe{border:5px dashed #358cab}
+.es-cell.selected{outline:5px solid #568e36}
+.es-side .bt{margin:6px}
+.es-meadow{height:126px;background:linear-gradient(#e0f5fc,#f1f9d8 calc(100% - var(--grass)),#acd877 calc(100% - var(--grass)));border-radius:24px;margin:10px auto;padding:8px}
+.es-meadow>div{width:270px;display:flex;justify-content:center}.es-meadow svg{width:84px;height:95px}
+.es-meadow b{max-width:190px;font-size:21px;overflow-wrap:anywhere}
+.es-window .bt:disabled,.vl-edit button:disabled{opacity:.5}
+.es-window .bt{white-space:normal;padding:4px 10px;font-size:20px;min-height:50px;line-height:1.2;max-width:190px;overflow-wrap:anywhere}
+/* 地圖與招牌 */
+.pg-home{background:radial-gradient(ellipse at 52% 13%,#fff6cf88,transparent 60%),linear-gradient(#96dce2,#6dc8db 68%,#45abc8)}
+.vl-land,.vl-sites{position:absolute;inset:0;width:100%;height:100%}
+.vl-walk{position:absolute;top:0;left:0;width:38px;height:52px;pointer-events:none}
+.vl-walk svg,.vl-pet svg,.vl-beds svg{width:100%;height:100%}
+.vl-beds{position:absolute;left:3px;top:68px;display:grid;grid-template-columns:repeat(3,18px);gap:1px;transform:skewY(12deg);padding:3px;background:#81563d;border-radius:7px;pointer-events:none}
+.vl-beds i{display:block;width:18px;height:13px;border-radius:3px;background:#c18554}
+.vl-pet{position:absolute;width:60px;height:57px;left:2px;top:49px;pointer-events:none}
+.vl-pet.pet1{left:auto;right:6px;top:51px;transform:scaleX(-1)}
+.vl-sites{pointer-events:none;isolation:isolate}
+.vl-hud,.vl-zoom,.vl-dock{position:absolute;display:flex;align-items:center;gap:10px;z-index:4}
+.vl-hud{top:9px;left:20px;right:20px}
+.vl-name{width:346px;height:82px;margin-right:auto}
+.vl-zoom{flex-direction:column;right:16px;top:210px}
+.vl-zoom .bt{width:82px;padding:0;font-size:22px}
+.vl-dock{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff8dfef;padding:10px 14px;border-radius:28px;box-shadow:0 5px 0 #285a6866;font-size:22px}
+.pg-home .hm-w{position:static;width:auto;height:58px;display:flex}
+.vl-site.hm-b,.vl-site.hm-b:active,.vl-ghost{position:absolute;transform:translate(-50%,-76%);width:236px;height:174px;border:0;box-shadow:none;background:none;overflow:visible;text-align:center}
+.vl-house{width:145px;height:118px;display:block;margin:auto;transform-origin:center bottom;transform:scale(var(--size,1));filter:drop-shadow(0 3px 0 #38462d33)}
+.vl-marker{position:absolute;transform:translate(-50%,-100%);width:218px;pointer-events:auto}
+.vl-marker .vl-sign{font-size:20px;height:72px;padding:0 9px}
+.vl-marker:after{content:"";display:block;margin:auto;width:8px;height:20px;background:#8d5934}
+.vl-ghost{pointer-events:none;opacity:.65}
+.vl-site:active .vl-house{translate:0 3px}
+.vl-sign{position:relative;display:flex;width:100%;height:76px;align-items:center;justify-content:center;gap:5px;filter:drop-shadow(0 3px 0 #49392a40);font-size:22px;font-weight:bold;line-height:1.12;padding:0 21px}
+.vl-sign>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.vl-mark{display:flex;flex:0 0 34px}.vl-mark svg{width:100%;height:34px}
+.vl-label{overflow-wrap:anywhere;min-width:0;text-align:center}
+.vl-site .vl-sign{margin-top:-14px;height:72px;font-size:20px;padding:0 13px}
+.vl-site .vl-mark{flex-basis:26px}
+.vl-sign.long .vl-mark{position:absolute;left:-4px;top:-9px;background:#fff8dc;border:2px solid currentColor;border-radius:50%;width:34px;height:34px}
+.vl-sign.long{font-size:20px;line-height:1.08}
+.vl-sign.long .vl-label{max-width:224px;text-wrap:balance}
+.vl-sign.long .zy{margin:0 .03em 0 0}
+.vl-title .zy,.fsub .tbt .zy{margin:0 .04em 0 0}
+.fsub .tbt{max-width:315px;white-space:normal;font-size:20px;line-height:1.1;overflow-wrap:anywhere}
+.pg-ranch .brg .cc:has(.zy){height:auto;min-height:236px}
+.pg-ranch .brg .cc>span:last-child{white-space:normal;overflow-wrap:anywhere;max-width:200px}
+.mng .mni b{font-size:20px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+.vl-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.vl-row{display:flex;gap:12px;align-items:center;height:90px}
+.vl-row>svg{width:44px}.vl-row>b{width:95px}.vl-row>div{width:302px}.vl-row .bt{padding:6px 12px}
+.vl-edit{display:grid;grid-template-columns:400px 1fr;gap:12px;margin:10px 0 20px}
+.vl-edit section{text-align:center}
+.vl-preview{height:318px;border:4px solid #d9c692;border-radius:32px;background:linear-gradient(#ace3ed,#f5f6ce 66%,#b3d977 66%,#85b66b);display:grid;justify-items:center;align-content:center}
+.vl-preview>svg{width:242px;height:194px}.vl-preview>div{width:350px;margin-top:-19px}
+.vl-edit .nm{margin:20px 0 10px}.vl-edit .nm input{width:302px;font-size:24px}
+.vl-opts>div{display:flex;align-items:center;gap:6px;height:76px;justify-content:flex-start}
+.vl-opts b{width:68px;font-size:20px}
+.vl-sign.shape5 .vl-mark{background:#fffeee;border:2px solid currentColor;border-radius:50%;padding:3px;flex-basis:44px}
+.vl-sign.mat2>svg{filter:drop-shadow(0 3px 0 #677580)}
+.vl-sign.mat1>svg{filter:drop-shadow(0 5px 0 #92867b)}
+.vl-sign.mat4{transform:rotate(-1deg)}
+.vl-opt{background:#fff;border:2px solid #dbc698;min-width:57px;min-height:54px;border-radius:16px;padding:3px;font-size:20px}
+.vl-opt svg{width:38px;display:block;margin:auto}.vl-opt[aria-pressed=true]{outline:4px solid #3c7660;box-shadow:inset 0 0 0 3px white}
+.vl-title{font-size:21px;max-width:278px;white-space:normal;line-height:1.1;cursor:pointer;overflow-wrap:anywhere;border-bottom:2px dashed #a27a48}
+.vl-estate.bt{font-size:20px;padding:4px 9px}
+.vl-spin{animation:vl-turn 12s linear infinite}
+.vl-claw{animation:vl-wave 3s ease-in-out infinite}
+@keyframes vl-turn{to{transform:rotate(360deg)}}
+@keyframes vl-wave{50%{translate:0 -6px}}
+@media(prefers-reduced-motion:reduce){.vl-spin,.vl-claw{animation:none}}

@@ -189,14 +189,14 @@
     async function chat(f) {
       if (!f) return; const old = f.st; if (f.hurt) return hurt(f); if (f.sos) return sos(f);
       f.st = 'stop'; f.a.b.classList.remove('wk'); f.a.set({ mood: 'happy', arm: 'wave' }); SND.pop(); f.a.hop(1); const W2 = who(f.id, 'happy'), nap = old === 'act' && f.ac === 'nap', back = () => { if (sc.isConnected) { f.st = old === 'act' ? 'act' : 'walk'; f.a.set({ mood: 'ok', arm: 'down' }); if (f.st === 'walk') f.a.b.classList.add('wk'); else { const X = ACTS[f.ac] || {}; f.a.set({ mood: X.mood || 'ok', arm: X.arm || 'down' }); f.t = Math.max(f.t, 2); } } };
-      let first = nap ? '呼……嗯？喔，是你呀，我剛剛夢到一塊好大的蛋糕。' : pick1(HI) + fresh(FOLK[f.id].p);
+      let first = nap ? '呼……嗯？喔，是你呀，我剛剛夢到一塊好大的蛋糕。' : (T.signs?.home && f.id===outOf(T.day)[0] ? '歡迎來到'+Places.name('home')+'！' : pick1(HI)) + fresh(FOLK[f.id].p);
       if (f.ask) { const D = JOB[f.ask], k = await talk(W2, [pick1(HI) + pick1(D.asks)], ['好啊，我來幫忙！', '等一下再說']); if (k === 0) return go('town', { job: f.ask, who: D.whos.includes(f.id) ? f.id : D.whos[0], from: 'ask' }); await talk(W2, '沒關係，你有空再來找我。'); return back(); }
       const mem = memory(f), op = ['你今天要做什麼？', mem.length ? '最近好嗎？' : '跟我說一件好玩的事', '下次再聊']; let k = await talk(W2, first, op);
       for (let i = 0; i < 3 && k !== 2; i++) k = await talk(W2, k === 0 ? f.say : fresh(mem.length ? mem : FOLK[f.id].p), i === 2 ? null : [op[0], op[1], op[2]].filter((_, q) => q !== 0 || k !== 0)).then(r => i === 2 ? 2 : k === 0 ? r + 1 : r);
       if (sc.isConnected) { f.a.say(pick1(BYE), 1600); back(); }
     }
     async function sos(f) { SND.pop(); const D = JOB[f.sos], k = await talk(who(f.id, 'sad'), pick1(D.sos), ['我來幫你！', '等我一下']); if (k === 0) go('town', { job: f.sos, who: D.whos.includes(f.id) ? f.id : D.whos[0], from: 'sos' }); }
-    async function hurt(f) { SND.pop(); const k = await talk(who(f.id, 'pain'), HURT_T[f.hurt], ['我陪你去診所', '等我一下']); if (k === 0) { s.hurt = 1; save(); go('clinic', { npc: f.id, id: f.hurt, back: 'town' }); } }
+    async function hurt(f) { SND.pop(); const k = await talk(who(f.id, 'pain'), HURT_T[f.hurt], ['我陪你去'+Places.name('clinic'), '等我一下']); if (k === 0) { s.hurt = 1; save(); go('clinic', { npc: f.id, id: f.hurt, back: 'town' }); } }
     // 寵物跟著主人走(剪好的造型)
     if (W.pet) { const o = by(W.pet.who) || F[0], pt = actor(L3, { pic: () => petArt(W.pet), r: 1, f: .95 }, o.x - 70, o.y + 6, 78); pt.e.style.pointerEvents = 'none'; loop(dt => { const hid = o.a.e.classList.contains('in'), tx = o.x - 72, v = 90 * dt, dx = tx - pt.x; pt.b.classList.toggle('wk', Math.abs(dx) > 6); if (Math.abs(dx) > 4) pt.at(pt.x + clamp(dx, -v, v), hid ? 480 : Math.min(560, o.y + 8)); }, sc); }
     F.forEach(f => { const h = f.i; if (f.st !== 'help' && Math.random() < .55) { arriveNow(f, h); } }); function arriveNow(f) { const q = SPOT[f.steps[f.i][0]]; if (ACTS[f.steps[f.i][1]].hide || q[2] && used(f).has(f.steps[f.i][0])) { f.st = 'walk'; f.a.b.classList.add('wk'); return; } f.x = q[0]; f.a.at(f.x, q[1]); arrive(f); } F.forEach(f => { if (f.st === 'act' && !f.ac) { f.st = 'walk'; f.a.b.classList.add('wk'); } });
@@ -215,7 +215,7 @@
   /* ---------- 告示牌、小本子 ---------- */
   function openBoard() {
     SND.pop(); const s = S(), d = T.day, L = board(d);
-    const W = tw({ t: '今天的告示', w: 900, h: 560, html: `<div class="nts">${L.map((id, i) => { const D = JOB[id], w = D.whos[hash(d, i) % D.whos.length], ok = s.board.ok.includes(id); return `<button class="nt n${i} ${ok ? 'ok' : ''}" data-j="${id}" data-w="${w}"><i class="pin"></i><div class="ntp">${JIC[id]}</div><b>${zh(D.n)}</b><div class="ntt">${zh(D.bill[hash(d, i + 7) % D.bill.length])}</div><div class="ntw"><span>${npc(w, { nobody: 1 })}</span>${zh(NPC[w].n)}</div>${ok ? `<div class="nok">${ICN.ok}</div>` : ''}</button>`; }).join('')}</div>` });
+    const W = tw({ t: Places.name('town')+'的告示', w: 900, h: 560, html: `<div class="nts">${L.map((id, i) => { const D = JOB[id], w = D.whos[hash(d, i) % D.whos.length], ok = s.board.ok.includes(id); return `<button class="nt n${i} ${ok ? 'ok' : ''}" data-j="${id}" data-w="${w}"><i class="pin"></i><div class="ntp">${JIC[id]}</div><b>${zh(D.n)}</b><div class="ntt">${zh(D.bill[hash(d, i + 7) % D.bill.length])}</div><div class="ntw"><span>${npc(w, { nobody: 1 })}</span>${zh(NPC[w].n)}</div>${ok ? `<div class="nok">${ICN.ok}</div>` : ''}</button>`; }).join('')}</div>` });
     $$('.nt', W.el).forEach(b => tap(b, () => { SND.pop(); if (b.classList.contains('ok')) { toast('這件事已經幫好了，謝謝你！'); return; } go('town', { job: b.dataset.j, who: b.dataset.w, from: 'board' }); }));
   }
   function openBook() { SND.pop(); const W = tw({ t: '全部的工作', w: 960, h: 680, html: `<div class="bks">${ORDER.map(id => `<button class="bkj" data-j="${id}"><span>${JIC[id]}</span><b>${zh(JOB[id].n)}</b></button>`).join('')}</div>` }); $$('.bkj', W.el).forEach(b => tap(b, () => { SND.pop(); go('town', { job: b.dataset.j, from: 'book' }); })); }
@@ -951,7 +951,7 @@
   /* ---------- 登記頁面 ---------- */
   const INIT = () => ({ done: {}, works: {}, rel: {}, seen: {}, said: [], board: null, last: null, hurt: 0 });
   PAGE.town = {
-    t: '小鎮打工', init() { const d = INIT(); T.town = Object.assign(d, T.town || {}); for (const k in INIT()) if (T.town[k] === undefined) T.town[k] = INIT()[k]; },
+    t: '小鎮萬事屋', init() { const d = INIT(); T.town = Object.assign(d, T.town || {}); for (const k in INIT()) if (T.town[k] === undefined) T.town[k] = INIT()[k]; },
     // arg:{ job, who, from } 直接開始一件工作;{ who }、{ at } 回到街上時看誰、看哪裡。沒有 arg 又有做到一半的工作(切換注音)→ 重新開始那一件
     open(sc, arg) { if (!arg && cur) arg = cur; if (arg && arg.job && JOB[arg.job]) return intro(sc, arg); openStreet(sc, arg || {}); },
     day() { cur = null; },
