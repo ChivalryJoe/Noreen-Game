@@ -53,7 +53,7 @@
   const lookOf = L => { const n = {}; let best = null; L.forEach(k => { const t = FA.MIX[k].to; n[t] = (n[t] || 0) + 1; if (!best || n[t] > n[best]) best = t; }); return best; };
 
   /* ---------- 存檔和小工具 ---------- */
-  const blank = sc => ({ crop: null, sc: sc || null }), stock = id => has(id) + F().shelf.filter(u => u.crop === id).length, growing = () => { const g = {}; F().plots.forEach(p => { if (p.crop) g[p.crop] = (g[p.crop] || 0) + 1; }); return g; };
+  const blank = sc => ({ crop: null, sc: sc || null }), stock = id => has(id) + F().shelf.filter(u => u.crop === id).length, growing = () => { const g = {}; Estate.areas().flatMap(([,row])=>row).forEach(p => { if (p.crop) g[p.crop] = (g[p.crop] || 0) + 1; }); return g; };
   const miss = () => missing(F().wish, stock);
   function planted(crop, gene) {
     const WK = Object.keys(FA.WEED), n = 2 + rnd(3), sp = shuf([[92, 590], [255, 470], [432, 612], [598, 452], [772, 612], [930, 590]]).slice(0, n);
@@ -62,18 +62,20 @@
   function sow(i, crop, gene) { const p = F().plots[i]; if (p.crop || !take('s_' + crop)) return false; F().plots[i] = Object.assign(planted(crop, gene || 'y'), { sc: p.sc || null, scx: p.scx }); save(); return true; }
   const setTr = (p, k) => { p.tr = k; p.bugs = k === 'bug' ? [0, 1, 2] : undefined; };
   function fixTr(p) { p.tr = null; p.troub = 1; save(); }      // 狀況處理好了:多收 1 個
-  function duckHelp() { const p = F().plots.find(p => p.crop && p.tr === 'bug'); if (!p) return null; fixTr(p); p.duck = 1; p.bugs = []; save(); return cname(p.crop); }
+  function duckHelp() { const p = Estate.areas().flatMap(([,row])=>row).find(p => p.crop && p.tr === 'bug'); if (!p) return null; fixTr(p); p.duck = 1; p.bugs = []; save(); return cname(p.crop); }
   const SAY_WANT = ['我好想吃{d}，聞起來一定很香。', '昨天夢到{d}，夢裡的盤子好漂亮。', '聽說你會做{d}，可以讓我嚐一口嗎？'], NIDS = ['rabbit', 'otter', 'bear', 'pangolin', 'owl', 'cat', 'granny', 'bun', 'squirrel', 'frog', 'dog'];
   const newGuest = () => ({ id: pick1(NIDS), dish: pick1(Object.keys(DISH)), s: rnd(SAY_WANT.length) });
   const newMail = () => giftsOf({ miss: miss(), growing: growing(), seeds: has });
   function day() {
-    const f = F(), P = f.plots;
+    const f = F();
+    for (const [,P] of Estate.areas(f)) {
     P.forEach((p, i) => { if (p.crop === 'corn' && !ripe(p)) nearOf(i).forEach(k => { if (P[k].crop === 'corn') p.mix[k] = P[k].gene; }); });      // 先記下隔壁的花色,再長大
     P.forEach(p => { if (p.crop) { p.d++; p.wet = {}; p.pud = []; p.duck = 0; } });
     // 同時最多三塊田有狀況,不會滿田都是驚嘆號;沒遇到狀況就長大的田,這一格直接算有
     shuf(P.filter(p => p.crop && !p.tr && !p.troub)).forEach(p => {
       if (P.filter(q => q.tr).length >= 3) { if (ripe(p)) p.troub = 1; return; } { const used = P.map(q => q.tr), all = ['bug', 'dry', ...(p.sc ? [] : ['bird']), ...(VINY[p.crop] ? ['vine'] : [])], fresh = all.filter(k => !used.includes(k)); setTr(p, pick1(fresh.length ? fresh : all)); }
     });
+    }
     f.mail = f.mail.concat(newMail()).slice(-8); f.from = pick1(NIDS); if (!f.guest || Math.random() < .6) f.guest = newGuest(); f.spark = rnd(4); f.fly = Math.max(0, (f.fly || 0) - 1); save();
   }
   function init() {
@@ -145,19 +147,19 @@
       <button class="fwell" style="left:20px;top:330px;width:104px;height:120px" aria-label="水井">${FA.HOUSE.well}</button>
       <button class="fguest" style="left:134px;top:340px;width:84px;height:116px" aria-label="客人">${npc(f.guest.id, { arm: 'wave', wear: T.wear[f.guest.id] })}<i>${dishPic(f.guest.dish)}</i></button>
       ${f.spark ? `<button class="fspk" style="left:${[0, 176, 20, 150][f.spark]}px;top:${[0, 640, 700, 480][f.spark]}px" aria-label="亮亮的地方">${ICN.spark}</button>` : ''}
-      <button class="feel" style="left:34px;top:478px;width:140px;height:250px" aria-label="花園鰻">${eelPic(T.eel, { mood: P.some(ripe) ? 'happy' : '' })}</button>
+      <button class="feel" style="left:34px;top:478px;width:140px;height:250px" aria-label="花園鰻">${eelPic(T.eel, { mood: P.some(ripe) ? 'happy' : '' })}${Estate.uniform('farm')}</button>
       ${Array.from({ length: Math.min(3, f.fly || 0) }, (_, k) => `<div class="ffly k${k}">${FA.CR.fly}</div>`).join('')}`;
     $$('.fp', sc).forEach(b => tap(b, () => { SND.pop(); const i = +b.dataset.i, p = P[i]; if (!p.crop) return seedWin(i); if (ripe(p) && yieldOf(p) === 5) harvest(i); else care(i); }));
     $$('.fsg', sc).forEach(b => tap(b, () => { const i = +b.dataset.i, c = b.dataset.c; if (!c) { SND.pop(); return seedWin(i); } if (c === 'corn' && has('s_corn')) return cornWin(i); if (has('s_' + c)) return sowAt(i, c); SND.pop(); toast(`${ITEM['s_' + c].n}用完了，雜貨車有賣。`); cart(); }));
     tap($('.kit', sc), () => { SND.pop(); ready ? dishWin(f.wish) : menu(); }); tap($('.brd', sc), () => { SND.pop(); menu(); }); tap($('.mail', sc), () => { SND.pop(); mail(); }); tap($('.crt', sc), () => { SND.bell(); cart(); }); tap($('.shf', sc), () => { SND.pop(); shelf(); });
     tap($('.crf', sc), () => { SND.pop(); if (window.CRAFT && CRAFT.open) CRAFT.open({}); else toast('手作棚還在整理，等一下再來。'); });
     tap($('.feel', sc), () => { SND.eel(); hop($('.feel', sc)); toast(eelSay(), 3000); }); tap($('.fwell', sc), () => { SND.water(); const q = boxOf($('.fwell', sc)); puff(q.x + 52, q.y + 70, FA.SPLASH, 6, 50); });
-    tap($('.fguest', sc), async () => { SND.pop(); const g = f.guest, d = DISH[g.dish]; if (await talk(who(g.id, 'happy'), [SAY_WANT[g.s].replace('{d}', d.n)], f.wish === g.dish ? ['正在準備了！'] : ['好，我來做！', '下次再說']) === 0 && f.wish !== g.dish) { f.wish = g.dish; save(); go('farm'); toast(`菜單板換成${d.n}了。`); } });
+    tap($('.fguest', sc), async () => { SND.pop(); const g = f.guest; if (await talk(who(g.id, 'happy'), [SAY_WANT[g.s].replace('{d}', Estate.dishName(g.dish))], f.wish === g.dish ? ['正在準備了！'] : ['好，我來做！', '下次再說']) === 0 && f.wish !== g.dish) { f.wish = g.dish; save(); go('farm'); toast(`菜單板換成${d.n}了。`); } });
     const sp = $('.fspk', sc); if (sp) tap(sp, async () => { const q = boxOf(sp); sp.remove(); SND.dig(); puff(q.x + 30, q.y + 30, FA.CRUMB, 7, 50); const k = pick1(['button', 'stone', 'bead', 'shell', 'cone', 'flower', 'ribbon', 's_myst']); f.spark = 0; give(k); await wait(250); SND.ok(); toast(`挖到了${ITEM[k].n}！`, 2400, ITEM[k].ic); fly(ITEM[k].ic, q.x + 30, q.y + 30, $('.tb .bag') || [800, 30]); });
     if (arg && arg.plot != null) care(arg.plot);
   }
   function eelSay() {
-    const f = F(), P = f.plots, L = [], r = P.find(ripe), t = P.find(p => p.tr); if (r) L.push(`${cname(r.crop)}長大了，快來收成！`); if (t) L.push(`${cname(t.crop)}田${TR[t.tr]}，去看看吧。`); if (f.mail.length) L.push('信箱裡有禮物喔！'); if (!miss().length) L.push(`${DISH[f.wish].n}的食材都有了，肚子好餓！`);
+    const f = F(), P = f.plots, L = [], r = P.find(ripe), t = P.find(p => p.tr); if (r) L.push(`${cname(r.crop)}長大了，快來收成！`); if (t) L.push(`${cname(t.crop)}田${TR[t.tr]}，去看看吧。`); if (f.mail.length) L.push('信箱裡有禮物喔！'); if (!miss().length) L.push(`${Estate.dishName(f.wish)}的食材都有了，肚子好餓！`);
     if (P.some(p => !p.crop)) L.push('空空的田想要種子。'); L.push('我最喜歡踩水坑了！', '你聞，泥土香香的。', '玉米種在不同顏色的玉米旁邊，會發生什麼事呢？'); return pick1(L.slice(0, 3));
   }
   function sowAt(i, c, gene) {
@@ -166,7 +168,7 @@
   }
   function seedWin(i) {
     const f = F(), ms = miss(), L = [...CROPS, 'myst'].map(c => ({ c, id: 's_' + c }));
-    const W = win({ t: '要種什麼呢？', w: 800, h: 600, html: `<div class="sdg">${L.map(o => `<button class="sd ${has(o.id) ? '' : 'off'}" data-c="${o.c}">${ms.includes(o.c) || (o.c === 'wheat' && ms.includes('flour')) ? `<i>${ICN.star}</i>` : ''}<span class="sdp">${o.c === 'myst' ? ITEM.s_myst.ic : ITEM[o.c].ic}</span><span>${zh(cname(o.c))}</span><b>${has(o.id)}</b></button>`).join('')}</div>` });
+    const W = win({ t: Estate.plotName(i,'要種什麼呢？'), w: 800, h: 600, html: `<div class="sdg">${L.map(o => `<button class="sd ${has(o.id) ? '' : 'off'}" data-c="${o.c}">${ms.includes(o.c) || (o.c === 'wheat' && ms.includes('flour')) ? `<i>${ICN.star}</i>` : ''}<span class="sdp">${o.c === 'myst' ? ITEM.s_myst.ic : ITEM[o.c].ic}</span><span>${zh(cname(o.c))}</span><b>${has(o.id)}</b></button>`).join('')}</div>` });
     $$('.sd', W.el).forEach(b => tap(b, () => { const c = b.dataset.c; if (!has('s_' + c)) { SND.no(); toast(c === 'myst' ? '神祕種子要靠朋友送，或是在土裡找到。' : '種子用完了，雜貨車有賣。'); return; } W.close(); c === 'corn' ? cornWin(i) : sowAt(i, c); }));
   }
   const cornPic = k => FA.bodyPic('corn', { kern: k });
@@ -182,7 +184,7 @@
   function care(i) {
     const p = F().plots[i]; if (!p.crop) return home();
     const S = SPOT(p.crop), K = PK(p.crop), st = () => stageOf(p);
-    const e = sub('care', p.crop === 'myst' ? '神祕種子田' : cname(p.crop) + '田', `<div class="abs">${BG({ in: `<g transform="translate(40 300)" stroke-width="4">${FA.soil(944, 340)}</g>` })}</div><canvas class="wetc" width="944" height="340"></canvas><div class="lay"></div>
+    const e = sub('care', Estate.plotName(i,p.crop === 'myst' ? '神祕種子田' : cname(p.crop) + '田'), `<div class="abs">${BG({ in: `<g transform="translate(40 300)" stroke-width="4">${FA.soil(944, 340)}</g>` })}</div><canvas class="wetc" width="944" height="340"></canvas><div class="lay"></div>
       <div class="tray"></div>`);
     const lay = $('.lay', e), tray = $('.tray', e), cv = $('.wetc', e).getContext('2d'); cv.clip(new Path2D(FA.soilD(944, 340)));
     const wetAt = (x, y, r, a) => { const g = cv.createRadialGradient(x - 40, y - 300, 2, x - 40, y - 300, r); g.addColorStop(0, `rgba(88,50,26,${a})`); g.addColorStop(1, 'rgba(88,50,26,0)'); cv.fillStyle = g; cv.beginPath(); cv.ellipse(x - 40, y - 300, r, r * .62, 0, 0, 7); cv.fill(); };
@@ -477,7 +479,7 @@
     const e = sub('res', c === 'myst' ? '神祕種子的果實' : o.flour ? '麵粉磨好了' : '收成了！', `<div class="abs ray">${svg(1024, 768, '<rect width="1024" height="768" fill="#fff0c0" stroke="none"/>' + Array.from({ length: 14 }, (_, k) => `<path d="M512 400 L${512 + 900 * Math.cos(k * .4488)} ${400 + 900 * Math.sin(k * .4488)} L${512 + 900 * Math.cos(k * .4488 + .22)} ${400 + 900 * Math.sin(k * .4488 + .22)}Z" fill="#ffe59a" stroke="none"/>`).join('') + '<path d="M-10 560 Q512 520 1034 560 V778 H-10Z" fill="#a8d488"/>')}</div><div class="rse">${eelPic(T.eel, { mood: 'happy' })}</div><div class="rsu"></div><div class="rsk"></div><div class="frsb row c"></div>`);
     const L = o.bag ? [{ pic: unitPic(U[0]), t: oddName(U[0]) }, ...Object.entries(o.bag).map(([k, n]) => ({ pic: itemPic(k, n), t: ITEM[k].n }))] : o.flour ? [{ pic: itemPic('flour', o.flour), t: '麵粉' }] : U.map((u, k) => ({ u, k, pic: unitPic(u), t: isOdd(u) || u.kern ? oddName(u) : '' })), sd = c === 'myst' ? [] : [{ pic: ITEM['s_' + c].ic, t: '留下的種子', sd: 1 }];
     const box = $('.rsu', e); L.concat(sd).forEach((q, k) => { const d = el(`<button class="rsi ${q.sd ? 'sd1' : ''}" style="animation-delay:${k * .09}s"><span>${q.pic}</span>${q.t ? `<b>${zh(q.t)}</b>` : ''}</button>`, box); tap(d, () => { jig(d); SND.pop(); if (c === 'corn' && q.u) cornAsk(q, d); }); setTimeout(() => e.isConnected && tone(523 + k * 80, .1), k * 90 / KIT.fast); });
-    const kn = c === 'corn' && f.kn.corn ? know('corn2') : know(c), ds = DISH[f.wish], ok = !miss().length; $('.rsk', e).innerHTML = kn ? `<span class="bi">${ICN.book}</span><span>${zh(kn)}</span>` : c === 'corn' && !o.bag ? zh('點一根玉米，可以留它的種子，或擺到架子上。') : ok ? zh(`${ds.n}的食材都準備好了！`) : odd.length ? zh('特別的樣子擺到展示架上了，做菜也能用。') : ''; if (!$('.rsk', e).innerHTML) $('.rsk', e).remove();
+    const kn = c === 'corn' && f.kn.corn ? know('corn2') : know(c), ds = DISH[f.wish], ok = !miss().length; $('.rsk', e).innerHTML = kn ? `<span class="bi">${ICN.book}</span><span>${zh(kn)}</span>` : c === 'corn' && !o.bag ? zh('點一根玉米，可以留它的種子，或擺到架子上。') : ok ? zh(`${Estate.dishName(f.wish)}的食材都準備好了！`) : odd.length ? zh('特別的樣子擺到展示架上了，做菜也能用。') : ''; if (!$('.rsk', e).innerHTML) $('.rsk', e).remove();
     const B = $('.frsb', e), add = (t, cl, ic, fn) => { const b = el(btn(t, cl, ic), B); tap(b, () => { SND.pop(); fn(b); }); return b; };
     if (c === 'pumpkin') add('刻南瓜燈', 'p', ICN.star, () => carve(U)); if (c !== 'myst' && has('s_' + c)) add('再種一次', 'w', ITEM['s_' + c].ic, () => { c === 'corn' ? (go('farm'), cornWin(i)) : sowAt(i, c); }); if (ok) add('去做菜', '', '', () => dishWin(f.wish, home)); add('回田裡', 'g', '', home);
     (async () => { for (const u of odd) { if (!u.dn) { u.dn = 1; await toShelf(u); } } })();
@@ -506,8 +508,8 @@
   const LET = ['今天天氣真好，送你一點東西。', '我多買了一些，分你用。', '謝謝你把田照顧得這麼漂亮。', '希望你今天也玩得開心。', '這些給你做菜，做好了記得找我喔！'];
   function mail() {
     const f = F(); if (!f.mail.length) { toast('信箱空空的，明天早上會有新的禮物。'); return; }
-    const W = win({ t: `${NPC[f.from].n}送來的禮物`, w: 860, h: 520, html: `<div class="mlw"><div class="mln">${npc(f.from, { mood: 'happy', arm: 'wave', wear: T.wear[f.from] })}</div><div class="mlr"><p>${zh(LET[(T.day + f.from.length) % LET.length])}</p><div class="mgs">${f.mail.map((k, j) => `<button class="mg" data-j="${j}">${ICN.gift}</button>`).join('')}</div></div></div>`, onClose: () => { f.mail.filter(Boolean).forEach(k => give(k)); f.mail = []; save(); if (KIT.page === 'farm') go('farm'); } }), ms = miss();
-    $$('.mg', W.el).forEach(b => tap(b, () => { const j = +b.dataset.j, k = f.mail[j]; if (!k) return; f.mail[j] = null; give(k); SND.heart(); const q = boxOf(b); puff(q.x + 45, q.y + 45, ICN.spark, 6, 80); b.innerHTML = `${ITEM[k].ic}<b>${zh(ITEM[k].n)}</b>`; b.classList.add('op'); hop(b, 24); if (ms.includes(k)) toast(`${DISH[f.wish].n}剛好要用！`); }));
+    const W = win({ t: `${NPC[f.from].n}送給${Places.name('farm')}的禮物`, w: 860, h: 520, html: `<div class="mlw"><div class="mln">${npc(f.from, { mood: 'happy', arm: 'wave', wear: T.wear[f.from] })}</div><div class="mlr"><p>${zh(LET[(T.day + f.from.length) % LET.length])}</p><div class="mgs">${f.mail.map((k, j) => `<button class="mg" data-j="${j}">${ICN.gift}</button>`).join('')}</div></div></div>`, onClose: () => { f.mail.filter(Boolean).forEach(k => give(k)); f.mail = []; save(); if (KIT.page === 'farm') go('farm'); } }), ms = miss();
+    $$('.mg', W.el).forEach(b => tap(b, () => { const j = +b.dataset.j, k = f.mail[j]; if (!k) return; f.mail[j] = null; give(k); SND.heart(); const q = boxOf(b); puff(q.x + 45, q.y + 45, ICN.spark, 6, 80); b.innerHTML = `${ITEM[k].ic}<b>${zh(ITEM[k].n)}</b>`; b.classList.add('op'); hop(b, 24); if (ms.includes(k)) toast(`${Estate.dishName(f.wish)}剛好要用！`); }));
   }
   const BUY = { flour: 5, pork: 10, egg: 4, milk: 5, lemon: 4, cabbage: 6, mush: 5 }, SELL = { corn: 5, sweet: 4, radish: 3, apple: 4, wheat: 3, scallion: 3, tomato: 3, pumpkin: 7 };
   function cart(tab = 0) {
@@ -541,11 +543,11 @@
 
   /* 菜單板:選想做的菜 */
   function menu(t) {
-    const f = F(), W = win({ t: t || '想做什麼菜？', w: 984, h: 700, html: `<div class="mng">${Object.keys(DISH).map(k => { const m = missing(k, stock); return `<button class="mni ${k === f.wish ? 'on' : ''}" data-k="${k}">${m.length ? '' : `<i>${ICN.ok}</i>`}<span class="mnp">${dishPic(k)}</span><b>${zh(DISH[k].n)}</b><span class="mnl">${Object.keys(DISH[k].g).map(g => `<span class="${m.includes(g) ? 'no' : ''}">${ITEM[g].ic}</span>`).join('')}</span></button>`; }).join('')}</div>`, onClose: () => { if (KIT.page === 'farm' && !$('.fsub', stage)) go('farm'); } });
+    const f = F(), W = win({ t: t || '想做什麼菜？', w: 984, h: 700, html: `<div class="mng">${Object.keys(DISH).map(k => { const m = missing(k, stock); return `<button class="mni ${k === f.wish ? 'on' : ''}" data-k="${k}">${m.length ? '' : `<i>${ICN.ok}</i>`}<span class="mnp">${dishPic(k)}</span><b>${zh(Estate.dishName(k))}</b><span class="mnl">${Object.keys(DISH[k].g).map(g => `<span class="${m.includes(g) ? 'no' : ''}">${ITEM[g].ic}</span>`).join('')}</span></button>`; }).join('')}</div>`, onClose: () => { if (KIT.page === 'farm' && !$('.fsub', stage)) go('farm'); } });
     $$('.mni', W.el).forEach(b => tap(b, () => { SND.pop(); dishWin(b.dataset.k); }));
   }
   function dishWin(k) {
-    const f = F(), D = DISH[k], m = missing(k, stock), gr = growing(), W = win({ t: D.n, w: 860, h: 560, html: `<div class="dwl"><div class="dwp">${dishPic(k)}</div><div class="dwg">${Object.keys(D.g).map(g => `<div class="${m.includes(g) ? 'no' : ''}">${ITEM[g].ic}<b>${zh(ITEM[g].n)}</b><span>${m.includes(g) ? zh(gr[g] ? '田裡正在長' : CROPS.includes(g) ? '可以種' : has('wheat') && g === 'flour' ? '有小麥可以磨' : '雜貨車有賣') : ICN.ok}</span></div>`).join('')}</div></div><div class="row c dwb"></div>` }), B = $('.dwb', W.el), add = (t, c, fn) => tap(el(btn(t, c), B), () => { SND.pop(); fn(); }), pickW = () => { f.wish = k; save(); go('farm'); toast(m.length ? `田邊的牌子會告訴你還缺什麼。` : '食材都有了，去廚房做菜吧！'); };
+    const f = F(), D = DISH[k], m = missing(k, stock), gr = growing(), W = win({ t: Estate.dishName(k), w: 860, h: 560, html: `<div class="dwl"><div class="dwp">${dishPic(k)}</div><div class="dwg">${Object.keys(D.g).map(g => `<div class="${m.includes(g) ? 'no' : ''}">${ITEM[g].ic}<b>${zh(ITEM[g].n)}</b><span>${m.includes(g) ? zh(gr[g] ? '田裡正在長' : CROPS.includes(g) ? '可以種' : has('wheat') && g === 'flour' ? '有小麥可以磨' : '雜貨車有賣') : ICN.ok}</span></div>`).join('')}</div></div><div class="row c dwb"></div>` }), B = $('.dwb', W.el), add = (t, c, fn) => tap(el(btn(t, c), B), () => { SND.pop(); fn(); }), pickW = () => { f.wish = k; save(); go('farm'); toast(m.length ? `田邊的牌子會告訴你還缺什麼。` : '食材都有了，去廚房做菜吧！'); };
     if (!m.length) add('開始做！', 'g', () => { f.wish = k; cook(k); }); if (m.includes('flour') && has('wheat')) add('磨麵粉', 'p', () => { f.wish = k; const n = Math.min(3, has('wheat')); mill(n, () => { take('wheat', n); give('flour', n); go('farm'); dishWin(k); }); }); if (k !== f.wish) add('我想做這道', m.length ? 'g' : 'w', pickW); else if (m.length) add('去田裡看看', 'g', pickW); if (m.some(g => !CROPS.includes(g))) add('去雜貨車', 'w', () => { f.wish = k; save(); go('farm'); cart(); });
   }
 
@@ -553,13 +555,13 @@
   async function cook(id) {
     const f = F(), D = DISH[id], use = {}, r = { odd: [] };
     for (const c of Object.keys(D.g)) { const O = f.shelf.filter(u => u.crop === c); if (!O.length) continue; const N = has(c) ? [{ crop: c }] : [], L = N.concat(O).slice(0, 6), k = await choose(`要用哪一個${ITEM[c].n}？`, L.map(u => ({ pic: unitPic(u), t: isOdd(u) || u.kern ? oddName(u) : `普通的${ITEM[c].n}` })), { x: false }); if (L[k].on || isOdd(L[k])) { use[c] = L[k]; r.odd.push(L[k]); } }
-    const S = D.steps.concat('plate'), e = sub('ck', D.n, `<div class="abs">${svg(1024, 768, '<rect width="1024" height="768" fill="#fbe8c8" stroke="none"/><g stroke="#f3d8a8" stroke-width="3">' + Array.from({ length: 13 }, (_, i) => `<path d="M${i * 86} 64 V560"/>`).join('') + '<path d="M0 180 H1024 M0 300 H1024 M0 420 H1024"/></g><path d="M-10 560 H1034 V778 H-10Z" fill="#d6a870"/><path d="M-10 580 H1034" stroke="#e8c08c" stroke-width="10"/>')}</div><div class="cka"></div>`, { back: () => go('farm') });
+    const S = D.steps.concat('plate'), e = sub('ck', Estate.dishName(id), `<div class="abs">${svg(1024, 768, '<rect width="1024" height="768" fill="#fbe8c8" stroke="none"/><g stroke="#f3d8a8" stroke-width="3">' + Array.from({ length: 13 }, (_, i) => `<path d="M${i * 86} 64 V560"/>`).join('') + '<path d="M0 180 H1024 M0 300 H1024 M0 420 H1024"/></g><path d="M-10 560 H1034 V778 H-10Z" fill="#d6a870"/><path d="M-10 580 H1034" stroke="#e8c08c" stroke-width="10"/>')}</div><div class="cka"></div>`, { back: () => go('farm') });
     const A = $('.cka', e);
     for (let i = 0; i < S.length - 1; i++) { $('.fhr', e).innerHTML = `<div class="pips">${S.map((s, k) => `<span class="pip ${k < i ? 'on' : k === i ? 'on now' : ''}">${STN[s][1]}</span>`).join('')}</div>`; A.innerHTML = ''; tip(e); await STEP[S[i]](e, A, r, id, use); if (!e.isConnected) return; SND.ok(); await wait(260); if (!e.isConnected) return; }
-    const foods = [{ id: 'dish', n: D.n, pic: dishArt(id, r) }, ...Object.keys(D.g).filter(c => FA.SH[c] && c !== 'pork' && c !== 'egg').map(c => use[c] ? { id: c, n: oddName(use[c]), pic: slicePic(use[c]) } : { id: c, n: ITEM[c].n, pic: slicePic({ crop: c }) })];
+    const foods = [{ id: 'dish', n: Estate.dishName(id), pic: dishArt(id, r) }, ...Object.keys(D.g).filter(c => FA.SH[c] && c !== 'pork' && c !== 'egg').map(c => use[c] ? { id: c, n: oddName(use[c]), pic: slicePic(use[c]) } : { id: c, n: ITEM[c].n, pic: slicePic({ crop: c }) })];
     PLATE.open({ foods, t: '把菜擺漂亮！', done(R) {
       if (!R) return go('farm'); for (const c in D.g) for (let k = 0; k < D.g[c]; k++) { const j = use[c] && !k ? f.shelf.indexOf(use[c]) : has(c) ? -1 : f.shelf.findIndex(u => u.crop === c); if (j >= 0) f.shelf.splice(j, 1); else take(c); }      // 擺好盤才用掉食材,中途離開不會少
-      const ph = { n: D.n, svg: R.svg, dish: id }; f.photos.unshift(ph); f.photos = f.photos.slice(0, 8); f.made = (f.made || 0) + 1; save(); serve(id, r, R, ph);
+      const ph = { n: Estate.dishName(id), svg: R.svg, dish: id }; f.photos.unshift(ph); f.photos = f.photos.slice(0, 8); f.made = (f.made || 0) + 1; save(); serve(id, r, R, ph);
     } });
   }
   // 切片:保留那個形狀(小熊地瓜切片還是小熊)
@@ -671,7 +673,7 @@
   function linesOf(id, r, R, wid, wish) {
     const D = DISH[id], L = [], t = R.tags || {}, O = r.odd && r.odd.find(u => u.shape || u.face); Object.keys(TAG).forEach(k => { if (t[k]) L.push(pick1(TAG[k])); }); const A = L.length ? [pick1(L)] : ['看起來好好吃！'];
     const M = []; if (O) M.push(`咦，這是${oddName(O)}嗎？太可愛了！`); if (r.mix) M.push('這個顏色我第一次看到，好特別！'); if (r.sw && r.sw.length) M.push('裡面有漂亮的花紋，像一幅畫。'); if (r.br && Math.max(...r.br) > .74) M.push('外面香香脆脆的！'); else if (r.br && Math.max(...r.br) < .34) M.push('軟軟嫩嫩的，我喜歡。'); if (r.n >= 12) M.push('切得好細，好入口！'); else if (r.n && r.n <= 4) M.push('好大一塊，咬起來真過癮！'); if (r.dough && Math.max(...r.dough) - Math.min(...r.dough) > .5) M.push('形狀好有趣，每一邊都不一樣！');
-    if (M.length) A.push(pick1(M)); const lk = (LIKE[wid] || []).filter(k => D.g[k]); if (wish) A.push(`這就是我一直想吃的${D.n}！`); else if (lk.length) A.push(`裡面有我最愛的${ITEM[lk[0]].n}！`); return A;
+    if (M.length) A.push(pick1(M)); const lk = (LIKE[wid] || []).filter(k => D.g[k]); if (wish) A.push(`這就是我一直想吃的${Estate.dishName(id)}！`); else if (lk.length) A.push(`裡面有我最愛的${ITEM[lk[0]].n}！`); return A;
   }
   function serveWho() {      // 花園鰻、想吃這道菜的客人、一位鄰居、牧場的動物
     const f = F(), an = Object.values(T.ranch || {}).find(v => Array.isArray(v) && v[0] && v[0].sp) || [], A = an.length ? pick1(an) : { sp: pick1(['pig', 'sheep', 'goat', 'chicken']) }, N = shuf(NIDS.filter(n => n !== f.guest.id)).slice(0, 1);
@@ -682,7 +684,7 @@
     go('farm'); const k = await choose('做好了！要請誰吃？', L.map(w => ({ pic: `<div style="width:${w.id === 'an' ? 110 : w.id === 'eel' ? 62 : 80}px">${w.id === 'an' ? pics(w) : `<div style="height:110px">${pics(w)}</div>`}</div>`, t: w.n, sub: w.id === f.guest.id && f.guest.dish === id ? '一直想吃這道！' : '', off: w.id === 'an' && !D.pet ? '這道菜裡有蔥、肉或香菇，先不要給動物吃。' : '' })), { w: 984, h: 420 });
     if (k < 0) { ph.who = ''; save(); go('farm'); return; } const w = L[k], wish = w.id === f.guest.id && f.guest.dish === id; ph.who = w.n; save();
     const pose = (m, a) => w.id === 'eel' ? eelPic(T.eel, { mood: m === 'ok' ? '' : m === 'eat' ? 'eat' : 'happy' }) : w.id === 'an' ? pics(w) : npc(w.id, { mood: m === 'eat' ? 'happy' : m, arm: a || 'down', wear: T.wear[w.id] });
-    const e = sub('srv', `請${w.n}吃${D.n}`, `<div class="abs">${BG({ in: '<path d="M-10 500 Q512 470 1034 500 V778 H-10Z" fill="#9ccc7c" stroke="none"/>' })}</div><div class="eat ${w.id === 'an' ? 'an' : ''}">${pose('ok')}</div><div class="ftbl">${svg(1024, 260, '<path d="M40 70 H984 L1010 250 H14Z" fill="#fff"/><path d="M40 70 H984 L994 140 H30Z" fill="#f7b8b0"/><path d="M130 70 L122 140 M250 70 L246 140 M370 70 L368 140 M490 70 V140 M610 70 L612 140 M730 70 L734 140 M850 70 L858 140" stroke="#fff" stroke-width="14"/>', 4)}</div><div class="spl"></div>`), ea = $('.eat', e), sp = $('.spl', e); let I = R.items.map(i => Object.assign({}, i, { x: i.x * 400, y: i.y * 300 })), n = 0, busy = false;
+    const e = sub('srv', `請${w.n}吃${Estate.dishName(id)}`, `<div class="abs">${BG({ in: '<path d="M-10 500 Q512 470 1034 500 V778 H-10Z" fill="#9ccc7c" stroke="none"/>' })}</div><div class="eat ${w.id === 'an' ? 'an' : ''}">${pose('ok')}</div><div class="ftbl">${svg(1024, 260, '<path d="M40 70 H984 L1010 250 H14Z" fill="#fff"/><path d="M40 70 H984 L994 140 H30Z" fill="#f7b8b0"/><path d="M130 70 L122 140 M250 70 L246 140 M370 70 L368 140 M490 70 V140 M610 70 L612 140 M730 70 L734 140 M850 70 L858 140" stroke="#fff" stroke-width="14"/>', 4)}</div><div class="spl"></div>`), ea = $('.eat', e), sp = $('.spl', e); let I = R.items.map(i => Object.assign({}, i, { x: i.x * 400, y: i.y * 300 })), n = 0, busy = false;
     const PF = { dish: dishArt(id, r) }; const src = i => i.pic || PF[i.id] || (i.id.startsWith('side:') ? FA.SIDE[i.id.slice(5)].ic : i.id === 'flag' ? FA.FLAG('#ef6a50') : slicePic(r.odd.find(u => u.crop === i.id) || { crop: i.id })); I.forEach(i => { i.pic = src(i); });
     const draw = () => { sp.innerHTML = FA.platePic({ plate: R.plate, sauce: R.sauce, items: I }); }; draw(); tip(e, `拖一樣東西，餵${w.n}吃一口！`); hint(e, 512, 560, 'up');
     drag(sp, { down: (x, y) => { if (busy || !I.length) return false; const b = boxOf(sp), X = (x - b.x) / b.w * 400, Y = (y - b.y) / b.h * 300; const i = I.slice().sort((a, c) => Math.hypot(a.x - X, a.y - Y) / a.s - Math.hypot(c.x - X, c.y - Y) / c.s)[0]; sp.i = i; sp.g = el(`<div class="fly" style="width:130px;height:130px">${i.pic}</div>`, e); mv(sp.g, x - 65, y - 65); if (i.id !== 'dish') { I = I.filter(q => q !== i); draw(); } SND.pop(); }, move: (x, y) => { mv(sp.g, x - 65, y - 65); ea.classList.toggle('near', y < 440); },

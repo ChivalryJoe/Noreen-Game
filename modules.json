@@ -114,7 +114,7 @@
   },
   "try": {
     "zh": "試玩頁(和正式遊戲分開;實驗室、異洞雙鰻、動手做、診所…)",
-    "files": ["try/art.js","try/art_clinic.js","try/art_farm.js","try/art_ranch.js","try/art_town.js","try/clinic.css","try/clinic.js","try/clinic_data.js","try/craft.js","try/farm.css","try/farm.js","try/goo.js","try/goo_ui.js","try/hall.css","try/hall.js","try/hole.css","try/hole.js","try/hole3d.js","try/hole_lv.js","try/home.js","try/index.html","try/kit.js","try/lab.css","try/lab.js","try/lab_rule.js","try/ranch.css","try/ranch.js","try/town.css","try/town.js","try/try-safe.js","try/try.css"],
+    "files": ["try/art.js","try/art_clinic.js","try/art_farm.js","try/art_ranch.js","try/art_town.js","try/clinic.css","try/clinic.js","try/clinic_data.js","try/craft.js","try/farm.css","try/farm.js","try/goo.js","try/goo_ui.js","try/hall.css","try/hall.js","try/hole.css","try/hole.js","try/hole3d.js","try/hole_lv.js","try/art_village.js","try/places.js","try/estate.js","try/village.css","try/home.js","try/index.html","try/kit.js","try/lab.css","try/lab.js","try/lab_rule.js","try/ranch.css","try/ranch.js","try/town.css","try/town.js","try/try-safe.js","try/try.css"],
     "docs": ["docs/try-pages.md","docs/game-hall-plan.md"],
     "tests": ["tools/try_test.js"],
     "also": ["tools/try_test/"],
