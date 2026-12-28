@@ -14,6 +14,10 @@ const VILLAGE_ART = (() => {
   ];
   const icon = n => '<svg viewBox="0 0 40 40" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round">'+marks[n]+'</svg>';
   function house(id, flip = 0) {
+    if(id==='town')return '<svg viewBox="0 0 160 130" class="vl-house" stroke="'+ink+'" stroke-width="3.6" stroke-linejoin="round">'+
+      box(31,63,11,55,4,'#9d6036')+box(118,63,11,55,4,'#9d6036')+box(18,29,124,65,6,'#c18a55')+
+      fill('M10 34L80 9L150 34Z',mint)+box(32,43,39,40,2,cream)+box(85,47,42,33,2,'#fff3a2')+
+      dot(52,48,4,red)+dot(106,52,4,red)+fill('M40 59h21m-21 10h16m37-7h25m-25 9h20','none')+'</svg>';
     const farm = id === 'farm', ranch = id === 'ranch', clinic = id === 'clinic';
     const wall = farm ? '#ffd370' : ranch ? '#fff7df' : clinic ? '#f3fff5' : '#ec9261';
     const roof = farm ? '#8cb951' : ranch ? '#c8644c' : clinic ? mint : '#5899b6';
@@ -33,7 +37,6 @@ const VILLAGE_ART = (() => {
       fill('M10 58L28 32H131L150 58Q145 73 133 63Q121 74 109 64Q96 75 81 63Q67 76 54 64Q43 76 30 64Q16 72 10 58Z',roof)+
       fill('M20 55H139','none')+top+pane(30)+pane(104)+box(64,77,31,37,7,'#a96543')+dot(86,97,2,'#ffdf73')+
       box(55,111,50,7,3,cream)+(clinic?'<g transform="translate(68 43) scale(.6)">'+marks[4]+'</g>':'')+
-      (id==='town'?box(104,70,39,37,3,'#b4804c')+box(110,76,13,16,1,cream)+box(125,81,12,17,1,'#fff3a2')+dot(116,77,1,red):'')+
       dot(22,110,10,'#75b96a')+dot(13,114,6,'#99cb60')+dot(134,112,8,'#83bd52')+'</g></svg>';
   }
   const shapes = [
