@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v246';
+const VERSION = 'eel-v247';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'emolist.js', 'emoart.js', 'growth.js', 'uikit.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'bath.js', 'sleep.js',
@@ -17,7 +17,17 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'img/ui/blossom.svg', 'img/games/all.svg', 'img/games/bridge.svg', 'img/games/bubble.svg', 'img/games/calc.svg', 'img/games/colorzzle.svg', 'img/games/cooking.svg', 'img/games/diff.svg', 'img/games/ferry.svg', 'img/games/foodchain.svg',
   'img/games/lights.svg', 'img/games/lock.svg', 'img/games/maze.svg', 'img/games/memory.svg', 'img/games/photo.svg', 'img/games/quiz.svg', 'img/games/run.svg', 'img/games/simon.svg', 'img/games/slide.svg', 'img/games/sokoban.svg',
   'img/games/stars.svg', 'img/games/parking.svg', 'img/games/veg.svg',
-  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  // 正式小鎮入口載入獨立頁面。帶版本的網址須與 try/index.html 一致。
+  'try/', 'try/try.css?v=1', 'try/village.css?v=3', 'try/ranch.css?v=1', 'try/farm.css?v=1', 'try/town.css?v=1',
+  'try/clinic.css?v=1', 'try/hall.css?v=1', 'try/lab.css?v=1', 'try/hole.css?v=1', 'try/NoreenTry.ttf',
+  'try/try-safe.js?v=1', 'try/kit.js?v=1', 'try/art.js?v=1', 'try/art_ranch.js?v=1', 'try/art_farm.js?v=1',
+  'try/art_town.js?v=1', 'try/art_clinic.js?v=1', 'try/art_village.js?v=2', 'try/places.js?v=2', 'try/estate.js?v=1',
+  'vendor/three.min.js?v=160', 'try/meadow.glb.js?v=3', 'try/meadow.js?v=3', 'try/home.js?v=3',
+  'try/ranch.js?v=1', 'try/farm.js?v=1', 'try/craft.js?v=1', 'try/town.js?v=1', 'try/clinic_data.js?v=1',
+  'try/clinic.js?v=1', 'try/hall.js?v=1', 'try/lab_rule.js?v=1', 'try/lab.js?v=1', 'try/goo.js?v=1',
+  'try/goo_ui.js?v=1', 'try/hole_lv.js?v=1', 'try/hole.js?v=1', 'try/hole3d.js?v=1',
+  'try/img/eel_a.webp', 'try/img/eel_b.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'eel-audio' && k !== 'eel-art').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const NET_MS = 8000, AUDIO_MS = 15000;      // 連網優先的檔案等這麼久還沒回應,就先用快取;配音這麼久還沒下載完就放棄(改用裝置朗讀,下次再抓)

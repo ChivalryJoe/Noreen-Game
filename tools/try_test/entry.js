@@ -10,4 +10,32 @@ module.exports = async (page, ok, H) => {
   await page.goto(H.url + 'try/'); await page.waitForSelector('.hm-b'); const v = await page.evaluate(() => TRY_VER); ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'service worker 有管到試玩頁(才測得到舊版問題)');
   const fs = require('fs'), path = require('path'); H.over['try/kit.js'] = Buffer.from(fs.readFileSync(path.join(__dirname, '../../try/kit.js'), 'utf8').replace(`'${v}'`, "'try-new'"));
   await page.reload(); await page.waitForSelector('.hm-b'); ok(await page.evaluate(() => TRY_VER) === 'try-new', '改版以後重新整理就看到新版'); delete H.over['try/kit.js'];
+  await page.goto(H.url);
+  await page.evaluate(() => {
+    S = migrateSave({ name: '小鰻', active: 'a', eels: { a: mkEel('甲'), b: mkEel('乙') }, ver: SAVE_VER, t: 0 });
+    wallet().twd = 195;
+    home();
+    saveNow();
+  });
+  await page.locator('.homebtns button').filter({ hasText: /小.*鎮/ }).click();
+  const town = page.frameLocator('.town3d-frame');
+  await town.locator('canvas.meadow').waitFor();
+  ok(await page.locator('#tmap').count() === 0, '正式遊戲的小鎮入口預設開 3D 頁');
+  const townFrame = page.frames().find(f => f.parentFrame() === page.mainFrame() && new URL(f.url()).pathname.endsWith('/try/'));
+  const protectedSave = await townFrame.evaluate(() => {
+    const original = localStorage.getItem('eel_小鰻');
+    localStorage.setItem('eel_小鰻', '{}');
+    return original === null && localStorage.getItem('eel_小鰻') === null;
+  });
+  ok(protectedSave && await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('eel_小鰻'));
+    return saved?.name === '小鰻' && saved.wallet.twd === 195 && saved.eels.a.name === '甲';
+  }), '正式存檔和試玩存檔隔離');
+  await page.locator('.town3d > .btn').filter({ hasText: /原.*有.*設.*施/ }).click();
+  ok(await page.locator('#tmap').isVisible(), '原有設施可開啟舊地圖');
+  await page.locator('.tms > .go.bk').click();
+  await page.locator('.homebtns button').filter({ hasText: /小.*鎮/ }).click();
+  await town.locator('.vl-name').waitFor();
+  await page.locator('.town3d > .go.bk').click();
+  ok(await page.locator('.homebtns').isVisible() && await page.locator('.town3d-frame').count() === 0, '退出 3D 小鎮可返回原玩家的首頁');
 };

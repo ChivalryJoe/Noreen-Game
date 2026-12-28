@@ -559,6 +559,9 @@ input,select{font-family:inherit;color:var(--ink)}
 .tdi small{color:#a8641a;font-size:15px}
 #tedt{position:absolute;left:12px;top:72px;font-size:22px;background:rgba(255,251,232,.95);border-radius:16px;padding:2px 16px;z-index:5;color:#5a3a1a}
 .tms>.btn{z-index:6}
+.town3d{background:#e3efcf}
+.town3d-frame{position:absolute;inset:52px 0 0;width:100%;height:calc(100% - 52px);border:0}
+.town3d>.btn{z-index:6;min-height:42px}
 .tcnt{font-size:22px;color:#8a6a2a}
 .tob{flex:1;min-width:0;font-size:21px;line-height:1.6}
 .tob small{font-size:18px;color:#8a6a2a}
