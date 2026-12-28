@@ -98,7 +98,10 @@ function tests(M, base = 'HEAD') {
 function check(G, M, accept) {
   let bad = 0; const no = m => { bad++; console.log('✗ ' + m); }, at = {}; Object.entries(M).forEach(([k, m]) => m.files.forEach(f => { if (at[f]) no(`${f} 同時在 ${at[f]} 和 ${k}`); at[f] = k; if (!fs.existsSync(path.join(ROOT, f))) no(`modules.json 的 ${k} 寫了不存在的 ${f}`); (m.docs || []).concat((m.tests || []).map(t => t.split(' ')[0])).forEach(d => { if (!fs.existsSync(path.join(ROOT, d))) no(`${k} 指到不存在的 ${d}`); }); }));
   const root = fs.readdirSync(ROOT).filter(f => /\.js$/.test(f)); root.filter(f => !at[f]).forEach(f => no(`${f} 還沒放進任何模組(modules.json)`));
-  const L = loaded(), F = [...(rd('sw.js').match(/const FILES = \[([\s\S]*?)\];/) || [, ''])[1].matchAll(/'([^']+)'/g)].map(m => m[1]); L.filter(f => !F.includes(f)).forEach(f => no(`${f} 在 index.html,不在 sw.js 的 FILES`)); F.filter(f => f !== './' && !fs.existsSync(path.join(ROOT, f))).forEach(f => no(`sw.js 的 FILES 有不存在的 ${f}`)); [...new Set(L.filter((f, i) => L.indexOf(f) !== i))].forEach(f => no(`index.html 重複載入 ${f}`));
+  const L = loaded(), F = [...(rd('sw.js').match(/const FILES = \[([\s\S]*?)\];/) || [, ''])[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  L.filter(f => !F.includes(f)).forEach(f => no(`${f} 在 index.html,不在 sw.js 的 FILES`));
+  for (const url of F) if (!fs.existsSync(path.join(ROOT, url.split(/[?#]/, 1)[0]))) no(`sw.js 的 FILES 有不存在的 ${url}`);
+  [...new Set(L.filter((f, i) => L.indexOf(f) !== i))].forEach(f => no(`index.html 重複載入 ${f}`));
   G.files.forEach((f, i) => G.R[f].refs.forEach((r, x) => { const o = G.own.get(x); if (r.top && o && G.files.indexOf(o) > i && !new RegExp('typeof ' + x.replace(/\$/g, '\\$')).test(rd(f))) no(`${f} 載入時就用到 ${x},但它在後面的 ${o} 才定義`); }));
   const B = between(G, M), add = []; for (const [a, o] of Object.entries(B)) for (const b of Object.keys(o)) if (!(M[a].uses || []).includes(b)) add.push([a, b, o[b]]);
   if (accept) { for (const k in M) M[k].uses = Object.keys(B[k] || {}).sort(); fs.writeFileSync(path.join(ROOT, 'modules.json'), fmt(M)); console.log('已記住現在的相依'); } else add.forEach(([a, b, x]) => no(`新的跨模組相依 ${a} → ${b}:${cut(x, 6)}。能不要就不要;真的需要就 node tools/mod.js check --accept`));

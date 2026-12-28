@@ -1,7 +1,7 @@
 'use strict';
 /* ===== 小鎮骨架:小鎮地圖(鎮中心)、居民訂單、每日訪客心願、建設與佈置、隔天的變化、慶典 =====
    接在 wool.js、adv2.js 後面。循環:各場景收集食材 → 佈告欄交訂單 → 發展點數、建材、錢 → 升級建築、擺裝飾。
-   原本的 5 個場景玩法不動,從地圖上的房子走進去;town() 沒給頁籤就開地圖。
+   town() 開 3D 小鎮，town(tab) 仍可直接開原有設施。
    規則(tmSupply、tmOrder、tmRoll…)不碰畫面,測試在 tools/town_test.js。沒有失敗:訂單可以免費換,沒做到的心願不扣東西。 */
 
 /* ---------- 資料 ---------- */
@@ -497,4 +497,10 @@ function tmDiary() {
 }
 /* 沒給頁籤 = 開小鎮地圖;給頁籤 = 原本的場景(上方頁籤、說明鈕照舊) */
 const _townTab = town;
-town = function (tab) { if (tab) _townTab(tab); else townMap(); };
+town = function (tab) {
+  if (tab) return _townTab(tab);
+  // 使用獨立文件載入 3D 小鎮，保留既有試玩存檔保護和正式遊戲畫面狀態。
+  const sc = screen('town3d', '<iframe class="town3d-frame" src="try/" title="3D 小鎮"></iframe>');
+  put(sc, btn('原有設施', 14, 8, () => townMap(), 'bk'));
+  backBtn(sc, () => home()).style.top = '8px';
+};
