@@ -93,3 +93,28 @@
 @keyframes vl-turn{to{transform:rotate(360deg)}}
 @keyframes vl-wave{50%{translate:0 -6px}}
 @media(prefers-reduced-motion:reduce){.vl-spin,.vl-claw{animation:none}}
+
+/* 散步時保留招牌作為快速入口，整地時再回到格線圖。 */
+.meadow{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:1}
+.roaming .vl-marker{z-index:2;transform:translate(-50%,-100%) scale(.73);transform-origin:bottom center}
+.roaming .vl-dock{top:100px;right:32px;left:auto;bottom:auto;transform:none;padding:0;box-shadow:none}
+.roaming .vl-land,.roaming .vl-walk,.roaming .vl-dock .signs,
+.roaming .vl-site>:not(.vl-sign){display:none}
+.roaming .vl-sites{inset:auto 20px 11px;width:auto;height:74px;display:flex;align-items:center;justify-content:center;gap:10px;z-index:3}
+.roaming .vl-site.hm-b,.roaming .vl-site.hm-b:active,.mw-craft{position:static;transform:none;width:172px;height:66px;display:grid;place-items:center;pointer-events:auto;font-size:21px}
+.roaming .vl-site .vl-sign{margin:0;height:66px;font-size:18px}
+.roaming .vl-site .vl-sign.long{font-size:18px}
+.roaming .vl-hud{gap:8px}
+.roaming .vl-hud .bt,.roaming .vl-zoom .bt,.roaming .dayt,.mw-clock,.mw-craft{
+  font-size:19px;border-radius:26px;min-height:49px;height:49px;padding:5px 16px;
+  background:#fff9e9f2;color:#62462d;border:2px solid #fffdf2;box-shadow:0 3px 0 #ad815780,0 5px 13px #52361b1a;font-weight:bold}
+.roaming .vl-zoom{top:276px}
+.roaming .vl-zoom .bt{width:68px;padding:0}
+.roaming .vl-build.bt{background:#dbf3bf}
+.mw-craft{display:flex;justify-content:center;align-items:center;white-space:nowrap;background:#ffe8aa;order:1;width:135px}
+.mw-clock{position:absolute;z-index:3;top:100px;left:32px;font-size:18px}
+.mw-tip{position:absolute;z-index:2;bottom:98px;left:50%;transform:translateX(-50%);color:white;text-shadow:0 1px 3px #385936;background:#284e3bad;padding:10px 24px;border-radius:28px;white-space:nowrap;font-size:19px;pointer-events:none;animation:mw-away 1s 6s both}
+@keyframes mw-away{from{opacity:1}to{opacity:0}}
+.mw-stick,.mw-stick i{position:absolute;border-radius:50%;pointer-events:none;z-index:3;background:#fff6da4d;border:3px solid #fff9}
+.mw-stick{width:110px;height:110px;margin:-55px;display:none}
+.mw-stick i{inset:32px;background:#fff9dbcf}

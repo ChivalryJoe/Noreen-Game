@@ -2,23 +2,65 @@
 module.exports = async (page,ok,H)=>{
   const E=H.ev, tap=H.tap;
   await H.open('home');
-  ok(await E(()=>{const {initial,allowed,change}=PAGE.home.rules,m=initial();
-    return m.cells.length===576&&Object.entries(m.sites).every(([id,[x,y]])=>allowed(m,x,y,id)&&!change(m,x,y,'water'))&&!change(m,0,0,'farm')&&!change(m,13,5,'farm');
+  await E(()=>{
+    T.village.sites.town=[19,11,0];
+    T.signs={...T.signs,town:{name:'我的花園'}};
+    T.town.done.move=2;
+    saveNow();
+  });
+  ok(await E(()=>[...document.querySelectorAll('.vl-site')].map(b=>b.dataset.p).sort().join(',')==='clinic,farm,ranch'),'小鎮地圖只顯示農場、牧場和診所');
+  ok(await E(()=>{
+    const sites=Meadow.locations(T.village);
+    return sites.map(s=>s.k).sort().join(',')==='clinic,craft,farm,ranch'
+      && sites.every(s=>Number.isFinite(s.x+s.z+s.yaw));
+  }),'散步地圖的四個入口');
+  ok(await E(()=>{
+    const r=Meadow.route([0,0],[1,1],(x,z)=>x>=0&&z>=0&&x<=1&&z<=1&&x!==.5&&z!==.5);
+    return !r.path.length&&r.len>1;
+  }),'小鰻不能斜穿封閉的水岸');
+  if(await E(()=>!!$('.meadow'))){
+    const stops=await E(()=>KIT.stops.length);
+    ok(await page.locator('.vl-dock .dayt').isVisible(),'散步時可以過一天');
+    await tap('.more');await tap('.less');await tap('.fit');await tap('.fit');
+    await tap('.vl-build');
+    ok(await E(()=>!$('.meadow')&&!$('.mw-clock')),'整地時收起散步畫面');
+    await tap('.vl-build');
+    ok(await E(()=>['.meadow','.mw-clock','.mw-craft'].every(q=>document.querySelectorAll(q).length===1)),'回到散步畫面只留一份操作按鈕');
+    ok(await E(()=>KIT.stops.length)===stops,'整地後移除舊場景回呼');
+  }
+  ok(await E(()=>{
+    const {initial,allowed,change}=PAGE.home.rules,m=initial();
+    return m.cells.length===576&&Object.keys(m.sites).sort().join(',')==='clinic,farm,ranch'
+      && Object.entries(m.sites).every(([id,[x,y]])=>allowed(m,x,y,id)&&!change(m,x,y,'water'))
+      && !change(m,0,0,'farm')&&!change(m,13,5,'farm');
   }),'初始地形和建築保護');
-  ok(await E(()=>['ranch','farm','town'].every(k=>PAGE.home.rules.walk(T.village,k).length>1)),'居民沿著連通的道路散步');
+  ok(await E(()=>{
+    const {initial,allowed,change}=PAGE.home.rules,m=initial(),[x,y]=[19,11];
+    m.sites.town=[x,y,0];
+    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)m.cells[j*24+i]=[0,''];
+    return !change(m,x,y,'town')&&allowed(m,x,y,'ranch')
+      && change(m,x,y,'water')&&m.sites.town[0]===x&&m.sites.town[1]===y;
+  }),'舊的幫忙建築位置可以搬入其他建築或整地');
+  ok(await E(()=>['ranch','farm','clinic'].every(k=>PAGE.home.rules.walk(T.village,k).length>1)),'居民沿著連通的道路散步');
   await tap('.vl-name');await H.look('招牌編輯');
   await page.locator('.vl-edit input').fill('海風森林花園小鎮一二三四五六');
   await tap('[data-key="mat"][data-value="3"]');await tap('.apply');
   ok(await E(()=>Places.name('home')==='海風森林花園小鎮一二三四'&&T.signs.home.mat===3),'十二字上限與材質');
   await H.look('最長名稱');await tap('.vl-find');await H.look('目錄');
-  for(let i=1;i<=4;i++){
+  ok(await E(()=>{
+    const rows=[...document.querySelectorAll('.vl-row')];
+    return rows.length===4&&['home','ranch','farm','clinic'].every((k,i)=>
+      rows[i].querySelector('b').textContent.replace(/[^\p{Script=Han}]/gu,'')===Places.defs[k][0]
+      && !!$('.move',rows[i])===(k!=='home')&& !!$('.visit',rows[i])===(k!=='home'));
+  }),'目錄只列出小鎮招牌、牧場、農場和診所');
+  for(let i=1;i<=3;i++){
     await tap('.vl-row .edit',i);
     await tap('[data-key="shape"][data-value="'+(i+1)+'"]');
     await page.locator('.vl-edit input').fill('我的花園');
     await tap('.apply');
   }
   await tap('.vl-row .edit',1);await tap('.dice');await tap('.cancel');await tap('.wx');
-  ok(await E(()=>Places.ids.slice(1).every(k=>Places.name(k)==='我的花園')),'重名和取消');
+  ok(await E(()=>['ranch','farm','clinic'].every(k=>Places.name(k)==='我的花園')),'重名和取消');
   await tap('.vl-find');await tap('.move',0);
   const dest=await E(()=>{for(let y=7;y<=15;y++)for(let x=7;x<=15;x++)if(PAGE.home.rules.allowed(T.village,x,y,'ranch'))return [x,y];});
   ok(!!dest,'可找到另一個牧場位置');
@@ -50,7 +92,7 @@ module.exports = async (page,ok,H)=>{
     await H.look(k+'品牌');await tap('.wx');await H.open('home');
   }
   await E(()=>{
-    for(const k of ['home','ranch','farm','town','clinic','farm-dishcornsoup','farm-area0','farm-product0','ranch-barn1','farm-plot0'])T.signs[k]={name:'花園鰻在美麗的小鎮裡散步'};
+    for(const k of ['home','ranch','farm','clinic','farm-dishcornsoup','farm-area0','farm-product0','ranch-barn1','farm-plot0'])T.signs[k]={name:'花園鰻在美麗的小鎮裡散步'};
     go('home');
   });
   await H.look('長地名');await tap('.vl-find');await H.look('長地名目錄');await tap('.wx');
@@ -76,5 +118,9 @@ module.exports = async (page,ok,H)=>{
   ok(await E(()=>{const n=T.money;give('wool');return Estate.make('ranch',6)&&Estate.sell('ranch',6)&&!Estate.sell('ranch',6)&&T.money>n;}),'商品只賣一次');
   ok(await E(()=>{const n=T.money;give('sweet',2);for(let i=0;i<2;i++){Estate.make('farm',1);Estate.sell('farm',1);}return T.money===n+15;}),'每天只給一次加價');
   ok(await E(()=>{for(let i=0;i<112;i++){T.day++;Object.values(PAGE).forEach(p=>p.day&&p.day());}return PAGE.home.rules.season()===0&&Estate.areas().every(([,p])=>p.length===9)&&T.ranch.estate.grass.every(n=>n===3); }),'經過四季');
-  ok(await E(()=>{const d=T.day;delete T.village;delete T.signs;saveNow();loadT();return T.day===d&&T.village.cells.length===576&&Places.name('town')==='小鎮萬事屋';}),'舊存檔補預設值');
+  await E(()=>history.replaceState(null,'','#town'));
+  await page.reload();
+  ok(await E(()=>KIT.page==='town'&&!!$('.tst')&& $('.tbt').title==='我的花園'
+    && T.village.sites.town.join(',')==='19,11,0'&&T.town.done.move===2),'從 #town 開啟幫忙並保留舊位置、招牌名稱和完成紀錄');
+  ok(await E(()=>{const d=T.day;delete T.village;delete T.signs;saveNow();loadT();return T.day===d&&T.village.cells.length===576&&Places.name('town')==='一起來幫忙';}),'舊存檔補預設值');
 };
