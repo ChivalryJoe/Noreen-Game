@@ -7,6 +7,7 @@
     for (const [selector, open] of [['.market', market], ['.repair', repair], ['.lighthouse', lighthouse]]) {
       tap($(selector, w.el), () => { w.close(); open(); });
     }
+    TownResidents.greet(w.el,'port');
   }
 
   function market() {
@@ -66,6 +67,7 @@
       <p>${zh('選一塊形狀相同的木板，補好船身的缺口。')}</p>
       <div class="coast-hull"><span role="img"></span></div><div class="row c coast-patches"></div>
       <p class="coast-status" role="status"></p>` });
+    TownResidents.greet(w.el,'bank');
     const hole = $('.coast-hull span', w.el);
     const status = $('.coast-status', w.el);
     const controls = patches.map((label, i) => {
@@ -148,6 +150,7 @@
       </div>
       <p class="coast-status" role="status"></p>
       <div class="row c">${btn('往外移', 'w farther')}${btn('往裡移', 'w nearer')}</div>` });
+    TownResidents.greet(w.el,'bay');
     const beam = $('.coast-seesaw > div', w.el);
     const orange = $('.coast-orange', w.el), spotted = $('.coast-spotted', w.el);
     const farther = $('.farther', w.el), nearer = $('.nearer', w.el);

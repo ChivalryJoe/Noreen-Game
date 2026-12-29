@@ -117,15 +117,27 @@
 .pg-home .vl-hud .bt{flex:none;min-width:0;font-size:18px;padding-inline:9px;white-space:nowrap}
 .pg-home .vl-hud .rhome{position:absolute;top:88px;left:50%;transform:translateX(-50%)}
 .pg-home .vl-hud .vl-eel{position:absolute;top:146px;right:12px;min-height:44px}
+.pg-home .vl-hud .vl-houses{position:absolute;top:146px;right:124px;min-height:44px}
 .mw-craft{display:flex;justify-content:center;align-items:center;white-space:nowrap;background:#ffe8aa;order:1;width:135px}
 .mw-facility{position:absolute;z-index:2;transform:translate(-50%,-100%);border:2px solid #ae8b67;border-radius:18px;background:#fff8df;color:#624735;min-height:44px;padding:5px 10px;font:inherit;font-size:18px;white-space:nowrap;touch-action:manipulation}
 .mw-facility[hidden]{display:none}
 .mw-clock{position:absolute;z-index:3;top:100px;left:32px;font-size:18px}
 .mw-weather{margin-top:14px}
 .mw-pin{position:absolute;z-index:3;transform:translate(-50%,-50%);min-height:44px;padding:3px 11px;border:2px solid #a98254;border-radius:15px;background:#fff6d9;color:#61482d;font-size:17px;font-weight:bold;white-space:nowrap;box-shadow:0 3px 0 #78593755}
-.mw-resident{position:absolute;z-index:2;width:68px;transform:translate(-50%,calc(-100% - var(--step,0px)));pointer-events:none;text-align:center}
-.mw-resident svg{width:59px;height:81px;margin:auto}
-.mw-resident b{position:absolute;left:50%;bottom:85%;transform:translateX(-50%);padding:2px 8px;border-radius:12px;background:#fff8df;color:#57432e;font-size:14px;white-space:nowrap}
+.mw-resident{position:absolute;z-index:3;transform:translate(-50%,-50%);border:2px solid #a98254;border-radius:18px;min-height:44px;padding:4px 10px;background:#fff8df;color:#57432e;font:inherit;font-size:18px;white-space:nowrap}
+.mw-resident[hidden]{display:none}
+.mw-house{font-size:16px}
+.rh-directory,.rh-cabinet {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rh-directory .bt {min-height:73px;white-space:normal}
+.rh-directory .bt svg,.rh-object svg,.rh-greet svg {width:37px;height:44px;flex:none}
+.rh-room {display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start;background:linear-gradient(var(--room-color),#fff1d5 76%);border:4px solid #ad8a68;border-radius:16px;padding:18px;min-height:225px}
+.rh-host {display:grid;justify-items:center;align-items:center;gap:6px;min-height:160px;background:#fff8e9;border:2px solid #ad8a68;border-radius:14px;color:inherit;font:inherit}
+.rh-host svg {width:74px;height:113px}
+.rh-cabinet {background:#a07859;border:6px solid #a07859;border-radius:8px}
+.rh-cabinet .bt {min-height:80px;white-space:normal;overflow-wrap:anywhere}
+.rh-home .rh-tidy,.rh-task {margin-top:12px}
+.rh-task .bt {margin:3px}
+.rh-greetings {flex-wrap:wrap;margin-bottom:10px}
 .mw-rain{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .mw-rain::before{content:'';position:absolute;inset:-88px -42px;background:linear-gradient(111deg,transparent 46%,#e8f6fa99 48%,#e8f6fa99 50%,transparent 52%) 0 0/46px 72px,linear-gradient(111deg,transparent 24%,#e8f6fa65 25%,transparent 27%) 17px 20px/53px 108px;animation:mw-rainfall .44s linear infinite}
 @keyframes mw-rainfall{to{transform:translate(-26px,72px)}}

@@ -1,7 +1,7 @@
 'use strict';
 // 獨立試玩只使用 T。嵌入正式小鎮時，也只回傳玩家選的地點。
 const TownFacilities = (() => {
-  const names = new Map(Object.entries({shop:'商店街', port:'漁港', bank:'銀行', factory:'加工坊', bay:'海灣新區'}));
+  const names = new Map(Object.entries({shop:'商店街', port:'漁港', bank:'銀行', factory:'加工坊', bay:'海灣新區', cafe:'海風咖啡屋', museum:'小鎮博物館'}));
   const trial = new Map();
   const name = key => names.get(key);
   function register(key, open) {
@@ -11,7 +11,7 @@ const TownFacilities = (() => {
   function enter(key) {
     const open = trial.get(key);
     if (!open || $('.mask',stage)) return;
-    if (location.origin === 'null' || !window.frameElement?.classList.contains('town3d-frame')) return open();
+    if (key==='cafe'||key==='museum'||location.origin === 'null' || !window.frameElement?.classList.contains('town3d-frame')) return open();
     const title = key === 'shop' ? '雜貨舖' : name(key);
     const w = win({t:name(key), w:820, h:330, cls:'tf-choice',
       html:`<p>${zh('正式遊戲和試玩的錢、物品和進度分開保存。')}</p>
@@ -40,6 +40,7 @@ const TownFacilities = (() => {
       ['knit','編織圍巾',ITEM.ribbon.ic,() => CRAFT.open({type:'scarf'})]
     ];
     const w = win({t:name(key), w:926, h:key === 'shop' ? 640 : 480, cls:'tf-directory'});
+    TownResidents.greet(w.el,key);
     const grid = el(`<div class="tf-grid" style="--cols:${key === 'shop'?3:2}"></div>`, w.el);
     for (const [id,title,pic,run] of list) {
       const b = el(`<button data-job="${id}"><span>${pic}</span><b>${zh(title)}</b></button>`, grid);
@@ -159,5 +160,41 @@ const TownFacilities = (() => {
   }
   register('shop', () => directory('shop'));
   register('factory', () => directory('factory'));
+  function table(key, rounds) {
+    const w=win({t:name(key),w:820,h:540,cls:'tp-panel'});
+    TownResidents.greet(w.el,key);
+    const body=el('<div class="tf-table"></div>',w.el);
+    let step=0;
+    function draw(){
+      body.replaceChildren();
+      if(step===rounds.length){
+        el('<p>'+zh(key==='cafe'?'這桌點心準備好了！':'展示櫃整理好了！')+'</p>',body);
+        tap(el(btn('再做一次','w'),body),()=>{step=0;draw();});
+        return;
+      }
+      const [text,wanted,options]=rounds[step];
+      const note=el('<p aria-live="polite">'+zh(text)+'</p>',body);
+      const buttons=el('<div class="tp-grid"></div>',body);
+      for(const id of options){
+        const b=el(btn(ITEM[id].n,'w',ITEM[id].ic),buttons);
+        b.dataset.tableItem=id;
+        tap(b,()=>{
+          if(id!==wanted){SND.soft();note.innerHTML=zh('再試一件。'+text);return;}
+          SND.ok();step++;draw();
+        });
+      }
+    }
+    draw();
+  }
+  register('cafe',()=>table('cafe',[
+    ['先倒一杯牛奶。','milk',['berry','milk','corn']],
+    ['在杯邊放一些野莓。','berry',['berry','egg','tomato']],
+    ['旁邊再放一顆蘋果。','apple',['corn','apple','egg']]
+  ]));
+  register('museum',()=>table('museum',[
+    ['找一件從海邊帶回來的展品。','shell',['shell','flower','wool']],
+    ['找一件從羊身上剪下來的材料。','wool',['bead','wool','shell']],
+    ['找一件開在田裡的展品。','flower',['bead','ribbon','flower']]
+  ]));
   return {register,name,enter};
 })();

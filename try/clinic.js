@@ -145,7 +145,12 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
 
   let P = null;      // 現在這位病人;換注音、離開再回來都從同一步繼續
   const S = () => T.clinic;
-  const nid = () => P && P.npc === 'otter' ? 'cat' : 'otter', NUR = m => ({ n: '護理師' + NPC[nid()].n, pic: CLA.nurse(nid(), m) });
+  function nurseId() {
+    const s=S();
+    const reserved=new Set([P?.npc,s.patient?.npc,s.townPatient?.npc,...s.q.map(q=>q.npc),...s.back.filter(b=>b.day<=T.day).map(b=>b.npc),TownPublic.priorityHost()]);
+    return ['otter','cat',...TownResidents.ids].find(id=>!reserved.has(id)) || 'otter';
+  }
+  const NUR = () => TownResidents.speaker(nurseId());
   function newCase(o) {      // { npc, id, back }:缺的自己補。優先挑沒看過的病
     const id = BY[o.id] ? o.id : nextId(o.npc), c = BY[id], npcId = NPC[o.npc] ? o.npc : pick1(whoFor(id)), k = rnd(3);
     const noTool = x => npcId === 'owl' && /tooth|nose/.test(x) || npcId === 'frog' && /nose|ear/.test(x), need = c.key, more = shuf(Object.keys(c.exam).filter(x => !need.includes(x))), other = shuf(EXAMS.filter(x => !c.exam[x] && !noTool(x) && x !== 'label' && x !== 'tcm')), n = c.er ? 5 : 7;
@@ -154,7 +159,8 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   function nextId(npcId, not = []) { const ok = C.filter(c => !not.includes(c.id) && (!npcId || !NPC[npcId] || whoFor(c.id).includes(npcId))), A = ok.length ? ok : C, m = Math.min(...A.map(c => S().seen[c.id] || 0)); return pick1(A.filter(c => (S().seen[c.id] || 0) === m)).id; }
   function fill(n = 4) {      // 候診區補到 n 位;病人、病、科別都盡量不重複,急診最多一位
     const s = S(); s.q = s.q.filter(q => BY[q.id] && NPC[q.npc]); let g = 0;
-    while (s.q.length < n && g++ < 60) { const id = nextId(null, s.q.map(q => q.id)), c = BY[id], used = [...s.q.map(q => q.npc), ...s.back.map(b => b.npc), s.townEvent?.npc], w = whoFor(id).filter(i => !used.includes(i)); if (g < 40 && (!w.length || (c.er && s.q.some(q => BY[q.id].er)) || s.q.filter(q => BY[q.id].cat === c.cat).length > 1)) continue; if (w.length) s.q.push({ npc: pick1(w), id }); }
+    const host = TownPublic.priorityHost();
+    while (s.q.length < n && g++ < 60) { const id = nextId(null, s.q.map(q => q.id)), c = BY[id], used = [...s.q.map(q => q.npc), ...s.back.map(b => b.npc), s.townEvent?.npc, s.patient?.npc, s.townPatient?.npc, host], w = whoFor(id).filter(i => !used.includes(i)); if (g < 40 && (!w.length || (c.er && s.q.some(q => BY[q.id].er)) || s.q.filter(q => BY[q.id].cat === c.cat).length > 1)) continue; if (w.length) s.q.push({ npc: pick1(w), id }); }
   }
   CLN.newCase = newCase; CLN.whoFor = whoFor; CLN.state = () => P; CLN.NEED = NEED; CLN.HOSP = HOSP;
 
@@ -172,14 +178,18 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
     const s = S(), count = s.back.some(b => b.day <= T.day) ? 3 : 4;
     fill(count); save(); return s.q.slice(0, count);
   }
+  function residents() {
+    const s=S(), upcoming=queue().map(q=>q.npc);
+    return new Set([...upcoming,s.back.find(b=>b.day<=T.day)?.npc,s.patient?.npc,s.townPatient?.npc,nurseId()].filter(Boolean));
+  }
   function waiting(sc) {
     P = null; const s = S(), back = s.back.find(b => b.day <= T.day); s.onReferral = false;
     const X = [330, 500, 670, 840], cc = ['#f7b8b0', '#a8dcc8', '#ffd98a', '#c8b8e0'], L = queue();
     sc.innerHTML = `<div class="cl-bg">${CLA.BG.wait()}</div><div class="cl-sign" style="left:706px">${zh('診間')}</div><button class="cl-vetdoor" aria-label="獸醫室"></button><div class="cl-sign v" style="left:852px">${zh('獸醫室')}</div>
-      <div class="cl-p" style="left:14px;top:318px;width:160px;height:220px">${CLA.nurse('otter', 'happy', 'wave')}</div><div class="cl-bg">${CLA.BG.counter()}</div><div class="cl-p hot tnk" style="left:166px;top:330px;width:138px;height:175px">${CLA.tank(eelPic(T.eel, { mood: 'happy' }))}</div>
+      <div class="cl-p" style="left:14px;top:318px;width:160px;height:220px">${NUR().pic}</div><div class="cl-bg">${CLA.BG.counter()}</div><div class="cl-p hot tnk" style="left:166px;top:330px;width:138px;height:175px">${CLA.tank(eelPic(T.eel, { mood: 'happy' }))}</div>
       <button class="bt w s cl-book"><span class="bi">${ICN.book}</span><span>${zh('病例本')}</span></button><div class="cl-wallw">${wall(4)}</div>
       ${X.map((x, i) => `<div class="cl-p" style="left:${x}px;top:600px;width:160px;height:120px">${CLA.chair(cc[i])}</div>`).join('')}
-      ${L.map((q, i) => `<div class="cl-p hot cl-wait ${BY[q.id].er ? 'er' : ''}" data-i="${i}" style="left:${X[i] + 2}px;top:452px;width:156px;height:214px;animation-delay:${-i * .7}s">${CLA.patient(q.npc, { id: q.id })}${BY[q.id].er ? `<span class="cl-help">${ICN.help}</span>` : ''}</div>`).join('')}
+      ${L.map((q, i) => `<div class="cl-p hot cl-wait ${BY[q.id].er ? 'er' : ''}" data-i="${i}" data-resident="${q.npc}" style="left:${X[i] + 2}px;top:452px;width:156px;height:214px;animation-delay:${-i * .7}s">${TownResidents.portrait(q.npc)}${BY[q.id].er ? `<span class="cl-help">${ICN.help}</span>` : ''}</div>`).join('')}
       ${back ? `<div class="cl-p hot cl-wait vis" style="left:${X[3] + 2}px;top:452px;width:156px;height:214px">${npc(back.npc, { mood: 'happy', arm: 'wave', wear: T.wear[back.npc], ov: CLA.leftOv(back.left, back.npc) })}</div><div class="cl-say" style="left:${X[3] - 20}px;top:404px">${zh(back.k === 'cast' ? '我來拆石膏！' : '我好多了！')}</div>` : ''}
       <div class="cl-line panel">${zh(L.length ? '點一位病人，請他進診間。' : '今天的病人都看完了。')}</div>`;
     $$('.cl-wait[data-i]', sc).forEach(e => tap(e, () => { SND.bell(); const q = L[+e.dataset.i]; s.q = s.q.filter(z => z !== q); start(sc, newCase(q)); }));
@@ -222,7 +232,7 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
     tap(R.pt, () => { SND.pop(); hop(); });
   }
   const hop = () => { R.pt.style.animation = 'none'; void R.pt.offsetWidth; R.pt.style.animation = 'hop .5s'; };
-  const face = o => { R.pt.innerHTML = CLA.patient(P.npc, { id: P.id, st: P.st || 'sick', left: P.left, ...o }); }, nurse = (m, arm) => { R.nur.innerHTML = CLA.nurse(nid(), m, arm); };
+  const face = o => { R.pt.innerHTML = CLA.patient(P.npc, { id: P.id, st: P.st || 'sick', left: P.left, ...o }); }, nurse = () => { R.nur.innerHTML = NUR().pic; };
   const say = (t, v = 1) => { R.bub.innerHTML = t ? `<div class="b">${zh(t)}</div>` : ''; if (t && v) speak(t); }, prompt = (t, b) => { R.q.innerHTML = `<span class="panel">${zh(t)}</span>${b ? btn(b, 'g s') : ''}`; return $('.bt', R.q); };
   const icOf = x => x.k === 'say' ? ICN.talk : x.e ? CLA.EXAM[x.k][0] : CLA.ASK[x.k][0];
   function row(x) { const e = el(`<div class="r ${x.s ? 'star' : ''}"><span>${icOf(x)}</span><div>${zh(x.t)}</div></div>`, R.ls); R.ls.scrollTop = 1e5; return e; }
@@ -303,7 +313,7 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
     }
   };
   // 什麼時候要馬上就醫:一句一行,字多也放得下
-  const warnBox = t => new Promise(r => { const W2 = win({ t: '這些情形要快去看醫生', w: 860, h: 520, x: false, html: `<div class="cl-warn"><div class="p">${CLA.nurse(nid(), 'ok', 'up')}</div><div class="l">${t.split(/(?<=。)/).filter(Boolean).map(s => `<p>${zh(s)}</p>`).join('')}</div></div><div class="row c">${btn('我記住了')}</div>`, onClose: () => r() }); speak(t); tap($('.row .bt', W2.el), () => { SND.pop(); stopVoice(); W2.close(); }); });
+  const warnBox = t => new Promise(r => { const W2 = win({ t: '這些情形要快去看醫生', w: 860, h: 520, x: false, html: `<div class="cl-warn"><div class="p">${NUR().pic}</div><div class="l">${t.split(/(?<=。)/).filter(Boolean).map(s => `<p>${zh(s)}</p>`).join('')}</div></div><div class="row c">${btn('我記住了')}</div>`, onClose: () => r() }); speak(t); tap($('.row .bt', W2.el), () => { SND.pop(); stopVoice(); W2.close(); }); });
   async function drive(er) {      // 救護車開到醫院;不是急診就不鳴笛
     const m = el(`<div class="cl-road"><div class="cl-bg">${CLA.BG.road()}</div><div class="cl-amb ${er ? 'er' : ''}">${CLA.ambulance()}</div><div class="cl-line panel" style="top:84px">${zh(er ? '救護車來了，送他去醫院。' : '陪他一起到大醫院。')}</div></div>`, R.sc); if (er) SND.siren(); else SND.soft();
     const a = $('.cl-amb', m); a.animate([{ transform: 'translateX(-340px)' }, { transform: 'translateX(330px)' }], { duration: 2600 / KIT.fast, easing: 'ease-in-out', fill: 'forwards' }); await wait(2900); if (!m.isConnected) return; P.place = 'hosp'; room(R.sc);
@@ -358,7 +368,7 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
     go(back, back === 'town' ? { at: 'clinic' } : undefined);
   }
   PAGE.clinic = {
-    t: '蟹蟹診所', arrive, admit, leave, queue, vetRoom, townEvent: () => S().townEvent,
+    t: '蟹蟹診所', arrive, admit, leave, queue, residents, vetRoom, townEvent: () => S().townEvent,
     init() {
       T.clinic = Object.assign({ seen: {}, q: [], back: [], cards: [], lastVet: '' }, T.clinic || {});
       const s = S();

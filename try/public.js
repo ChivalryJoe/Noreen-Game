@@ -54,19 +54,26 @@ const TownPublic = (() => {
     saveNow();
     return true;
   }
-  function events(hour, date = new Date(), wet) {
+  const eventOffset = length => ((T.day-1)*5)%length;
+  function priorityHost() {
+    const {ORDER,JOB}=PAGE.town.rules;
+    return JOB[ORDER[eventOffset(ORDER.length)]].whos[0];
+  }
+  function events(hour, date = new Date(), wet, reserved=PAGE.clinic.residents()) {
     const {ORDER,JOB} = PAGE.town.rules;
-    const offset = ((T.day-1)*5)%ORDER.length;
+    const offset = eventOffset(ORDER.length);
     const period = hour < 9 ? 0 : hour < 16 ? 1 : hour < 19 ? 2 : 3;
     const rain = wet ?? (date.getDate()+date.getMonth()*2)%5 === 0;
-    const chosen = new Set();
-    return Array.from({length:5},(_,i) => {
+    const chosen = new Set(reserved), result=[];
+    for(let i=0;i<ORDER.length&&result.length<5;i++){
       const id = ORDER[(offset+i)%ORDER.length], job = JOB[id];
-      const who = job.whos.find(w => !chosen.has(w)) || job.whos[0];
+      const who = job.whos.find(w => !chosen.has(w));
+      if(!who)continue;
       chosen.add(who);
-      return {id, who, site:eventSite[id], shift:(period+i+(rain?2:0))%4, title:job.n,
-        done:state().events[id] === T.day};
-    });
+      result.push({id, who, site:eventSite[id], shift:(period+i+(rain?2:0))%4, title:job.n,
+        done:state().events[id] === T.day});
+    }
+    return result;
   }
   function finishEvent(id, ending) {
     const t = state();
@@ -104,7 +111,7 @@ const TownPublic = (() => {
     const w = panel('公園告示牌');
     for (const event of events(hour, undefined, wet)) {
       const row = el('<div class="tp-row"></div>',w.el);
-      const resident = NPC[event.who]?.n || EEL_N[T.eel];
+      const resident = TownResidents.name(event.who);
       paragraph(row,event.title+'　'+resident+' 在'+name(event.site));
       if (event.done) paragraph(row,'已經幫好了');
       else button(row,'走去找',()=>{w.close(); find(event);},'g tp-find-resident');
@@ -115,10 +122,10 @@ const TownPublic = (() => {
     const {id,who} = event, job = PAGE.town.rules.JOB[id];
     if (state().events[id] === T.day) {
       const memory = (T.town.rel[who] || []).find(row=>row.j===id);
-      talk({n:NPC[who]?.n || EEL_N[T.eel]},job.ends[memory?.e]?.m || '謝謝你今天來幫忙！');
+      talk(TownResidents.speaker(who),job.ends[memory?.e]?.m || '謝謝你今天來幫忙！');
       return;
     }
-    talk({n:NPC[who]?.n || EEL_N[T.eel],pic:NPC[who] ? npc(who,{mood:'happy'}) : eelPic(T.eel)},
+    talk(NPC[who] ? TownResidents.speaker(who) : {n:EEL_N[T.eel],pic:eelPic(T.eel)},
       job.asks[0],['一起幫忙','晚一點再來']).then(choice => {
       if (choice === 0 && KIT.page === 'home') go('town',{job:id,who,from:'ask',publicEvent:true});
     });
@@ -126,7 +133,9 @@ const TownPublic = (() => {
   function directory(find) {
     const w = panel('公共設施');
     const list = grid(w.el);
-    for (const id of Object.keys(sites)) button(list,name(id),()=>{w.close();find(id);},'w tp-destination '+id);
+    for (const id of [...Object.keys(sites),'cafe','museum']) {
+      button(list,name(id)||TownFacilities.name(id),()=>{w.close();find(id);},'w tp-destination '+id);
+    }
   }
 
   // 動手排列或分類。失手可直接再試，每個活動首次完成才會收到建材。
@@ -205,24 +214,25 @@ const TownPublic = (() => {
       gift.add(new Option(plain(ITEM[id].n),id));
     }
     const friends=grid(w.el);
-    for (const [id,friend] of Object.entries(NPC).slice(0,4)) button(friends,friend.n,()=>{
+    for (const id of TownResidents.ids) button(friends,TownResidents.name(id),()=>{
       if (!input.value.trim()) return toast('先寫一句想對朋友說的話。');
       const text=input.value.trim(), item=gift.value;
       sequence(w,'post',()=>{
         if (item&&!take(item)) {toast('背包裡已經沒有這件禮物。');return false;}
+        if (item) TownResidents.receive(id,item);
         const letters=state().letters;
         letters.unshift({day:T.day,to:id,text,item});
         letters.length=Math.min(12,letters.length);
         saveNow();
         return true;
       });
-      paragraph(w.el,'寄給'+friend.n);
-    });
+      paragraph(w.el,'寄給'+TownResidents.name(id));
+    }).dataset.recipient=id;
     if (state().letters.length) button(w.el,'已寄出的信',()=>{
       w.el.replaceChildren();
       for(const letter of state().letters){
-        if(!NPC[letter?.to]||typeof letter.text!=='string')continue;
-        const p=paragraph(w.el,'寄給'+NPC[letter.to].n+'　');
+        if(!TownResidents.profile(letter?.to)||typeof letter.text!=='string')continue;
+        const p=paragraph(w.el,'寄給'+TownResidents.name(letter.to)+'　');
         p.append(document.createTextNode(letter.text));
       }
     });
@@ -331,6 +341,7 @@ const TownPublic = (() => {
   function open(id, context) {
     if (!owns(sites,id)) return;
     const w=panel(name(id));
+    TownResidents.greet(w.el,id);
     if (id==='council') {
       const row=grid(w.el);
       button(row,'安排建設',()=>projects(w),'g');
@@ -358,5 +369,5 @@ const TownPublic = (() => {
     else if (routes[id]) sequence(w,id);
     else classify(w,id);
   }
-  return {sites,name,init,level,build,events,finishEvent,board,meet,directory,open};
+  return {sites,name,init,level,build,priorityHost,events,finishEvent,board,meet,directory,open};
 })();

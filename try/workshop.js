@@ -733,9 +733,9 @@ const Workshop = (() => {
 
   // 送出後把作品連同收禮人留在紀錄裡，取下同一件在田邊和展示區的擺設。
   async function gift(item) {
-    const j=await choose('想送給誰？',NPC_IDS.map(id=>({pic:npc(id,{nobody:1}),t:NPC[id].n})));
+    const j=await choose('想送給誰？',TownResidents.ids.map(id=>({pic:TownResidents.portrait(id),t:TownResidents.name(id)})));
     if(j<0) return false;
-    const to=NPC_IDS[j],n=NPC[to].n;
+    const to=TownResidents.ids[j],n=TownResidents.name(to);
     if(await talk(null,'把「'+title(item)+'」送給'+n+'嗎？',['送出去','先不要'],{voice:false})) return false;
     if(!stock().includes(item)) return false;
     for(const slot of Object.keys(slots)) if(current(slot)===item) place(slot,item);
@@ -745,7 +745,7 @@ const Workshop = (() => {
     if(item.kind) w.works=w.works.filter(i=>i!==item);
     else T.craft=T.craft.filter(i=>i!==item);
     saveNow();SND.ok();
-    await talk({n,pic:npc(to,{mood:'happy',arm:'up',wear:T.wear[to]})},'謝謝你！我會好好珍惜「'+title(item)+'」！');
+    await talk(TownResidents.speaker(to),'謝謝你！我會在小屋裡擺上「'+title(item)+'」！');
     return true;
   }
   function open(sc,arg) {

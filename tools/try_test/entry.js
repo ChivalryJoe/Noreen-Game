@@ -33,6 +33,10 @@ module.exports = async (page, ok, H) => {
   }), '正式存檔和試玩存檔隔離');
   await page.locator('.town3d > .btn').filter({ hasText: /原.*有.*設.*施/ }).click();
   ok(await page.locator('#tmap').isVisible(), '原有設施可開啟舊地圖');
+  const welcome = page.locator('.overlay:not(.out) .dlg');
+  await welcome.waitFor();
+  const townPrompt = page.locator('.overlay:not(.out) :is(.dlg,.pf .btn.go)');
+  for (let i = 0; i < 12 && await townPrompt.count(); i++) await townPrompt.last().click();
   await page.locator('.tms > .go.bk').click();
   await page.locator('.homebtns button').filter({ hasText: /小.*鎮/ }).click();
   await town.locator('.vl-name').waitFor();

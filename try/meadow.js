@@ -20,24 +20,19 @@ const Meadow = (() => {
     [16,'黃昏',0xffcfaa,0xffb476,1.6,1.04],
     [19,'夜晚',0x9fb9eb,0xbddcff,.83,.44]
   ];
-  const schedules={
-    rabbit:['farm','farm','park','shops','homes'],
-    otter:['coast','coast','center','coast','shops'],
-    bear:[null,'clinic','forest','center',null]
-  };
+  const timeSlot=h=>h<periods[0][0]?periods.length-1:periods.findLastIndex(p=>h>=p[0]);
+  const calendarDay=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
   function lifeAt(date,hour,rain){
     const h=hour??date.getHours();
-    const period=periods.findLastIndex(p=>h>=p[0]);
-    const slot=period<0?periods.length-1:period;
-    const day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000;
+    const slot=timeSlot(h),day=calendarDay(date);
     const wet=rain??(day*37%13<4);
-    const residents=Object.entries(schedules).map(([id,plan])=>[id,wet&&plan[slot]?({rabbit:'farm',otter:'shops',bear:'clinic'})[id]:plan[slot]]);
+    const residents=[...TownResidents.at(h,date,wet)].map(([id,place])=>[id,place.site]);
     return {slot,wet,day,residents};
   }
   function destinations(m,nav){
     const {sites,ok}=nav;
     const entries=sites.map(s=>[
-      s.k, s.k==='eelhome'?'雙鰻的家':Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??'手作棚',
+      s.k, s.resident?TownResidents.title(s.k):s.k==='eelhome'?'雙鰻的家':Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??TownPublic.name(s.k)??'手作棚',
       s.entry??[s.x+Math.sin(s.yaw)*3,s.z+Math.cos(s.yaw)*3]
     ]);
     const start=spawn(m,ok);
@@ -244,7 +239,7 @@ const Meadow = (() => {
     }
     const soil=(x,z)=>walkable(m,x,z)&&height(m,x,z)>-.32;
     const open=(x,z)=>soil(x,z)&&sites.every(b=>{
-      const gap=b.public ? .92 : b.small || b.home ? 1.45 : 2.51;
+      const gap=b.public||b.resident||b.service ? .92 : b.small||b.home ? 1.45 : 2.51;
       return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
     });
     const cells=m.cells.flatMap(([h,k],i)=>h>=0&&!k?[world([i%N,Math.floor(i/N)])]:[]);
@@ -263,11 +258,32 @@ const Meadow = (() => {
         break;
       }
     }
+    const additions=[
+      ['cafe',29,33],['museum',20,15],
+      ...TownResidents.ids.map((id,i)=>[TownResidents.homeKey(id),4+3*(i%4),31+4*Math.floor(i/4)])
+    ];
+    for(const [k,wantX,wantZ] of additions){
+      const home=k.startsWith('resident-');
+      const available=cells.filter(([x,z])=>x>=2&&z>=2&&x<=44&&z<=44&&soil(x,z)&&dist(x,z,...origin)>2&&
+        sites.every(b=>dist(x,z,b.x,b.z)>(b.resident||b.service?2.1:b.public?2.65:4.1)&&
+          (!b.entry||dist(x,z,...b.entry)>1.22)));
+      available.sort((a,b)=>dist(...a,wantX,wantZ)-dist(...b,wantX,wantZ));
+      for(const [x,z] of available){
+        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>open(...p)&&route(origin,p,open).len<.3);
+        if(!entry)continue;
+        const yaw=Math.atan2(entry[0]-x,entry[1]-z);
+        sites.push({k,x,z,yaw,entry,home,resident:home?k.slice(9):null,service:!home});
+        break;
+      }
+    }
     return sites;
   }
   function navigation(m) {
     const sites=locations(m);
-    const clear=(x,z)=>sites.every(b=>Math.abs(x-b.x)>(b.public?1.3:3.2)||Math.abs(z-b.z)>(b.public?1.3:2.9));
+    const clear=(x,z)=>sites.every(b=>{
+      if(b.resident||b.service)return Math.abs(x-b.x)>1.1||Math.abs(z-b.z)>1.1;
+      return Math.abs(x-b.x)>(b.public?1.3:3.2)||Math.abs(z-b.z)>(b.public?1.3:2.9);
+    });
     const [fx,fz]=world(m.sites.farm), mill=[fx+4,fz-4];
     const hasMill=walkable(m,...mill)&&clear(...mill)&&!cell(m,...mill)[1]&&height(m,...mill)>=0;
     const trees=m.cells.map(([,k],i)=>{
@@ -280,7 +296,7 @@ const Meadow = (() => {
     };
     const ok=(x,z)=>walkable(m,x,z)&&surface(m,x,z)>-.32
       &&sites.every(b=>{
-        const gap=b.public?.91:b.small||b.home?1.45:2.51;
+        const gap=b.public||b.resident||b.service?.91:b.small||b.home?1.45:2.51;
         return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
       })
       &&clearTree(x,z)&&(!hasMill||dist(x,z,...mill)>1);
@@ -454,11 +470,16 @@ const Meadow = (() => {
     const sun=new G.DirectionalLight(0xffecc6,1.63);sun.position.set(-10,17,9);scene.add(sun);
     for(const b of sites){
       const {x,z,yaw,k}=b;
-      const scale=b.small||b.home?.55:1;
-      const a=place(k==='craft'?'workshop':k==='eelhome'?'shop':k,x,z,scale,yaw,true);
+      const scale=b.resident||b.service?.33:b.small||b.home?.55:1;
+      const model=k==='craft'?'workshop':k==='eelhome'||b.resident||b.service?'shop':k;
+      const a=place(model,x,z,scale,yaw,true);
       if(k==='eelhome'){
         a.name=k;
         a.material.color.set(0xf5d5bd);
+      }
+      if(b.resident||b.service){
+        a.name=k;
+        a.material.color.set(b.resident?TownResidents.tone(b.resident):k==='cafe'?0xffd2b3:0xb1d3c9);
       }
       const entry=b.entry||[x+Math.sin(yaw)*(b.small?2.4:3),z+Math.cos(yaw)*(b.small?2.4:3)];
       if(b.public){
@@ -469,9 +490,9 @@ const Meadow = (() => {
         if(project?.day>T.day)place('fence',x,z-.94,.73,yaw);
         continue;
       }
-      targets.push({k:k==='craft'?'workshop':k,a,entry});shadow(x+.5*scale,z-.3*scale,7.7*scale,6.6*scale);
+      targets.push({k:k==='craft'?'workshop':k,a,entry,resident:b.resident});shadow(x+.5*scale,z-.3*scale,7.7*scale,6.6*scale);
       if(k==='craft'&&displayWork)displayWorkAt(a);
-      if(b.small||b.home)continue;
+      if(b.small||b.home||b.service)continue;
       for(const side of [-1,1]){
         const u=x+side*2.14*Math.cos(yaw)+2.41*Math.sin(yaw);
         const v=z-side*2.14*Math.sin(yaw)+2.41*Math.cos(yaw);
@@ -663,7 +684,31 @@ const Meadow = (() => {
       a.material.emissive.set(0x261509);
       return {a,x,z,shade:shadow(x,z,1.31,.93),yaw:0};
     }
-    return {scene,land,boards,targets,ok,actor,animal,rotors,fade,waves,wavePoints,moving,sun,light,water,ocean,lamps,
+    const cap=new G.CylinderGeometry(.27,.34,.18,10), brim=new G.CylinderGeometry(.34,.34,.055,10);
+    const jewel=new G.SphereGeometry(.16,8,5);
+    function resident(id,x,z){
+      const p=actor('b',x,z), [,color,wear]=TownResidents.profile(id);
+      const a=p.a;
+      a.name='resident-'+id;
+      a.material.color.set(color);
+      a.geometry.computeBoundingBox();
+      const top=a.geometry.boundingBox.max.y;
+      const trim=new G.MeshLambertMaterial({color:TownResidents.tone(id)});
+      const part=(geometry,x,y,z,sx=1,sy=1,sz=1)=>{
+        const child=new G.Mesh(geometry,trim);
+        child.position.set(x,y,z);child.scale.set(sx,sy,sz);a.add(child);
+      };
+      if(wear==='hat'||wear==='cap'){
+        part(cap,0,top-.01,0,1,wear==='hat'?1.5:.75,1);
+        part(brim,0,top-.12,wear==='cap'?.14:0,1,1,wear==='cap'?1.26:1);
+      }else if(wear==='glasses'){
+        for(const x of [-.16,.16])part(brim,x,top-.48,.29,.51,.65,.51);
+      }else if(wear==='scarf')part(brim,0,top-.79,0,1.25,2,1.12);
+      else part(jewel,0,top-1.12,.28,1.63,2.15,.3);
+      a.scale.set(.79,.94,.79);a.visible=false;p.shade.visible=false;
+      return p;
+    }
+    return {scene,land,boards,targets,ok,actor,animal,resident,rotors,fade,waves,wavePoints,moving,sun,light,water,ocean,lamps,
       fields,art,pasture,habitats,stops:destinations(m,{sites,ok})};
   }
 
@@ -710,9 +755,11 @@ const Meadow = (() => {
     const actions=el('<section class="mw-actions" hidden></section>',sc);
     const shortcuts=el('<div class="mw-shortcuts"></div>',sc);
     const craft=el('<button class="mw-craft">'+zh('手作棚')+'</button>',$('.vl-sites',sc));
-    const facilityLabels=targets.filter(q=>['shop','port','bank','factory','bay','eelhome'].includes(q.k)).map(item=>{
+    const facilityLabels=targets.filter(q=>TownFacilities.name(q.k)||q.k==='eelhome'||q.resident).map(item=>{
       const node=el('<button class="mw-facility"></button>',sc);
-      node.innerHTML=zh(item.k==='eelhome'?'雙鰻的家':TownFacilities.name(item.k));
+      node.dataset.destination=item.k;
+      node.innerHTML=zh(item.resident?TownResidents.title(item.k):item.k==='eelhome'?'雙鰻的家':TownFacilities.name(item.k));
+      if(item.resident)node.classList.add('mw-house');
       tap(node,()=>{
         approach(item,item.entry);
       });
@@ -726,20 +773,26 @@ const Meadow = (() => {
       tap(b,()=>plan(stop.point));
       return {b,...stop};
     });
-    const residents=Object.keys(schedules).map(id=>{
-      const node=el('<div class="mw-resident" hidden>'+npc(id,{mood:'happy'})+'<b>'+zh(NPC[id].n)+'</b></div>',sc);
+    const residents=TownResidents.ids.map(id=>{
+      const node=el('<button class="mw-resident" hidden>'+zh(TownResidents.name(id))+'</button>',sc);
       node.dataset.resident=id;
-      return {id,node,zone:null,path:[],due:0,turn:0};
+      const p={...w.resident(id,x,z),id,node,zone:null,path:[],due:0,turn:0};
+      tap(node,()=>approach({k:'resident',entry:[p.x,p.z],residentId:id},[p.x,p.z]));
+      return p;
     });
     const hour=()=>preview??new Date().getHours();
-    const wet=()=>lifeAt(new Date(),preview,weather).wet;
+    let raining=false;
+    const wet=()=>raining;
     let clockKey='';
     function light(){
-      const d=new Date(), {slot,wet,day,residents:pattern}=lifeAt(d,preview,weather);
+      const d=new Date(), h=hour();
+      const slot=timeSlot(h),day=calendarDay(d);
+      const wet=weather??(day*37%13<4);
       const [,name,sky,tint,ambient,sunlight]=periods[slot];
-      const key=[day,slot,wet,preview,weather].join();
+      const key=[day,T.day,h,wet,preview,weather].join();
       if(clockKey===key)return;
       clockKey=key;
+      raining=wet;
       const night=slot===4, mist=slot===0&&!wet;
       clock.innerHTML=zh((d.getMonth()+1)+' 月 '+d.getDate()+' 日　'+name+'　'+(wet?'下雨':mist?'有霧':'晴天'));
       const horizon=night?0x344963:wet?0xa1b8bc:slot===3?0xf3c49d:0xdaf3d9;
@@ -755,17 +808,20 @@ const Meadow = (() => {
       w.ocean.material.color.set(night?0x335b7b:wet?0x79afb8:0x67c7d5);
       for(const bulb of w.lamps)bulb.material.emissive.set(night||slot===3?0xfac96a:0x000000);
       rain.hidden=!wet;dirty=true;
-      for(const [id,zone] of pattern){
-        const resident=residents.find(p=>p.id===id);
-        const destination=w.stops.find(s=>s.key===zone);
-        if(zone===resident.zone)continue;
-        resident.zone=zone;resident.path=[];resident.node.hidden=true;
-        resident.point=destination?.point;
+      const schedule=TownResidents.at(h,d,wet);
+      refreshEventResidents(schedule);
+      for(const [i,resident] of residents.entries()){
+        const entry=schedule.get(resident.id);
+        const event=eventResidents.find(({event})=>event.who===resident.id);
+        const destination=w.stops.find(s=>s.key===entry?.site);
+        resident.zone=entry?.site;
+        resident.event=event;
+        resident.path=[];
+        resident.point=entry?.inside?null:event?.entry||destination?.point;
         if(!resident.point)continue;
         [resident.x,resident.z]=resident.point;
-        resident.due=t+3+residents.indexOf(resident)*1.1;
+        resident.due=t+3+i*.54;
       }
-      refreshEventResidents();
     }
     tap(clock,()=>{
       const menu=win({t:'想在什麼時候散步？',w:900,h:330});
@@ -793,21 +849,20 @@ const Meadow = (() => {
       for(const {field,target} of w.fields)field.sync(T.farm.plots[target.index]);
       dirty=true;
     }};
-    function refreshEventResidents(){
+    function refreshEventResidents(schedule){
       eventResidents.forEach(r=>r.node.remove());
       const occupied=[];
-      eventResidents=TownPublic.events(hour(),undefined,wet()).map(event=>{
-        const t=targets.find(t=>t.k===event.site)||targets.find(t=>t.k==='park');
+      eventResidents=[...schedule.values()].flatMap(p=>p.event?[p.event]:[]).map(event=>{
+        const key=event.site==='craft'?'workshop':event.site;
+        const t=targets.find(t=>t.k===key)||targets.find(t=>t.k==='park');
         const anchor=t?.entry||[leader.x,leader.z];
         const offsets=[[1,1],[-1,1],[-1,-1],[1,-1]];
         const ordered=[...offsets.slice(event.shift),...offsets.slice(0,event.shift)];
         const entry=ordered.map(([x,z])=>[anchor[0]+x,anchor[1]+z])
           .find(p=>ok(...p)&&occupied.every(q=>dist(...p,...q)>.8))||anchor;
         occupied.push(entry);
-        const avatar=NPC[event.who]?npc(event.who,{mood:'happy'}):eelPic(T.eel,{mood:'happy'});
-        const node=el('<button class="tp-target tp-resident" data-event="'+event.id+'" hidden>'+avatar+
-          '<span class="tp-name">'+zh(NPC[event.who]?.n||EEL_N[T.eel])+'</span></button>',sc);
-        const item={event,entry,node,x:entry[0],z:entry[1],up:0};
+        const node=el('<button class="mw-resident tp-resident" data-event="'+event.id+'" hidden>'+zh(TownResidents.name(event.who))+'</button>',sc);
+        const item={event,entry,node,x:entry[0],z:entry[1],up:1.8};
         tap(node,()=>find(item.event));
         return item;
       });
@@ -897,8 +952,10 @@ const Meadow = (() => {
         else if(item.k==='animal'){
           if(dist(leader.x,leader.z,item.animal.x,item.animal.z)<=3)animalActions(item.animal);
           else toast('路沒有接起來，可以從下方進去。');
-        }else if(item.k==='eelhome')openEelHome();
-        else if(['shop','port','bank','factory','bay'].includes(item.k))TownFacilities.enter(item.k);
+        }else if(item.k==='resident')TownResidents.sayHello(item.residentId,residents.find(p=>p.id===item.residentId)?.zone);
+        else if(item.resident)TownResidents.openHome(item.resident);
+        else if(item.k==='eelhome')openEelHome();
+        else if(TownFacilities.name(item.k))TownFacilities.enter(item.k);
         else if(item.k==='clinic')Places.visit(item.k);else go(item.k,item.k==='workshop'?{from:'home'}:undefined);
       }:null;
       if(visit)SND.soft();
@@ -931,6 +988,8 @@ const Meadow = (() => {
       const item=event?eventResidents.find(r=>r.event.id===destination.id):targets.find(t=>t.k===destination);
       if(item&&approach(item))return;
       if(event)TownPublic.meet(destination);
+      else if(destination.startsWith('resident-'))TownResidents.openHome(destination.slice(9));
+      else if(TownFacilities.name(destination))TownFacilities.enter(destination);
       else TownPublic.open(destination,context);
     }
     function camera(dt){
@@ -1197,8 +1256,9 @@ const Meadow = (() => {
         node.style.top=(384-384*p.y)+'px';
       }
       for(const {item,node} of facilityLabels){
-        const p=screenPoint.copy(item.a.position);p.y+=2.7;p.project(cam);
-        node.hidden=panorama||Math.abs(p.x)>.9||p.y<-.8||p.y>.8;
+        const p=screenPoint.copy(item.a.position);p.y+=item.resident?1.7:2.7;p.project(cam);
+        node.hidden=panorama||Math.abs(p.x)>.9||p.y<-.8||p.y>.8||
+          item.resident&&dist(leader.x,leader.z,item.a.position.x,item.a.position.z)>8.5;
         node.style.left=(512+512*p.x)+'px';node.style.top=(384-384*p.y)+'px';
       }
       for(const rotor of w.rotors)rotor.rotation.z=-t*.56;
@@ -1222,11 +1282,12 @@ const Meadow = (() => {
       renderer.render(scene,cam);
     }
     function showResident(p,dt){
-      if(!p.point||eventResidents.some(({event})=>event.who===p.id)){
+      p.a.visible=p.shade.visible=!!p.point;
+      if(!p.point){
         p.node.hidden=true;
         return;
       }
-      if(!p.path.length&&t>=p.due){
+      if(!p.event&&!p.path.length&&t>=p.due){
         const [u,v]=p.point, step=[[1.5,0],[0,1.5],[-1.5,0],[0,-1.5],[0,0]][p.turn++%5];
         p.path=route([p.x,p.z],[u+step[0],v+step[1]],ok).path;
         p.due=t+4+(p.turn%3);
@@ -1235,11 +1296,14 @@ const Meadow = (() => {
         const [x,z]=p.path[0];
         if(travel(p,x-p.x,z-p.z,dt*1.35))p.path.shift();
       }
-      const v=screenPoint.set(p.x,height(m,p.x,p.z)+.06,p.z).project(cam);
-      p.node.hidden=panorama||Math.abs(v.x)>.98||v.y<-.79||v.y>.74;
+      const y=surface(m,p.x,p.z);
+      p.a.position.set(p.x,y+(p.path.length?Math.abs(Math.sin(t*9+p.turn))*.065:0),p.z);
+      p.shade.position.set(p.x,y+.03,p.z);
+      p.a.rotation.y=p.event?yaw:p.yaw;
+      const v=screenPoint.set(p.x,y+1.9,p.z).project(cam);
+      p.node.hidden=!!p.event||panorama||dist(leader.x,leader.z,p.x,p.z)>8||Math.abs(v.x)>.98||v.y<-.79||v.y>.74;
       p.node.style.left=(512+512*v.x)+'px';
       p.node.style.top=(384-384*v.y)+'px';
-      p.node.style.setProperty('--step',p.path.length?Math.abs(Math.sin(t*9))*3+'px':'0px');
     }
     const activeInterval=1000/30;
     let lastFrame=performance.now(),nextFrame=lastFrame,wasMoving=false;

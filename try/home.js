@@ -114,13 +114,16 @@
     return route.concat(route.slice(1,-1).reverse());
   }
   function open(sc){
-    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('公共設施','w vl-public')+btn('告示牌','w vl-events')+btn('蓋小鎮','g vl-build')+btn('遊戲廳','w hm-w')+btn('雙鰻的家','w rhome')+'<button class="bt w vl-eel" type="button"></button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
+    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('公共設施','w vl-public')+btn('告示牌','w vl-events')+btn('蓋小鎮','g vl-build')+btn('遊戲廳','w hm-w')+btn('雙鰻的家','w rhome')+btn('居民小屋','w vl-houses')+'<button class="bt w vl-eel" type="button"></button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
     const $v=q=>$(q,sc), canvas=$v('canvas'), c=canvas.getContext('2d'), dock=$v('.vl-dock');
     const undo=[],redo=[],sites={},landmarks=new Map();
     let meadow=null;
     function explore(on){
       if(!on&&meadow){meadow.dispose();meadow=null;}
-      if(on&&!meadow&&typeof Meadow!=='undefined')meadow=Meadow.attach(sc,map,season(),landmarks,select);
+      if(on&&!meadow&&typeof Meadow!=='undefined'){
+        meadow=Meadow.attach(sc,map,season(),landmarks,select);
+        if(!meadow)Meadow.lifeAt(new Date());
+      }
       sc.classList.toggle('roaming',!!meadow);
     }
     function marker(id) {
@@ -259,6 +262,16 @@
     tap($v('.vl-name'),()=>Places.edit('home',labels));
     tap($v('.vl-find'),()=>directory(labels,select));tap($v('.hm-w'),()=>go('hall'));
     tap($v('.rhome'),()=>openEelHome());
+    tap($v('.vl-houses'),()=>{
+      const w=win({t:'居民小屋',w:840,h:570});
+      const list=el('<div class="rh-directory"></div>',w.el);
+      for(const id of TownResidents.ids) {
+        const key=TownResidents.homeKey(id);
+        const b=el(btn(TownResidents.title(key),'w',TownResidents.portrait(id)),list);
+        b.dataset.house=id;
+        tap(b,()=>{w.close();if(meadow)meadow.find(key);else TownResidents.openHome(id);});
+      }
+    });
     const eelSwitch = $v('.vl-eel');
     function showEel() {
       eelSwitch.innerHTML = zh(T.eel === 'b' ? '白色鰻' : '橘色鰻');
@@ -275,8 +288,9 @@
     const wet=()=>meadow?.wet()??Meadow.lifeAt(new Date(),null,null).wet;
     const findPublic=target=>{
       if(meadow)return meadow.find(target);
-      if(typeof target==='string')TownPublic.open(target,{find:findPublic,hour,wet,decorate:select});
-      else TownPublic.meet(target);
+      if(typeof target!=='string')return TownPublic.meet(target);
+      if(TownFacilities.name(target))return TownFacilities.enter(target);
+      TownPublic.open(target,{find:findPublic,hour,wet,decorate:select});
     };
     tap($v('.vl-public'),()=>TownPublic.directory(findPublic));
     tap($v('.vl-events'),()=>TownPublic.board(findPublic,hour(),wet()));
@@ -306,5 +320,5 @@
     });
     labels();explore(true);
   }
-  PAGE.home={day:Estate.day,t:'小鎮試玩',init(){init();TownPublic.init();},open,rules:{keys,initial,allowed,change,season,walk}};
+  PAGE.home={day:Estate.day,t:'小鎮試玩',init(){init();TownPublic.init();TownResidents.init();},open,rules:{keys,initial,allowed,change,season,walk}};
 })();
