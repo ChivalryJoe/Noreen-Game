@@ -90,7 +90,7 @@
     r.tip = 0;
   }
   function init() {
-    const r = T.ranch = Object.assign({ v: 1, A: null, F: [], box: [], fr: {}, seen: {}, hair: null, songs: [], gate: null, nextNew: 2, arts: [], photos: [], tip: 0 }, T.ranch || {});
+    const r = T.ranch = Object.assign({ v: 1, A: null, F: [], box: [], fr: {}, seen: {}, hair: null, songs: [], gate: null, nextNew: 2, arts: [], photos: [], tip: 0, walkHome: false }, T.ranch || {});
     if (!r.A) {      // 一開始 3 隻:綿羊身上卡了葉子,第一天就有事做
       const P = shuf(PERS), s = mk('sheep', { per: P[0], skin: 0, m: 0 }), k = mk('duck', { per: P[1], baby: 1 }), g = mk('goat', { per: P[2] }); r.A = [s, k, g]; s.stat = mkStat(s, 'leaf'); g.wish = { k: 'climb', x: 200, y: 470 };
     }
@@ -784,7 +784,9 @@
     open(sc, arg) { if (!arg && last && lastZy !== ZY_ON) arg = last; lastZy = ZY_ON; last = arg || null; view = null; const v = arg && V[arg.v] ? arg.v : 'main'; sc.classList.add('r-' + v); if (arg && arg.id && !byId(arg.id) && arg.v !== 'main') return V.main(sc, null); V[v](sc, arg || {}); },      // 開關注音時,留在原本的小畫面
     rules: { heartsOf, love, giftsFor, giftOf, tripTo, combos, gest, cutBalls, meet, mk, NEED, PTS, STAT, mkStat, COMBO, FAV, TRK, SEEDS, SPS, rollStats, wishOf }, dbg: { get view() { return view; }, V, to },
     meadow: {
-      animals: () => R().A.filter(here), name: nm, rename, personality: a => PER[a.per],
+      animals: () => R().A.filter(a => here(a) && !a.live),
+      followers: () => R().walkHome === true ? R().A.filter(a => a.live && here(a)) : [],
+      name: nm, rename, personality: a => PER[a.per],
       friends: frOf, hearts: hOf,
       invite(a) { if (here(a) && hOf(a) >= 5) { a.live = 1; a.asked = 1; save(); } },
       interact(a, k, food) {
@@ -801,7 +803,19 @@
     }
   };
   PAGE.eelhome = {
-    t: '鰻的家',
+    t: '動物休息區',
+    async back() {
+      if (townGame) return openEelHome();
+      const animals = R().A.filter(a => a.live && here(a));
+      if (!animals.length) return go('home');
+      const sc = $('.pg-eelhome');
+      if ($('.tk', stage)) return;
+      const choice = await talk({ n: '雙鰻的家' }, '要帶動物們一起出門散步嗎？', ['一起走', '讓牠們在家休息', '回牧場']);
+      if (!sc?.isConnected || choice < 0) return;
+      R().walkHome = choice === 0;
+      if (choice === 2) animals.forEach(a => { a.live = 0; });
+      go('home');
+    },
     open(sc) {
       const residents = R().A.filter(a => a.live && here(a));
       const room = el('<div class="eel-home"><div class="eel-window"></div><div class="eel-host"></div><div class="eel-residents scroll"></div></div>', sc);

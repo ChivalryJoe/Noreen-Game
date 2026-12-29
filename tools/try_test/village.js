@@ -10,10 +10,10 @@ module.exports = async (page,ok,H)=>{
   });
   ok(await E(()=>[...document.querySelectorAll('.vl-site')].map(b=>b.dataset.p).sort().join(',')==='clinic,farm,ranch'),'小鎮地圖只顯示農場、牧場和診所');
   ok(await E(()=>{
-    const sites=Meadow.locations(T.village);
-    return sites.map(s=>s.k).sort().join(',')==='clinic,craft,farm,ranch'
+    const sites=Meadow.locations(T.village).filter(s=>!s.public);
+    return sites.map(s=>s.k).sort().join(',')==='bank,bay,clinic,craft,eelhome,factory,farm,port,ranch,shop'
       && sites.every(s=>Number.isFinite(s.x+s.z+s.yaw));
-  }),'散步地圖的四個入口');
+  }),'散步地圖保留原有入口和雙鰻的家');
   ok(await E(()=>{
     const r=Meadow.route([0,0],[1,1],(x,z)=>x>=0&&z>=0&&x<=1&&z<=1&&x!==.5&&z!==.5);
     return !r.path.length&&r.len>1;

@@ -285,7 +285,34 @@ function decorMode(room) {
 }
 
 /* ---------- 我的家 ---------- */
-function myHome(room) {
+let myHomeFromTown = false;
+function homeAnimalOuting(next) {
+  const key = 'try_save_v1';
+  const read = () => {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  };
+  const residents = data => data?.v === 1 && Array.isArray(data.ranch?.A)
+    ? data.ranch.A.filter(a => a?.live && !a.away && !a.gone) : [];
+  if (!residents(read()).length) return next();
+  const choose = (choice) => {
+    const data = read();
+    const animals = residents(data);
+    if (animals.length) {
+      data.ranch.walkHome = choice === 'walk';
+      if (choice === 'ranch') animals.forEach(a => { a.live = 0; });
+      try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+    }
+    next();
+  };
+  const o = overlay('要帶動物們一起出門散步嗎？', '', () => choose('rest'), '讓牠們在家休息');
+  o.classList.add('home-outing');
+  o.querySelector('.pf').prepend(
+    btn('一起走', 0, 0, () => { o.remove(); choose('walk'); }, 'go'),
+    btn('回牧場', 0, 0, () => { o.remove(); choose('ranch'); })
+  );
+}
+function myHome(room, fromTown) {
+  if (fromTown !== undefined) myHomeFromTown = fromTown;
   if (room) return roomScreen(room);
   dirtTick(); const H = homeData();
   const sc = screen('bg-home', '', homeBg());   // 和主畫面同一張海底照片,進出不跳風格
@@ -295,9 +322,10 @@ function myHome(room) {
     c.innerHTML = `<div style="font-size:64px">${r.ic}${dirty ? '<span style="font-size:30px">🟤</span>' : ''}</div><div>${zh(r.n)}</div>`;
     c.onclick = () => { SND.pop(); roomScreen(id); }; sc.appendChild(c);
   });
-  backBtn(sc, () => home());
+  backBtn(sc, () => homeAnimalOuting(myHomeFromTown ? () => town() : () => home()));
+  put(sc, btn('動物休息區', 24, 672, () => town(null, true), 'go'));
   put(sc, btn('🌊 佈置海底', 20, 14, () => decorMode('sea'), ''));
-  put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh('我的家'), style: 'left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px' }));
+  put(sc, Object.assign(document.createElement('div'), { className: 'say', innerHTML: zh(myHomeFromTown ? '雙鰻的家' : '我的家'), style: 'left:0;right:0;margin:0 auto;width:fit-content;top:14px;font-size:26px;padding:0 20px' }));
 }
 function roomScreen(id, noButtons) {
   if (id === 'bed' && !noButtons) return sleepRoom();   // 臥室就是睡覺場景(life2.js);佈置模式才用這裡的空房+家具

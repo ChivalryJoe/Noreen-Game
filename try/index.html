@@ -74,13 +74,14 @@
 <script>
 /* TRY_PACK_IMAGES */
 (() => {
-  const embedded = parent !== window && location.hash === '#town3d';
+  const animalRoom = location.hash === '#town3d-animals';
+  const embedded = parent !== window && (animalRoom || location.hash === '#town3d');
   if (!embedded) { boot(); return; }
   const report = ready => parent.postMessage(ready ? 'town3d:ready' : 'town3d:failed', location.origin === 'null' ? '*' : location.origin);
   document.documentElement.classList.add('town-embedded');
   try {
-    boot();
-    report(!!document.querySelector('.roaming canvas.meadow'));
+    boot(animalRoom ? 'eelhome' : 'home');
+    report(!!document.querySelector(animalRoom ? '.eel-home' : '.roaming canvas.meadow'));
   } catch (error) {
     report(false);
     throw error;

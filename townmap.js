@@ -498,7 +498,7 @@ function tmDiary() {
 }
 /* 沒給頁籤 = 開小鎮地圖;給頁籤 = 原本的場景(上方頁籤、說明鈕照舊) */
 const _townTab = town;
-town = function (tab) {
+town = function (tab, animalRoom = false) {
   if (tab) return _townTab(tab);
   const sc = screen('town3d', '<div class="town3d-cover"><div class="town3d-status" role="status"></div></div>');
   const cover = sc.querySelector('.town3d-cover'), status = cover.firstElementChild;
@@ -509,6 +509,7 @@ town = function (tab) {
     if (!frame?.isConnected || location.origin === 'null' || e.origin !== location.origin ||
         e.source !== frame.contentWindow || e.data?.type !== 'town.visit') return;
     const key = e.data.key;
+    if (key === 'home') return animalRoom ? myHome() : myHome(null, true);
     if (key === 'bay') return tmGo('bay');
     if (!['shop', 'port', 'bank', 'factory'].includes(key)) return;
     if (key !== 'bank') {
@@ -518,8 +519,8 @@ town = function (tab) {
     }
     town(key);
   }
-  put(sc, btn('原有設施', 14, 8, () => townMap(), 'bk'));
-  backBtn(sc, () => home()).style.top = '8px';
+  if (!animalRoom) put(sc, btn('原有設施', 14, 8, () => townMap(), 'bk'));
+  backBtn(sc, () => animalRoom ? myHome() : home()).style.top = '8px';
   function failed() {
     clearTimeout(deadline);
     frame.remove();
@@ -537,7 +538,15 @@ town = function (tab) {
         frame.className = 'town3d-frame';
         frame.title = '3D 小鎮';
         frame.style.visibility = 'hidden';
-        frame.src = 'try/#town3d';
+        frame.townGame = {
+          get active() { return S.active === 'b' ? 'b' : 'a'; },
+          set active(key) {
+            if (!frame?.isConnected || !['a', 'b'].includes(key) || S.active === key) return;
+            S.active = key;
+            saveNow();
+          }
+        };
+        frame.src = animalRoom ? 'try/#town3d-animals' : 'try/#town3d';
         sc.prepend(frame);
         deadline = setTimeout(failed, 20000);
       });

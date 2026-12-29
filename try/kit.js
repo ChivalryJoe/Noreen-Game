@@ -154,10 +154,27 @@ function fly(svg, x, y, to, ms = 700, size = 54) {
 function puff(x, y, svg, n = 6, r = 70) { for (let i = 0; i < n; i++) { const e = el(`<div class="fly" style="left:${x - 14}px;top:${y - 14}px;width:28px;height:28px">${svg}</div>`, stage), t = i / n * 6.28 + Math.random(); e.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(t) * r}px,${Math.sin(t) * r - 30}px) scale(1)`, opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => e.remove(); } }
 
 /* ---------- 存檔、背包 ---------- */
-const SAVE_KEY = 'try_save_v1'; let T;
+const SAVE_KEY = 'try_save_v1'; let T, trialEel;
+const townGame = window.frameElement?.townGame;
+function openEelHome() {
+  if (!townGame) return go('eelhome');
+  saveNow();
+  parent.postMessage({type:'town.visit', key:'home'}, location.origin);
+}
 const T0 = () => ({ v: 1, day: 1, money: 60, zy: 1, mute: 0, eel: 'a', bag: {}, craft: [], wear: {}, seen: {} });
-let saveTm; const save = () => { clearTimeout(saveTm); saveTm = setTimeout(saveNow, 300); }, saveNow = () => { clearTimeout(saveTm); try { localStorage.setItem(SAVE_KEY, JSON.stringify(T)); } catch (e) { } };
-function loadT() { let d = null; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { } T = Object.assign(T0(), d && d.v === 1 ? d : {}); ZY_ON = !!T.zy; setMute(!!T.mute); Object.values(PAGE).forEach(p => p.init && p.init()); }
+let saveTm; const save = () => { clearTimeout(saveTm); saveTm = setTimeout(saveNow, 300); }, saveNow = () => { clearTimeout(saveTm); try { localStorage.setItem(SAVE_KEY, JSON.stringify(townGame ? { ...T, eel: trialEel } : T)); } catch (e) { } };
+function loadT() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch {}
+  T = Object.assign(T0(), d?.v === 1 ? d : {});
+  T.eel = trialEel = T.eel === 'b' ? 'b' : 'a';
+  if (townGame) Object.defineProperty(T, 'eel', {
+    enumerable: false, get: () => townGame.active, set: key => { townGame.active = key; }
+  });
+  ZY_ON = !!T.zy;
+  setMute(!!T.mute);
+  Object.values(PAGE).forEach(p => p.init && p.init());
+}
 // 東西都登記在 ITEM(art.js):ITEM.corn = { n:'玉米', k:'food', ic:'<svg…>' }。k:food 食材、seed 種子、mat 手作材料、fun 紀念品
 const has = id => T.bag[id] || 0;
 const give = (id, n = 1) => { if (!ITEM[id]) throw new Error('沒有這個東西:' + id); T.bag[id] = has(id) + n; save(); };
@@ -191,5 +208,5 @@ function resetAll() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } c
 function boot(startPage = 'home') {
   vpEl = $('#vp'); stage = $('#stage'); fit(); addEventListener('resize', fit); if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
   document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pagehide', () => saveNow()); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
-  loadT(); go((location.hash || '').slice(1) || startPage);
+  loadT(); go(townGame ? startPage : (location.hash || '').slice(1) || startPage);
 }

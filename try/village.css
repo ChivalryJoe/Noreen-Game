@@ -116,6 +116,7 @@
 .roaming .vl-build.bt{background:#dbf3bf}
 .pg-home .vl-hud .bt{flex:none;min-width:0;font-size:18px;padding-inline:9px;white-space:nowrap}
 .pg-home .vl-hud .rhome{position:absolute;top:88px;left:50%;transform:translateX(-50%)}
+.pg-home .vl-hud .vl-eel{position:absolute;top:146px;right:12px;min-height:44px}
 .mw-craft{display:flex;justify-content:center;align-items:center;white-space:nowrap;background:#ffe8aa;order:1;width:135px}
 .mw-facility{position:absolute;z-index:2;transform:translate(-50%,-100%);border:2px solid #ae8b67;border-radius:18px;background:#fff8df;color:#624735;min-height:44px;padding:5px 10px;font:inherit;font-size:18px;white-space:nowrap;touch-action:manipulation}
 .mw-facility[hidden]{display:none}

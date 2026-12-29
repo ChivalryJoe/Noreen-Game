@@ -318,8 +318,8 @@ function home(fresh, swap) {
   const sb = put(sc, btn('⚙️ 設定', 0, 12, settings, '')); sb.style.left = 'auto'; sb.style.right = '14px';   // 貼齊右邊,圖示變寬也不會超出畫面
   if (exportDue()) sb.insertAdjacentHTML('beforeend', '<span class="rdot" title="提醒家長匯出存檔"></span>');   // 很久沒匯出存檔:溫和的提示點
   const bs = [
-    ['🏡 我的家', () => myHome(), ''], ['🏘️ 小鎮', () => town(), ''], ['🎮 遊戲廳', miniGames, ''],
-    ['🧳 旅行去!', () => map(), 'go']
+    ['🏡 我的家', () => myHome(null, false), ''], ['🏘️ 小鎮', () => homeAnimalOuting(() => town()), ''], ['🎮 遊戲廳', miniGames, ''],
+    ['🧳 旅行去!', () => homeAnimalOuting(() => map()), 'go']
   ];
   const bar = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', style: 'top:650px' }));   // 主畫面:讓出沙坑下「LV 名字」的位置
   bs.forEach(([l, f, c]) => { const b = btn(l, 0, 0, f, c); b.style.position = 'static'; bar.appendChild(b); });

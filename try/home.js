@@ -114,7 +114,7 @@
     return route.concat(route.slice(1,-1).reverse());
   }
   function open(sc){
-    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('公共設施','w vl-public')+btn('告示牌','w vl-events')+btn('蓋小鎮','g vl-build')+btn('遊戲廳','w hm-w')+btn('鰻的家','w rhome')+'</div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
+    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('公共設施','w vl-public')+btn('告示牌','w vl-events')+btn('蓋小鎮','g vl-build')+btn('遊戲廳','w hm-w')+btn('雙鰻的家','w rhome')+'<button class="bt w vl-eel" type="button"></button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
     const $v=q=>$(q,sc), canvas=$v('canvas'), c=canvas.getContext('2d'), dock=$v('.vl-dock');
     const undo=[],redo=[],sites={},landmarks=new Map();
     let meadow=null;
@@ -258,7 +258,19 @@
     tap($v('.more'),()=>meadow?meadow.zoom(.8):zoom(z+.5));tap($v('.less'),()=>meadow?meadow.zoom(1.25):zoom(z-.5));tap($v('.fit'),()=>meadow?meadow.zoom(0):zoom(1));
     tap($v('.vl-name'),()=>Places.edit('home',labels));
     tap($v('.vl-find'),()=>directory(labels,select));tap($v('.hm-w'),()=>go('hall'));
-    tap($v('.rhome'),()=>go('eelhome'));
+    tap($v('.rhome'),()=>openEelHome());
+    const eelSwitch = $v('.vl-eel');
+    function showEel() {
+      eelSwitch.innerHTML = zh(T.eel === 'b' ? '白色鰻' : '橘色鰻');
+      eelSwitch.setAttribute('aria-label', T.eel === 'b' ? '白色鰻，換橘色鰻' : '橘色鰻，換白色鰻');
+    }
+    tap(eelSwitch,()=>{
+      T.eel = T.eel === 'a' ? 'b' : 'a';
+      saveNow();
+      meadow?.swap();
+      showEel();
+    });
+    showEel();
     const hour=()=>meadow?.hour()??new Date().getHours();
     const wet=()=>meadow?.wet()??Meadow.lifeAt(new Date(),null,null).wet;
     const findPublic=target=>{

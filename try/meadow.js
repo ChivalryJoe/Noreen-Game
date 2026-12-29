@@ -6,7 +6,7 @@ const Meadow = (() => {
   const index = (x,z) => clamp(Math.round(x/2),0,23)+24*clamp(Math.round(z/2),0,23);
   const cell = (m,x,z) => m.cells[index(x,z)];
   const dist = (x,z,u,v) => Math.hypot(x-u,z-v);
-  const walkable = (m,x,z) => x>=0 && z>=0 && x<=46.4 && z<=46.4 &&
+  const walkable = (m,x,z) => x>=0 && z>=0 && x<=46.97 && z<=46.97 &&
     (cell(m,x,z)[0]>=0 || cell(m,x,z)[1]==='bridge');
   const mix=(a,b,f)=>a+(b-a)*f;
   const districts=[
@@ -36,7 +36,10 @@ const Meadow = (() => {
   }
   function destinations(m,nav){
     const {sites,ok}=nav;
-    const entries=sites.map(s=>[s.k,Places.defs[s.k]?.[0]??'手作棚',[s.x+Math.sin(s.yaw)*3,s.z+Math.cos(s.yaw)*3]]);
+    const entries=sites.map(s=>[
+      s.k, s.k==='eelhome'?'雙鰻的家':Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??'手作棚',
+      s.entry??[s.x+Math.sin(s.yaw)*3,s.z+Math.cos(s.yaw)*3]
+    ]);
     const start=spawn(m,ok);
     return [...districts,...entries].flatMap(([key,name,point])=>{
       const reach=route(start,point,ok);
@@ -57,6 +60,13 @@ const Meadow = (() => {
     }
     const f=t=>t*t*(3-2*t), tx=f((x-u)*.5),tz=f((z-v)*.5);
     return mix(mix(h(u,v),h(u+2,v),tx),mix(h(u,v+2),h(u+2,v+2),tx),tz);
+  }
+  function surface(m,x,z){
+    const [level,kind]=cell(m,x,z);
+    // 棧道和石板是平的。岸邊的地形插值可能低到水下，但板面仍有支撐。
+    if(kind==='bridge')return .11;
+    if(level>=0&&(kind==='wood'||kind==='stone'))return level*.76+.041;
+    return height(m,x,z);
   }
   // 半格尋路，禁止從水邊斜穿。目的地被整地封住時選最近可到的位置。
   function route(start,end,ok) {
@@ -206,7 +216,7 @@ const Meadow = (() => {
     // New buildings are derived from the map, never written into an old save.
     // Respect existing features, level changes and buildings when choosing a site.
     if(typeof TownFacilities!=='undefined'){
-      const desired=[['shop',8,15],['port',19,16],['bank',7,18],['factory',17,8],['bay',17,15]];
+      const desired=[['shop',8,15],['port',19,16],['bank',7,18],['factory',17,8],['bay',17,15],['eelhome',18,4]];
       for(const [k,da,db] of desired){
         const choices=[];
         for(let a=2;a<22;a++)for(let b=2;b<22;b++){
@@ -228,13 +238,13 @@ const Meadow = (() => {
         choices.sort((p,q)=>p[2]-q[2]);
         if(choices.length){
           const [x,z,,yaw]=choices[0];
-          sites.push({k,x,z,yaw,small:true,entry:[x+Math.sin(yaw)*2.4,z+Math.cos(yaw)*2.4]});
+          sites.push({k,x,z,yaw,small:k!=='eelhome',home:k==='eelhome',entry:[x+Math.sin(yaw)*2.4,z+Math.cos(yaw)*2.4]});
         }
       }
     }
     const soil=(x,z)=>walkable(m,x,z)&&height(m,x,z)>-.32;
     const open=(x,z)=>soil(x,z)&&sites.every(b=>{
-      const gap=b.public ? .92 : b.small ? 1.45 : 2.51;
+      const gap=b.public ? .92 : b.small || b.home ? 1.45 : 2.51;
       return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
     });
     const cells=m.cells.flatMap(([h,k],i)=>h>=0&&!k?[world([i%N,Math.floor(i/N)])]:[]);
@@ -268,8 +278,11 @@ const Meadow = (() => {
       const tree=trees[index(x,z)];
       return !tree||dist(x,z,...tree)>.39;
     };
-    const ok=(x,z)=>walkable(m,x,z)&&height(m,x,z)>-.32
-      &&sites.every(b=>Math.abs(x-b.x)>(b.public?.91:b.small?1.45:2.51)||Math.abs(z-b.z)>(b.public?.91:b.small?1.45:2.51))
+    const ok=(x,z)=>walkable(m,x,z)&&surface(m,x,z)>-.32
+      &&sites.every(b=>{
+        const gap=b.public?.91:b.small||b.home?1.45:2.51;
+        return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
+      })
       &&clearTree(x,z)&&(!hasMill||dist(x,z,...mill)>1);
     return {sites,clear,ok,hasMill,mill};
   }
@@ -441,8 +454,12 @@ const Meadow = (() => {
     const sun=new G.DirectionalLight(0xffecc6,1.63);sun.position.set(-10,17,9);scene.add(sun);
     for(const b of sites){
       const {x,z,yaw,k}=b;
-      const scale=b.small?.55:1;
-      const a=place(k==='craft'?'workshop':k,x,z,scale,yaw,true);
+      const scale=b.small||b.home?.55:1;
+      const a=place(k==='craft'?'workshop':k==='eelhome'?'shop':k,x,z,scale,yaw,true);
+      if(k==='eelhome'){
+        a.name=k;
+        a.material.color.set(0xf5d5bd);
+      }
       const entry=b.entry||[x+Math.sin(yaw)*(b.small?2.4:3),z+Math.cos(yaw)*(b.small?2.4:3)];
       if(b.public){
         targets.push({k,a,entry,public:true});shadow(x,z,2.42,2.18);
@@ -454,19 +471,19 @@ const Meadow = (() => {
       }
       targets.push({k:k==='craft'?'workshop':k,a,entry});shadow(x+.5*scale,z-.3*scale,7.7*scale,6.6*scale);
       if(k==='craft'&&displayWork)displayWorkAt(a);
-      if(b.small)continue;
+      if(b.small||b.home)continue;
       for(const side of [-1,1]){
         const u=x+side*2.14*Math.cos(yaw)+2.41*Math.sin(yaw);
         const v=z-side*2.14*Math.sin(yaw)+2.41*Math.cos(yaw);
         place('daisy',u,v,1.36);
       }
     }
-    const flowers=[],reeds=[],rocks=[],fences=[],benches=[],lampPosts=[];
+    const flowers=[],reeds=[],rocks=[],fences=[],benches=[],lampPosts=[],boards=[];
     for(let i=0;i<576;i++){
       const [x,z]=world([i%24,Math.floor(i/24)]),[l,k]=m.cells[i];
       if(k==='bridge'){
         const angle=cell(m,x+2,z)[1]==='bridge'?Math.PI/2:0;
-        for(let j=-2;j<=2;j++)tile(j%2?0xbd8053:0xe0a568,x+Math.sin(angle)*j*.4,.03,z+Math.cos(angle)*j*.4,2.18,.16,.379,angle);
+        for(let j=-2;j<=2;j++)boards.push(tile(j%2?0xbd8053:0xe0a568,x+Math.sin(angle)*j*.4,.03,z+Math.cos(angle)*j*.4,2.18,.16,.379,angle));
       }else if(l<0){
         if(rand()<.64)wavePoints.push([x+rand()-.5,z+rand()-.5]);
         if(k!=='sea'){
@@ -489,7 +506,7 @@ const Meadow = (() => {
         else streetLamp(x,z);
         shadow(x,z,k==='seat'?2.1:1,.9);
       }else if(k==='wood'||k==='stone'){
-        for(let j=-1;j<2;j++)tile(k==='wood'?0xb98957:0xb5b2a2,x,l*.76+.02,z+j*.65,1.94,.042,.59);
+        for(let j=-1;j<2;j++)boards.push(tile(k==='wood'?0xb98957:0xb5b2a2,x,l*.76+.02,z+j*.65,1.94,.042,.59));
       }
     }
     for(let i=0;i<175;i++){
@@ -589,15 +606,18 @@ const Meadow = (() => {
       const feet=[pivot('_feet_left',-footX,footY,footZ),pivot('_feet_right',footX,footY,footZ)];
       return {a,head,feet,footY};
     }
-    function animal(k,entry,record){
+    function animal(k,entry,record,following=false){
       const [x,z]=entry, model=builtAnimal(k,x,z,record), {a}=model;
       const yaw=(rand()-.5)*3, scale=record?.baby?.77:1.11;
       a.rotation.order='YXZ';a.rotation.y=yaw;
       a.scale.setScalar(scale);a.position.set(x,height(m,x,z),z);scene.add(a);
       const phase=rand()*6.28, animal={...model,record,yaw,x,z,entry,scale,goal:null,phase,wait:.4+rand()*2.7,
         mode:'idle',reaction:null,shade:shadow(x,z,1.35*scale,1.15*scale)};
-      moving.push(animal);
-      if(record)targets.push({k:'animal',a,entry,animal});
+      if(!following){
+        moving.push(animal);
+        if(record)targets.push({k:'animal',a,entry,animal});
+      }
+      return animal;
     }
     stock.forEach((a,i)=>{ if(stalls[i])animal(a.sp,stalls[i],a); });
     if(stalls[stock.length+1])animal('rabbit',stalls[stock.length+1]);
@@ -643,7 +663,7 @@ const Meadow = (() => {
       a.material.emissive.set(0x261509);
       return {a,x,z,shade:shadow(x,z,1.31,.93),yaw:0};
     }
-    return {scene,land,targets,ok,actor,rotors,fade,waves,wavePoints,moving,sun,light,water,ocean,lamps,
+    return {scene,land,boards,targets,ok,actor,animal,rotors,fade,waves,wavePoints,moving,sun,light,water,ocean,lamps,
       fields,art,pasture,habitats,stops:destinations(m,{sites,ok})};
   }
 
@@ -677,9 +697,12 @@ const Meadow = (() => {
     const [x,z]=saved?[saved.x,saved.z]:spawn(m,ok);
     const start=[[x-1.85,z],[x+1.85,z],[x,z+1.85],[x,z-1.85]].find(p=>ok(...p))||[x,z];
     const leader=actor(T.eel,x,z), buddy=actor(T.eel==='a'?'b':'a',...start);
+    sc.dataset.activeEel=T.eel;
     leader.yaw=leader.a.rotation.y=(saved?.yaw??-.13)-.93;
     buddy.yaw=buddy.a.rotation.y=(saved?.yaw??-.13)+.93;
     const history=[[x,z]];
+    const trail=[[x,z]];
+    const followers=PAGE.ranch.meadow.followers().map(a=>w.animal(a.sp,start,a,true));
     const pointer=new Map(),tip=el('<div class="mw-tip"></div>',sc);
     tip.innerHTML=zh('按住拖動，帶著小鰻散步。點一下想去的地方。');
     const joystick=el('<div class="mw-stick"><i></i></div>',sc);
@@ -687,9 +710,9 @@ const Meadow = (() => {
     const actions=el('<section class="mw-actions" hidden></section>',sc);
     const shortcuts=el('<div class="mw-shortcuts"></div>',sc);
     const craft=el('<button class="mw-craft">'+zh('手作棚')+'</button>',$('.vl-sites',sc));
-    const facilityLabels=targets.filter(q=>['shop','port','bank','factory','bay'].includes(q.k)).map(item=>{
+    const facilityLabels=targets.filter(q=>['shop','port','bank','factory','bay','eelhome'].includes(q.k)).map(item=>{
       const node=el('<button class="mw-facility"></button>',sc);
-      node.innerHTML=zh(TownFacilities.name(item.k));
+      node.innerHTML=zh(item.k==='eelhome'?'雙鰻的家':TownFacilities.name(item.k));
       tap(node,()=>{
         approach(item,item.entry);
       });
@@ -874,7 +897,8 @@ const Meadow = (() => {
         else if(item.k==='animal'){
           if(dist(leader.x,leader.z,item.animal.x,item.animal.z)<=3)animalActions(item.animal);
           else toast('路沒有接起來，可以從下方進去。');
-        }else if(['shop','port','bank','factory','bay'].includes(item.k))TownFacilities.enter(item.k);
+        }else if(item.k==='eelhome')openEelHome();
+        else if(['shop','port','bank','factory','bay'].includes(item.k))TownFacilities.enter(item.k);
         else if(item.k==='clinic')Places.visit(item.k);else go(item.k,item.k==='workshop'?{from:'home'}:undefined);
       }:null;
       if(visit)SND.soft();
@@ -939,7 +963,7 @@ const Meadow = (() => {
         item=targetByObject.get(object);
         object=object.parent;
       }
-      const hit=item?null:ray.intersectObject(w.land,false)[0];
+      const hit=item?null:ray.intersectObjects([w.land,...w.boards],false)[0];
       if(!item&&!hit)return;
       const goal=item?(item.animal?animalEntry(item.animal):item.entry):[hit.point.x,hit.point.z];
       if(!approach(item,goal))toast('路沒有接起來，可以從下方進去。');
@@ -1022,7 +1046,7 @@ const Meadow = (() => {
           const right=(a.x-b.x)*Math.cos(yaw)-(a.z-b.z)*Math.sin(yaw)>0;
           p.yaw=yaw+((p===a)===right?-.93:.93)+.09*Math.sin(t*1.65);
         }
-        const phase=t*(walking?12:2.3)+(p===a?0:1.8),y=height(m,p.x,p.z);
+        const phase=t*(walking?12:2.3)+(p===a?0:1.8),y=surface(m,p.x,p.z);
         p.a.position.set(p.x,y+.018+Math.abs(Math.sin(phase))*(walking?.105:.022),p.z);
         p.shade.position.set(p.x,y+.028,p.z);
         const delta=p.yaw-p.a.rotation.y;
@@ -1030,6 +1054,19 @@ const Meadow = (() => {
         p.a.rotation.z=Math.sin(phase)*(walking?.092:.035);
         p.a.rotation.x=-.09+.034*Math.cos(phase);
         p.a.scale.y=1.18+.026*Math.sin(phase);
+      }
+      if(followers.length){
+        if(dist(a.x,a.z,...trail.at(-1))>.18)trail.push([a.x,a.z]);
+        const capacity=16+followers.length*5;
+        if(trail.length>capacity)trail.shift();
+        followers.forEach((p,i)=>{
+          const [u,v]=trail[Math.max(0,trail.length-14-i*5)];
+          const gap=dist(p.x,p.z,u,v);
+          if(gap>.16)travel(p,u-p.x,v-p.z,dt*7.8);
+          p.a.position.set(p.x,surface(m,p.x,p.z)+(gap>.16?Math.abs(Math.sin(t*13+i))*.09:0),p.z);
+          p.a.rotation.y=p.yaw;
+          p.shade.position.set(p.x,surface(m,p.x,p.z)+.015,p.z);
+        });
       }
       last={m,x:a.x,z:a.z,width,yaw};
     }
@@ -1248,7 +1285,12 @@ const Meadow = (() => {
       renderer.renderLists.dispose();
     }
     KIT.stops.push(dispose);render(0);
-    return {zoom,dispose,find,hour,wet};
+    function swap(){
+      [leader.a,buddy.a]=[buddy.a,leader.a];
+      sc.dataset.activeEel=T.eel;
+      dirty=true;
+    }
+    return {zoom,dispose,find,hour,wet,swap};
   }
   return {attach,route,locations,navigation,destinations,lifeAt};
 })();
