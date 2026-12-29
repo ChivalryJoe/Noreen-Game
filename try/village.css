@@ -44,6 +44,7 @@
 .vl-hud,.vl-zoom,.vl-dock{position:absolute;display:flex;align-items:center;gap:10px;z-index:4}
 .vl-hud{top:9px;left:20px;right:20px}
 .vl-name{width:346px;height:82px;margin-right:auto}
+.vl-hud .vl-name{flex:0 0 310px;min-width:0}
 .vl-zoom{flex-direction:column;right:16px;top:210px}
 .vl-zoom .bt{width:82px;padding:0;font-size:22px}
 .vl-dock{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff8dfef;padding:10px 14px;border-radius:28px;box-shadow:0 5px 0 #285a6866;font-size:22px}
@@ -73,6 +74,8 @@
 .vl-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .vl-row{display:flex;gap:12px;align-items:center;height:90px}
 .vl-row>svg{width:44px}.vl-row>b{width:95px}.vl-row>div{width:302px}.vl-row .bt{padding:6px 12px}
+.vl-destinations{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}.vl-destinations .bt{padding:5px 9px;font-size:19px}
+.vl-directory .wb{overflow-y:auto}
 .vl-edit{display:grid;grid-template-columns:400px 1fr;gap:12px;margin:10px 0 20px}
 .vl-edit section{text-align:center}
 .vl-preview{height:318px;border:4px solid #d9c692;border-radius:32px;background:linear-gradient(#ace3ed,#f5f6ce 66%,#b3d977 66%,#85b66b);display:grid;justify-items:center;align-content:center}
@@ -111,10 +114,29 @@
 .roaming .vl-zoom{top:276px}
 .roaming .vl-zoom .bt{width:68px;padding:0}
 .roaming .vl-build.bt{background:#dbf3bf}
+.pg-home .vl-hud .bt{flex:none;min-width:0;font-size:18px;padding-inline:9px;white-space:nowrap}
+.pg-home .vl-hud .rhome{position:absolute;top:88px;left:50%;transform:translateX(-50%)}
 .mw-craft{display:flex;justify-content:center;align-items:center;white-space:nowrap;background:#ffe8aa;order:1;width:135px}
+.mw-facility{position:absolute;z-index:2;transform:translate(-50%,-100%);border:2px solid #ae8b67;border-radius:18px;background:#fff8df;color:#624735;min-height:44px;padding:5px 10px;font:inherit;font-size:18px;white-space:nowrap;touch-action:manipulation}
+.mw-facility[hidden]{display:none}
 .mw-clock{position:absolute;z-index:3;top:100px;left:32px;font-size:18px}
+.mw-weather{margin-top:14px}
+.mw-pin{position:absolute;z-index:3;transform:translate(-50%,-50%);min-height:44px;padding:3px 11px;border:2px solid #a98254;border-radius:15px;background:#fff6d9;color:#61482d;font-size:17px;font-weight:bold;white-space:nowrap;box-shadow:0 3px 0 #78593755}
+.mw-resident{position:absolute;z-index:2;width:68px;transform:translate(-50%,calc(-100% - var(--step,0px)));pointer-events:none;text-align:center}
+.mw-resident svg{width:59px;height:81px;margin:auto}
+.mw-resident b{position:absolute;left:50%;bottom:85%;transform:translateX(-50%);padding:2px 8px;border-radius:12px;background:#fff8df;color:#57432e;font-size:14px;white-space:nowrap}
+.mw-rain{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.mw-rain::before{content:'';position:absolute;inset:-88px -42px;background:linear-gradient(111deg,transparent 46%,#e8f6fa99 48%,#e8f6fa99 50%,transparent 52%) 0 0/46px 72px,linear-gradient(111deg,transparent 24%,#e8f6fa65 25%,transparent 27%) 17px 20px/53px 108px;animation:mw-rainfall .44s linear infinite}
+@keyframes mw-rainfall{to{transform:translate(-26px,72px)}}
+@media(prefers-reduced-motion:reduce){.mw-rain::before{animation:none}}
 .mw-tip{position:absolute;z-index:2;bottom:98px;left:50%;transform:translateX(-50%);color:white;text-shadow:0 1px 3px #385936;background:#284e3bad;padding:10px 24px;border-radius:28px;white-space:nowrap;font-size:19px;pointer-events:none;animation:mw-away 1s 6s both}
 @keyframes mw-away{from{opacity:1}to{opacity:0}}
 .mw-stick,.mw-stick i{position:absolute;border-radius:50%;pointer-events:none;z-index:3;background:#fff6da4d;border:3px solid #fff9}
 .mw-stick{width:110px;height:110px;margin:-55px;display:none}
 .mw-stick i{inset:32px;background:#fff9dbcf}
+.mw-shortcuts{position:absolute;z-index:3;top:161px;left:32px;display:flex;gap:8px}
+.mw-actions{position:absolute;z-index:3;bottom:94px;left:50%;transform:translateX(-50%);width:max-content;max-width:930px;padding:8px 12px 12px;border:2px solid #fff8e5;border-radius:21px;background:#fff8eaf5;color:#62462d;text-align:center;box-shadow:0 3px 10px #543c3254}
+.mw-action-title{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:.75em;margin-bottom:6px;font-size:21px;font-weight:500;overflow-wrap:anywhere}
+.mw-actions .bt{min-height:44px;margin:0 3px;padding:2px 12px;font-size:18px}
+.mw-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:360px;gap:12px;padding:8px;touch-action:pan-y}
+.mw-destinations .bt{font-size:19px;min-height:58px;white-space:normal;overflow-wrap:anywhere}

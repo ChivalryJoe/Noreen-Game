@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v247';
+const VERSION = 'eel-v248';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'emolist.js', 'emoart.js', 'growth.js', 'uikit.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'bath.js', 'sleep.js',
@@ -18,16 +18,23 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'img/games/lights.svg', 'img/games/lock.svg', 'img/games/maze.svg', 'img/games/memory.svg', 'img/games/photo.svg', 'img/games/quiz.svg', 'img/games/run.svg', 'img/games/simon.svg', 'img/games/slide.svg', 'img/games/sokoban.svg',
   'img/games/stars.svg', 'img/games/parking.svg', 'img/games/veg.svg',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  // 正式小鎮入口載入獨立頁面。帶版本的網址須與 try/index.html 一致。
-  'try/', 'try/try.css?v=1', 'try/village.css?v=3', 'try/ranch.css?v=1', 'try/farm.css?v=1', 'try/town.css?v=1',
-  'try/clinic.css?v=1', 'try/hall.css?v=1', 'try/lab.css?v=1', 'try/hole.css?v=1', 'try/NoreenTry.ttf',
-  'try/try-safe.js?v=1', 'try/kit.js?v=1', 'try/art.js?v=1', 'try/art_ranch.js?v=1', 'try/art_farm.js?v=1',
-  'try/art_town.js?v=1', 'try/art_clinic.js?v=1', 'try/art_village.js?v=2', 'try/places.js?v=2', 'try/estate.js?v=1',
-  'vendor/three.min.js?v=160', 'try/meadow.glb.js?v=3', 'try/meadow.js?v=3', 'try/home.js?v=3',
-  'try/ranch.js?v=1', 'try/farm.js?v=1', 'try/craft.js?v=1', 'try/town.js?v=1', 'try/clinic_data.js?v=1',
-  'try/clinic.js?v=1', 'try/hall.js?v=1', 'try/lab_rule.js?v=1', 'try/lab.js?v=1', 'try/goo.js?v=1',
+  // 3D 小鎮離線資源，網址與試玩入口相同。
+  'try/', 'try/NoreenTry.ttf', 'try/try.css?v=4', 'try/village.css?v=6',
+  'try/ranch.css?v=3', 'try/farm.css?v=1', 'try/town.css?v=1', 'try/clinic.css?v=3',
+  'try/hall.css?v=1', 'try/lab.css?v=1', 'try/hole.css?v=1', 'try/workshop.css?v=4',
+  'try/workshop_finish.css?v=2', 'try/clinic3d.css?v=2', 'try/facilities.css?v=2', 'try/coast.css?v=2',
+  'try/public.css?v=2', 'try/try-safe.js?v=1', 'try/kit.js?v=4', 'try/art.js?v=1',
+  'try/art_ranch.js?v=1', 'try/art_farm.js?v=1', 'try/art_town.js?v=1', 'try/art_clinic.js?v=1',
+  'try/art_village.js?v=2', 'try/places.js?v=3', 'try/estate.js?v=1', 'try/facilities.js?v=2',
+  'try/coast.js?v=2', 'vendor/three.min.js?v=160', 'try/meadow.glb.js?v=4', 'try/public.glb.js?v=2',
+  'try/workshop.glb.js?v=2', 'try/public.js?v=2', 'try/meadow-life.js?v=2', 'try/meadow.js?v=6',
+  'try/home.js?v=5', 'try/ranch.js?v=3', 'try/farm.js?v=3', 'try/craft.js?v=1',
+  'try/workshop_finish.js?v=2', 'try/workshop.js?v=4', 'try/town.js?v=3', 'try/clinic_data.js?v=1',
+  'try/clinic.js?v=2', 'try/clinic-interior.glb.js?v=2', 'try/clinic-interior.js?v=2', 'try/clinic3d.js?v=2',
+  'try/hall.js?v=1', 'try/lab_rule.js?v=1', 'try/lab.js?v=1', 'try/goo.js?v=1',
   'try/goo_ui.js?v=1', 'try/hole_lv.js?v=1', 'try/hole.js?v=1', 'try/hole3d.js?v=1',
-  'try/img/eel_a.webp', 'try/img/eel_b.webp'];
+  'try/img/eel_a.webp', 'try/img/eel_a_eat.webp', 'try/img/eel_a_happy.webp', 'try/img/eel_a_yawn.webp',
+  'try/img/eel_b.webp', 'try/img/eel_b_eat.webp', 'try/img/eel_b_happy.webp', 'try/img/eel_b_yawn.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'eel-audio' && k !== 'eel-art').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const NET_MS = 8000, AUDIO_MS = 15000;      // 連網優先的檔案等這麼久還沒回應,就先用快取;配音這麼久還沒下載完就放棄(改用裝置朗讀,下次再抓)
@@ -57,8 +64,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('eel-audio').then(ca => ca.match(e.request, { ignoreVary: true })).catch(() => null).then(m => m && m.ok ? m : audioFull(e)).then(r => cutRange(r, range)));
     return;
   }
-  // 朋友、明信片、景點、節慶、鰻、家具、農場、背景、Emoji 換的圖、360 全景(大又多,用到才下載):存在 eel-art,改版時不會被清掉;存過的直接顯示(不用等網路),背景再抓新的,下次看到就是新圖
-  const art = /\/img\/(friends|postcards|lines|places|fest|eels|home|town|backgrounds|guard|emo|pano)\//.test(e.request.url) ? 'eel-art' : null;
+  // 朋友、要小心的生物、明信片、景點、節慶、鰻、家具、農場、背景、Emoji 換的圖、360 全景(大又多,用到才下載):存在 eel-art,改版時不會被清掉;存過的直接顯示(不用等網路),背景再抓新的,下次看到就是新圖
+  const art = /\/img\/(friends|pests|postcards|lines|places|fest|eels|home|town|backgrounds|guard|emo|pano)\//.test(e.request.url) ? 'eel-art' : null;
   const net = () => fetch(e.request, { cache: 'no-cache' }).then(r => { const c = r.clone(); if (r.ok) e.waitUntil(caches.open(art || VERSION).then(ch => ch.put(e.request, c)).catch(() => { })); return r; });
   if (!art) {      // 逾時而且有快取才用快取;沒有快取就繼續等。晚到的新檔照樣存起來,下次用
     const n = net(); let tm; e.waitUntil(n.catch(() => { }));

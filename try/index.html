@@ -7,15 +7,21 @@
 <meta name="robots" content="noindex">
 <title>小鎮試玩</title>
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="try.css?v=1">
-<link rel="stylesheet" href="village.css?v=3">
-<link rel="stylesheet" href="ranch.css?v=1">
+<link rel="stylesheet" href="try.css?v=4">
+<link rel="stylesheet" href="village.css?v=6">
+<link rel="stylesheet" href="ranch.css?v=3">
 <link rel="stylesheet" href="farm.css?v=1">
 <link rel="stylesheet" href="town.css?v=1">
-<link rel="stylesheet" href="clinic.css?v=1">
+<link rel="stylesheet" href="clinic.css?v=3">
 <link rel="stylesheet" href="hall.css?v=1">
 <link rel="stylesheet" href="lab.css?v=1">
 <link rel="stylesheet" href="hole.css?v=1">
+<link rel="stylesheet" href="workshop.css?v=4">
+<link rel="stylesheet" href="workshop_finish.css?v=2">
+<link rel="stylesheet" href="clinic3d.css?v=2">
+<link rel="stylesheet" href="facilities.css?v=2">
+<link rel="stylesheet" href="coast.css?v=2">
+<link rel="stylesheet" href="public.css?v=2">
 </head>
 <body>
 <div id="sa"></div>
@@ -23,7 +29,7 @@
 <script src="try-safe.js?v=1"></script>
 <script src="../zhuyin.js"></script>
 <script src="../voice.js"></script>
-<script src="kit.js?v=1"></script>
+<script src="kit.js?v=4"></script>
 <script src="../zhuyin2.js"></script>
 <script src="../zhuyin3.js"></script>
 <script src="../zhuyin4.js"></script>
@@ -33,18 +39,29 @@
 <script src="art_town.js?v=1"></script>
 <script src="art_clinic.js?v=1"></script>
 <script src="art_village.js?v=2"></script>
-<script src="places.js?v=2"></script>
+<script src="places.js?v=3"></script>
 <script src="estate.js?v=1"></script>
+<script src="facilities.js?v=2"></script>
+<script src="coast.js?v=2"></script>
 <script src="../vendor/three.min.js?v=160"></script>
-<script src="meadow.glb.js?v=3"></script>
-<script src="meadow.js?v=3"></script>
-<script src="home.js?v=3"></script>
-<script src="ranch.js?v=1"></script>
-<script src="farm.js?v=1"></script>
+<script src="meadow.glb.js?v=4"></script>
+<script src="public.glb.js?v=2"></script>
+<script src="workshop.glb.js?v=2"></script>
+<script src="public.js?v=2"></script>
+<script src="meadow-life.js?v=2"></script>
+<script src="meadow.js?v=6"></script>
+<script src="home.js?v=5"></script>
+<script src="ranch.js?v=3"></script>
+<script src="farm.js?v=3"></script>
 <script src="craft.js?v=1"></script>
-<script src="town.js?v=1"></script>
+<script src="workshop_finish.js?v=2"></script>
+<script src="workshop.js?v=4"></script>
+<script src="town.js?v=3"></script>
 <script src="clinic_data.js?v=1"></script>
-<script src="clinic.js?v=1"></script>
+<script src="clinic.js?v=2"></script>
+<script src="clinic-interior.glb.js?v=2"></script>
+<script src="clinic-interior.js?v=2"></script>
+<script src="clinic3d.js?v=2"></script>
 <script src="hall.js?v=1"></script>
 <script src="lab_rule.js?v=1"></script>
 <script src="lab.js?v=1"></script>
@@ -54,6 +71,21 @@
 <script src="hole_lv.js?v=1"></script>
 <script src="hole.js?v=1"></script>
 <script src="hole3d.js?v=1"></script>
-<script>boot()</script>
+<script>
+/* TRY_PACK_IMAGES */
+(() => {
+  const embedded = parent !== window && location.hash === '#town3d';
+  if (!embedded) { boot(); return; }
+  const report = ready => parent.postMessage(ready ? 'town3d:ready' : 'town3d:failed', location.origin === 'null' ? '*' : location.origin);
+  document.documentElement.classList.add('town-embedded');
+  try {
+    boot();
+    report(!!document.querySelector('.roaming canvas.meadow'));
+  } catch (error) {
+    report(false);
+    throw error;
+  }
+})();
+</script>
 </body>
 </html>

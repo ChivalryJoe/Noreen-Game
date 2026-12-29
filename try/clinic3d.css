@@ -1,0 +1,63 @@
+.pg-clinic3d {
+  background: #e4efe8;
+}
+.cl3-view {
+  position: absolute;
+  inset: 64px 250px 0 0;
+}
+.cl3-view canvas, .cl3-pins {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.cl3-pins {
+  pointer-events: none;
+}
+.cl3-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 44px;
+  padding: 4px 9px;
+  background: #fffdf3;
+  border: 2px solid #807564;
+  border-radius: 13px;
+  font-size: 18px;
+  white-space: nowrap;
+  pointer-events: auto;
+  box-shadow: 0 2px 5px #38544538;
+}
+.cl3-fallback {
+  padding: 38px;
+  font-size: 25px;
+}
+.cl3-nav {
+  position: absolute;
+  inset: 64px 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 250px;
+  padding: 16px;
+  background: #fbf8ec;
+  box-shadow: -1px 0 0 #c6cfbe;
+}
+.cl3-list {
+  display: grid;
+  gap: 5px;
+}
+.cl3-nav .bt {
+  min-height: 47px;
+  justify-content: center;
+  font-size: 21px;
+}
+.cl3-nav .bt[aria-pressed="true"] {
+  border-color: #4e745b;
+  background: #d5e8ce;
+}
+.cl3-action {
+  margin-top: auto;
+  text-align: center;
+}
+.cl3-action p {
+  margin: 0 0 4px;
+}

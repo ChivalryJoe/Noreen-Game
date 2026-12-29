@@ -122,6 +122,13 @@
   }
   const tool = (k, t, ic, ex = '') => `<button class="rt ${ex}" data-k="${k}"><span class="rti">${ic}</span><span class="rtt">${zh(t)}</span></button>`;
   async function naming(a, t = '幫牠取一個名字吧！') { a.n = await askName(t, pick1(NAMES.filter(n => !R().A.some(b => b.n === n))) || '毛毛', NAMES); save(); return a.n; }
+  async function rename(a) {
+    if (!a.n) await naming(a);
+    else {
+      a.n = await askName('幫牠換個名字吧！', a.n, NAMES);
+      save();
+    }
+  }
   function getItem(sc, id, x, y, n = 1) { give(id, n); SND.ok(); const b = $('.tb .bag', sc); return fly(ITEM[id].ic, x, y, b || [900, 32], 900, 78); }
   // 手指跟著的小圖(梳子、手、剪刀…)
   function cursor(sc, svgStr, w = 74) { const e = el(`<div class="rcur" style="width:${w}px;height:${w}px;opacity:0">${svgStr}</div>`, sc); return { at(x, y, r = 0) { e.style.opacity = 1; e.style.transform = `translate(${x - w * .35}px,${y - w * .3}px) rotate(${r}deg)`; }, off() { e.style.opacity = 0; }, set(s) { e.innerHTML = s; }, e }; }
@@ -439,7 +446,7 @@
       if (!R().gate && R().A.length < ROSTER) { R().gate = newFriend(); save(); hint(sc, `${nm(a)}還帶了一位朋友，在門口等你。`); const f = el(S(-20, 300, 260, 0, AN(R().gate)), sc); anim(f, [{ transform: 'translateX(-300px)' }, { transform: 'translateX(0) rotate(4deg)' }, { transform: 'none' }], 900); cry(R().gate); }
     }
     if (n === 4) { hint(sc, `${nm(a)}叼著一塊布跑來跑去，想要有自己的小窩。`); await done(anim(nin, [{ transform: 'none' }, { transform: 'translateX(-160px)' }, { transform: 'scaleX(-1)' }, { transform: 'translateX(120px) scaleX(-1)' }, { transform: 'none' }], 1800)); const f = el(S(752, 420, 220, 0, RA.TL.nest), sc); anim(f, [{ transform: 'scale(0)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], 500); bt.innerHTML = btn('去布置小窩', 'g a') + btn('等一下再說', 'w b'); tap($('.bt.a', bt), () => to('nest', { id: a.id })); tap($('.bt.b', bt), fin); return; }
-    if (n === 5) { react(box, a, 'purr'); await nap(sc, 700); a.asked = 1; save(); const k = await talk(whoA(a), [`${nm(a)}靠在你身上，不想讓你走。`, '牠好像想跟你回家。要讓牠一起回家住嗎？'], ['一起回家吧', '住在牧場就好']); a.live = k ? 0 : 1; save(); await react(box, a, 'dance'); hint(sc, k ? `${nm(a)}點點頭，在你手上蹭了一下。牠會在牧場等你。` : `${nm(a)}高興得轉圈圈！回到小鎮時，牠也會在那裡。白天還是會來牧場玩。`); }
+    if (n === 5 && !a.live) { react(box, a, 'purr'); await nap(sc, 700); a.asked = 1; save(); const k = await talk(whoA(a), [`${nm(a)}靠在你身上，不想讓你走。`, '牠好像想跟你回家。要讓牠一起回家住嗎？'], ['一起回家吧', '住在牧場就好']); a.live = k ? 0 : 1; save(); await react(box, a, 'dance'); hint(sc, k ? `${nm(a)}點點頭，在你手上蹭了一下。牠會在牧場等你。` : `${nm(a)}高興得轉圈圈！打開「鰻的家」就能看見牠。白天還是會來牧場玩。`); }
     await nap(sc, 700); await press('好'); fin();
   };
 
@@ -512,8 +519,21 @@
   /* 不舒服:交給診所頁的獸醫(六個案例都在那裡) */
   FIX.vet = async (sc, a) => {
     sc.innerHTML = RA.BG.near() + big(a) + plate(a); back(sc); $('.nin', sc).classList.add('pa-shutted'); await nap(sc, 400); if (!(PAGE.clinic && PAGE.clinic.vet)) { a.stat = null; save(); return to('near', { id: a.id }); }
-    const k = await talk(whoA(a), `${nm(a)}今天不太想動，看起來不舒服。帶牠去給獸醫看看吧。`, ['一起去看獸醫', '先陪陪牠']); if (k) return to('main'); PAGE.clinic.vet({ sp: a.sp, name: nm(a), a, done() { if (a.stat && a.stat.k === 'vet') { a.stat = null; love(a, 'fix', 'vet'); save(); } to('near', { id: a.id, cheer: 1, t: `${nm(a)}覺得好多了！` }); } });
+    const k = await talk(whoA(a), `${nm(a)}今天不太想動，看起來不舒服。帶牠去給獸醫看看吧。`, ['一起去看獸醫', '先陪陪牠']); if (k) return to('main');
+    if (PAGE.clinic3d && PAGE.clinic.arrive) return go('clinic3d', { vet: a.id, back: 'ranch' });
+    PAGE.clinic.vet({ sp: a.sp, name: nm(a), a, done: ok => returnVet(a.id, ok) });
   };
+  // 用 id 找回同一隻動物。中途離開保留狀況，也不重複給愛心。
+  function vetPatient(id) {
+    const a = byId(id);
+    return a && here(a) && a.stat?.k === 'vet' && STAT.vet.sp(a) ? { a, name: nm(a), sp: a.sp } : null;
+  }
+  function returnVet(id, ok) {
+    const patient = vetPatient(id);
+    if (!patient) return to('main');
+    if (!ok) return to('near', { id, skip: 1 });
+    solved(patient.a, `${patient.name}覺得好多了！`);
+  }
 
   /* ==================== 七、小羊造型屋 ==================== */
   V.salon = (sc, g) => {
@@ -751,14 +771,52 @@
       const k = await talk(whoA(a), `${nm(a)}是一隻${PER[a.per]}的${SPN[a.sp]}。${a.know ? `最愛吃${ITEM[a.like].n}。` : ''}${a.pzk ? `喜歡被摸${ZN[a.pz]}。` : ''}`, ['去找牠', a.live ? '請牠住牧場就好' : r.A.filter(here).length > 1 ? '請牠去新家' : '回去']);
       if (k === 0) return to('near', { id: a.id }); if (a.live) { a.live = 0; save(); return to('barn'); } if (r.A.filter(here).length < 2) return; if (await talk(whoA(a), `隔壁的牧場也很歡迎${nm(a)}。東西都會幫牠留著，隨時可以邀回來。`, ['還是留下來', '送牠去新家']) === 1) { a.gone = 1; save(); toast(`${nm(a)}搬到新家了，會想念你的。`); to('barn'); }
     }));
+    $$('.cc', sc).forEach((b, i) => {
+      const a = r.A[i], card = el('<div class="r-card"></div>');
+      b.replaceWith(card); card.append(b);
+      tap(el(btn('取名字', 'w r-rename'), card), async () => { await rename(a); $('b', b).innerHTML = zh(nm(a)); });
+    });
   };
 
   /* ==================== 十一、登記 ==================== */
   PAGE.ranch = {
-    t: '牧場', init, day,
+    t: '牧場', init, day, vetPatient, returnVet, vetArt: (a, ov) => AN(a, { nostat: 1, ov }),
     open(sc, arg) { if (!arg && last && lastZy !== ZY_ON) arg = last; lastZy = ZY_ON; last = arg || null; view = null; const v = arg && V[arg.v] ? arg.v : 'main'; sc.classList.add('r-' + v); if (arg && arg.id && !byId(arg.id) && arg.v !== 'main') return V.main(sc, null); V[v](sc, arg || {}); },      // 開關注音時,留在原本的小畫面
-    rules: { heartsOf, love, giftsFor, giftOf, tripTo, combos, gest, cutBalls, meet, mk, NEED, PTS, STAT, mkStat, COMBO, FAV, TRK, SEEDS, SPS, rollStats, wishOf }, dbg: { get view() { return view; }, V, to }
+    rules: { heartsOf, love, giftsFor, giftOf, tripTo, combos, gest, cutBalls, meet, mk, NEED, PTS, STAT, mkStat, COMBO, FAV, TRK, SEEDS, SPS, rollStats, wishOf }, dbg: { get view() { return view; }, V, to },
+    meadow: {
+      animals: () => R().A.filter(here), name: nm, rename, personality: a => PER[a.per],
+      friends: frOf, hearts: hOf,
+      invite(a) { if (here(a) && hOf(a) >= 5) { a.live = 1; a.asked = 1; save(); } },
+      interact(a, k, food) {
+        if (!here(a)) return;
+        if (k === 'feed') {
+          if (!a.foods.includes(food) || (food === a.meh && !a.know)) return false;
+          if (food === a.like) a.know = 1;
+          SND.soft();
+        } else if (k === 'pet' || k === 'brush') SND.rub();
+        else SND.pop();
+        love(a, k); save();
+        return true;
+      }
+    }
   };
-  // 答應跟她回家的動物,會出現在試玩入口(只加一層圖,不改 home.js)
-  const hm = PAGE.home; if (hm) { const o0 = hm.open; hm.open = function (sc, arg) { o0.call(this, sc, arg); const L = R() ? R().A.filter(a => a.live && here(a)).slice(0, 6) : []; if (L.length) el(`<div class="rhome">${L.map(a => `<div style="width:${AN_W[a.sp] * .62}px">${AN(a, { nostat: 1 })}</div>`).join('')}</div>`, sc); }; }
+  PAGE.eelhome = {
+    t: '鰻的家',
+    open(sc) {
+      const residents = R().A.filter(a => a.live && here(a));
+      const room = el('<div class="eel-home"><div class="eel-window"></div><div class="eel-host"></div><div class="eel-residents scroll"></div></div>', sc);
+      $('.eel-host', room).innerHTML = ['a', 'b'].map(id => '<div>'+eelPic(id, { mood: 'happy' })+'</div>').join('');
+      const list = $('.eel-residents', room);
+      if (!residents.length) list.innerHTML = '<p>'+zh('跟牧場的動物熟了，就可以邀牠來家裡住。')+'</p>';
+      for (const a of residents) {
+        const card = el('<div class="eel-guest"></div>', list);
+        const portrait = el('<button class="eel-pet">'+AN(a, { nostat: 1 })+'<b>'+zh(nm(a))+'</b></button>', card);
+        tap(portrait, () => {
+          SND.rub(); love(a, 'pet');
+          anim(portrait, [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 420);
+        });
+        tap(el(btn('取名字', 'w r-rename'), card), async () => { await rename(a); $('b', portrait).innerHTML = zh(nm(a)); });
+      }
+    }
+  };
 })();

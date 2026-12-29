@@ -1,0 +1,77 @@
+/* 手作棚，1024 × 768。上方保留共用列，操作中的作品另開全螢幕。 */
+.pg-workshop,.ws-editor {
+  color:#4b392c;
+  background:repeating-linear-gradient(0deg,#683d2615 0 3px,transparent 3px 82px),
+    linear-gradient(115deg,#f1c894,#f9ddae 48%,#e7b47d);
+}
+.ws-nav {position:absolute;inset:74px 16px auto;height:66px;display:flex;align-items:center;gap:12px}
+.ws-nav .bt {flex:1;padding:4px 12px;background:#fff9de;box-shadow:0 4px #b08053}
+.ws-nav .bt[aria-pressed=true] {background:#b8e4c5;box-shadow:0 4px #558b69}
+.ws-nav .ws-farm {background:#d2e9f4}
+.ws-body {position:absolute;inset:155px 22px 21px;display:flex;flex-direction:column;gap:12px}
+.ws-heading {display:flex;align-items:center;justify-content:space-between;min-height:60px;padding:0 16px}
+.ws-heading b {font-size:29px;line-height:1.4;text-shadow:0 2px #fff7db}
+.ws-content {flex:1;min-height:0;padding:8px 12px 14px}
+.ws-tiles {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:232px;gap:23px 20px;align-content:center;justify-content:center}
+.ws-tiles:has(.ws-project,.ws-slot) {grid-template-columns:repeat(auto-fit,minmax(220px,1fr));grid-auto-rows:300px}
+.ws-tiles button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#fffbed;border:3px solid #845f43;border-radius:26px;box-shadow:0 7px #ad7649,0 10px 10px #573f2436;font-size:19px;line-height:1.35;padding:8px}
+.ws-tiles button:active {transform:translateY(4px);box-shadow:0 3px #ad7649}
+.ws-tiles b {display:block;font-size:23px}
+.ws-pic {display:block;width:155px;height:155px;padding:7px;background:#f8e7c8;border-radius:50%}
+.ws-tiles button:nth-child(3n + 2) .ws-pic {background:#d5eee1}
+.ws-tiles button:nth-child(3n + 3) .ws-pic {background:#dcebfa}
+.ws-stock {align-content:start;grid-auto-rows:216px}
+.ws-stock .ws-pic {height:117px;width:117px}
+.ws-work b {font-size:19px;overflow-wrap:anywhere}
+.ws-empty,.ws-detail,.ws-materials,.ws-record {font-size:23px;padding:24px 32px;background:#fffbea;border:3px solid #845f43;border-radius:27px;box-shadow:0 6px #b08053;line-height:1.55}
+.ws-empty,.ws-detail,.ws-record {display:flex;justify-content:center;align-items:center;gap:38px}
+.ws-empty,.ws-detail {height:100%}
+.ws-empty {flex-direction:column}
+.ws-detail>div {display:flex;flex-direction:column;gap:24px;min-width:300px}
+.ws-preview {width:400px;height:400px;background:#f9ebd2;border-radius:50%;padding:24px}
+.ws-record {justify-content:start;margin-bottom:15px;padding:8px 26px}
+.ws-record>span:first-child {height:86px;width:86px;flex:none}
+.ws-samples {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ws-samples>span {width:42px;height:42px;border-radius:50%;border:2px solid #795d43}
+.ws-editor {display:block}
+.ws-editor[data-bench="dye"] {--worktop:#e2eee6;--edge-wood:#587f72;--tools:#f1f7e7}
+.ws-editor[data-bench="knit"] {--worktop:#f1e3f0;--edge-wood:#9d729b;--tools:#fbf0f9}
+.ws-editor[data-bench="press"] {--worktop:#e9eddc;--edge-wood:#7b8957;--tools:#f7f8e4}
+.ws-editor[data-bench="beads"] {--worktop:#e5eef6;--edge-wood:#6d8a9e;--tools:#f2f7f9}
+.ws-editor[data-bench="wood"] {--worktop:#f3e1c9;--edge-wood:#a47850;--tools:#fff2dd}
+.ws-editor[data-bench="clay"] {--worktop:#ebddd6;--edge-wood:#ae7864;--tools:#f9ebe5}
+.ws-editor[data-bench="paper"] {--worktop:#e5edf0;--edge-wood:#7d999e;--tools:#edf7f8}
+.ws-editor[data-bench="nature"] {--worktop:#ede8d5;--edge-wood:#8d8762;--tools:#f8f4e3}
+.ws-editor .ws-board {
+  background:radial-gradient(ellipse at 45% 34%,#ffffff74,transparent 74%),
+    repeating-linear-gradient(115deg,transparent 0 8px,#66514708 8px 9px),var(--worktop,#fffaf0);
+  border-color:var(--edge-wood,#bc9569);
+}
+.ws-editor .ws-tools {background:var(--tools,#fff6db)}
+.ws-instrument {display:flex;align-items:center;justify-content:center;min-height:34px;padding:2px 6px;border-radius:12px;background:#fff9e7;color:#314f46;font-size:20px}
+.ws-pressure {stroke:#387957;stroke-width:3;stroke-dasharray:100;animation:ws-press linear both}
+@keyframes ws-press {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.ws-editor header {position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:15px 24px;background:#fff6dc;font-size:28px;border-bottom:3px solid #925f40}
+.ws-progress {width:145px;text-align:center}
+.ws-palette,.ws-tools {position:absolute;background:#fff6db;border-radius:24px;box-shadow:0 6px #b88556;border:2px solid #9c7455}
+.ws-palette {left:12px;top:165px;width:288px;max-height:565px;padding:9px;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(5,1fr);align-content:start}
+.ws-palette .ws-color {width:100%;height:50px;border:3px solid #fff6db;border-radius:12px;box-shadow:inset 0 0 0 1px #51412e61}
+.ws-color[aria-pressed=true] {outline:3px solid #34392c;outline-offset:-4px}
+.ws-palette button:not(.ws-color) {grid-column:1/-1;min-height:50px;margin-top:5px;font-size:21px}
+.ws-variants {position:absolute;top:105px;left:308px;width:460px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ws-variants button {min-width:76px;min-height:58px;flex:1;border-radius:15px;background:#fff9e8;color:#4b392c;font:inherit;font-size:20px;border:2px solid #a78562;display:flex;align-items:center;justify-content:center;gap:5px;padding:3px}
+.ws-thumb {display:block;flex:none;width:41px;height:41px;border-radius:8px;background:#fffdf5;padding:2px}
+.ws-variants button[aria-pressed=true] {background:#d6ebdc;border-color:#48715b;box-shadow:inset 0 -3px #96b99d}
+.ws-board {position:absolute;left:309px;top:195px;width:460px;height:460px;touch-action:none;user-select:none;overflow:hidden;background:#fffaf0;border:4px solid #bc9569;border-radius:25px;box-shadow:0 9px 15px #6e483638}
+.ws-board>svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ws-tools {right:12px;top:153px;width:232px;max-height:584px;display:flex;flex-direction:column;gap:12px;padding:18px 12px;overflow:auto}
+.ws-tip {font-size:22px;line-height:1.52;min-height:98px;padding:5px}
+.ws-tip.ws-retry {color:#883f32}
+.ws-tools .bt {padding:5px 10px;flex-shrink:0}
+.ws-tools .bt:disabled {opacity:.52}
+.ws-mill {position:absolute;left:156px;top:461px;height:114px;width:106px;z-index:3;pointer-events:none}
+@keyframes ws-spin {to{transform:rotate(360deg)}}
+.ws-wheel {animation:ws-spin 2s linear infinite}
+@media(prefers-reduced-motion:no-preference) {
+  .ws-mill .ws-blades,.ws-preview .ws-blades,.ws-slot .ws-blades {animation:ws-spin 4s linear infinite}
+}

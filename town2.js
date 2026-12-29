@@ -102,12 +102,12 @@ function shopBuy(cat = '全部') {
   }
   draw();
 }
-function shopSell() {
-  const o = overlay('💰 賣食材', `<div id="ssl"></div>`);
+function shopSell(market = false) {
+  const o = overlay(market ? '漁市場' : '💰 賣食材', `<div id="ssl"></div>`);
   say('多出來的食材可以賣錢,但是要留一些做料理喔', 'guide');
   function draw() {
-    const ks = Object.keys(S.inv).filter(k => S.inv[k] > 0 && sellPrice(k) > 0);
-    o.querySelector('#ssl').innerHTML = ks.length ? ks.map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span><div style="flex:1">${zh(k)} x${S.inv[k]} <small style="color:#8a6a2a">${zh('一個 ' + sellPrice(k) + ' 元')}</small></div><button class="btn" data-s="${k}" data-n="1">${zh('賣 1 個')}</button>${S.inv[k] > 1 ? `<button class="btn" data-s="${k}" data-n="${S.inv[k] - 1}">${zh('留 1 個,其他賣')}</button>` : ''}</div>`).join('') : `<div>${zh('沒有可以賣的食材,到農場、牧場收成吧!')}</div>`;
+    const ks = Object.keys(S.inv).filter(k => S.inv[k] > 0 && sellPrice(k) > 0 && (!market || KIND[k] === 'sea'));
+    o.querySelector('#ssl').innerHTML = ks.length ? ks.map(k => `<div class="row"><span style="font-size:40px">${ico(k)}</span><div style="flex:1">${zh(k)} x${S.inv[k]} <small style="color:#8a6a2a">${zh('一個 ' + sellPrice(k) + ' 元')}</small></div><button class="btn" data-s="${k}" data-n="1">${zh('賣 1 個')}</button>${S.inv[k] > 1 ? `<button class="btn" data-s="${k}" data-n="${S.inv[k] - 1}">${zh('留 1 個,其他賣')}</button>` : ''}</div>`).join('') : `<div>${zh(market ? '手上沒有可以賣的海產。' : '沒有可以賣的食材,到農場、牧場收成吧!')}</div>`;
     o.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
       const k = b.dataset.s, n = Math.min(+b.dataset.n, S.inv[k] || 0); if (n <= 0) return;
       invAdd(k, -n); if (!S.inv[k]) delete S.inv[k];
@@ -143,5 +143,6 @@ function bankScreen() {
   saWatch(sc, 'shop');
   sc.querySelector('#bkv').onclick = () => bankMenu();      // 點金庫也可以進去
   put(sc, btn('🏦 進銀行', 570, 462, () => bankMenu(), 'go', 260));
+  put(sc, btn('存錢目標', 570, 538, () => bankMenu('book'), '', 260));
   backBtn(sc, () => town());
 }

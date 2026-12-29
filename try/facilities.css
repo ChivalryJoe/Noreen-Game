@@ -1,0 +1,29 @@
+/* 商店街和加工坊，沿用試玩的舞台、視窗及按鈕 */
+.tf-choice .wb,.tf-counter .wb{text-align:center}
+.tf-choice p,.tf-counter p{margin:18px auto;font-size:23px}
+.tf-choice .bt{margin:10px}
+.tf-grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:14px;height:100%}
+.tf-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:3px solid #b38d63;border-radius:24px;background:#fff3d4;box-shadow:0 4px #e7c48f;font-size:21px;font-weight:700}
+.tf-grid button:nth-child(2n){background:#e0f2d2}
+.tf-grid button:nth-child(3n){background:#ffe4dd}
+.tf-grid button:active{transform:translateY(3px);box-shadow:none}
+.tf-grid button>span:first-child{width:88px;height:88px}
+.tf-grid button>span:first-child svg{display:block;position:static;width:100%;height:100%}
+.tf-counter .tf-grid{height:180px}
+.tf-counter .row{margin-top:28px}
+.tf-counter .tf-bill{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:24px}
+.tf-scene{position:relative;display:flex;justify-content:center;align-items:flex-end;height:226px;overflow:hidden;background:linear-gradient(#d6eef3 66%,#c3e3bb 66% 85%,#e7ca99 85%);border-radius:24px}
+.tf-scene>svg{position:static;width:284px;height:220px;margin-bottom:6px}
+.tf-guest{position:absolute;left:60px;bottom:12px;width:146px;height:201px}
+.tf-cargo{position:absolute;bottom:84px;left:calc(50% - 123px);width:65px;height:65px;background:#ffe3a9;border:3px solid var(--line);border-radius:10px}
+.tf-leave>svg,.tf-leave .tf-cargo{transform:translateX(600px);transition:transform 1.1s ease-in}
+.tf-belt{position:relative;overflow:hidden;border-radius:24px;background:#d6eef3;height:204px;margin-bottom:26px}
+.tf-belt:after{content:'';position:absolute;inset:auto 0 16px;height:34px;border:4px solid var(--line);border-radius:20px;background:radial-gradient(circle,#fff7cd 28%,#797c87 30% 44%,#b4c7d1 46%) 0 50%/44px 44px}
+.tf-belt>div{position:relative;margin:auto;width:172px;height:160px}
+.tf-belt>div>svg{position:static;width:100%;height:100%}
+.tf-belt span{position:absolute;width:68px;height:68px;left:52px;top:52px;background:#fffbe8;border:3px solid var(--line);border-radius:20px}
+@media(prefers-reduced-motion:no-preference){
+  .tf-belt>div{animation:tf-arrive .45s ease-out}
+  @keyframes tf-arrive{from{transform:translateX(-474px)}}
+}
+@media(prefers-reduced-motion:reduce){.tf-leave>svg,.tf-leave .tf-cargo{transition:none}}

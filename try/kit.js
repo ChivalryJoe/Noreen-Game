@@ -16,7 +16,7 @@ function zyHTML(c, z) {
   const m = s.match(/[ˊˇˋ]$/); if (m) { tone = m[0]; s = s.slice(0, -1); }
   const sy = [...s];
   const col = sy.map((ch, i) => `<span class="b"><span class="sy">${ch}</span>${i === sy.length - 1 && tone ? `<span class="tn">${tone}</span>` : ''}</span>`).join('');
-  return `<span class="zy"><span class="c">${c}</span><span class="p">${neutral ? '<span class="nd">˙</span>' : ''}${col}</span></span>`;
+  return `<span class="zy"><span class="c">${c}</span><span class="p${sy.length >= 3 ? ' p-long' : ''}">${neutral ? '<span class="nd">˙</span>' : ''}${col}</span></span>`;
 }
 let ZY_ON = false;
 const FWP = { '!': '！', ',': '，', '?': '？', ';': '；', ':': '：', '(': '（', ')': '）' };
@@ -173,7 +173,7 @@ function openBag() {
 /* ---------- 上面一列、換頁、過一天 ---------- */
 function topbar(sc, t) {
   const b = el(`<div class="tb"><button class="tbb home" aria-label="回到小鎮">${ICN.home}</button><div class="tbt">${zh(t)}</div><div class="tbs"></div><div class="mny">${ICN.coin}<b>${T.money}</b></div><button class="tbb bag" aria-label="背包">${ICN.bag}</button><button class="tbb zyb ${T.zy ? 'on' : ''}" aria-label="注音">ㄅ</button><button class="tbb mu" aria-label="聲音">${T.mute ? ICN.mute : ICN.snd}</button><button class="bt day">${ICN.moon}<span>${zh('過一天')}</span></button></div>`, sc);
-  tap($('.home', b), () => { SND.pop(); go(PAGE[KIT.page].back || 'home'); }); tap($('.bag', b), () => { SND.pop(); openBag(); });
+  tap($('.home', b), () => { SND.pop(); const back = PAGE[KIT.page].back; if (typeof back === 'function') back(); else go(back || 'home'); }); tap($('.bag', b), () => { SND.pop(); openBag(); });
   tap($('.zyb', b), () => { T.zy = T.zy ? 0 : 1; ZY_ON = !!T.zy; save(); go(KIT.page); }); tap($('.mu', b), () => { T.mute = T.mute ? 0 : 1; setMute(!!T.mute); save(); $('.mu', b).innerHTML = T.mute ? ICN.mute : ICN.snd; });
   tap($('.day', b), () => nextDay()); Places.bar(sc,KIT.page); return b;
 }
@@ -188,8 +188,8 @@ async function nextDay() {      // 試玩專用:一按就到明天。每一頁�
   T.day++; Object.values(PAGE).forEach(p => p.day && p.day()); saveNow(); await wait(300); dayBusy = false; go(KIT.page); toast(`第 ${T.day} 天，早安！`);
 }
 function resetAll() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } clearTimeout(saveTm); loadT(); saveNow(); go('home'); }
-function boot() {
+function boot(startPage = 'home') {
   vpEl = $('#vp'); stage = $('#stage'); fit(); addEventListener('resize', fit); if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
   document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pagehide', () => saveNow()); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
-  loadT(); go((location.hash || '').slice(1) || 'home');
+  loadT(); go((location.hash || '').slice(1) || startPage);
 }

@@ -76,7 +76,7 @@
      J:{ id, who 委託的居民, sc, b 畫面, o 選項, wait, talk, hint, done(字,fn), finish(結局) }。離開畫面以後,等著的步驟就停在那裡,不會再往下跑 */
   let cur = null, view = 0;
   function startJob(sc, o) {
-    const id = o.job, D = JOB[id], w = o.who || pick1(D.whos); cur = { job: id, who: w, from: o.from, quick: 1 };
+    const id = o.job, D = JOB[id], w = o.who || pick1(D.whos); cur = { ...o, who: w, quick: 1 };
     sc.className = `scr pg-town tj tj-${id}`; sc.innerHTML = `<div class="jb"></div><div class="jh"></div><button class="bt w s jbk"><span class="bi">${ICN.back}</span><span>${zh('回街上')}</span></button>`;
     const alive = v => new Promise(r => { if (sc.isConnected) r(v); });      // 換頁以後永遠不回來
     const J = {
@@ -85,16 +85,19 @@
       done(t, fn, cls = 'g') { $$('.jgo', sc).forEach(e => e.remove()); const e = el(btn(t, cls + ' jgo', ICN.ok), sc); tap(e, () => { SND.pop(); fn(e); }); return e; }, undone: () => $$('.jgo', sc).forEach(e => e.remove()),
       finish: (end, note) => finish(J, end, note)
     };
-    J.hint(''); tap($('.jbk', sc), () => { SND.pop(); cur = null; go('town', { x: 1 }); });
+    if (o.publicEvent) $('.jbk span:last-child',sc).innerHTML=zh('回小鎮');
+    J.hint(''); tap($('.jbk', sc), () => { SND.pop(); cur = null; if (o.publicEvent) go('home'); else go('town', { x: 1 }); });
     (async () => { await alive(); const h = $('.tb .tbt', sc); if (h) h.innerHTML = zh(D.n); D.run(J); })();
   }
   async function finish(J, end, note) {
     const D = JOB[J.id], s = S(); s.done[J.id] = (s.done[J.id] || 0) + 1; s.last = { j: J.id, e: end, d: T.day }; if (s.board && s.board.d === T.day) s.board.ok.push(J.id);
     if (J.who) { const r = s.rel[J.who] = s.rel[J.who] || []; r.unshift({ j: J.id, e: end, d: T.day }); r.length = Math.min(r.length, 5); }
-    cur = null; save(); SND.ok(); J.undone();
+    if (J.o.publicEvent) {TownPublic.finishEvent(J.id,end);saveNow();} else save();
+    cur = null; SND.ok(); J.undone();
     const kn = Array.isArray(note) ? note : D.know || [], know = kn.map(k => `<div class="rk"><span class="bi">${ICN.book}</span><span>${zh(NK[k])}</span></div>`).join('');
     await new Promise(res => { const W = tw({ x: false, w: 720, h: 370 + kn.length * 88, cls: 'rs', html: `<div class="rst">${zh(D.ends[end].t)}</div><div class="rsm"><div class="rsp">${J.who === 'eel' ? eelPic(T.eel, { mood: 'happy' }) : npc(J.who, { mood: 'happy', arm: 'up', wear: T.wear[J.who] })}</div><div class="rsx">${zh(D.ends[end].r)}</div></div>${know}<div class="row c rsb">${btn('選一份謝禮', '', ICN.gift)}</div>` }); if (kn.length) speak(NK[kn[0]]); tap($('.rsb .bt', W.el), () => { SND.pop(); W.close(); res(); }); });
-    await J.alive(); await reward(J.id); await J.alive(); go('town', { who: J.who, at: D.at });
+    await J.alive(); await reward(J.id); await J.alive();
+    if (J.o.publicEvent) go('home'); else go('town', { who: J.who, at: D.at });
   }
   /* 謝禮:三份先看得到內容,只能拿一份(關不掉,一定要選) */
   function gifts(id) {
@@ -131,15 +134,21 @@
     const L3 = $('.l3', sc), L1 = $('.l1', sc), L2 = $('.l2', sc), MAX = A.TW - 1024; let vx = 0, aim = null, dragging = 0, clock = 0;
     const cam = v => { view = clamp(v, 0, MAX); L1.style.transform = `translateX(${-view * .3}px)`; L2.style.transform = `translateX(${-view * .55}px)`; L3.style.transform = `translateX(${-view}px)`; const q = $$('.tar', sc); q[0].style.opacity = view < 8 ? .25 : 1; q[1].style.opacity = view > MAX - 8 ? .25 : 1; };
     /* 居民:照行程走。st = walk 走、act 做事、meet 遇到朋友聊天、stop 等玩家 */
-    const ids = outOf(d), F = ids.map((id, i) => {
+    const pending = PAGE.clinic?.townEvent?.(), ids = outOf(d);
+    // 轉介途中換日，原來的居民仍會回來，完成時也能找到本人。
+    for (const id of [pending?.npc, arg.clinicWho, W.pet?.sp === 'sheep' && W.pet.who]) if (FOLK[id] && !ids.includes(id)) ids.push(id);
+    const F = ids.map((id, i) => {
       const D = FOLK[id].d, r = D[hash(d, i) % D.length], st = r[1].split(' ').map(v => v.split('.')), w = NPC[id].kid ? 88 : 94, a = actor(L3, id, 0, 0, w); a.e.classList.add('fk'); a.e.dataset.n = id;
       const f = { id, a, say: r[0], st: 'act', steps: st, i: hash(d, i + 40) % st.length, y: 482 + (i * 37) % 66, cd: 2 + rnd(6), t: .2 + i * .5, sp: ({ rabbit: 78, dog: 74, bun: 66, granny: 34, bear: 38, owl: 40, pangolin: 44 })[id] || 52, seen: [] }; const at = SPOT[f.steps[(f.i + st.length - 1) % st.length][0]]; f.x = at[0] + rnd(60) - 30; a.at(f.x, f.y); return f;
     });
     const by = id => F.find(f => f.id === id), used = f => new Set(F.filter(g => g !== f && g.seat).map(g => g.seat));
     // 請她幫忙的人、求救的人、不舒服的人:三個不同的居民
     const askId = askOf(d), sosId = sosOf(d), pickW = (list, no) => list.map(by).find(f => f && !no.includes(f)) || F.find(f => !no.includes(f)), okd = id => s.board.ok.includes(id);
-    const fs = okd(sosId) ? null : pickW(JOB[sosId].whos, []), fa = okd(askId) ? null : pickW(JOB[askId].whos, [fs]), fh = PAGE.clinic && PAGE.clinic.open && !s.hurt ? pickW(shuf(ids), [fs, fa]) : null;
-    if (fa) { fa.ask = askId; } if (fs) { fs.sos = sosId; helpUp(fs); } if (fh) { fh.hurt = HURT[(d * 5) % HURT.length]; helpUp(fh); }
+    const reserved = [by(pending?.npc), by(arg.clinicWho)];
+    const fs = okd(sosId) ? null : pickW(JOB[sosId].whos, reserved), fa = okd(askId) ? null : pickW(JOB[askId].whos, [...reserved, fs]);
+    const illness = pending?.id || HURT[(d * 5) % HURT.length], eligible = PAGE.clinic?.rules?.whoFor(illness) || ids;
+    const fh = pending ? by(pending.npc) : PAGE.clinic?.open && !s.hurt ? shuf(F).find(f => eligible.includes(f.id) && ![fs, fa, ...reserved].includes(f)) : null;
+    if (fa) { fa.ask = askId; } if (fs) { fs.sos = sosId; helpUp(fs); } if (fh) { fh.hurt = illness; helpUp(fh); }
     function helpUp(f) { f.st = 'help'; f.x = f === fs ? (JOB[f.sos].sx || 1430) : 1700; f.a.at(f.x, 520); f.y = 520; f.a.set({ mood: f.hurt ? 'pain' : 'sad', arm: f.hurt ? 'belly' : 'up' }); el(`<div class="hlp">${ICN.help}</div>`, f.a.e); f.a.e.classList.add('need'); }
     const icon = (f, k, ms) => f.a.say(DO[k] || k, ms);
     function arrive(f) {      // 到了:照動作做
@@ -173,6 +182,8 @@
     $$('.tar', sc).forEach((b, i) => tap(b, () => { SND.pop(); vx = 0; aim = clamp(view + (i ? 620 : -620), 0, MAX); })); $$('.tsos', sc).forEach(b => tap(b, () => { SND.pop(); vx = 0; aim = clamp(+b.dataset.x - 512, 0, MAX); }));
     function onTap(e) {
       if (!e) return; if (e.classList.contains('fk')) return chat(by(e.dataset.n)); const b = e.dataset.b;
+      if (b === 'petVet') return petVisit();
+      if (b === 'clinic' && PAGE.clinic3d) { SND.pop(); return go('clinic3d', { back: 'town' }); }
       if (b === 'board') return openBoard(); if (b === 'book') return openBook(); if (b === 'fount') { SND.water(); splash(); return; }
       if (b === 'eel') { e.classList.add('up'); SND.eel(); const q = boxOf(e); puff(q.x + 60, q.y + 20, ICN.heart, 4, 50); wait(2600).then(() => e.classList.remove('up')); return; }
       if (b === 'cloth' && W.window) return showWork('櫥[ㄔㄨˊ]窗', `<div class="wv">${winArt(W.window)}</div>`); if (b === 'work' && W.juice) return showWork('加工坊的架子', `<div class="wv2">${W.juice.map(j => `<div><div class="wj">${jarArt(j)}</div><b>${zh(j.n)}</b></div>`).join('')}</div>`); if (b === 'house' && W.home) return showWork('蹦蹦的新家', `<div class="wv">${homeArt(W.home)}</div>`);
@@ -196,9 +207,21 @@
       if (sc.isConnected) { f.a.say(pick1(BYE), 1600); back(); }
     }
     async function sos(f) { SND.pop(); const D = JOB[f.sos], k = await talk(who(f.id, 'sad'), pick1(D.sos), ['我來幫你！', '等我一下']); if (k === 0) go('town', { job: f.sos, who: D.whos.includes(f.id) ? f.id : D.whos[0], from: 'sos' }); }
-    async function hurt(f) { SND.pop(); const k = await talk(who(f.id, 'pain'), HURT_T[f.hurt], ['我陪你去'+Places.name('clinic'), '等我一下']); if (k === 0) { s.hurt = 1; save(); go('clinic', { npc: f.id, id: f.hurt, back: 'town' }); } }
+    async function hurt(f) { SND.pop(); const k = await talk(who(f.id, 'pain'), HURT_T[f.hurt] || CLN.BY[f.hurt].say[0], ['我陪你去'+Places.name('clinic'), '等我一下']); if (k === 0) go(PAGE.clinic3d && PAGE.clinic.arrive ? 'clinic3d' : 'clinic', { npc: f.id, id: f.hurt, back: 'town' }); }
+    async function petVisit() {
+      SND.pop();
+      const k = await talk(who(W.pet.who), '可以陪我帶小羊去看獸醫嗎？', ['一起去看獸醫', '等我一下']);
+      if (k === 0) go('clinic3d', { vet: 'pet', back: 'town' });
+    }
     // 寵物跟著主人走(剪好的造型)
-    if (W.pet) { const o = by(W.pet.who) || F[0], pt = actor(L3, { pic: () => petArt(W.pet), r: 1, f: .95 }, o.x - 70, o.y + 6, 78); pt.e.style.pointerEvents = 'none'; loop(dt => { const hid = o.a.e.classList.contains('in'), tx = o.x - 72, v = 90 * dt, dx = tx - pt.x; pt.b.classList.toggle('wk', Math.abs(dx) > 6); if (Math.abs(dx) > 4) pt.at(pt.x + clamp(dx, -v, v), hid ? 480 : Math.min(560, o.y + 8)); }, sc); }
+    if (W.pet) {
+      const o = by(W.pet.who) || F[0], pt = actor(L3, { pic: () => petArt(W.pet), r: 1, f: .95 }, o.x - 70, o.y + 6, 78);
+      // 美容店的寵物裡只有羊有對應的獸醫案例。
+      if (PAGE.clinic3d && W.pet.sp === 'sheep' && W.pet.vetDay !== d && o.id === W.pet.who) {
+        pt.e.dataset.b = 'petVet'; pt.e.style.pointerEvents = 'auto'; el(`<div class="hlp">${ICN.help}</div>`, pt.e);
+      } else pt.e.style.pointerEvents = 'none';
+      loop(dt => { const hid = o.a.e.classList.contains('in'), tx = o.x - 72, v = 90 * dt, dx = tx - pt.x; pt.b.classList.toggle('wk', Math.abs(dx) > 6); if (Math.abs(dx) > 4) pt.at(pt.x + clamp(dx, -v, v), hid ? 480 : Math.min(560, o.y + 8)); }, sc);
+    }
     F.forEach(f => { const h = f.i; if (f.st !== 'help' && Math.random() < .55) { arriveNow(f, h); } }); function arriveNow(f) { const q = SPOT[f.steps[f.i][0]]; if (ACTS[f.steps[f.i][1]].hide || q[2] && used(f).has(f.steps[f.i][0])) { f.st = 'walk'; f.a.b.classList.add('wk'); return; } f.x = q[0]; f.a.at(f.x, q[1]); arrive(f); } F.forEach(f => { if (f.st === 'act' && !f.ac) { f.st = 'walk'; f.a.b.classList.add('wk'); } });
     const focus = arg.who && by(arg.who); if (focus) { view = focus.x - 512; focus.st = 'act'; focus.ac = 'help'; focus.t = 4; focus.a.at(focus.x, focus.y).set({ mood: 'happy', arm: 'up' }); focus.a.hop(3); icon(focus, 'heart', 2400); } else if (arg.at) view = SPOT[arg.at][0] - 512; cam(view);
     if (!s.seen.town) { s.seen.town = 1; save(); el(`<div class="tg1">${hand(sc, 0, 0).outerHTML}</div>`, sc); $$('.scr>.hand').forEach(e => e.remove()); toast('左右拖著看街景，點點看居民、告示牌和房子！', 4200); wait(4200).then(() => { const g = $('.tg1', sc); g && g.remove(); }); }
@@ -955,6 +978,16 @@
     // arg:{ job, who, from } 直接開始一件工作;{ who }、{ at } 回到街上時看誰、看哪裡。沒有 arg 又有做到一半的工作(切換注音)→ 重新開始那一件
     open(sc, arg) { if (!arg && cur) arg = cur; if (arg && arg.job && JOB[arg.job]) return intro(sc, arg); openStreet(sc, arg || {}); },
     day() { cur = null; },
+    vetPet() {
+      const pet = S().works.pet;
+      if (pet?.sp !== 'sheep' || !FOLK[pet.who] || pet.vetDay === T.day) return null;
+      return { owner: pet.who, name: NPC[pet.who].n + '的小羊', sp: pet.sp };
+    },
+    returnClinic(id, ok, pet) {
+      if (ok && pet) S().works.pet.vetDay = T.day;
+      if (ok && !pet && S().board?.d === T.day) S().hurt = 1;
+      go('town', { clinicWho: id, who: ok ? id : null, at: 'clinic' });
+    },
     rules: { ORDER, JOB, NK, board, askOf, sosOf, outOf, FOLK, SPOT, ACTS, WEARL, SEEW, GOSSIP, gifts, moveEnd, mvPlan, packEnd, craftEnd, plateTags, plateEnd, winEnd, petEnd, partyEnd, grannyEnd, lostHouses, lostEnd, fireEnd, storeCheck, storeEnd, gasEnd, juiceEnd, street: () => ST }
   };
   function intro(sc, a) { startJob(sc, a); }

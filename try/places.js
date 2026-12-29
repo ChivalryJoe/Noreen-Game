@@ -61,6 +61,7 @@ const Places = (() => {
     draw();
   }
   function bar(sc,k) {
+    if(k==='clinic3d')k='clinic';
     if(!defs[k]||k==='home')return;
     const t=$('.tbt',sc);
     const refresh=()=>{t.innerHTML=zh(name(k));t.title=name(k);};
@@ -71,5 +72,6 @@ const Places = (() => {
       tap(b,()=>Estate.open(k));
     }
   }
-  return {ids,defs,name,read,edit,sign,bar,clean};
+  const visit = k => go(k === 'clinic' ? 'clinic3d' : k);
+  return {ids,defs,name,read,edit,sign,bar,clean,visit};
 })();
