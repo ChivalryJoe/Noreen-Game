@@ -15,6 +15,11 @@
   background:#fffdf5;border:6px solid #bf966d;border-radius:16px;box-shadow:0 5px 0 #9d7755;
 }
 .wf-board>svg {display:block;width:100%;height:100%;pointer-events:none}
+.wf-filling [data-paint-region] {pointer-events:visiblePainted;cursor:crosshair}
+@media(prefers-reduced-motion:no-preference) {
+  .wf-just-painted {animation:wf-painted .32s ease-out}
+  @keyframes wf-painted {from{opacity:.46}to{opacity:1}}
+}
 .wf-controls {padding:6px 8px;border-radius:16px;border:1px solid #dfc9ac;background:#fffaf0;display:grid;align-content:start;gap:5px}
 .wf-dialog button,.wf-dialog select,.wf-fields input {
   font:inherit;color:inherit;min-width:50px;min-height:50px;border:1px solid #bca081;border-radius:10px;background:#fffdf5;
@@ -35,11 +40,32 @@
 .wf-done {background:#bce1bf!important;border-color:#709a71!important;min-width:96px!important}
 .wf-actions .wf-cancel {min-width:80px}
 .wf-dialog button:focus-visible,.wf-dialog select:focus-visible,.wf-dialog input:focus-visible {outline:3px solid #247562;outline-offset:1px}
-.wf-picker {width:min(400px,100%);padding:20px}
+.wf-picker {width:min(530px,100%);padding:20px}
 .wf-picker button {margin:4px}
-.wf-fields {display:grid;gap:8px;margin:12px 4px}
-.wf-fields input {width:8em;padding:4px 8px}
-.wf-picker input[type=color] {width:52px;height:44px;vertical-align:middle}
+.wf-gradients {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:14px;margin:12px 4px}
+.wf-plane,.wf-light {position:relative;touch-action:none;cursor:crosshair;height:clamp(126px,29vh,220px)}
+.wf-plane {
+  background:linear-gradient(to top,#808080,transparent),linear-gradient(to right,red,yellow,lime,cyan,blue,magenta,red);
+}
+.wf-light {
+  background:linear-gradient(#fff,var(--hue,#808080),#000);
+  background-clip:content-box;padding:0 13px 0 5px;
+}
+.wf-plane i,.wf-light i {position:absolute;top:clamp(2px,var(--y,50%),calc(100% - 2px));pointer-events:none}
+.wf-plane i {
+  left:clamp(2px,var(--x,50%),calc(100% - 2px));width:20px;height:20px;transform:translate(-50%,-50%);
+  background:linear-gradient(#fff 0 0) center/2px 100% no-repeat,linear-gradient(#fff 0 0) center/100% 2px no-repeat;
+  filter:drop-shadow(0 0 1px #121212);
+}
+.wf-light i {right:1px;transform:translateY(-50%);border:7px solid transparent;border-right:12px solid #30281f}
+.wf-picker-values {display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,25%);gap:14px}
+.wf-fields {display:grid;gap:4px;margin:5px 4px}
+.wf-fields input,.wf-hex input {width:min(100%,8em);padding:3px 8px;min-height:44px}
+.wf-hex {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px}
+.wf-hex input {font:inherit;border:1px solid #bca081;border-radius:10px}
+.wf-samples {align-self:end;text-align:center}
+.wf-samples i {display:block;height:45px;border:1px solid #bca081}
+.wf-samples span {display:block;padding:2px}
 @media(max-width:875px) {
   .wf-dialog {padding:10px}.wf-layout {grid-template-columns:1fr;gap:12px}
   .wf-board {max-width:min(72vw,44vh);justify-self:center}

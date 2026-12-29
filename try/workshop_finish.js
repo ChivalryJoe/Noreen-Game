@@ -12,6 +12,7 @@ const WorkshopFinish = (() => {
     return {
       version:1,
       fill:data?.fill?safeColor(data.fill):null,
+      regions:Object.fromEntries(Object.entries(data?.regions || {}).filter(([i,c])=>/^\d{1,3}$/.test(i)&&/^#[\da-f]{6}$/i.test(c))),
       marks:marks.filter(Boolean).flatMap(mark=>{
         const c=safeColor(mark.c);
         if(mark.t==='stamp')return [{t:'stamp',x:num(mark.x),y:num(mark.y),s:Math.min(9,Math.max(0,mark.s|0)),c}];
@@ -26,22 +27,108 @@ const WorkshopFinish = (() => {
   function pickColor(initial,done){
     let hex=safeColor(initial), h=0,s=0,l=0;
     const host=document.createElement('div');host.className='wf-overlay';
-    host.innerHTML='<div class="wf-dialog wf-picker" role="dialog" aria-modal="true"><h2>自訂顏色</h2><div><button data-mode="rgb">RGB</button><button data-mode="hsl">HSL</button></div><div class="wf-fields"></div><input type="color" aria-label="顏色預覽"><button class="wf-cancel">取消</button><button class="wf-done">完成</button></div>';document.body.appendChild(host);
+    host.innerHTML=`<div class="wf-dialog wf-picker" role="dialog" aria-modal="true" aria-label="自訂顏色">
+      <h2>自訂顏色</h2>
+      <div class="wf-gradients">
+        <div class="wf-plane" role="group" tabindex="0" aria-label="色相和飽和度"><i></i></div>
+        <div class="wf-light" role="slider" tabindex="0" aria-label="明度" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      </div>
+      <div class="wf-picker-values">
+        <div><div><button data-mode="rgb">RGB</button><button data-mode="hsl">HSL</button></div>
+          <div class="wf-fields"></div><label class="wf-hex">十六進位 <input aria-label="十六進位" maxlength="7" spellcheck="false"></label>
+        </div>
+        <div class="wf-samples"><div><span>新增</span><i class="wf-new"></i></div><div><i class="wf-current"></i><span>目前</span></div></div>
+      </div>
+      <div class="wf-actions"><button class="wf-cancel">取消</button><button class="wf-done">完成</button></div>
+    </div>`;
+    document.body.appendChild(host);
     const q=x=>host.querySelector(x), rgb=()=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)), toHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
     function fromRgb(){let [r,g,b]=rgb().map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;l=(max+min)/2;s=d?d/(1-Math.abs(2*l-1)):0;h=!d?0:max===r?60*((g-b)/d%6):max===g?60*((b-r)/d+2):60*((r-g)/d+4);h=(h+360)%360;}
     function fromHsl(){const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)));};hex=toHex([f(0),f(8),f(4)]);}
-    let mode='rgb';function show(){fromRgb();const vals=mode==='rgb'?rgb():[Math.round(h),Math.round(s*100),Math.round(l*100)],labels=mode==='rgb'?['紅','綠','藍']:['色相','飽和度','亮度'];q('.wf-fields').innerHTML=labels.map((name,i)=>`<label>${typeof zh==='function'?zh(name):name}<input type="number" min="0" max="${mode==='rgb'?255:i===0?360:100}" value="${vals[i]}" aria-label="${name}"></label>`).join('');q('input[type=color]').value=hex;q('.wf-fields').oninput=()=>{const a=Array.from(q('.wf-fields').querySelectorAll('input'),x=>Math.max(0,Math.min(+x.max,+x.value||0)));if(mode==='rgb')hex=toHex(a);else{h=a[0];s=a[1]/100;l=a[2]/100;fromHsl();}q('input[type=color]').value=hex;};}
-    host.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;show();});q('input[type=color]').oninput=e=>{hex=e.target.value;show();};q('.wf-cancel').onclick=()=>host.remove();q('.wf-done').onclick=()=>{host.remove();if(done)done(hex);};show();if(typeof zh==='function')host.querySelectorAll('h2,button').forEach(el=>{el.innerHTML=zh(el.textContent);});
+    const plane=q('.wf-plane'), light=q('.wf-light'), hexInput=q('.wf-hex input'), fields=q('.wf-fields');
+    const label=name=>typeof zh==='function'?zh(name):name;
+    let mode='rgb';
+    function sync(skip){
+      plane.style.setProperty('--x',h/3.6+'%');
+      plane.style.setProperty('--y',(1-s)*100+'%');
+      light.style.setProperty('--y',(1-l)*100+'%');
+      light.style.setProperty('--hue',`hsl(${h} ${s*100}% 50%)`);
+      light.setAttribute('aria-valuenow',Math.round(l*100));
+      q('.wf-new').style.backgroundColor=hex;
+      if(skip!==hexInput)hexInput.value=hex;
+      const values=mode==='rgb'?rgb():[Math.round(h),Math.round(s*100),Math.round(l*100)];
+      [...fields.querySelectorAll('input')].forEach((input,i)=>{if(input!==skip)input.value=values[i];});
+    }
+    function show(){
+      const labels=mode==='rgb'?['紅','綠','藍']:['色相','飽和度','明度'];
+      fields.innerHTML=labels.map((name,i)=>`<label>${label(name)}<input type="number" min="0" max="${mode==='rgb'?255:i===0?360:100}" aria-label="${name}"></label>`).join('');
+      host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+      sync();
+    }
+    fields.oninput=e=>{
+      const values=Array.from(fields.querySelectorAll('input'),input=>Math.max(0,Math.min(+input.max,+input.value||0)));
+      if(mode==='rgb'){hex=toHex(values);fromRgb();}
+      else {h=values[0];s=values[1]/100;l=values[2]/100;fromHsl();}
+      sync(e.target);
+    };
+    hexInput.oninput=()=>{
+      if(/^#?[\da-f]{6}$/i.test(hexInput.value)){
+        hex='#'+hexInput.value.replace(/^#/,'').toLowerCase();
+        fromRgb();sync(hexInput);
+      }
+    };
+    function dragColor(node,change){
+      const update=e=>{
+        const r=node.getBoundingClientRect();
+        change(num((e.clientX-r.left)/r.width),num((e.clientY-r.top)/r.height));
+        fromHsl();sync();
+      };
+      node.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;node.focus();node.setPointerCapture(e.pointerId);update(e);};
+      node.onpointermove=e=>{if(node.hasPointerCapture(e.pointerId))update(e);};
+      node.onpointerup=e=>{if(node.hasPointerCapture(e.pointerId))update(e);};
+    }
+    dragColor(plane,(x,y)=>{h=x*360;s=1-y;});
+    dragColor(light,(_,y)=>{l=1-y;});
+    function arrows(e){
+      const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
+      if(!d)return;
+      e.preventDefault();
+      if(e.currentTarget===light)l=num(l+d*.02);
+      else if(e.key==='ArrowLeft'||e.key==='ArrowRight')h=(h+d*3+360)%360;
+      else s=num(s+d*.02);
+      fromHsl();sync();
+    }
+    plane.onkeydown=light.onkeydown=arrows;
+    host.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;show();});
+    q('.wf-cancel').onclick=()=>host.remove();
+    q('.wf-done').onclick=()=>{host.remove();done?.(hex);};
+    q('.wf-current').style.backgroundColor=hex;
+    host.querySelectorAll('h2,button,.wf-samples span').forEach(el=>{el.innerHTML=label(el.textContent);});
+    q('.wf-hex').firstChild.replaceWith(Object.assign(document.createElement('span'),{innerHTML:label('十六進位')}));
+    fromRgb();show();
   }
-  function decorate(svg,data){
+  function decorate(svg,data,editable=false,flash=null){
     if(typeof svg!=='string'||!/^\s*<svg\b/i.test(svg))return svg;
     const d=clean(data), id='wfmask'+(++serial);
     // Each artwork may contain gradients or clip paths; namespace their IDs per instance.
     const ids=Array.from(svg.matchAll(/\bid="([\w:.-]+)"/g),m=>m[1]);
     for(const old of ids){const escaped=old.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');svg=svg.replace(new RegExp('(id="|href="#|url\\(#)'+escaped+'(?=[")])','g'),'$1'+id+'_'+old);}
+    if(editable||Object.keys(d.regions).length){
+      const template=document.createElement('template');
+      template.innerHTML=svg;
+      const shapes=template.content.querySelectorAll('path,rect,circle,ellipse,polygon');
+      shapes.forEach((shape,i)=>{
+        const fill=shape.closest('[fill]')?.getAttribute('fill');
+        if(i>999||shape.closest('defs,mask,clipPath,pattern')||fill==='none'||fill==='transparent')return;
+        if(editable)shape.dataset.paintRegion=i;
+        if(d.regions[i])shape.setAttribute('fill',d.regions[i]);
+        if(i===flash)shape.classList.add('wf-just-painted');
+      });
+      svg=template.innerHTML;
+    }
     const marks=d.marks.map(m=>m.t==='stamp'?`<path d="${shapes[m.s]}" transform="translate(${m.x*200} ${m.y*200})" fill="${m.c}"/>`:`<polyline points="${m.p.map(p=>p.map(n=>Math.round(n*2000)/10).join(',')).join(' ')}" fill="none" stroke="${m.c}" stroke-width="${m.w*200}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
     // Alpha mask retains the artwork's silhouette irrespective of its colours.
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><g id="${id}base">${svg}</g><mask id="${id}" mask-type="alpha" style="mask-type:alpha"><use href="#${id}base"/></mask></defs><use href="#${id}base"/><g mask="url(#${id})">${d.fill?`<rect width="200" height="200" fill="${d.fill}" opacity=".65"/>`:''}${marks}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><mask id="${id}" mask-type="alpha" style="mask-type:alpha"><use href="#${id}base"/></mask></defs><g id="${id}base">${svg}</g><g mask="url(#${id})">${d.fill?`<rect width="200" height="200" fill="${d.fill}" opacity=".65"/>`:''}${marks}</g></svg>`;
   }
   function open({svg,initial,onDone,onCancel}){
     let data=clean(initial), undo=[], redo=[], color=palette[0], mode='pen', width=.025, symbol=0, active=null;
@@ -61,7 +148,13 @@ const WorkshopFinish = (() => {
     q('.wf-stamps').innerHTML=shapes.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${stampNames[i]}" title="${stampNames[i]}"><svg viewBox="-14 -14 28 28" width="24" height="24"><path d="${s}"/></svg></button>`).join('');
     const clone=()=>JSON.parse(JSON.stringify(data));
     function save(){undo.push(clone());if(undo.length>50)undo.shift();redo=[];}
-    function redraw(){board.innerHTML=decorate(svg,data);q('.wf-undo').disabled=!undo.length;q('.wf-redo').disabled=!redo.length;host.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));}
+    function redraw(){
+      board.classList.toggle('wf-filling',mode==='fill');
+      board.innerHTML=decorate(svg,data,mode==='fill',flash);
+      flash=null;
+      q('.wf-undo').disabled=!undo.length;q('.wf-redo').disabled=!redo.length;
+      host.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));
+    }
     q('.wf-palette').onclick=e=>{const b=e.target.closest('button');if(b)chooseColor(palette[+b.dataset.i]);};
     chooseColor(color);
     q('.wf-width').onchange=e=>width=+e.target.value;
@@ -107,7 +200,20 @@ const WorkshopFinish = (() => {
       }
       if(out.length<=maxMarks)data.marks=out;
     }
-    let pointer=null, last=null, previous=null;
+    let pointer=null, last=null, previous=null,flash=null;
+    function paintRegion(x,y){
+      const r=board.getBoundingClientRect();
+      const region=document.elementFromPoint(r.left+x*r.width,r.top+y*r.height)?.closest('[data-paint-region]');
+      if(!region||!board.contains(region))return;
+      const id=+region.dataset.paintRegion;
+      if(data.regions[id]===color)return;
+      if(!Object.keys(data.regions).length&&data.fill){
+        for(const part of board.querySelectorAll('[data-paint-region]'))data.regions[part.dataset.paintRegion]=data.fill;
+        data.fill=null;
+      }
+      data.regions[id]=color;
+      flash=id;
+    }
     board.onpointerdown=e=>{
       if(pointer!==null)return;
       const [x,y]=point(e);
@@ -118,7 +224,7 @@ const WorkshopFinish = (() => {
       pointer=e.pointerId;last=[x,y];
       previous={data:clone(),undo:undo.slice(),redo:redo.slice()};
       save();
-      if(mode==='fill')data.fill=color;
+      if(mode==='fill')paintRegion(x,y);
       if(mode==='pen'){
         active={t:'pen',w:width,c:color,p:[[x,y],[x,y]]};
         data.marks.push(active);
@@ -132,7 +238,10 @@ const WorkshopFinish = (() => {
       if(pointer!==e.pointerId)return;
       const [x,y]=point(e),dx=x-last[0],dy=y-last[1],distance=Math.hypot(dx,dy);
       if(distance<.003)return;
-      if(mode==='erase'){
+      if(mode==='fill'){
+        const divisions=Math.ceil(distance/.016);
+        for(let i=1;i<=divisions;i++)paintRegion(last[0]+dx*i/divisions,last[1]+dy*i/divisions);
+      }else if(mode==='erase'){
         const divisions=Math.ceil(distance/.024);
         for(let i=1;i<=divisions;i++)erase(last[0]+dx*i/divisions,last[1]+dy*i/divisions);
       }else if(active?.t==='pen'){
