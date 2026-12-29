@@ -463,6 +463,7 @@ function townMap(z, opt = {}) {
   const tb = put(sc, Object.assign(document.createElement('div'), { className: 'homebtns', id: 'tbar', style: 'top:694px' }));
   [['📋 佈告欄', () => board(), 'go'], ['💌 訪客', visit, ''], ['🔨 建設', build, ''], ['🌷 佈置', goEdit, ''], ['📖 小鎮日記', () => tmDiary(), '']].forEach(([l, f, c], i) => { const b = btn(l, 0, 0, f, c); b.style.position = i ? 'static' : 'relative'; if (!i) { b.style.left = b.style.top = 'auto'; b.insertAdjacentHTML('beforeend', '<span class="tbg1"></span>'); } tb.appendChild(b); });
   backBtn(sc, () => home());
+  if (X) put(sc, btn('回到 3D 小鎮', 12, 84, () => town(), 'bk'));
   const ib = put(sc, btn('❓ 說明', 0, 64, () => { const x = sc.appendChild(Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;z-index:20', onclick: () => x.remove() })); x.appendChild(Object.assign(document.createElement('div'), { className: 'say tinfo', innerHTML: zh(TM_HELP) })); }, 'bk')); ib.style.left = 'auto'; ib.style.right = '14px';
   cleanup = () => { clearInterval(walk); TMQ = []; };
   refresh(); sup();
@@ -499,8 +500,66 @@ function tmDiary() {
 const _townTab = town;
 town = function (tab) {
   if (tab) return _townTab(tab);
-  // 使用獨立文件載入 3D 小鎮，保留既有試玩存檔保護和正式遊戲畫面狀態。
-  const sc = screen('town3d', '<iframe class="town3d-frame" src="try/" title="3D 小鎮"></iframe>');
+  const sc = screen('town3d', '<div class="town3d-cover"><div class="town3d-status" role="status"></div></div>');
+  const cover = sc.querySelector('.town3d-cover'), status = cover.firstElementChild;
+  const retry = put(cover, btn('再試一次', 0, 0, load));
+  let frame, deadline, paint;
+  // 只收目前小鎮的入口代號。等級、換日和訂單一律由正式遊戲決定。
+  function visit(e) {
+    if (!frame?.isConnected || location.origin === 'null' || e.origin !== location.origin ||
+        e.source !== frame.contentWindow || e.data?.type !== 'town.visit') return;
+    const key = e.data.key;
+    if (key === 'bay') return tmGo('bay');
+    if (!['shop', 'port', 'bank', 'factory'].includes(key)) return;
+    if (key !== 'bank') {
+      const T = townData();
+      tmRoll(T);
+      tmFill(T);
+    }
+    town(key);
+  }
   put(sc, btn('原有設施', 14, 8, () => townMap(), 'bk'));
   backBtn(sc, () => home()).style.top = '8px';
+  function failed() {
+    clearTimeout(deadline);
+    frame.remove();
+    frame = null;
+    status.innerHTML = zh('小鎮載入失敗。');
+    retry.hidden = false;
+  }
+  function load() {
+    retry.hidden = true;
+    status.innerHTML = zh('小鎮載入中，請等一下。');
+    // 先讓遮罩呈現一幀，再開始載入 3D 資源。
+    paint = requestAnimationFrame(() => {
+      paint = requestAnimationFrame(() => {
+        frame = document.createElement('iframe');
+        frame.className = 'town3d-frame';
+        frame.title = '3D 小鎮';
+        frame.style.visibility = 'hidden';
+        frame.src = 'try/#town3d';
+        sc.prepend(frame);
+        deadline = setTimeout(failed, 20000);
+      });
+    });
+  }
+  function receive(e) {
+    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
+    if (e.data === 'town3d:failed') failed();
+    if (e.data === 'town3d:ready') {
+      clearTimeout(deadline);
+      removeEventListener('message', receive);
+      frame.style.visibility = '';
+      cover.remove();
+    }
+  }
+  addEventListener('message', receive);
+  addEventListener('message', visit);
+  cleanup = () => {
+    cancelAnimationFrame(paint);
+    clearTimeout(deadline);
+    removeEventListener('message', receive);
+    removeEventListener('message', visit);
+  };
+  load();
 };

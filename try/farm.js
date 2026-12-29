@@ -81,7 +81,11 @@
   function init() {
     const first = !T.farm, f = T.farm = Object.assign({ v: 1, plots: [], wish: 'cornsoup', mail: null, from: 'granny', shelf: [], photos: [], keep: [], myst: [], kn: {}, guest: null, spark: 1, fly: 0 }, T.farm || {});
     while (f.plots.length < NP) f.plots.push(blank());
-    f.plots.forEach(p => { if (p.crop) { p.weeds = p.weeds || []; p.pk = p.pk || []; p.wet = p.wet || {}; p.pud = p.pud || []; p.heaps = p.heaps || []; p.mix = p.mix || {}; } });
+    for (const [, plots] of Estate.areas(f)) plots.forEach(p => {
+      if (!p.crop) return;
+      p.weeds ||= []; p.pk ||= []; p.wet ||= {}; p.pud ||= []; p.heaps ||= []; p.mix ||= {};
+      if (p.tr === 'bug') p.bugs ||= [0, 1, 2];
+    });
     if (first) {      // 一打開就有一塊能收、一塊有狀況、一塊剛種,其他空著
       CROPS.forEach(c => { T.bag['s_' + c] = (T.bag['s_' + c] || 0) + ({ corn: 4, radish: 2, tomato: 2, wheat: 2 }[c] || 1); }); T.bag.s_myst = (T.bag.s_myst || 0) + 1; T.bag.egg = (T.bag.egg || 0) + 1;
       f.plots[0] = Object.assign(planted('radish'), { d: 1, water: 1, weed: 1, weeds: [], comp: 1, troub: 1, to: 'odd', hc: '#b87a44', heaps: [[240, 600], [610, 620]], hb: ['leaf'], sure: 1, pk: [0, 1, 2, 3, 4] });
@@ -95,7 +99,7 @@
   function sub(cls, t, html, o = {}) {
     $$('.fsub,.mask', stage).forEach(m => m.remove());
     const e = el(`<div class="fsub ${cls}">${html}<div class="fhd"><button class="tbb bk" aria-label="回去">${ICN.back}</button><div class="tbt">${zh(t)}</div><div class="fhr"></div></div></div>`, stage);
-    tap($('.bk', e), () => { SND.pop(); (o.back || home)(); }); return e;
+    tap($('.bk', e), () => { SND.pop(); if (o.back) { e.remove(); o.back(); } else home(); }); return e;
   }
   const put = (p, cls, x, y, w, h, s, o = '') => el(`<div class="${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${o}">${s}</div>`, p), mv = (e, x, y) => { e.style.left = x + 'px'; e.style.top = y + 'px'; };
   // 手指圖示示範動作:up 往上拉、side 左右、circ 畫圈、down 往下、tap 點。碰到畫面就消失
@@ -152,11 +156,13 @@
     $$('.fp', sc).forEach(b => tap(b, () => { SND.pop(); const i = +b.dataset.i, p = P[i]; if (!p.crop) return seedWin(i); if (ripe(p) && yieldOf(p) === 5) harvest(i); else care(i); }));
     $$('.fsg', sc).forEach(b => tap(b, () => { const i = +b.dataset.i, c = b.dataset.c; if (!c) { SND.pop(); return seedWin(i); } if (c === 'corn' && has('s_corn')) return cornWin(i); if (has('s_' + c)) return sowAt(i, c); SND.pop(); toast(`${ITEM['s_' + c].n}用完了，雜貨車有賣。`); cart(); }));
     tap($('.kit', sc), () => { SND.pop(); ready ? dishWin(f.wish) : menu(); }); tap($('.brd', sc), () => { SND.pop(); menu(); }); tap($('.mail', sc), () => { SND.pop(); mail(); }); tap($('.crt', sc), () => { SND.bell(); cart(); }); tap($('.shf', sc), () => { SND.pop(); shelf(); });
-    tap($('.crf', sc), () => { SND.pop(); if (window.CRAFT && CRAFT.open) CRAFT.open({}); else toast('手作棚還在整理，等一下再來。'); });
+    tap($('.crf', sc), () => { SND.pop(); if (PAGE.workshop) go('workshop', { from:'farm' }); else CRAFT.open({}); });
+    const mill = PAGE.workshop && Workshop.placement('field');
+    if (mill) el('<div class="ws-mill" role="img" aria-label="' + esc(mill.name) + '">' + mill.svg + '</div>', sc);
     tap($('.feel', sc), () => { SND.eel(); hop($('.feel', sc)); toast(eelSay(), 3000); }); tap($('.fwell', sc), () => { SND.water(); const q = boxOf($('.fwell', sc)); puff(q.x + 52, q.y + 70, FA.SPLASH, 6, 50); });
     tap($('.fguest', sc), async () => { SND.pop(); const g = f.guest; if (await talk(who(g.id, 'happy'), [SAY_WANT[g.s].replace('{d}', Estate.dishName(g.dish))], f.wish === g.dish ? ['正在準備了！'] : ['好，我來做！', '下次再說']) === 0 && f.wish !== g.dish) { f.wish = g.dish; save(); go('farm'); toast(`菜單板換成${d.n}了。`); } });
     const sp = $('.fspk', sc); if (sp) tap(sp, async () => { const q = boxOf(sp); sp.remove(); SND.dig(); puff(q.x + 30, q.y + 30, FA.CRUMB, 7, 50); const k = pick1(['button', 'stone', 'bead', 'shell', 'cone', 'flower', 'ribbon', 's_myst']); f.spark = 0; give(k); await wait(250); SND.ok(); toast(`挖到了${ITEM[k].n}！`, 2400, ITEM[k].ic); fly(ITEM[k].ic, q.x + 30, q.y + 30, $('.tb .bag') || [800, 30]); });
-    if (arg && arg.plot != null) care(arg.plot);
+    if (arg?.plot != null) care(arg.plot);
   }
   function eelSay() {
     const f = F(), P = f.plots, L = [], r = P.find(ripe), t = P.find(p => p.tr); if (r) L.push(`${cname(r.crop)}長大了，快來收成！`); if (t) L.push(`${cname(t.crop)}田${TR[t.tr]}，去看看吧。`); if (f.mail.length) L.push('信箱裡有禮物喔！'); if (!miss().length) L.push(`${Estate.dishName(f.wish)}的食材都有了，肚子好餓！`);
@@ -166,33 +172,33 @@
     if (!sow(i, c, gene)) { SND.no(); toast('種子用完了，雜貨車有賣。'); return; }
     const q = PP[i]; go('farm'); SND.dig(); puff(q.x + q.w / 2, q.y + 40, FA.CRUMB, 7, 60); const b = $(`.fp[data-i="${i}"]`); b && hop(b, 12); SND.pop();
   }
-  function seedWin(i) {
+  function seedWin(i, plant = sowAt) {
     const f = F(), ms = miss(), L = [...CROPS, 'myst'].map(c => ({ c, id: 's_' + c }));
     const W = win({ t: Estate.plotName(i,'要種什麼呢？'), w: 800, h: 600, html: `<div class="sdg">${L.map(o => `<button class="sd ${has(o.id) ? '' : 'off'}" data-c="${o.c}">${ms.includes(o.c) || (o.c === 'wheat' && ms.includes('flour')) ? `<i>${ICN.star}</i>` : ''}<span class="sdp">${o.c === 'myst' ? ITEM.s_myst.ic : ITEM[o.c].ic}</span><span>${zh(cname(o.c))}</span><b>${has(o.id)}</b></button>`).join('')}</div>` });
-    $$('.sd', W.el).forEach(b => tap(b, () => { const c = b.dataset.c; if (!has('s_' + c)) { SND.no(); toast(c === 'myst' ? '神祕種子要靠朋友送，或是在土裡找到。' : '種子用完了，雜貨車有賣。'); return; } W.close(); c === 'corn' ? cornWin(i) : sowAt(i, c); }));
+    $$('.sd', W.el).forEach(b => tap(b, () => { const c = b.dataset.c; if (!has('s_' + c)) { SND.no(); toast(c === 'myst' ? '神祕種子要靠朋友送，或是在土裡找到。' : '種子用完了，雜貨車有賣。'); return; } W.close(); c === 'corn' ? cornWin(i, plant) : plant(i, c); }));
   }
   const cornPic = k => FA.bodyPic('corn', { kern: k });
-  async function cornWin(i) {      // 玉米要選花色:三種純色,或自己留的種
+  async function cornWin(i, plant = sowAt) {      // 玉米要選花色:三種純色,或自己留的種
     const f = F(), base = ['y', 'p', 'w'], K = f.keep, nb = nearOf(i).filter(k => F().plots[k].crop === 'corn').length;
     const k = await choose(nb ? '旁邊也有玉米，選個顏色吧！' : '要種什麼顏色的玉米？', [...base.map(c => ({ pic: cornPic(c), t: FA.KN[c] })), ...K.map(u => ({ pic: cornPic(u.g), t: u.n }))], { w: 900, h: K.length ? 640 : 400 });
-    if (k >= 0) sowAt(i, 'corn', k < 3 ? base[k] : K[k - 3].g);
+    if (k >= 0) plant(i, 'corn', k < 3 ? base[k] : K[k - 3].g);
   }
 
   /* ---------- 照顧一塊田 ---------- */
   const SPOT = c => c === 'apple' ? [[512, 540]] : c === 'pumpkin' ? [[230, 500], [512, 590], [800, 500]] : [[170, 470], [340, 566], [512, 462], [684, 566], [856, 470]], PK = c => c === 'apple' ? 2.1 : c === 'pumpkin' ? 1.7 : 1.45;
   const inSoil = (x, y) => x > 60 && x < 964 && y > 316 && y < 636;
-  function care(i) {
+  function care(i, back) {
     const p = F().plots[i]; if (!p.crop) return home();
     const S = SPOT(p.crop), K = PK(p.crop), st = () => stageOf(p);
     const e = sub('care', Estate.plotName(i,p.crop === 'myst' ? '神祕種子田' : cname(p.crop) + '田'), `<div class="abs">${BG({ in: `<g transform="translate(40 300)" stroke-width="4">${FA.soil(944, 340)}</g>` })}</div><canvas class="wetc" width="944" height="340"></canvas><div class="lay"></div>
-      <div class="tray"></div>`);
+      <div class="tray"></div>`, { back });
     const lay = $('.lay', e), tray = $('.tray', e), cv = $('.wetc', e).getContext('2d'); cv.clip(new Path2D(FA.soilD(944, 340)));
     const wetAt = (x, y, r, a) => { const g = cv.createRadialGradient(x - 40, y - 300, 2, x - 40, y - 300, r); g.addColorStop(0, `rgba(88,50,26,${a})`); g.addColorStop(1, 'rgba(88,50,26,0)'); cv.fillStyle = g; cv.beginPath(); cv.ellipse(x - 40, y - 300, r, r * .62, 0, 0, 7); cv.fill(); };
     Object.entries(p.wet).forEach(([k, l]) => { const [a, b] = k.split(',').map(Number); wetAt(60 + a * 40, 317 + b * 34, 46, Math.min(.7, .2 + l * .4)); });
     const plants = S.map(([x, y], k) => { const w = 120 * K, h = 140 * K, d = put(lay, 'plt' + (p.pk.includes(k) || p.water || !st() ? '' : ' droop'), x - w / 2, y - 130 * K, w, h, '', `z-index:${y}`); d.dataset.k = k; return d; });
     const drawPlants = () => plants.forEach(d => { d.innerHTML = FA.wrap(-60, -130, 120, 140, FA.plant(p.crop, st()), 2.4); }); drawPlants();
     // 上面一列:五格,做過的事變成作物(= 收成會有幾個)
-    const pips = () => { const L = [[1, FA.wrap(-30, -40, 60, 50, FA.plant(p.crop === 'myst' ? 'myst' : 'corn', 1))], [p.water, ICN.drop], [p.weed, FA.wrap(-50, -70, 100, 80, FA.WEED.grass.up, 4)], [p.comp, FA.wrap(-34, -34, 68, 50, FA.heap('#a5733f', ['leaf', 'shell']))], [p.troub, p.tr === 'bird' ? FA.CR.bird : p.tr === 'bug' ? FA.CR.cater : ICN.help]]; $('.fhr', e).innerHTML = `<div class="pips">${L.map(q => `<span class="pip ${q[0] ? 'on' : ''}">${q[0] ? (p.crop === 'myst' ? ITEM.s_myst.ic : ITEM[p.crop].ic) : q[1]}</span>`).join('')}</div>${ripe(p) ? btn('收成！', 'g', FA.BASKET) : nextOf() >= 0 ? btn('下一塊田', 'w s nx') : ''}`; const b = $('.fhr .bt', e); if (b) tap(b, () => { SND.pop(); ripe(p) ? harvest(i) : care(nextOf()); }); };
+    const pips = () => { const L = [[1, FA.wrap(-30, -40, 60, 50, FA.plant(p.crop === 'myst' ? 'myst' : 'corn', 1))], [p.water, ICN.drop], [p.weed, FA.wrap(-50, -70, 100, 80, FA.WEED.grass.up, 4)], [p.comp, FA.wrap(-34, -34, 68, 50, FA.heap('#a5733f', ['leaf', 'shell']))], [p.troub, p.tr === 'bird' ? FA.CR.bird : p.tr === 'bug' ? FA.CR.cater : ICN.help]]; $('.fhr', e).innerHTML = `<div class="pips">${L.map(q => `<span class="pip ${q[0] ? 'on' : ''}">${q[0] ? (p.crop === 'myst' ? ITEM.s_myst.ic : ITEM[p.crop].ic) : q[1]}</span>`).join('')}</div>${back ? '' : ripe(p) ? btn('收成！', 'g', FA.BASKET) : nextOf() >= 0 ? btn('下一塊田', 'w s nx') : ''}`; const b = $('.fhr .bt', e); if (b) tap(b, () => { SND.pop(); ripe(p) ? harvest(i) : care(nextOf()); }); };
     const nextOf = () => { for (let k = 1; k < NP; k++) { const j = (i + k) % NP, q = F().plots[j]; if (q.crop && yieldOf(q) < (q.tr || q.troub ? 5 : 4)) return j; } return -1; };
     let earned = async k => { if (p[k]) return; const s0 = st(); p[k] = 1; save(); SND.ok(); pips(); const pp = $$('.pip', e)[{ water: 1, weed: 2, comp: 3, troub: 4 }[k]]; hop(pp, 14); if (st() !== s0) { drawPlants(); plants.forEach(d => hop(d, 26, 500)); } else plants.forEach(d => jig(d)); }; pips();
 
@@ -453,8 +459,8 @@
   /* 神祕種子:一片一片撥開花苞,才知道裡面是什麼 */
   const mystOf = p => { const K = Object.keys(FA.MYST), L = K.filter(k => !F().myst.includes(k)), A = L.length ? L : K; return A[Math.floor(rng(p.seed)() * A.length)]; };
   const mystGain = (k, n) => ({ giant: ['radish'], glow: ['flower'], half: ['apple', 'tomato'], rain: ['pumpkin'], bells: ['bead'], cloud: ['wool'], gift: ['button', 'ribbon', 'shell', 'cloth'], star: ['sweet'] }[k]).reduce((o, id, j, A) => { const c = Math.ceil((n - j) / A.length); if (c > 0) o[id] = c; return o; }, {});
-  HV.myst = (i, p) => {
-    const k = mystOf(p), M = FA.MYST[k], n = yieldOf(p), e = sub('hv mys', '神祕的花苞', `<div class="abs">${BG({ sky: '#dcd0f0', in: frontSoil(620) })}</div><div class="mst">${svg(300, 160, '<g stroke-width="2">' + FA.at(150, 160, 2, FA.stem('M0 0 Q-10 -30 0 -64', 9, '#a88ad8') + FA.lf(4, -20, 0, 1.5, '#b8a0e0') + FA.lfL(-6, -16, 0, 1.5, '#b8a0e0')) + '</g>')}</div><div class="myp">${M.pic}</div>${[0, 1, 2, 3].map(j => `<div class="ptl p${j}">${svg(220, 300, `<path d="M110 292 Q6 240 24 140 Q44 54 110 6 Q176 54 196 140 Q214 240 110 292Z" fill="${['#b898e8', '#c4a8ee', '#d4bef6', '#e0cefa'][j]}"/><path d="M110 270 Q104 150 110 50" stroke="#fff" stroke-opacity=".6" stroke-width="5"/>`, 4)}</div>`).join('')}`); const L = [0, 1, 2, 3], R0 = [-30, 30, -11, 11], pad = put(e, 'pad', 262, 130, 500, 500, ''); let j = null, x0, y0; $('.myp', e).style.visibility = 'hidden';
+  HV.myst = (i, p, { back } = {}) => {
+    const k = mystOf(p), M = FA.MYST[k], n = yieldOf(p), e = sub('hv mys', '神祕的花苞', `<div class="abs">${BG({ sky: '#dcd0f0', in: frontSoil(620) })}</div><div class="mst">${svg(300, 160, '<g stroke-width="2">' + FA.at(150, 160, 2, FA.stem('M0 0 Q-10 -30 0 -64', 9, '#a88ad8') + FA.lf(4, -20, 0, 1.5, '#b8a0e0') + FA.lfL(-6, -16, 0, 1.5, '#b8a0e0')) + '</g>')}</div><div class="myp">${M.pic}</div>${[0, 1, 2, 3].map(j => `<div class="ptl p${j}">${svg(220, 300, `<path d="M110 292 Q6 240 24 140 Q44 54 110 6 Q176 54 196 140 Q214 240 110 292Z" fill="${['#b898e8', '#c4a8ee', '#d4bef6', '#e0cefa'][j]}"/><path d="M110 270 Q104 150 110 50" stroke="#fff" stroke-opacity=".6" stroke-width="5"/>`, 4)}</div>`).join('')}`, { back }); const L = [0, 1, 2, 3], R0 = [-30, 30, -11, 11], pad = put(e, 'pad', 262, 130, 500, 500, ''); let j = null, x0, y0; $('.myp', e).style.visibility = 'hidden';
     tip(e, '輕輕撥開花瓣，看看裡面是什麼。'); hint(e, 512, 360, 'side'); drag(pad, {
       down: (x, y) => { x0 = x; y0 = y; const sd = x < 512 ? 0 : 1; j = L.filter(q => q % 2 === sd).pop(); if (j == null) j = L[L.length - 1]; tone(500 + L.length * 60, .08); }, move: (x, y) => { if (j == null) return; const v = Math.min(200, Math.hypot(x - x0, y - y0)), s = j % 2 ? 1 : -1, q = $('.p' + j, e); q.style.transform = `rotate(${R0[j] + s * v * .3}deg)`; if (v > 130) { L.splice(L.indexOf(j), 1); j = null; q.animate([{ transform: q.style.transform }, { transform: `rotate(${s * 96}deg) translateY(30px)`, opacity: .0 }], { duration: 480 }).onfinish = () => q.remove(); noise(.14, 0, .06, 2200); tone(660 + (4 - L.length) * 110, .18); if (L.length === 1) $('.myp', e).style.visibility = ''; if (!L.length) show(); } }, up: () => { if (j != null) $('.p' + j, e).style.transform = `rotate(${R0[j]}deg)`; j = null; }
     });
@@ -462,7 +468,7 @@
       pad.remove(); $('.mst', e).remove(); $('.myp', e).style.visibility = ''; SND.ok(); puff(512, 380, ICN.spark, 12, 210); const m = $('.myp', e); hop(m, 50, 600); tip(e, `${M.n}！${M.say}`);
       if (k === 'giant') { const q = put(e, 'mse', 456, 126, 112, 200, eelPic(T.eel, { mood: 'happy' })); hop(q, 60, 600); SND.eel(); } if (k === 'cloud') { const q = put(e, 'mse', 690, 280, 180, 324, eelPic(T.eel, { mood: 'eat' })); hop(q, 30, 600); }
       let nt = 0; tap(m, ev => { const [x, y] = xy(ev); if (k === 'bells') { const b = [[52, 78, 523], [92, 74, 659], [120, 40, 784], [58, 40, 1047]].map(q => [Math.hypot(332 + q[0] * 2.4 - x, 200 + q[1] * 2.4 - y), q[2]]).sort((a, b) => a[0] - b[0])[0]; tone(b[1], .7, 'sine', 0, .14); tone(b[1] * 2, .5, 'sine', .02, .05); puff(x, y, ICN.note, 2, 70); jig(m); } else if (k === 'fglow') { e.classList.toggle('dark'); SND.heart(); } else if (k === 'gift') { puff(x, y, [ICN.gift, ICN.star, ICN.heart][nt++ % 3], 6, 120); SND.pop(); hop(m); } else { jig(m); tone(400 + (nt++ % 6) * 90, .1); } });
-      const f = F(); if (!f.myst.includes(k)) f.myst.push(k); save(); put(e, 'myb', 312, 684, 400, 66, `<div class="row c">${btn('帶回去', 'g')}</div>`); tap($('.myb .bt', e), () => { SND.pop(); result(i, [{ crop: 'myst', myst: k }], { bag: mystGain(k, n), n }); });
+      const f = F(); if (!f.myst.includes(k)) f.myst.push(k); save(); put(e, 'myb', 312, 684, 400, 66, `<div class="row c">${btn('帶回去', 'g')}</div>`); tap($('.myb .bt', e), () => { SND.pop(); result(i, [{ crop: 'myst', myst: k }], { bag: mystGain(k, n), n, back }); });
     }
   };
 
@@ -476,12 +482,12 @@
   function result(i, U, o = {}) {
     const f = F(), p = f.plots[i], c = p.crop, odd = U.filter(isOdd); f.plots[i] = Object.assign(blank(p.sc), { scx: p.scx }); if (o.bag) Object.entries(o.bag).forEach(([k, n]) => give(k, n)); else if (o.flour) give('flour', o.flour); else U.filter(u => !isOdd(u)).forEach(() => give(c));
     if (c !== 'myst') give('s_' + c); save();
-    const e = sub('res', c === 'myst' ? '神祕種子的果實' : o.flour ? '麵粉磨好了' : '收成了！', `<div class="abs ray">${svg(1024, 768, '<rect width="1024" height="768" fill="#fff0c0" stroke="none"/>' + Array.from({ length: 14 }, (_, k) => `<path d="M512 400 L${512 + 900 * Math.cos(k * .4488)} ${400 + 900 * Math.sin(k * .4488)} L${512 + 900 * Math.cos(k * .4488 + .22)} ${400 + 900 * Math.sin(k * .4488 + .22)}Z" fill="#ffe59a" stroke="none"/>`).join('') + '<path d="M-10 560 Q512 520 1034 560 V778 H-10Z" fill="#a8d488"/>')}</div><div class="rse">${eelPic(T.eel, { mood: 'happy' })}</div><div class="rsu"></div><div class="rsk"></div><div class="frsb row c"></div>`);
+    const e = sub('res', c === 'myst' ? '神祕種子的果實' : o.flour ? '麵粉磨好了' : '收成了！', `<div class="abs ray">${svg(1024, 768, '<rect width="1024" height="768" fill="#fff0c0" stroke="none"/>' + Array.from({ length: 14 }, (_, k) => `<path d="M512 400 L${512 + 900 * Math.cos(k * .4488)} ${400 + 900 * Math.sin(k * .4488)} L${512 + 900 * Math.cos(k * .4488 + .22)} ${400 + 900 * Math.sin(k * .4488 + .22)}Z" fill="#ffe59a" stroke="none"/>`).join('') + '<path d="M-10 560 Q512 520 1034 560 V778 H-10Z" fill="#a8d488"/>')}</div><div class="rse">${eelPic(T.eel, { mood: 'happy' })}</div><div class="rsu"></div><div class="rsk"></div><div class="frsb row c"></div>`, { back: o.back });
     const L = o.bag ? [{ pic: unitPic(U[0]), t: oddName(U[0]) }, ...Object.entries(o.bag).map(([k, n]) => ({ pic: itemPic(k, n), t: ITEM[k].n }))] : o.flour ? [{ pic: itemPic('flour', o.flour), t: '麵粉' }] : U.map((u, k) => ({ u, k, pic: unitPic(u), t: isOdd(u) || u.kern ? oddName(u) : '' })), sd = c === 'myst' ? [] : [{ pic: ITEM['s_' + c].ic, t: '留下的種子', sd: 1 }];
     const box = $('.rsu', e); L.concat(sd).forEach((q, k) => { const d = el(`<button class="rsi ${q.sd ? 'sd1' : ''}" style="animation-delay:${k * .09}s"><span>${q.pic}</span>${q.t ? `<b>${zh(q.t)}</b>` : ''}</button>`, box); tap(d, () => { jig(d); SND.pop(); if (c === 'corn' && q.u) cornAsk(q, d); }); setTimeout(() => e.isConnected && tone(523 + k * 80, .1), k * 90 / KIT.fast); });
     const kn = c === 'corn' && f.kn.corn ? know('corn2') : know(c), ds = DISH[f.wish], ok = !miss().length; $('.rsk', e).innerHTML = kn ? `<span class="bi">${ICN.book}</span><span>${zh(kn)}</span>` : c === 'corn' && !o.bag ? zh('點一根玉米，可以留它的種子，或擺到架子上。') : ok ? zh(`${Estate.dishName(f.wish)}的食材都準備好了！`) : odd.length ? zh('特別的樣子擺到展示架上了，做菜也能用。') : ''; if (!$('.rsk', e).innerHTML) $('.rsk', e).remove();
     const B = $('.frsb', e), add = (t, cl, ic, fn) => { const b = el(btn(t, cl, ic), B); tap(b, () => { SND.pop(); fn(b); }); return b; };
-    if (c === 'pumpkin') add('刻南瓜燈', 'p', ICN.star, () => carve(U)); if (c !== 'myst' && has('s_' + c)) add('再種一次', 'w', ITEM['s_' + c].ic, () => { c === 'corn' ? (go('farm'), cornWin(i)) : sowAt(i, c); }); if (ok) add('去做菜', '', '', () => dishWin(f.wish, home)); add('回田裡', 'g', '', home);
+    if (c === 'pumpkin') add('刻南瓜燈', 'p', ICN.star, () => carve(U)); if (!o.back && c !== 'myst' && has('s_' + c)) add('再種一次', 'w', ITEM['s_' + c].ic, () => { c === 'corn' ? (go('farm'), cornWin(i)) : sowAt(i, c); }); if (ok && !o.back) add('去做菜', '', '', () => dishWin(f.wish, home)); add('回田裡', 'g', '', o.back ? () => { e.remove(); o.back(); } : home);
     (async () => { for (const u of odd) { if (!u.dn) { u.dn = 1; await toShelf(u); } } })();
     async function cornAsk(q, d) {
       const u = q.u, k = await talk({ n: oddName(u), pic: `<div style="width:130px;height:140px">${unitPic(u)}</div>` }, '要怎麼收藏這根玉米呢？', [...(u.kp ? [] : ['留它的種子']), ...(u.sh ? [] : ['擺到展示架']), '先不用']), A = [...(u.kp ? [] : ['k']), ...(u.sh ? [] : ['s']), ''][k];
@@ -697,5 +703,57 @@
     }
   }
 
-  PAGE.farm = { t: '農場', init, open, day, duckHelp, rules: { yieldOf, unitsOf, kernels, giftsOf, missing, stageOf, ripe, nearOf, planted, isOdd, lookOf, sow, DISH, NEED } };
+  // 立體田與原介面共用種子、照顧加成、收成結果及展示架。
+  function meadowCare(i, action, done) {
+    const p = F().plots[i];
+    if (!p.crop || p[action]) return;
+    const finish = () => { save(); done(action); };
+    if (action === 'water') {
+      p.water = 1;
+      p.pk = SPOT(p.crop).map((_, j) => j);
+      p.wet['11,5'] = 1;
+      SND.water();
+      finish();
+    } else if (action === 'weed') {
+      const w = p.weeds.find(q => !q.g);
+      if (w) {
+        w.g = 1;
+        if (ITEM[w.l]) give(w.l);
+      }
+      p.weed = +p.weeds.every(q => q.g);
+      SND.pull();
+      finish();
+    } else if (action === 'comp') {
+      const apply = () => {
+        p.heaps.push([512, 540]);
+        p.comp = 1;
+        SND.dig();
+        finish();
+      };
+      if (p.hc) apply();
+      else compost(r => {
+        p.hc = r.c; p.hb = r.bits; p.to = r.to;
+        apply();
+      });
+    }
+  }
+  const meadow = {
+    name(i) {
+      const p = F().plots[i];
+      return Estate.plotName(i, p.crop ? cname(p.crop) + '田' : '田地 ' + (i + 1));
+    },
+    problem: p => TR[p.tr],
+    seed(i, done) {
+      seedWin(i, (j, crop, gene) => { if (sow(j, crop, gene)) { SND.dig(); done('sow'); } });
+    },
+    care: meadowCare,
+    detail: care,
+    harvest(i, done) {
+      const p = F().plots[i];
+      if (!ripe(p)) return;
+      if (p.crop === 'myst') HV.myst(i, p, { back: done });
+      else result(i, unitsOf(p), { back: done });
+    }
+  };
+  PAGE.farm = { t: '農場', init, open, day, duckHelp, meadow, rules: { yieldOf, unitsOf, kernels, giftsOf, missing, stageOf, ripe, nearOf, planted, isOdd, lookOf, sow, DISH, NEED } };
 })();

@@ -7,18 +7,22 @@
 input{-webkit-user-select:text;user-select:text}
 html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;height:100dvh;background:#8fc9a0;overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:"NoreenRound","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:var(--ink)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.town-embedded,.town-embedded body{background:#e3efcf}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 #sa{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #vp{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;contain:strict}
 #stage{position:absolute;left:0;top:0;width:1024px;height:768px;transform-origin:0 0;overflow:hidden;touch-action:none;background:#cfeaf5}
 .scr{position:absolute;inset:0;overflow:hidden}
 svg,img{pointer-events:none}
-/* 注音(和正式遊戲同一套) */
+/* 試玩頁注音 */
 .zy{display:inline-flex;align-items:center;vertical-align:middle;margin:.06em .12em .06em 0;line-height:1.2}
 .zy>*{flex:none}
 .zy .p{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;font-size:max(.33em,9px);margin-left:.08em;font-weight:500;line-height:1;letter-spacing:0}
+.zy>.p :is(.b,.sy,.tn,.nd){font-size:inherit;font-weight:inherit;font-family:inherit}
 .zy .nd{display:block;width:1em;line-height:.5;height:.5em;text-align:center}.zy .b{display:flex;align-items:flex-start}
 .zy .sy{display:block;min-width:1em;min-height:1em;line-height:1;text-align:center}.zy .tn{display:block;width:.48em;margin:-.08em 0 0 .02em;line-height:1}
+.zy .p-long{font-size:max(.27em,8.5px)}
+.zy .p-long .sy{min-height:.92em;line-height:.92}
 .pnow{white-space:nowrap}
 /* 上面一列 */
 .tb{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;gap:10px;padding:0 14px;z-index:20;background:linear-gradient(#fffbe8ee,#fffbe8cc);border-bottom:3px solid var(--edge2)}

@@ -154,7 +154,7 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   function nextId(npcId, not = []) { const ok = C.filter(c => !not.includes(c.id) && (!npcId || !NPC[npcId] || whoFor(c.id).includes(npcId))), A = ok.length ? ok : C, m = Math.min(...A.map(c => S().seen[c.id] || 0)); return pick1(A.filter(c => (S().seen[c.id] || 0) === m)).id; }
   function fill(n = 4) {      // 候診區補到 n 位;病人、病、科別都盡量不重複,急診最多一位
     const s = S(); s.q = s.q.filter(q => BY[q.id] && NPC[q.npc]); let g = 0;
-    while (s.q.length < n && g++ < 60) { const id = nextId(null, s.q.map(q => q.id)), c = BY[id], used = [...s.q.map(q => q.npc), ...s.back.map(b => b.npc)], w = whoFor(id).filter(i => !used.includes(i)); if (g < 40 && (!w.length || (c.er && s.q.some(q => BY[q.id].er)) || s.q.filter(q => BY[q.id].cat === c.cat).length > 1)) continue; if (w.length) s.q.push({ npc: pick1(w), id }); }
+    while (s.q.length < n && g++ < 60) { const id = nextId(null, s.q.map(q => q.id)), c = BY[id], used = [...s.q.map(q => q.npc), ...s.back.map(b => b.npc), s.townEvent?.npc], w = whoFor(id).filter(i => !used.includes(i)); if (g < 40 && (!w.length || (c.er && s.q.some(q => BY[q.id].er)) || s.q.filter(q => BY[q.id].cat === c.cat).length > 1)) continue; if (w.length) s.q.push({ npc: pick1(w), id }); }
   }
   CLN.newCase = newCase; CLN.whoFor = whoFor; CLN.state = () => P; CLN.NEED = NEED; CLN.HOSP = HOSP;
 
@@ -168,9 +168,13 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   const newCard = npcId => ({ npc: npcId, m: pick1(['eel', 'heart', 'flower', 'star', 'sun', 'me']), c: pick1(['#fffaf0', '#ffe9ef', '#eaf6ff', '#eefae4', '#fff3cc']), c2: pick1(['#f27a8a', '#7ab8e0', '#ff9a5c', '#a890d8', '#7cc08c']), d: pick1(['heart', 'star', 'flower', 'leaf']), k: rnd(4), e: T.eel });
   const showCards = i => { const L = S().cards.slice(-7), c = L[i]; if (!c) return; SND.pop(); win({ t: `${NPC[c.npc].n}畫的卡片`, w: 480, h: 560, html: `<div class="cl-bigcard">${cardPic(c)}</div>` }); };
 
+  function queue() {
+    const s = S(), count = s.back.some(b => b.day <= T.day) ? 3 : 4;
+    fill(count); save(); return s.q.slice(0, count);
+  }
   function waiting(sc) {
-    P = null; const s = S(), back = s.back.filter(b => b.day <= T.day)[0]; fill(back ? 3 : 4); save();
-    const X = [330, 500, 670, 840], cc = ['#f7b8b0', '#a8dcc8', '#ffd98a', '#c8b8e0'], L = s.q.slice(0, back ? 3 : 4);
+    P = null; const s = S(), back = s.back.find(b => b.day <= T.day); s.onReferral = false;
+    const X = [330, 500, 670, 840], cc = ['#f7b8b0', '#a8dcc8', '#ffd98a', '#c8b8e0'], L = queue();
     sc.innerHTML = `<div class="cl-bg">${CLA.BG.wait()}</div><div class="cl-sign" style="left:706px">${zh('診間')}</div><button class="cl-vetdoor" aria-label="獸醫室"></button><div class="cl-sign v" style="left:852px">${zh('獸醫室')}</div>
       <div class="cl-p" style="left:14px;top:318px;width:160px;height:220px">${CLA.nurse('otter', 'happy', 'wave')}</div><div class="cl-bg">${CLA.BG.counter()}</div><div class="cl-p hot tnk" style="left:166px;top:330px;width:138px;height:175px">${CLA.tank(eelPic(T.eel, { mood: 'happy' }))}</div>
       <button class="bt w s cl-book"><span class="bi">${ICN.book}</span><span>${zh('病例本')}</span></button><div class="cl-wallw">${wall(4)}</div>
@@ -198,7 +202,14 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
 
   /* ---------- 診間 ---------- */
   const live = sc => async p => { const v = await p; if (!sc.isConnected) await new Promise(() => { }); return v; };      // 換頁以後,原本的流程就停在這裡,不會跳到別頁
-  function start(sc, p) { P = p; run(sc); }
+  function start(sc, p) {
+    const s = S();
+    if (s.room && !p.back) p.back = 'clinic3d';
+    s.onReferral = p.back === 'town';
+    if (s.onReferral) s.townPatient = p;
+    else s.patient = p;
+    P = p; save(); run(sc);
+  }
   const cs = () => BY[P.id], fam = k => (k === 'drops' && /otitis|swimear/.test(P.id) ? '滴耳藥' : k === 'drops' ? '滴眼藥' : k === 'wash' && P.id === 'tinea' ? '洗腳' : k === 'heat' && P.id === 'append' ? '熱敷' : CLA.TREAT[k][1]);
   let R;      // 診間的畫面
   function room(sc) {
@@ -220,7 +231,7 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   const label = (t, z) => `<span class="n">${zh(t)}</span>`;
 
   const STEP = {
-    async hello(L) { const t = cs().say[P.say]; prompt('先聽聽他說什麼。'); say(t); hop(); note({ k: 'say', t }); await L(wait(500)); P.step = 'ask'; },
+    async hello(L) { const t = cs().say[P.say]; prompt('先聽聽他說什麼。'); say(t); hop(); if (!P.chart.length) note({ k: 'say', t }); await L(wait(500)); P.step = 'ask'; },
     async ask(L) {      // 選 3 個問題(急診 2 個);問題每次打亂,聽到的自動寫在病歷板
       const n = cs().er ? 2 : 3; if (!P.asked.length) say(cs().say[P.say], 0);
       R.tray.innerHTML = `<div class="cl-q">${P.qs.map(k => `<button class="q ${P.asked.includes(k) ? 'off' : ''}" data-k="${k}"><i>${CLA.ASK[k][0]}</i>${label(CLA.ASK[k][1])}</button>`).join('')}</div>`;
@@ -276,9 +287,19 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
       R.tray.innerHTML = ''; prompt('護理師還有話要說。'); await L(warnBox(c.warn)); await L(talk(NUR('happy'), [c.know, '這是遊戲，身體不舒服要告訴大人喔。'])); P.step = 'bye';
     },
     async bye(L) {
-      const p = P, s = S(); s.seen[p.id] = (s.seen[p.id] || 0) + 1; P.st = 'well'; face({ arm: 'wave' }); prompt('他要回家了。'); say(pick1(['謝謝醫生！', '你好厲害，謝謝你！', '謝謝你這麼照顧我。'])); 
-      const again = p.left.cast ? 'cast' : has1(['foodal', 'contact', 'rhinitis', 'hives', 'asthma', 'eczema', 'aconj'], p.id) || rnd(2) ? 'hi' : 0; if (again) { s.back = s.back.filter(b => b.npc !== p.npc); s.back.push({ npc: p.npc, id: p.id, k: again, day: T.day + 1 + rnd(2), left: { ...p.left, iv: 0 } }); if (s.back.length > 4) s.back.shift(); } save();
-      await L(thanks(R.sc, p.npc, 420, 380)); R.tray.innerHTML = `<div class="cl-go">${btn(p.back ? '回去了' : '看下一位', 'g')}</div>`; prompt(again === 'cast' ? '過幾天，他會回來拆石膏。' : '看完了，做得真好！'); await L(pickOne('.cl-go .bt')); SND.pop(); P = null; if (p.back && p.back !== 'clinic' && PAGE[p.back]) { go(p.back); return 1; } waiting(R.sc); return 1;
+      const p = P, s = S(); P.st = 'well'; face({ arm: 'wave' }); prompt('他要回家了。'); say(pick1(['謝謝醫生！', '你好厲害，謝謝你！', '謝謝你這麼照顧我。']));
+      // 換注音或重新開啟時，不重複計次、回診和謝禮。
+      if (!p.finished) {
+        p.finished = true; s.seen[p.id] = (s.seen[p.id] || 0) + 1;
+        const again = p.left.cast ? 'cast' : has1(['foodal', 'contact', 'rhinitis', 'hives', 'asthma', 'eczema', 'aconj'], p.id) || rnd(2) ? 'hi' : 0;
+        if (again) { s.back = s.back.filter(b => b.npc !== p.npc); s.back.push({ npc: p.npc, id: p.id, k: again, day: T.day + 1 + rnd(2), left: { ...p.left, iv: 0 } }); if (s.back.length > 4) s.back.shift(); }
+        save(); await L(thanks(R.sc, p.npc, 420, 380));
+      }
+      R.tray.innerHTML = `<div class="cl-go">${btn(p.back ? '回去了' : '看下一位', 'g')}</div>`; prompt(p.left.cast ? '過幾天，他會回來拆石膏。' : '看完了，做得真好！'); await L(pickOne('.cl-go .bt')); SND.pop(); P = null;
+      if (p.back === 'town') { leave('town', true); return 1; }
+      s.patient = null;
+      if (p.back && p.back !== 'clinic' && PAGE[p.back]) { go(p.back, { room: s.room }); return 1; }
+      waiting(R.sc); return 1;
     }
   };
   // 什麼時候要馬上就醫:一句一行,字多也放得下
@@ -296,14 +317,76 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   }
   async function run(sc) {
     const L = live(sc); let pl = '';
-    while (P) { if (pl !== P.step) room(sc); pl = P.step; if (await L(STEP[P.step](L))) return; }
+    while (P) { if (pl !== P.step) room(sc); pl = P.step; save(); if (await L(STEP[P.step](L))) return; }
   }
 
+  // 轉介只存來源與身分。再次進入時，動物的名字、外觀和飾品仍由原場景提供。
+  function arrive(arg) {
+    const s = S();
+    if (arg?.back === 'town' && arg.npc && NPC[arg.npc] && BY[arg.id]) {
+      s.visit = s.townEvent = { npc: arg.npc, id: arg.id, back: 'town' };
+      s.room = null; s.q = s.q.filter(q => q.npc !== arg.npc);
+    } else if (arg?.vet) s.visit = { vet: arg.vet, back: arg.back };
+    else if (arg?.back === 'town') s.hallBack = 'town';
+    const v = s.visit;
+    if (!v?.vet) return v ? { ...v, name: NPC[v.npc].n } : null;
+    const patient = v.back === 'ranch' ? PAGE.ranch?.vetPatient(v.vet) : PAGE.town?.vetPet();
+    if (!patient) { s.visit = null; return null; }
+    return { ...v, sp: patient.sp, name: patient.name, owner: patient.owner };
+  }
+  function admit() {
+    const v = arrive();
+    if (!v) return;
+    if (!v.vet) return go('clinic', v);
+    const s = S(), a = v.back === 'ranch' ? PAGE.ranch.vetPatient(v.vet).a : { sp: v.sp };
+    const key = v.back + '/' + (v.owner || v.vet);
+    s.vetProgress ||= {};
+    const progress = s.vetProgress[key] ||= {};
+    return PAGE.clinic.vet({ sp: v.sp, name: v.name, a, progress, done(ok) {
+      if (ok) delete s.vetProgress[key];
+      leave(v.back, ok);
+    } });
+  }
+  function leave(fallback = 'home', ok = false) {
+    const s = S(), v = arrive(), back = v?.back || s.hallBack || fallback;
+    s.visit = null; s.room = null; s.hallBack = null; s.onReferral = false; P = null;
+    if (v?.back === 'ranch') return PAGE.ranch.returnVet(v.vet, ok);
+    if (v?.back === 'town') {
+      if (ok && !v.vet) { s.townEvent = null; s.townPatient = null; }
+      return PAGE.town.returnClinic(v.owner || v.npc, ok, !!v.vet);
+    }
+    go(back, back === 'town' ? { at: 'clinic' } : undefined);
+  }
   PAGE.clinic = {
-    t: '蟹蟹診所', init() { T.clinic = Object.assign({ seen: {}, q: [], back: [], cards: [], lastVet: '' }, T.clinic || {}); },
-    open(scr, arg) { PAGE.clinic.init(); const sc = el('<div class="cl-root"></div>', scr);      // 自己的畫面放在裡面這層,上面的共用列才不會被蓋掉
-      if (arg && (arg.id || arg.npc)) P = newCase(arg); if (P) run(sc); else waiting(sc); },
-    day() { PAGE.clinic.init(); P = null; T.clinic.q = []; },
+    t: '蟹蟹診所', arrive, admit, leave, queue, vetRoom, townEvent: () => S().townEvent,
+    init() {
+      T.clinic = Object.assign({ seen: {}, q: [], back: [], cards: [], lastVet: '' }, T.clinic || {});
+      const s = S();
+      P = (s.onReferral ? s.townPatient : s.patient) || null;
+    },
+    back() {
+      const s = S();
+      if (s.onReferral && P?.finished) return leave('town', true);
+      if (PAGE.clinic3d && (s.room || s.visit)) return go('clinic3d', { room: s.room });
+      leave();
+    },
+    open(scr, arg) {
+      const s = S(), sc = el('<div class="cl-root"></div>', scr);
+      if (arg?.back === 'clinic3d') {
+        s.room = arg.returnRoom || arg.room || 'waiting'; s.onReferral = false;
+      }
+      if (arg?.id || arg?.npc) {
+        const previous = arg.back === 'town' ? s.townPatient : null;
+        const p = previous && previous.npc === arg.npc && previous.id === arg.id ? previous : newCase(arg);
+        if (p.back === 'town') arrive(p);
+        else s.q = s.q.filter(q => q.npc !== p.npc || q.id !== p.id);
+        return start(sc, p);
+      }
+      const p = s.onReferral ? s.townPatient : s.patient;
+      if (p) return start(sc, p);
+      waiting(sc); if (arg?.room === 'consult') book(sc);
+    },
+    day() { const s = S(); s.q = []; s.patient = null; if (!s.onReferral) P = null; },
     next: () => CLN.next(), auto: () => CLN.auto(), rules: { newCase, whoFor, nextId }
   };
 })();
@@ -885,7 +968,13 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   const SPOT = { pig: { skin: [60, 60], leg: [50, 112], head: [116, 66], belly: [70, 92] }, dairy: { skin: [60, 52], leg: [48, 112], head: [122, 60], belly: [70, 88] }, sheep: { skin: [60, 56], leg: [48, 114], head: [120, 62], belly: [70, 88] }, goat: { skin: [60, 60], leg: [48, 114], head: [122, 54], belly: [62, 82] }, chicken: { skin: [66, 80], leg: [74, 118], head: [98, 40], belly: [70, 94] }, duck: { skin: [62, 84], leg: [70, 118], head: [104, 44], belly: [70, 96] } };
   const SEE = { pigSun: ['skin', 'belly', 'head'], cowHoof: ['skin', 'belly', 'leg'], sheepStone: ['leg', 'belly', 'head'], henMite: ['leg', 'head', 'skin'], goatBloat: ['belly', 'head', 'skin'], duckFoot: ['belly', 'leg', 'head'] };
   const OV = { pigSun: '<path d="M40 50 Q66 38 92 52 Q96 66 70 68 Q42 70 40 50Z" fill="#f0605c" opacity=".5" stroke="none"/><path d="M52 52 l7 5 l-7 4 M74 50 l7 5 l-7 4" stroke="#fff3ec" stroke-width="3"/>', goatBloat: '<ellipse cx="62" cy="76" rx="32" ry="24" fill="#fff" opacity=".3" stroke="none"/><path d="M36 58 Q26 76 38 94" stroke-width="3"/>' };
-  const pic = (V, w, cls = '', ok) => `<div class="${cls}" style="width:${w}px">${animal(V.a, { ov: ok ? '' : OV[V.c.id] || '', ...(V.a.sp === 'sheep' ? { shorn: 1 } : {}) })}</div>`;
+  const pic = (V, w, cls = '', ok) => {
+    const ov = ok ? '' : OV[V.c.id] || '';
+    const body = V.a.id && PAGE.ranch?.vetArt
+      ? PAGE.ranch.vetArt(V.a, ov)
+      : animal(V.a, { ov, wear: T.wear[V.a.id], shorn: V.a.sp === 'sheep' });
+    return `<div class="${cls}" style="width:${w}px">${body}</div>`;
+  };
   // 檢查時要看的地方:近的圖。sp:要用燈照的
   const footPic = V => { const id = V.c.id; return id === 'duckFoot' ? CLA.web({ ov: V.clean ? DOT : MUD + DOT }) : CLA.hoof({ leg: id === 'cowHoof' ? '#fffaf0' : '#efdcc4', long: id === 'cowHoof' && !V.trim, ov: (id === 'sheepStone' && !V.pick ? STONE : '') + (V.clean ? '' : MUDH) }); };
   const DOT = '<ellipse cx="258" cy="286" rx="46" ry="38" fill="#c9742c"/><ellipse cx="258" cy="286" rx="19" ry="15" fill="#6a4028"/>', MUD = '', MUDH = '', STONE = '<path d="M236 280 Q232 256 256 254 Q286 254 284 282 Q276 304 254 300 Q240 298 236 280Z" fill="#b8b4ac"/>';
@@ -949,12 +1038,34 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
     const L = async p => { const v = await p; if (!m.isConnected) await new Promise(() => { }); return v; };
     const base = (t, ok) => { IN.innerHTML = `<div class="cl-p" style="left:770px;top:150px;width:190px;height:262px">${CLA.vetP(ok ? 'happy' : 'ok')}</div><div class="an">${pic(V, 500, '', ok)}</div><div class="cl-line panel" style="top:84px">${zh(t)}</div><div class="nt"></div>`; }, line = (t, on = 1) => { const n = $('.nt', IN); if (on) { el(`<div class="panel">${zh(t)}</div>`, n); speak(t); } };
     (async () => {
-      base(`${V.name}好像不舒服。點一點發亮的地方，看看牠怎麼了。`); await L(talk(who2('ok'), '你來當小幫手，我們一起看看。'));
-      const P = SEE[c.id].map(k => SPOT[a.sp] ? SPOT[a.sp][k] : SPOT[c.sp][k]), k = 500 / 160; await L(new Promise(r => { let n = 0; P.forEach((p, i) => { const e = el(`<button class="cl-find cl-dot pulse" style="position:absolute;left:${150 + p[0] * k - 46}px;top:${200 + p[1] * k - 46}px"></button>`, IN); tap(e, () => { SND.pop(); e.remove(); line(c.see[i]); if (++n === 3) r(); }); }); })); await L(wait(1100));
-      for (let i = 0; i < c.look.length; i++) { await L(CLN.act(m, { t: '', ic: CLA.EXAM.skin ? CLA.EXAM.skin[0] : ICN.help, sub: c.look[i], run: A => VT.look(A, V, i) })); if (c.id === 'sheepStone' && !i) V.clean = 1; }
-      base('你覺得要怎麼幫牠？'); const O = shuf(c.opts.map((x, i) => i)), bx = el(`<div class="cl-n vo">${O.map(i => `<button class="d" data-i="${i}">${`<span class="n">${zh(c.opts[i][0])}</span>`}</button>`).join('')}</div>`, IN);
-      await L(new Promise(r => $$('.d', bx).forEach(b => tap(b, async () => { const x = c.opts[+b.dataset.i]; if (b.classList.contains('off') || bx.dataset.b) return; bx.dataset.b = 1; SND.pop(); if (!x[1]) b.classList.add('off'); else { SND.ok(); b.classList.add('yes'); } await L(talk(who2(x[1] ? 'happy' : 'ok'), x[1] ? x[2] : [x[2], '再想想看，還有別的方法。'])); delete bx.dataset.b; if (x[1]) r(); }))));
-      const ST = c.id === 'goatBloat' ? ['feed', ...c.steps] : c.steps; for (const s of ST) await L(CLN.act(m, { t: '', ic: (CLA.TREAT[s] || CLA.TREAT.clean)[0], run: A => VT[s](A, V) }));
+      // 只保留已完成的檢查與照顧步驟；手勢做到一半時，重做該步。
+      const progress = o.progress || {};
+      Object.assign(V, progress.result);
+      const checkpoint = fields => {
+        if (!o.progress) return;
+        Object.assign(progress, fields, { result: { clean: V.clean, trim: V.trim, pick: V.pick } }); save();
+      };
+      if (!progress.seen) {
+        base(`${V.name}好像不舒服。點一點發亮的地方，看看牠怎麼了。`); await L(talk(who2('ok'), '你來當小幫手，我們一起看看。'));
+        const P = SEE[c.id].map(k => SPOT[a.sp] ? SPOT[a.sp][k] : SPOT[c.sp][k]), k = 500 / 160; await L(new Promise(r => { let n = 0; P.forEach((p, i) => { const e = el(`<button class="cl-find cl-dot pulse" style="position:absolute;left:${150 + p[0] * k - 46}px;top:${200 + p[1] * k - 46}px"></button>`, IN); tap(e, () => { SND.pop(); e.remove(); line(c.see[i]); if (++n === 3) r(); }); }); })); await L(wait(1100));
+        checkpoint({ seen: true });
+      }
+      for (let i = progress.look || 0; i < c.look.length; i++) {
+        await L(CLN.act(m, { t: '', ic: CLA.EXAM.skin ? CLA.EXAM.skin[0] : ICN.help, sub: c.look[i], run: A => VT.look(A, V, i) }));
+        if (c.id === 'sheepStone' && !i) V.clean = 1;
+        checkpoint({ look: i + 1 });
+      }
+      if (!progress.chosen) {
+        base('你覺得要怎麼幫牠？'); const O = shuf(c.opts.map((x, i) => i)), bx = el(`<div class="cl-n vo">${O.map(i => `<button class="d" data-i="${i}">${`<span class="n">${zh(c.opts[i][0])}</span>`}</button>`).join('')}</div>`, IN);
+        await L(new Promise(r => $$('.d', bx).forEach(b => tap(b, async () => { const x = c.opts[+b.dataset.i]; if (b.classList.contains('off') || bx.dataset.b) return; bx.dataset.b = 1; SND.pop(); if (!x[1]) b.classList.add('off'); else { SND.ok(); b.classList.add('yes'); } await L(talk(who2(x[1] ? 'happy' : 'ok'), x[1] ? x[2] : [x[2], '再想想看，還有別的方法。'])); delete bx.dataset.b; if (x[1]) r(); }))));
+        checkpoint({ chosen: true });
+      }
+      const ST = c.id === 'goatBloat' ? ['feed', ...c.steps] : c.steps;
+      for (let i = progress.steps || 0; i < ST.length; i++) {
+        const s = ST[i];
+        await L(CLN.act(m, { t: '', ic: (CLA.TREAT[s] || CLA.TREAT.clean)[0], run: A => VT[s](A, V) }));
+        checkpoint({ steps: i + 1 });
+      }
       base(`${V.name}舒服多了！`, 1); puff(400, 340, ICN.heart, 7, 110); SND.heart(); if (CRY[a.sp]) CRY[a.sp](a.pitch || 1); await L(wait(700)); await L(talk(who2('happy'), [c.tip, c.know, '真的動物不舒服，要找獸醫，不能吃人的藥。'])); end(true);
     })();
   });

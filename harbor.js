@@ -343,6 +343,7 @@ function port2() {
   const bShop = A(8, 178, 170, () => seedShop(), `<span class="hb-art">${HB_HUT}</span><span class="hb-tag">🛒 ${zh('育苗場')}</span>`), bBoat = A(476, 176, 250, () => boat()), bSalt = A(288, 178, 186, () => salt());
   A(182, 178, 102, () => overlay('📖 漁港', FT.map(portKnowHtml).join('')).classList.add('hb-task'), `<span class="hb-art">${HB_BOOK}</span><span class="hb-tag">${zh('圖鑑')}</span>`);
   const bGo = sc.appendChild(btn('🎣 一起出海', 730, 204, () => hbTrip(), 'go hb-go'));
+  put(sc, btn('漁市場', 824, 700, () => shopSell(true), 'go', 176));
   function seedShop() {
     const o = overlay('🛒 育苗場', `<div style="margin-bottom:6px;color:#8a6a2a">${zh('真實的養殖場也是向育苗場買苗,再照顧到長大。')}</div><div id="sd"></div>`); o.classList.add('hb-task');
     const draw = () => {
