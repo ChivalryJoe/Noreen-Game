@@ -414,7 +414,20 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   const stay = CLN.stay = (A, t, aim, r, sec, fn) => { let s = 0, ok = 0; A.loop(dt => { if (ok || A.over) return; const p = aim(); if (p && near(...t.tip(), p, r)) { s += dt; if (s >= sec) { ok = 1; fn(); } } else s = 0; }); };
   // 放大鏡:裡面是同一張圖的放大版,跟著移動
   const lens = CLN.lens = (A, V, o = {}) => {
-    const S = o.s || 190, z = o.z || 1.7, t = A.tool({ ic: `<div class="cl-lens" style="width:${S}px;height:${S}px"><div class="li" style="position:absolute;left:0;top:0;width:${V.w * z}px;height:${V.hh * z}px">${V.h}</div></div><div style="position:absolute;left:${S * .8}px;top:${S * .8}px;width:${S * .5}px;height:22px;border-radius:12px;background:#8a6a48;border:4px solid ${INK};transform:rotate(45deg);transform-origin:0 50%"></div>`, x: o.x || 790, y: o.y || 420, w: S, h: S, on: (x, y) => { mv(x, y); o.on && o.on(x, y); }, stay: 1 }), li = $('.li', t.e), mv = (x, y) => { li.style.transform = `translate(${S / 2 - 9 - (x - V.x) * z}px,${S / 2 - 9 - (y - V.y) * z}px)`; }; mv(...t.tip()); return t;
+    const S = o.s || 190, z = o.z || 1.7, radius = S / 2 - 9;
+    const edge = (x, y) => [clamp(x, 0, 1024 - S - 22), clamp(y, 64, 768 - S - 22)];
+    const [x,y] = edge(o.x ?? 790, o.y ?? 420);
+    const t = A.tool({
+      ic: `<div class="cl-handle"></div><div class="cl-lens" style="width:${S}px;height:${S}px"><div class="li" style="width:${V.w}px;height:${V.hh}px">${V.h}</div></div>`,
+      cls:'cl-magnifier', x, y, w:S, h:S, lim:edge, stay:1,
+      on(x, y) { magnify(x, y); o.on?.(x, y); }
+    });
+    const layer = $('.li', t.e);
+    function magnify(x, y) {
+      layer.style.transform = `translate(${radius - (x - V.x) * z}px,${radius - (y - V.y) * z}px) scale(${z})`;
+    }
+    magnify(...t.tip());
+    return t;
   };
 
   EX.temp = (A, X) => {
@@ -1028,7 +1041,24 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
     const goat = V.c.id === 'goatBloat', Q = SPOT[V.a.sp], shed = V.c.id === 'pigSun' && i === 1; if (shed) { A.bg(CLA.BG.yard()); A.pic(pic(V, 300), 200, 400, 300, 244); A.pic(svg(420, 200, '<path d="M10 40 V190 M140 40 V190 M280 40 V190 M410 40 V190 M10 80 H410 M10 140 H410" stroke-width="20"/><path d="M10 40 V190 M140 40 V190 M280 40 V190 M410 40 V190 M10 80 H410 M10 140 H410" stroke="#e8c08a" stroke-width="11"/>'), 540, 440, 420, 200); return lensOn(A, [[340, 230], [620, 260], [860, 330]], i64('<circle cx="32" cy="32" r="13" fill="#ffd24d"/><path d="M32 4 V11 M32 53 V60 M4 32 H11 M53 32 H60 M12 12 L17 17 M47 47 L52 52 M52 12 L47 17 M17 47 L12 52" stroke-width="5"/>'), '用放大鏡，看看豬圈上面有沒有遮蔭。'); }
     A.pic(pic(V, 660), 180, 130, 660, 536); return lensOn(A, (goat ? [[48, 66], [66, 80], [80, 92]] : [[46, 52], [66, 54], [86, 56]]).map(p => [180 + p[0] * 4.125, 130 + p[1] * 4.125]), '', goat ? '用放大鏡，看看肚子鼓鼓的地方。' : '用放大鏡，看看紅紅的皮膚。'); void Q;
   };
-  function lensOn(A, P, ic, hint) { A.hint(hint); const M = ic ? P.map(p => { const e = A.pic(ic, p[0] - 26, p[1] - 26, 52, 52); e.style.opacity = 0; return e; }) : [], R = P.map(p => ring(A, ...p, 38)), s = A.spots(P, 56, (q, i) => { SND.pop(); R[i].remove(); if (M[i]) M[i].style.opacity = 1; else A.spark(q.x, q.y, 4); }), t = A.tool({ ic: svg(150, 170, '<path d="M94 108 L130 158" stroke-width="22"/><path d="M94 108 L130 158" stroke="#e8a85c" stroke-width="13"/><circle cx="62" cy="62" r="54" fill="#eaf8ff" fill-opacity=".45"/><path d="M34 46 Q42 26 62 24" stroke="#fff"/>', 7), x: 850, y: 470, w: 150, h: 170, tip: [.41, .37], stay: 1, on: (x, y) => { s.hit(x, y); if (!s.left()) { A.c = P[P.length - 1]; A.done(); } } }); A.next = () => t.to(...s.rest()); }
+  function lensOn(A, P, ic, hint) {
+    A.hint(hint);
+    const marks = ic ? P.map(([x,y]) => A.pic(ic, x - 26, y - 26, 52, 52)) : [];
+    const scene = { x:0, y:0, w:1024, hh:768, h:$('.cl-in', A.el).innerHTML };
+    marks.forEach(mark => { mark.style.opacity = 0; });
+    const rings = P.map(p => ring(A, ...p, 38));
+    const spots = A.spots(P, 56, (q, i) => {
+      SND.pop();
+      rings[i].remove();
+      if (marks[i]) marks[i].style.opacity = 1;
+      else A.spark(q.x, q.y, 4);
+    });
+    const glass = CLN.lens(A, scene, { x:824, y:470, s:160, on(x, y) {
+      spots.hit(x, y);
+      if (!spots.left()) { A.c = P.at(-1); A.done(); }
+    } });
+    A.next = () => glass.to(...spots.rest());
+  }
 
   /* ---------- 流程 ---------- */
   PAGE.clinic.vet = (o = {}) => new Promise(res => {
