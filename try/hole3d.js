@@ -28,7 +28,7 @@ const HOLE3D = (() => {
      start:[代號, x, y(腳底), z, 朝向];exit:{ who '' 兩隻都行, r };btn、gate 和 2D 一樣,代號相同就連在一起
      陷阱和機關(意思和 2D 一樣,都沿著 x、y、z 直直走;p = 牆上的一點,dir、n = 方向):鰻碰到蒸氣、熱光束整間重來,箱子碰到回原位
        jet 蒸氣 [p, dir, 噴幾秒, 停幾秒, 從第幾秒開始];fan 風車 [代號, p, n, 停了還轉幾秒(沒寫 3)];beam 光 [p, dir];hot 熱光束 [p, dir];eye 接收器 [代號, p, n]
-       weak 會垮的木板 [x, y 板面, z, 寬, 深, 多重會垮]
+       weak 會垮的木板 [x, y 板面, z, 寬, 深, 多重會垮];垮了以後鰻再掉進深坑,整間重來(lid:1 = 木板只是蓋子,垮了也能過關,照舊送回站穩的地方)
        dark 太暗的地方 [x0,y0,z0,x1,y1,z1, 代號]:沒有光照進去(或代號沒開)時,裡面的白牆不能開洞;已經開好的洞不會不見
        curtain 消洞簾 [x0,y0,z0,x1,y1,z1]:鰻走過去,兩個洞都會消失;箱子、光、開洞都不受影響
        pool 水池 { r 範圍, y 水面高度 }:兩個洞在不同的水池,水就從「洞在水面下比較深」的那邊流過去,流到一樣深為止;鰻和箱子會浮。會用到水的房間,每一面白牆都要在某個水池裡(沒有水就讓 y = 池底)
@@ -177,10 +177,10 @@ const HOLE3D = (() => {
         const sp3 = len(b.v); if (sp3 > R.VMAX) b.v = b.v.map(v => v * R.VMAX / sp3);
         const list = hard.concat(shut(), S.B.filter(o => o !== b && o.kind === 'box' && !o.held).map(o => rect(o)), open() ? both().filter(h => b.lid[h.c]).map(tun) : []); b.gnd = false;
         for (const i of [0, 2, 1]) { const was = rect(b), d = b.v[i] * DT; b.p[i] += d; for (const r of list) if (hit(rect(b), r) && !hit(was, r)) { b.p[i] = d > 0 ? r[i] - s : r[i + 3] + s; if (i === 1 && d < 0) b.gnd = true; b.v[i] = 0; } }
-        if (open()) through(b); const F = [-1, 1].every(x => [-1, 1].every(z => hard.some(r => inR([b.p[0] + x * s * .9, b.p[1] - s - .03, b.p[2] + z * s * .9], r)))), trap = L.trap && !f && inR(b.p, L.trap);
+        if (open()) through(b); const F = [-1, 1].every(x => [-1, 1].every(z => hard.some(r => inR([b.p[0] + x * s * .9, b.p[1] - s - .03, b.p[2] + z * s * .9], r)))), trap = eel && L.trap && !f && inR(b.p, L.trap);
         const low = eel && b.gnd && !(open() && both().some(h => h.n[1] > 0 && inside(b.p, h))) && ray(b.p, DN, hard.concat(planks())); b.brink = !!low && low.t > s + 2;      // 身體探出懸崖邊:慢下來,有時間往下看
         if (eel && L.curtain && (S.holes.b || S.holes.o) && L.curtain.some(r => hit(rect(b, -.1), r))) { evict(); S.holes = { b: null, o: null }; S.B.forEach(o => { o.out = null; o.lid = {}; }); wall(); S.ev.push(['wipe']); }
-        if (eel && S.weak.some(w => w.gone) && (L.pit || []).some(r => inR(b.p, r))) return again(b);
+        if (eel && !L.lid && S.weak.some(w => w.gone) && (L.pit || []).some(r => inR(b.p, r))) return again(b);
         b.stuck = trap ? (b.stuck || 0) + 1 : 0; if (b.stuck > 100 || (L.pit || []).some(r => inR(b.p, r)) || b.p.some((v, i) => v < -1.5 || v > L.size[i] + 1.5)) back(b); else if (eel && b.gnd && !b.out && !trap && F) b.safe = { p: b.p.slice(), k: b.k };
       }
       S.B.forEach(e => { if (e.hold) { const c = get(e.hold), u = half(e) + half(c) * .3; c.p = add(e.p, UP, u); c.yaw = e.yaw; } });
@@ -435,7 +435,8 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
     open: [['stairs', '地下室的門開了。門後面的樓梯一直往下，通到很深很深的海底。'], ['signal', '深處有一點光，一閃，一閃，又一閃。好像有人在打信號。'], ['rings', '這裡的牆，也有白色的地方。藍色和橘色的洞，在這裡一樣能用。'], ['team', '「我們下去看看，是誰在等我們！」']],
     story: [[['parts', '房間的角落，有幾個掉下來的零件。它們是從哪裡來的呢？'], ['signal', '遠遠的光，又閃了三下。這一次，近了一點。']],
       [['wind', '大廳的風車轉起來了，暖暖的風一直吹到塔頂。'], ['far', '從塔頂往下看，遠遠的燈光又閃了三下。那裡好暗，什麼都看不到。']],
-      [['glow', '光一間一間照進去。牆上的玻璃珠全都亮了起來，像星星一樣。'], ['tiny', '房間的角落，有一排小小的桌子和椅子。是誰住在這裡呢？']]],
+      [['glow', '光一間一間照進去。牆上的玻璃珠全都亮了起來，像星星一樣。'], ['tiny', '房間的角落，有一排小小的桌子和椅子。是誰住在這裡呢？']],
+      [['town', '這裡是一座小小的城。變小以後看，每一張桌子都像大樓一樣高。'], ['drip', '牆的後面有「嘩啦、嘩啦」的聲音。水從門縫裡流了進來。']]],
     gifts: [{ n: 2, t: '小花花紋的洞口', rim: 'flower' }, { n: 5, t: '探險帽', wear: { id: 'hole-hat', type: 'straw', n: '探險帽', c: ['#f2cf86', '#2f8fe8', '#ffffff'], pat: 'plain', deco: [], beads: [] } }, { n: 8, t: '齒輪花紋的洞口', rim: 'gear' },
       { n: 13, t: '深海領巾', wear: { id: 'hole-bandana', type: 'bandana', n: '深海領巾', c: ['#2f5f93', '#8fd3de', '#ffffff'], pat: 'dot', deco: [{ k: 'shell', c: '#ffd9c7' }], beads: [] } }, { n: 19, t: '太陽花紋的洞口', rim: 'sun' }, { n: 26, t: '信號鈴鐺', wear: { id: 'hole-bell', type: 'bell', n: '信號鈴鐺', c: ['#7fd0c0', '#ffffff', '#ffffff'], pat: 'plain', deco: [], beads: [] } }, { n: 34, t: '海膽花紋的洞口', rim: 'urchin' }]
   };
