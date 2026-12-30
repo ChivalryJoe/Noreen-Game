@@ -58,7 +58,7 @@ HN.snap = (L, x, y) => {
 };
 HN.cut = (L, prev, x, y) => {
   const m = HN.LW + 3, o2 = 2 * HN.LW + 2;
-  if (x < m || x > HN.W - m || y < m || HN.inZone(L, x, y) || HN.terDist(L, x, y) < m) return true;
+  if (x < m || x > HN.W - m || y < m || y > HN.H - m || HN.inZone(L, x, y) || HN.terDist(L, x, y) < m) return true;
   if ((L.objs || []).some(o => x > o.x - m && x < o.x + o.w + m && y > o.y - m && y < o.y + o.h + m)) return true;
   for (const pl of prev) for (const q of pl) if (Math.abs(q[0] - x) < o2 && Math.abs(q[1] - y) < o2 && Math.hypot(q[0] - x, q[1] - y) < o2) return true;
   return false;
@@ -105,7 +105,7 @@ HN.tracer = (L, drawn, ink) => {
   const put1 = p => {
     const q = tr.cur[tr.cur.length - 1];
     if (q) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < 1) return;
-      if (tr.ink < d) { const f = tr.ink / d; if (f > .2) tr.cur.push([q[0] + (p[0] - q[0]) * f, q[1] + (p[1] - q[1]) * f]); tr.ink = 0; tr.dry = tr.dryNow = true; return; }
+      if (tr.ink < d) { const f = tr.ink / d; if (tr.ink >= 1) tr.cur.push([q[0] + (p[0] - q[0]) * f, q[1] + (p[1] - q[1]) * f]); tr.ink = 0; tr.dry = tr.dryNow = true; return; }
       tr.ink -= d; }
     tr.cur.push(p);
   };
@@ -127,7 +127,14 @@ HN.tracer = (L, drawn, ink) => {
     for (let k = 1; k <= n; k++) take([rp[0] + ux * S * k, rp[1] + uy * S * k]);
     rp = [rp[0] + ux * S * n, rp[1] + uy * S * n];
   };
-  tr.end = () => { if (lr && rp && Math.hypot(lr[0] - rp[0], lr[1] - rp[1]) > 1) take(lr); return tr.cur; };      // 補上手指最後的位置
+  tr.end = () => { if (lr && rp && Math.hypot(lr[0] - rp[0], lr[1] - rp[1]) > 1) take(lr);
+    if (tr.cur.length === 1) {
+      const [x, y] = tr.cur[0];
+      if (tr.ink >= 1 && !HN.cut(L, drawn, x + 1, y)) put1([x + 1, y]);
+      else tr.cur.length = 0;
+    }
+    return tr.cur;
+  };      // 補上手指最後的位置
   return tr;
 };
 // 沿著線每 SEG 像素取一個點(物理用;每兩點之間是一小段「線段」,蜂啃的就是線段)
@@ -262,7 +269,14 @@ const hnNext = (d, x, y) => { // 往距離場最低的鄰格走(8 方向,不切�
 };
 
 /* ---------- 一步 ---------- */
-HN.alarm = (W, h) => { if (h.cool > 0) return false; h.cool = 3; h.hit++; for (let k = 0; k < 3; k++) h.q.push(W.t + 100 + k * 300); W.alarms++; return true; };
+HN.alarm = (W, h) => {
+  if (h.cool > 0) return false;
+  h.cool = 3; h.hit++;
+  // 先放完原定蜂群。關卡的創意解依賴這個順序，增援不能插隊。
+  const wave = h.q[h.q.length - 1] || W.t;
+  for (let k = 0; k < 3; k++) h.q.push(Math.max(wave, W.t + 100 + k * 300));
+  W.alarms++; return true;
+};
 const hnSpeed = b => { const v = b.getLinearVelocity(); return Math.hypot(v.x, v.y) * HN.PX; };
 const hnCen = st => { const c = st.b.getWorldCenter(); return [c.x * HN.PX, c.y * HN.PX]; };
 const hnSide = (z, x, y) => { const d = [z.x - x, x - z.x - z.w, z.y - y, y - z.y - z.h]; return 'LRTB'[d.indexOf(Math.max(...d))]; };      // 點在風區的哪一邊外面
@@ -368,6 +382,7 @@ HN.step = W => {
     if (A.t > B.t) { const t = A; A = B; B = t; }      // 依名稱排序:eel < hive < obj < rock < seg < ter < wasp
     if (A.t === 'eel' && B.t === 'wasp') { if (B.w.alive) W.lost = 'sting'; }
     else if (A.t === 'eel' && B.t === 'seg') { if (B.st.sg[B.i] && B.st.sg[B.i].alive) W.lost = 'touch'; }      // 線碰到小鰻就輸(被蜂推過去、掉下去壓到都算)
+    else if (A.t === 'eel' && B.t === 'obj' && B.o.k === 'branch' && B.o.sp >= 70) W.lost = W.lost || 'branch';
     else if (A.t === 'eel' && B.t === 'rock') { if (B.r.sp > 45) W.lost = 'rock'; }
     else if (A.t === 'hive' && (B.t === 'rock' && B.r.sp > 60 || B.t === 'seg' && B.st.sp > 90 || B.t === 'obj' && B.o.sp > 60)) { if (B.t === 'rock') W.rockHit = 1; HN.alarm(W, A.h); }
     else if (A.t === 'seg' && B.t === 'wasp') {
@@ -384,10 +399,10 @@ HN.step = W => {
   cut.forEach(st => hnSplit(W, st));
   // 叮到小鰻:真的碰到才算(中間隔著線就不算);靠近小鰻 150 像素以內記下來
   if (!W.near && W.wasps.some(w => w.alive && HN.eels(L).some(e => Math.hypot(w.x - e.x, w.y - e.y + 32) < 150))) W.near = 1;
-  W.wasps.forEach(w => { if (w.alive && ER.some(E => HN.circleRect(w.x, w.y, E)[0] <= HN.WR + 1)) W.lost = W.lost || 'sting'; });
+  W.wasps.forEach(w => { if (w.alive && w.inPit == null && ER.some(E => HN.circleRect(w.x, w.y, E)[0] <= HN.WR + 1)) W.lost = W.lost || 'sting'; });
   // 滾得快的石頭、掉得快的線會壓扁蜂
   W.wasps.forEach(w => {
-    if (!w.alive) return;
+    if (!w.alive || w.inPit != null) return;
     const rk = W.rocks.find(r => !r.dead && r.sp > 70 && Math.hypot(w.x - r.x, w.y - r.y) < r.r + 22);      // 和最初的引擎一樣:石頭周圍 22 像素內的蜂都算壓到
     if (rk) { w.alive = false; w.kb = rk; W.kills++; W.puffs.push([w.x, w.y, W.t]); return; }
     for (const g of HN.segs(W)) if (g.st.sp > 170 && HN.segPt(w.x, w.y, g.ax, g.ay, g.bx, g.by)[0] < HN.LW + HN.WR + 3) { w.alive = false; w.kb = g.st; W.squash++; W.puffs.push([w.x, w.y, W.t]); return; }
@@ -397,8 +412,8 @@ HN.step = W => {
   if (W.puffs.length > 40) W.puffs = W.puffs.slice(-40);
   // 過關條件:撐到時間到(預設)/ 壓扁 need 隻(squash)/ 全部抓進誘捕瓶(trap)。蜂都出來了也都沒了,就提早算結果
   if (!W.lost) {
-    const over = W.wasps.length > 0 && W.hives.every(h => !h.q.length) && !W.wasps.some(w => w.alive), tEnd = W.t >= L.T * 1000;
-    if (L.goal === 'squash') { if (W.kills + W.squash >= L.need) W.won = true; else if (tEnd || over) W.lost = 'miss'; }
+    const over = W.wasps.length > 0 && W.hives.every(h => !h.q.length) && !W.wasps.some(w => w.alive), tEnd = W.tick >= Math.round(L.T / HN.DT);
+    if (L.goal === 'squash') { if (W.kills >= L.need) W.won = true; else if (tEnd || over) W.lost = 'miss'; }
     else if (L.goal === 'trap') { if (over && W.trapped >= W.wasps.length) W.won = true; else if (tEnd || over) W.lost = 'miss'; }
     else if (tEnd) W.won = true;
   }

@@ -176,8 +176,7 @@ HN.EX = {
     // 樹枝掉得快會壓到蜂;砸到小鰻就輸
     W.objs.forEach(o => {
       if (o.k !== 'branch' || o.held || o.sp < 70) return;
-      W.wasps.forEach(w => { if (w.alive && hnInBox(o, w.x, w.y, HN.WR + 6)) { w.kb = o; hnKill(W, w, 'branchKill'); } });
-      if (o.sp > 45 && hnCorners(o).concat([[o.x, o.y]]).some(p => HN.eelRects(L).some(E => HN.circleRect(p[0], p[1], E)[0] < 4))) W.lost = W.lost || 'branch';
+      W.wasps.forEach(w => { if (w.alive && w.inPit == null && hnInBox(o, w.x, w.y, HN.WR + 6)) { w.kb = o; hnKill(W, w, 'branchKill'); } });
     });
     // 壓死蜂的是誰:吊著的石頭、彈簧菇彈起來的東西(2 秒內)
     W.wasps.forEach(w => { if (w.alive || !w.kb || w.kd) return; w.kd = 1; if (w.kb.hang) W.hangKill++; if (w.kb.bm && W.t - w.kb.bt < 2000) W.bounceKill++; });

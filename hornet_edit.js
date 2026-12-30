@@ -133,8 +133,8 @@ HN.myCheck = d => {
 // 💡 說明框(不出聲):這一關的每種機關一句說明 + 可參考第幾關,最後是創意星條件和方向 + 可參考第幾關
 HN.myHelp = L => {
   const d = L.myd, ref = f => { const i = HN.LV.findIndex(f); return i >= 0 ? '(可參考第 ' + (i + 1) + ' 關)' : ''; };
-  const row = (t, bg) => `<div class="row" style="display:block;text-align:left;line-height:1.9;font-size:20px${bg ? ';background:' + bg : ''}">${zh(t)}</div>`;
-  const rows = HN_ED.filter(e => d.items.some(o => o.k === e.k)).map(e => row(e.e + ' ' + e.n + ':' + e.tell + (e.has ? ref(e.has) : '')));
+  const row = (t, bg, icon = '') => `<div class="row" style="display:block;text-align:left;line-height:1.9;font-size:20px${bg ? ';background:' + bg : ''}">${icon}${zh(t)}</div>`;
+  const rows = HN_ED.filter(e => d.items.some(o => o.k === e.k)).map(e => row(e.n + ':' + e.tell + (e.has ? ref(e.has) : ''), '', e.k === 'eel' ? e.e : hnIcon(e.k)));
   if (d.quake) rows.push(row('〰️ 震動:' + HN_TELL.quake + ref(x => x.quake)));
   if (d.phero) rows.push(row('🚨 費洛蒙:' + HN_TELL.alarm + ref(x => x.phero)));
   rows.push(row('⭐ 創意星:' + L.cs.t + '。' + (HN_CS[L.cs.k] || HN_CS.far).dir + ref(x => x.cs.k === L.cs.k), '#fff7d6'));
@@ -146,10 +146,15 @@ if (typeof MG_EXTRA !== 'undefined') {
   const hnMy = () => { if (!Array.isArray(S.hnMy)) S.hnMy = Array(HN.MY_N).fill(null); return S.hnMy; };
   const s32 = v => Math.round(v / 32) * 32, cp = o => JSON.parse(JSON.stringify(o));
   // 虎頭蜂的關卡表右下角(資料夾卡片下面的空白):🛠 自訂關卡
-  MG_EXTRA.bridge = sc => { const b = put(sc, btn('🛠 自訂關卡', 0, 700, hnMyList, 'go')); b.style.left = 'auto'; b.style.right = '14px'; };
+  function hnButton(key, label, ...args) {
+    const b = btn(label, ...args);
+    b.insertAdjacentHTML('afterbegin', hnIcon(key, 30));
+    return b;
+  }
+  MG_EXTRA.bridge = sc => { const b = put(sc, hnButton('pencil', '自訂關卡', 0, 700, hnMyList, 'go')); b.style.left = 'auto'; b.style.right = '14px'; };
   // 16 格:點一下就進編輯畫面
   window.hnMyList = function () {
-    const sc = screen('bg-home', `<div class="title" style="top:14px">${zh('🛠 自訂關卡')}</div><div id="hnms" style="position:absolute;left:52px;top:104px;width:920px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px"></div>`);
+    const sc = screen('bg-home', `<div class="title" style="top:14px">${hnIcon('pencil') + zh('自訂關卡')}</div><div id="hnms" style="position:absolute;left:52px;top:104px;width:920px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px"></div>`);
     hnMy().forEach((d, i) => {
       const c = document.createElement('div'); c.className = 'mgcell' + (d ? ' ok' : ''); c.style.cssText = 'height:128px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:4px';
       c.innerHTML = `<div style="font-size:18px;opacity:.7">${zh('第 ' + (i + 1) + ' 格')}</div><div style="font-size:22px;white-space:nowrap;overflow:hidden;max-width:100%">${zh(d ? d.name || '我的第 ' + (i + 1) + ' 關' : '＋ 新的關卡')}</div>${d && d.best ? sbadge(d.best) : ''}`;
@@ -164,7 +169,7 @@ if (typeof MG_EXTRA !== 'undefined') {
     const sc = screen('bg-game', `<div class="title" style="top:14px;white-space:nowrap;font-size:28px"></div>
       <canvas id="hnec" style="position:absolute;left:0;top:64px;touch-action:none"></canvas><div id="hnpal" style="position:absolute;left:4px;top:608px;width:1016px;height:156px;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px"></div>`);
     const tt = sc.querySelector('.title'), cv = sc.querySelector('#hnec'), g = hidpi(cv, HN.W, HN.H), eelIm = eelImage(64);
-    const title = () => { tt.innerHTML = zh('🛠 ' + (d.name || '我的第 ' + (slot + 1) + ' 關')); midTitle(tt); };
+    const title = () => { tt.innerHTML = hnIcon('pencil') + zh((d.name || '我的第 ' + (slot + 1) + ' 關')); midTitle(tt); };
     const def = k => HN_ED.find(e => e.k === k), pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * HN.W / r.width, (e.clientY - r.top) * HN.H / r.height]; };
     const wasps = () => d.items.filter(o => o.k === 'hive').reduce((a, o) => a + (o.v || 3), 0);
     let L, W, drag = null;
@@ -173,7 +178,7 @@ if (typeof MG_EXTRA !== 'undefined') {
       const s = L.solids.slice(2).filter(q => o.x > q[0] - 4 && o.x < q[0] + q[2] + 4 && q[1] >= o.y - 8).map(q => q[1]); return [o.x, Math.min(450, ...s) + gy]; };
     function draw() {
       L = HN.fromDesign(d, slot); W = HN.world(L, []);
-      hnRender(g, W, L, vnow(), { phase: 'draw', bad: null, cur: null, ghost: 0, sad: 0, eelIm });
+      hnRender(g, W, L, vnow(), { phase: 'draw', editor: true, bad: null, cur: null, ghost: 0, sad: 0, eelIm });
       if (drag) { g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 1; for (let x = 0; x <= HN.W; x += 32) { g.beginPath(); g.moveTo(x, 90); g.lineTo(x, 450); g.stroke(); } for (let y = 96; y <= 448; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(HN.W, y); g.stroke(); } }
       d.items.forEach(o => { const e = def(o.k), [x, y] = at(o);
         if (e.r) { g.setLineDash([6, 5]); g.strokeStyle = '#1565c0'; g.lineWidth = 2; g.strokeRect(o.x, o.y, o.w, o.h); g.setLineDash([]); g.fillStyle = '#1565c0'; g.beginPath(); g.arc(o.x + o.w, o.y + o.h, 10, 0, 7); g.fill(); }
@@ -193,8 +198,8 @@ if (typeof MG_EXTRA !== 'undefined') {
     const pal = sc.querySelector('#hnpal');
     HN_ED.forEach(e => {
       const t = document.createElement('div'); t.className = 'mgcell'; t.style.cssText = 'height:74px;min-width:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;cursor:grab';
-      t.innerHTML = `<div style="font-size:28px;line-height:32px">${e.e}</div><div style="font-size:14px;white-space:nowrap;letter-spacing:-1px">${zh(e.n)}</div>`;
-      t.onpointerdown = ev => dragGhost(ev, e.e, (el, up) => { const r = cv.getBoundingClientRect();
+      t.innerHTML = `<div style="font-size:28px;line-height:32px">${e.k === 'eel' ? e.e : hnIcon(e.k)}</div><div style="font-size:14px;white-space:nowrap;letter-spacing:-1px">${zh(e.n)}</div>`;
+      t.onpointerdown = ev => dragGhost(ev, e.k === 'eel' ? e.e : hnIcon(e.k,56), (el, up) => { const r = cv.getBoundingClientRect();
         if (up.clientX > r.left && up.clientX < r.right && up.clientY > r.top && up.clientY < r.bottom) { SND.pop(); add(e.k, ...pos(up)); } else toast(e.n + ':' + e.tell, 3600); });
       pal.appendChild(t);
     });
@@ -226,14 +231,14 @@ if (typeof MG_EXTRA !== 'undefined') {
       drag = null; draw();
     };
     const keep = () => { const m = HN.myCheck(d); if (m.length) { toast(m.join(';'), 3600); return false; } hnMy()[slot] = cp(d); save(); dirty = false; return true; };
-    put(sc, btn('⚙ 設定', 14, 8, () => hnSet(d, () => { dirty = true; title(); draw(); }), ''));
-    put(sc, btn('💾 存檔', 204, 8, () => { if (keep()) toast('存好了!'); }, ''));
-    put(sc, btn('▶ 試玩', 0, 8, () => { const m = HN.myCheck(d); if (m.length) { toast(m.join(';'), 3600); return; } hnTry(slot, d, dirty); }, 'go')).style.cssText += ';left:auto;right:150px';
+    put(sc, hnButton('settings', '設定', 14, 8, () => hnSet(d, () => { dirty = true; title(); draw(); }), ''));
+    put(sc, hnButton('save', '存檔', 204, 8, () => { if (keep()) toast('存好了!'); }, ''));
+    put(sc, hnButton('wasp', '試玩', 0, 8, () => { const m = HN.myCheck(d); if (m.length) { toast(m.join(';'), 3600); return; } hnTry(slot, d, dirty); }, 'go')).style.cssText += ';left:auto;right:150px';
     backBtn(sc, () => {
       if (!dirty) return hnMyList();
       const o = overlay('還沒存檔', `<div class="row" style="font-size:22px">${zh('改過的地方還沒存起來,要存檔嗎?')}</div>`, () => { }, '不存,直接離開');
       o.querySelector('.pf .btn').onclick = () => { o.remove(); hnMyList(); };
-      o.querySelector('.pf').prepend(btn('💾 存檔', 0, 0, () => { if (keep()) { o.remove(); hnMyList(); } }, 'go'));
+      o.querySelector('.pf').prepend(hnButton('save', '存檔', 0, 0, () => { if (keep()) { o.remove(); hnMyList(); } }, 'go'));
     });
     title(); draw();
     window.__hne = { d, get L() { return L; }, add, draw, slot, get dirty() { return dirty; } };
@@ -249,7 +254,7 @@ if (typeof MG_EXTRA !== 'undefined') {
       pb.innerHTML = `<div class="row" style="font-size:20px"><b style="margin-right:8px">${zh('名字')}</b><input id="hnnm" maxlength="10" value="${(d.name || '').replace(/"/g, '')}" placeholder="我的關卡" style="font-size:22px;width:300px;padding:4px 8px;border-radius:10px;border:2px solid #ccc"></div>` +
         row('時間', [10, 12, 15, 20].map(t => chip(d.T === t, 'T' + t, zh(t + ' 秒'))).join('')) +
         row('墨水', ['少', '中', '多'].map((t, i) => chip(d.ink === i, 'I' + i, zh(t))).join('')) +
-        row('背景', HN.CH.map((c, i) => chip(d.bg === i, 'B' + i, `<span style="display:inline-block;width:34px;height:22px;border-radius:6px;vertical-align:middle;background:linear-gradient(${c.bg[0]},${c.bg[1]})"></span> ${c.e}`)).join('')) +
+        row('背景', HN.CH.map((c, i) => chip(d.bg === i, 'B' + i, `<span style="display:inline-block;width:34px;height:22px;border-radius:6px;vertical-align:middle;background:linear-gradient(${c.bg[0]},${c.bg[1]})"></span> ${hnIcon(hnChapter[i],22)}`)).join('')) +
         row('震動', chip(d.quake, 'Q', zh(d.quake ? '開' : '關'))) + row('費洛蒙', chip(d.phero, 'P', zh(d.phero ? '開' : '關'))) +
         row('創意星', cs.map(k => chip(d.cs === k, 'C' + k, zh((num(k) ? CSX[k](d.n).t : CSX[k].t)))).join('') + (num(d.cs) ? chip(false, 'N-', '−') + chip(false, 'N+', '+') : ''));
       pb.querySelector('#hnnm').oninput = e => { d.name = e.target.value.replace(/[<>&"]/g, "").slice(0, 10); };
