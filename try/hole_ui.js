@@ -56,7 +56,7 @@ const HUI = (() => {
   const allDone = G => G.CH.every((c, k) => !c.wip && chDone(G, k));      // 一般房間全部過關(祕密、密室不算)
   const next = G => { for (const c of G.CH) for (const i of c.rooms) if (!G.st().done[i]) return i; return null; };
   const want = (G, i) => (G.LV[i].egg ? 1 : 0) + (G.LV[i].feat ? 1 : 0), got = (G, i) => (G.LV[i].egg && G.st().egg[i] ? 1 : 0) + (G.LV[i].feat && G.st().feat[i] ? 1 : 0), found = G => G.LV.reduce((s, L, i) => s + got(G, i), 0);
-  const init = (key, old) => { T[key] = Object.assign({ done: {}, seen: {}, egg: {}, feat: {}, told: {}, gift: {} }, T[key], old); };
+  const init = key => { const o = T[key] = T[key] || {}; for (const k of ['done', 'seen', 'egg', 'feat', 'told', 'gift']) if (!o[k]) o[k] = {}; };      // 只補欄位,不換物件:別的地方可能正拿著它
 
   /* ===== 4. 選單 ===== */
   let tab = {};

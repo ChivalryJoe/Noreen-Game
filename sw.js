@@ -27,7 +27,7 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'try/art_ranch.js?v=1', 'try/art_farm.js?v=1', 'try/art_town.js?v=1', 'try/art_clinic.js?v=1',
   'try/art_village.js?v=2', 'try/places.js?v=3', 'try/estate.js?v=1', 'try/facilities.js?v=3',
   'try/coast.js?v=3', 'try/residents.js?v=1', 'vendor/three.min.js?v=160', 'try/meadow.glb.js?v=4', 'try/public.glb.js?v=2',
-  'try/workshop.glb.js?v=2', 'try/public.js?v=3', 'try/meadow-life.js?v=2', 'try/meadow.js?v=7',
+  'try/workshop.glb.js?v=2', 'try/public.js?v=3', 'try/meadow-life.js?v=2', 'try/meadow.js?v=8', 'try/gearworks.glb.js?v=1', 'try/gearworks.js?v=1',
   'try/home.js?v=6', 'try/ranch.js?v=3', 'try/farm.js?v=3', 'try/craft.js?v=1',
   'try/workshop_finish.js?v=2', 'try/workshop.js?v=5', 'try/town.js?v=3', 'try/clinic_data.js?v=1',
   'try/clinic.js?v=3', 'try/clinic3d.js?v=2',

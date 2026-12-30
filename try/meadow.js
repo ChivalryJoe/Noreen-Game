@@ -104,7 +104,7 @@ const Meadow = (() => {
   }
   let models;
   function loadModels(){
-    if(!models)models={...readModels(MEADOW_GLB),...readModels(WORKSHOP_GLB),...readModels(PUBLIC_GLB)};
+    if(!models)models={...readModels(MEADOW_GLB),...readModels(WORKSHOP_GLB),...readModels(PUBLIC_GLB),...readModels(GEARWORKS_GLB)};
     return models;
   }
   function random(seed){
@@ -499,6 +499,8 @@ const Meadow = (() => {
         place('daisy',u,v,1.36);
       }
     }
+    // 海邊的老工廠不在地圖和 sites 裡,自己找位置(gearworks.js)
+    Gearworks.add({G,scene,mesh,m,nav:{sites,ok},spawn:spawn(m,ok),route,targets,tile});
     const flowers=[],reeds=[],rocks=[],fences=[],benches=[],lampPosts=[],boards=[];
     for(let i=0;i<576;i++){
       const [x,z]=world([i%24,Math.floor(i/24)]),[l,k]=m.cells[i];
@@ -755,10 +757,10 @@ const Meadow = (() => {
     const actions=el('<section class="mw-actions" hidden></section>',sc);
     const shortcuts=el('<div class="mw-shortcuts"></div>',sc);
     const craft=el('<button class="mw-craft">'+zh('手作棚')+'</button>',$('.vl-sites',sc));
-    const facilityLabels=targets.filter(q=>TownFacilities.name(q.k)||q.k==='eelhome'||q.resident).map(item=>{
+    const facilityLabels=targets.filter(q=>TownFacilities.name(q.k)||q.k==='eelhome'||q.resident||q.k==='gearworks'&&Gearworks.label()).map(item=>{
       const node=el('<button class="mw-facility"></button>',sc);
       node.dataset.destination=item.k;
-      node.innerHTML=zh(item.resident?TownResidents.title(item.k):item.k==='eelhome'?'雙鰻的家':TownFacilities.name(item.k));
+      node.innerHTML=zh(item.resident?TownResidents.title(item.k):item.k==='eelhome'?'雙鰻的家':item.k==='gearworks'?Gearworks.label():TownFacilities.name(item.k));
       if(item.resident)node.classList.add('mw-house');
       tap(node,()=>{
         approach(item,item.entry);
@@ -955,6 +957,7 @@ const Meadow = (() => {
         }else if(item.k==='resident')TownResidents.sayHello(item.residentId,residents.find(p=>p.id===item.residentId)?.zone);
         else if(item.resident)TownResidents.openHome(item.resident);
         else if(item.k==='eelhome')openEelHome();
+        else if(Gearworks.has(item.k))Gearworks.visit(item.k);
         else if(TownFacilities.name(item.k))TownFacilities.enter(item.k);
         else if(item.k==='clinic')Places.visit(item.k);else go(item.k,item.k==='workshop'?{from:'home'}:undefined);
       }:null;
@@ -1262,6 +1265,7 @@ const Meadow = (() => {
         node.style.left=(512+512*p.x)+'px';node.style.top=(384-384*p.y)+'px';
       }
       for(const rotor of w.rotors)rotor.rotation.z=-t*.56;
+      Gearworks.animate(t);
       for(const {field} of w.fields)field.animate(t);
       for(const p of w.moving)animateAnimal(p,dt);
       const waveMatrices=w.waves.instanceMatrix;
@@ -1348,7 +1352,7 @@ const Meadow = (() => {
       for(const o of objects)o.dispose();
       renderer.renderLists.dispose();
     }
-    KIT.stops.push(dispose);render(0);
+    KIT.stops.push(dispose);render(0);Gearworks.news();
     function swap(){
       [leader.a,buddy.a]=[buddy.a,leader.a];
       sc.dataset.activeEel=T.eel;
