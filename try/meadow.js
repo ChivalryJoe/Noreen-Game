@@ -500,7 +500,7 @@ const Meadow = (() => {
       }
     }
     // 海邊的老工廠不在地圖和 sites 裡,自己找位置(gearworks.js)
-    Gearworks.add({G,scene,mesh,m,nav:{sites,ok},spawn:spawn(m,ok),route,targets,tile});
+    Gearworks.add({G,scene,mesh,m,nav:{sites,ok},spawn:spawn(m,ok),route,targets,tile,y:(x,z)=>surface(m,x,z)});
     const flowers=[],reeds=[],rocks=[],fences=[],benches=[],lampPosts=[],boards=[];
     for(let i=0;i<576;i++){
       const [x,z]=world([i%24,Math.floor(i/24)]),[l,k]=m.cells[i];
@@ -1220,6 +1220,18 @@ const Meadow = (() => {
       }
       p.shade.position.set(p.x,y+.032,p.z);
     }
+    // 老工廠的傳送洞、玩具、小機器人(gearplay.js)要用到的東西
+    function jump(x,z){
+      leader.x=x;leader.z=z;path=[];visit=null;history.splice(0,history.length,[x,z]);trail.splice(0,trail.length,[x,z]);
+      [buddy.x,buddy.z]=[[x-1.6,z],[x+1.6,z],[x,z+1.6],[x,z-1.6]].find(p=>ok(...p))||[x,z];
+      for(const p of followers){p.x=x;p.z=z;}
+      dirty=true;
+    }
+    function refreshTargets(){
+      pickable.splice(0,pickable.length,...targets.map(q=>q.a));targetByObject.clear();
+      for(const q of targets)targetByObject.set(q.a,q);
+    }
+    function gearView(){return {sc,leader,ok,yaw,jump,refresh:refreshTargets,free:!path.length&&!visit};}
     function render(dt){
       t+=dt;
       move(dt);
@@ -1265,7 +1277,7 @@ const Meadow = (() => {
         node.style.left=(512+512*p.x)+'px';node.style.top=(384-384*p.y)+'px';
       }
       for(const rotor of w.rotors)rotor.rotation.z=-t*.56;
-      Gearworks.animate(t);
+      Gearworks.animate(t,gearView());
       for(const {field} of w.fields)field.animate(t);
       for(const p of w.moving)animateAnimal(p,dt);
       const waveMatrices=w.waves.instanceMatrix;
@@ -1352,7 +1364,7 @@ const Meadow = (() => {
       for(const o of objects)o.dispose();
       renderer.renderLists.dispose();
     }
-    KIT.stops.push(dispose);render(0);Gearworks.news();
+    KIT.stops.push(dispose);render(0);Gearworks.news(gearView());
     function swap(){
       [leader.a,buddy.a]=[buddy.a,leader.a];
       sc.dataset.activeEel=T.eel;

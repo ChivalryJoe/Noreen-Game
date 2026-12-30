@@ -31,20 +31,20 @@ const Gearworks = (() => {
     if (F[2]) { put('gw_mast', 2.75, 2.9, -.9); live.crane = put('gw_crane', 2.75, 3, -.9); } if (F[4]) put('gw_flags'); if (F[5]) { put('gw_tower', -1.4, 3.62, -.2, 1, n === 6 ? glow : mat); live.on = 1; }
     // 棧道:從岸上一塊一塊鋪到平台
     const [ex, ez] = s.entry, dx = s.x - ex, dz = s.z - ez, d = D(dx, dz), L = Math.max(0, d - 1.35), ang = Math.atan2(dx, dz); for (let i = 0; i * .36 < L; i++) { const u = (.25 + i * .36) / d; if (u < 1) K.tile(i % 2 ? 0xbd8053 : 0xd49a62, ex + dx * u, .06 + .16 * u, ez + dz * u, 1, .09, .33, ang); }
-    K.targets.push({ k: 'gearworks', a: root, entry: s.entry }, { k: 'gearworks-door', a: hatch, entry: s.entry });
+    K.targets.push({ k: 'gearworks', a: root, entry: s.entry }, { k: 'gearworks-door', a: hatch, entry: s.entry }); GearPlay.add(Object.assign({ entry: s.entry }, K));
   }
-  function animate(t) {
-    if (!live) return; const l = live; if (l.on) l.big.rotation.z = t * .5; if (l.small) l.small.rotation.z = l.on ? -t : -t * .4; if (l.crane) l.crane.rotation.y = Math.sin(t * .35) * 1.1 + .2;
+  function animate(t, W) {
+    GearPlay.animate(t, W); if (!live) return; const l = live; if (l.on) l.big.rotation.z = t * .5; if (l.small) l.small.rotation.z = l.on ? -t : -t * .4; if (l.crane) l.crane.rotation.y = Math.sin(t * .35) * 1.1 + .2;
     if (l.puffs) l.puffs.forEach((p, i) => { const u = (t * .22 + i / 4) % 1; p.position.set(1.5 + u * .7, 5.2 + u * 1.9, -.9); p.scale.setScalar(.14 + u * .36); p.material.opacity = .75 * (1 - u); });
   }
   // 回到小鎮時,說一次「遊戲廳也有了」和剛修好的地方
-  function news() {
-    const s = st(); if (!s.open) return; const n = fixed().filter(Boolean).length; if (s.open < 2 && s.told.open) { s.open = 2; saveNow(); toast('老工廠的「機關工廠」，在遊戲廳也玩得到了。', 4200); return; }
-    if (n > (s.fixed || 0)) { s.fixed = n; saveNow(); toast('老工廠的' + FIX[fixed().lastIndexOf(true)][0], 4200); SND.bell(); }
+  function news(W) {
+    GearPlay.open(W); const s = st(); if (!s.open || GearPlay.placing()) return; const n = fixed().filter(Boolean).length; if (s.open < 2 && s.told.open) { s.open = 2; saveNow(); toast('老工廠的「機關工廠」，在遊戲廳也玩得到了。', 4200); return; }
+    if (n > (s.fixed || 0)) { s.fixed = n; saveNow(); toast(opened() ? '機器全部修好，老工廠開張了！進去看看吧。' : '老工廠的' + FIX[fixed().lastIndexOf(true)][0], 4200); SND.bell(); }
   }
   const play = p => { T[p].from = 'home'; saveNow(); go(p); };
   async function enter() {
-    const s = st(); if (s.open) return play('hole');
+    const s = st(); if (opened()) return go('gwin'); if (s.open) return play('hole');
     if (await talk({ n: '老工廠' }, '海邊有一座老工廠，機器都停了。門沒有鎖，推一下就開了。', ['進去看看', '下次再來']) !== 0) return; s.open = 1; play('hole');
   }
   async function door() {
@@ -52,6 +52,6 @@ const Gearworks = (() => {
     if (!opened()) { SND.no(); toast(`一扇圓圓的鐵門，關得很緊。門上有六盞燈，亮了 ${n} 盞。`, 4200); return; }
     if (await talk({ n: '地下室的門' }, '六盞燈都亮了，門慢慢打開。門後面的樓梯一直往下，深處有一點光，一閃一閃的。', ['走下去看看', '下次再來']) !== 0) return; T.hole3d.open = 1; play('hole3d');
   }
-  const has = k => k === 'gearworks' || k === 'gearworks-door';
-  return { has, label: () => st().open ? '機關工廠' : null, visit: k => k === 'gearworks' ? enter() : door(), add, animate, news, spot, fixed, opened, see: () => live };
+  const has = k => k === 'gearworks' || k === 'gearworks-door' || GearPlay.has(k);
+  return { has, label: () => opened() ? '老工廠' : st().open ? '機關工廠' : null, visit: k => GearPlay.has(k) ? GearPlay.visit(k) : k === 'gearworks' ? enter() : door(), add, animate, news, spot, fixed, opened, see: () => live };
 })();
