@@ -434,7 +434,8 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
     page: 'hole3d', t: '深處的訊號', st: () => T.hole3d, LV: HOLE3D.LV, get CH() { return HOLE3D.CH; }, zone: HART.ZONE2, art: () => HART.deep(GM), pics: HART.pics,
     open: [['stairs', '地下室的門開了。門後面的樓梯一直往下，通到很深很深的海底。'], ['signal', '深處有一點光，一閃，一閃，又一閃。好像有人在打信號。'], ['rings', '這裡的牆，也有白色的地方。藍色和橘色的洞，在這裡一樣能用。'], ['team', '「我們下去看看，是誰在等我們！」']],
     story: [[['parts', '房間的角落，有幾個掉下來的零件。它們是從哪裡來的呢？'], ['signal', '遠遠的光，又閃了三下。這一次，近了一點。']],
-      [['wind', '大廳的風車轉起來了，暖暖的風一直吹到塔頂。'], ['far', '從塔頂往下看，遠遠的燈光又閃了三下。那裡好暗，什麼都看不到。']]],
+      [['wind', '大廳的風車轉起來了，暖暖的風一直吹到塔頂。'], ['far', '從塔頂往下看，遠遠的燈光又閃了三下。那裡好暗，什麼都看不到。']],
+      [['glow', '光一間一間照進去。牆上的玻璃珠全都亮了起來，像星星一樣。'], ['tiny', '房間的角落，有一排小小的桌子和椅子。是誰住在這裡呢？']]],
     gifts: [{ n: 2, t: '小花花紋的洞口', rim: 'flower' }, { n: 5, t: '探險帽', wear: { id: 'hole-hat', type: 'straw', n: '探險帽', c: ['#f2cf86', '#2f8fe8', '#ffffff'], pat: 'plain', deco: [], beads: [] } }, { n: 8, t: '齒輪花紋的洞口', rim: 'gear' },
       { n: 13, t: '深海領巾', wear: { id: 'hole-bandana', type: 'bandana', n: '深海領巾', c: ['#2f5f93', '#8fd3de', '#ffffff'], pat: 'dot', deco: [{ k: 'shell', c: '#ffd9c7' }], beads: [] } }, { n: 19, t: '太陽花紋的洞口', rim: 'sun' }, { n: 26, t: '信號鈴鐺', wear: { id: 'hole-bell', type: 'bell', n: '信號鈴鐺', c: ['#7fd0c0', '#ffffff', '#ffffff'], pat: 'plain', deco: [], beads: [] } }, { n: 34, t: '海膽花紋的洞口', rim: 'urchin' }]
   };
