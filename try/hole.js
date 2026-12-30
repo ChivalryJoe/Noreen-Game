@@ -38,7 +38,8 @@
     light: ['光', '光直直往前走，碰到箱子會停住。\n光也能穿過洞。\n照到接收器，門就會打開。', '']
   };
   const why = { small: '這面牆太窄，放不下這個洞。', see: '現在沒有鰻看得到那裡。', lap: '兩個洞不能疊在一起。' };
-  const needTell = i => i === 11 ? 'light' : HOLE.LV[i].tell || HOLE.LV[i].ring || 'base';
+  let mine = null;      // 自己設計的房間(gearroom.js):{ L 房間, name, ch 用哪一章的顏色, back(), won() }
+  const chap = () => mine ? mine.ch : HUI.chOf(GM, cur), needTell = i => mine ? 'base' : i === 11 ? 'light' : HOLE.LV[i].tell || HOLE.LV[i].ring || 'base';
   const bead = (k, c) => ({ k, c });
   const GM = {
     page: 'hole', t: '機關工廠', st: () => T.hole, LV: HOLE.LV, CH: HOLE.CH, zone: HART.ZONE, art: () => HART.factory(GM), pics: HART.pics,
@@ -56,18 +57,20 @@
   const PI = {}, petImg = k => PI[k] || (PI[k] = Object.assign(new Image(), { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(HUI.pet(k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="216" height="216" ')) }));
   let cur = null, lastZy = null, S, L, I, col, slow, acc, demo, busy, fx, C, U, OX, OY, back, time, stay, A, wind, step;
 
-  function room(sc, i) {
-    cur = i; L = HOLE.LV[i]; stay = 0;
-    sc.innerHTML = `<canvas class="ho-c"></canvas><div class="ho-top">${btn('選房間', 'w', P.list)}${btn('提示', '', P.bulb)}${btn('退一步', 'w', P.undo)}${btn('重來', 'w', P.again)}</div>
-      <div class="ho-b">${[['l', 10, '往左'], ['r', 106, '往右'], ['j', 202, '跳'], ['t', 298, '拿或放箱子'], ['w', 404, '換另一隻鰻'], ['s', 500, '慢動作'], ['b', 808, '開藍洞'], ['o', 914, '開橘洞']].map(([k, x, n]) => `<button class="ho-k" data-k="${k}" style="left:${x}px" aria-label="${n}">${k === 'b' || k === 'o' ? P.hole(k) : P[k] || ''}</button>`).join('')}<div class="ho-i"><span>${zh(`${HUI.noOf(GM, i)}　${L.t}`)}</span>${needTell(i) !== 'base' ? `<button aria-label="說明">${RING[needTell(i)] ? RING[needTell(i)] : sv(100, 44, '<circle cx="18" cy="22" r="9" fill="#ffe48a"/><path d="M32 22 H88 M80 14 L89 22 L80 30" stroke="#eab13a" stroke-width="5"/>')}</button>` : ''}</div></div>`;
-    C = $('.ho-c', sc); U = Math.min((VW - 8) / L.map[0].length, VH / L.map.length); OX = (VW - U * L.map[0].length) / 2; OY = (VH - U * L.map.length) / 2; const q = Math.min(2.5, (window.devicePixelRatio || 1) * SC); C.width = VW * q; C.height = VH * q; C.q = q;
-    restart(); paintBack(); HUI.music(HUI.chOf(GM, i), C);
-    const T4 = $$('.ho-top .bt', sc); tap(T4[0], () => { SND.pop(); go('hole', -1); }); tap(T4[1], () => { SND.pop(); hint(sc); }); tap(T4[2], () => { if (busy) return; stopDemo(); if (S.undo()) { SND.soft(); fx = []; } else SND.no(); }); tap(T4[3], () => { if (busy) return; SND.soft(); restart(); });
+  function room(sc, i, X) {
+    mine = X || null; cur = X ? null : i; L = X ? X.L : HOLE.LV[i]; stay = 0;
+    sc.innerHTML = `<canvas class="ho-c"></canvas><div class="ho-top">${btn(X ? '回去' : '選房間', 'w', P.list)}${X ? '<button hidden></button>' : btn('提示', '', P.bulb)}${btn('退一步', 'w', P.undo)}${btn('重來', 'w', P.again)}</div>
+      <div class="ho-b">${[['l', 10, '往左'], ['r', 106, '往右'], ['j', 202, '跳'], ['t', 298, '拿或放箱子'], ['w', 404, '換另一隻鰻'], ['s', 500, '慢動作'], ['b', 808, '開藍洞'], ['o', 914, '開橘洞']].map(([k, x, n]) => `<button class="ho-k" data-k="${k}" style="left:${x}px" aria-label="${n}">${k === 'b' || k === 'o' ? P.hole(k) : P[k] || ''}</button>`).join('')}<div class="ho-i"><span>${zh(X ? X.name : `${HUI.noOf(GM, i)}　${L.t}`)}</span>${needTell(i) !== 'base' ? `<button aria-label="說明">${RING[needTell(i)] ? RING[needTell(i)] : sv(100, 44, '<circle cx="18" cy="22" r="9" fill="#ffe48a"/><path d="M32 22 H88 M80 14 L89 22 L80 30" stroke="#eab13a" stroke-width="5"/>')}</button>` : ''}</div></div>`;
+    fit($('.ho-c', sc)); restart(); paintBack(); HUI.music(chap(), C);
+    const T4 = $$('.ho-top button', sc); tap(T4[0], () => { SND.pop(); if (X) X.back(); else go('hole', -1); }); tap(T4[1], () => { SND.pop(); hint(sc); }); tap(T4[2], () => { if (busy) return; stopDemo(); if (S.undo()) { SND.soft(); fx = []; } else SND.no(); }); tap(T4[3], () => { if (busy) return; SND.soft(); restart(); });
     $$('.ho-k', sc).forEach(b => { const k = b.dataset.k; if ('lrj'.includes(k)) drag(b, { down() { stopDemo(); I[k] = 1; if (k === 'j') I.q = 1; b.classList.add('on'); }, up() { I[k] = 0; b.classList.remove('on'); } }); else drag(b, { down() { press(k); } }); });
     const info = $('.ho-i button', sc); if (info) tap(info, () => { SND.pop(); tell(needTell(i)); });
     drag(C, { down(x, y) { touch((x - OX) / U, (y - 64 - OY) / U); } });
     loop(frame, C); keys(sc); const n = needTell(i); if (!T.hole.seen[n]) tell(n);
   }
+  function fit(c) { C = c; U = Math.min((VW - 8) / L.map[0].length, VH / L.map.length); OX = (VW - U * L.map[0].length) / 2; OY = (VH - U * L.map.length) / 2; const q = Math.min(2.5, (window.devicePixelRatio || 1) * SC); C.width = VW * q; C.height = VH * q; C.q = q; }
+  // 設計房間時用:把 L 畫成一張不會動的圖,回傳格子的位置
+  function peek(c, l, ch) { mine = { ch }; cur = null; L = l; fit(c); S = HOLE.make(L); fx = []; time = 0; slow = false; A = {}; S.B.forEach(b => { A[b.id] = { sq: 0, st: 0, step: 0, tilt: 0 }; }); paintBack(); draw(); return { U, OX, OY: OY + 64 }; }
   function restart() { S = HOLE.make(L); I = {}; col = 'b'; slow = false; acc = 0; demo = null; busy = false; fx = []; time = 0; wind = 0; A = {}; S.B.forEach(b => { A[b.id] = { sq: 0, sv: 0, st: 0, step: 0, tilt: 0, gnd: true, vd: 0 }; }); HUI.quiet(); mark(); }
   const stopDemo = () => { demo = null; };
   function mark() { const sc = $('.pg-hole'); $$('.ho-k', sc).forEach(b => { const k = b.dataset.k; if (k === 'b' || k === 'o') b.classList.toggle('on', col === k); if (k === 's') b.classList.toggle('on', slow); if (k === 'w' && b.v !== S.cur) { b.v = S.cur; b.innerHTML = `<div style="width:50px;height:78px">${eelPic(S.cur === 'a' ? 'b' : 'a', { wear: {} })}</div>`; } }); }
@@ -92,7 +95,7 @@
   }
 
   async function done() {
-    busy = true; I = {}; HUI.layer(5); SND.ok(); ['a', 'b'].forEach(k => { const b = S.get(k); puff(OX + b.x * U, 64 + OY + b.y * U, ICN.star); }); const c = C, i = cur; await wait(1100); if (c.isConnected) HUI.won(GM, i, restart);
+    busy = true; I = {}; HUI.layer(5); SND.ok(); ['a', 'b'].forEach(k => { const b = S.get(k); puff(OX + b.x * U, 64 + OY + b.y * U, ICN.star); }); const c = C, i = cur; await wait(1100); if (c.isConnected) { if (mine) mine.won(restart); else HUI.won(GM, i, restart); }
   }
 
   /* ---------- 每一格畫面 ---------- */
@@ -112,7 +115,7 @@
   const at0 = (g, q) => g.setTransform(q * U, 0, 0, q * U, q * OX, q * OY);
 
   // 不會動的部分只畫一次
-  function paintBack() { back = document.createElement('canvas'); back.width = C.width; back.height = C.height; const g = back.getContext('2d'), k = HUI.chOf(GM, cur); g.fillStyle = HART.THEME[k].dark; g.fillRect(0, 0, back.width, back.height); at0(g, C.q); back.deco = HART.room(g, S.P, L, k, cur + 1); }
+  function paintBack() { back = document.createElement('canvas'); back.width = C.width; back.height = C.height; const g = back.getContext('2d'), k = chap(); g.fillStyle = HART.THEME[k].dark; g.fillRect(0, 0, back.width, back.height); at0(g, C.q); back.deco = HART.room(g, S.P, L, k, cur + 1); }
 
   /* 鰻的動作:只是畫面,不影響物理。走路輕輕搖、跳起來拉長、落地壓扁、飛很快時往前傾;飛很快有風和線,落地有灰塵 */
   function feel(dt) {
@@ -194,6 +197,6 @@
   PAGE.hole = {
     t: '機關工廠', back: () => go(T.hole.from || 'hall'), init() { HUI.init('hole'); },
     open(sc, i) { sc.classList.add('gm'); if (i == null && cur != null && lastZy !== null && lastZy !== T.zy) i = cur; lastZy = T.zy; if (i >= 0) room(sc, i); else { cur = null; HUI.menu(sc, GM); } },      // 換注音時留在原來的房間
-    G: GM, see: () => ({ S, U, OX, OY: OY + 64, col, slow, demo: !!demo })      // 測試用:目前的狀態和格子位置
+    room, peek, G: GM, see: () => ({ S, U, OX, OY: OY + 64, col, slow, demo: !!demo })      // 測試用:目前的狀態和格子位置
   };
 })();
