@@ -41,6 +41,12 @@ const HART = (() => {
     tower: () => PIC(sky('#cfe6f3', '#fbeccb') + `<path d="M350 306 V0 M550 306 V0" stroke-width="8"/><rect x="354" y="0" width="192" height="306" fill="#8fb4c6" stroke="none" opacity=".55"/><path d="M450 40 V120 M428 96 L450 124 L472 96 M400 20 V70 M500 20 V70" stroke-width="7" stroke="#4d7f9c"/>${gear(190, 120, 62, '#e2b766', 10)}${gear(284, 198, 30, '#c9d7de', 8)}` + floor() + `${ring(450, 306, 62, 15, '#2f8fe8')}${eel('a', 640, 312, 170, { flip: 1 })}${eel('b', 750, 312, 165, { flip: 1 })}`)
   };
 
+  const crate = (x, y, s) => `<g transform="translate(${x} ${y})"><rect x="${-s / 2}" y="${-s}" width="${s}" height="${s}" rx="${s * .1}" fill="#e2ab66"/><path d="M${-s * .36} ${-s * .86} H${s * .36} V${-s * .14} H${-s * .36}Z M${-s * .36} ${-s * .86} L${s * .36} ${-s * .14} M${s * .36} ${-s * .86} L${-s * .36} ${-s * .14}" stroke-width="2.4"/></g>`, beltP = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="30" rx="15" fill="#6d7788"/>${Array.from({ length: Math.floor(w / 46) }, (_, i) => `<circle cx="${x + 24 + i * 46}" cy="${y + 15}" r="8" fill="#d6dbe2"/>`).join('')}`, puffP = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="none" opacity=".92"/>`;
+  Object.assign(pics, {
+    steam: () => PIC(sky('#bfe3f2', '#fff0cc') + `<path d="M0 300 L170 214 L340 300Z M330 300 L520 196 L710 300Z" fill="#d99a72"/><path d="M590 300 V120 H680 V300Z" fill="#c97a58"/><path d="M580 120 H690" stroke-width="11"/>${puffP(640, 86, 30) + puffP(676, 60, 38) + puffP(726, 40, 46) + puffP(790, 28, 54)}<path d="M0 298 H900 V360 H0Z" fill="#b98f78"/><path d="M196 300 Q180 220 236 150 M424 300 Q410 200 380 130" stroke="#fff" stroke-width="6" stroke-dasharray="4 16"/>${eel('a', 262, 176, 130, { mood: 'happy', r: 14 })}${eel('b', 384, 144, 126, { mood: 'happy', r: -8 })}`),
+    belt: () => PIC(sky('#fbe6c6', '#f6efdc') + win(60, 1) + win(748, 1) + floor('#a1816b') + `${beltP(120, 250, 660)}${crate(240, 250, 84)}${crate(420, 250, 64)}${crate(620, 250, 92)}${gear(450, 66, 46, '#e2b766', 10)}<path d="M300 330 H380 M368 320 L382 330 L368 340" stroke-width="6"/>${eel('a', 52, 312, 170)}${eel('b', 846, 312, 166, { flip: 1 })}`)
+  });
+
   /* ---------- 房間:背景和牆只畫一次(座標單位是格) ---------- */
   const THEME = [
     { sky: ['#cfe9ec', '#f6efd6'], wall: '#7c8f94', dark: '#61747b', line: '#3d4c53', moss: '#79b884', far: '#9fc3c6' },

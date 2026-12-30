@@ -32,7 +32,7 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'try/workshop_finish.js?v=2', 'try/workshop.js?v=5', 'try/town.js?v=3', 'try/clinic_data.js?v=1',
   'try/clinic.js?v=3', 'try/clinic3d.js?v=2',
   'try/hall.js?v=1', 'try/lab_rule.js?v=1', 'try/lab.js?v=1', 'try/goo.js?v=1',
-  'try/goo_ui.js?v=1', 'try/hole_ui.js?v=2', 'try/hole_art.js?v=2', 'try/hole_lv.js?v=2', 'try/hole_rooms.js?v=1', 'try/hole.js?v=3', 'try/hole3d.js?v=2', 'try/hole3d_rooms.js?v=1',
+  'try/goo_ui.js?v=1', 'try/hole_ui.js?v=3', 'try/hole_art.js?v=3', 'try/hole_lv.js?v=3', 'try/hole_rooms.js?v=2', 'try/hole.js?v=4', 'try/hole3d.js?v=3', 'try/hole3d_rooms.js?v=2',
   'try/img/eel_a.webp', 'try/img/eel_a_eat.webp', 'try/img/eel_a_happy.webp', 'try/img/eel_a_sway.webp', 'try/img/eel_a_yawn.webp',
   'try/img/eel_b.webp', 'try/img/eel_b_eat.webp', 'try/img/eel_b_happy.webp', 'try/img/eel_b_sway.webp', 'try/img/eel_b_yawn.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });

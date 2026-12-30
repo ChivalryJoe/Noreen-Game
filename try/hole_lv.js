@@ -38,6 +38,7 @@ const HOLE = (() => {
      btn:[代號, x, y, 寬, 朝向, 要多重];gate:[代號, x, y, 寬, 高, 往哪邊收];beam:[x, y, 方向];eye(光的接收器):[代號, x, y, 朝向];ex:多的半格牆 [x, y, 寬, 高]。門的代號和開關一樣就連在一起
      hint:[看哪裡, 想什麼, 第一步];at:看哪裡要圈起來的地方 [x, y, 半徑];demo:參考解的前幾步拿來示範
      sol 參考解、bad 直覺錯解,寫法看 play()
+     jet 噴氣口:[x, y, 方向, 噴幾秒, 停幾秒, 從第幾秒開始](不寫秒數就一直噴);fan 風車:[代號, x, y, 朝向],蒸氣吹到會轉,停了再轉 3 秒,轉著門就開。tell 第一次進來要看的說明(hole.js 的 TELL)
      祕密(不影響過關):egg 彩蛋 [x, y, 哪一種小動物],碰到就拿到;feat 成就 { n 名字, ok(S, m) 每一步問一次做到了沒,m 是可以記東西的地方(退一步會還原) }
      say 第一次過關後給的謎語;eggSol、featSol 拿到祕密的步驟(測試用) */
   const LV = [
@@ -129,7 +130,7 @@ const HOLE = (() => {
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v)), right = dn => [dn[1], dn[0] ? -dn[0] : 0];      // right:以「下面」為準的右手邊
 
   function make(L) {
-    const P = parse(L), ring = L.ring, PL = typeof planck !== 'undefined' ? planck : require('../vendor/planck.min.js'), S = { L, P, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, beams: [], ev: [], hist: [], won: false, egg: false, feat: false, m: {}, passN: 0, jb: 0, jl: false, keep: null, said: -999 };
+    const P = parse(L), ring = L.ring, PL = typeof planck !== 'undefined' ? planck : require('../vendor/planck.min.js'), S = { L, P, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, beams: [], jets: [], fan: {}, ev: [], hist: [], won: false, egg: false, feat: false, m: {}, passN: 0, jb: 0, jl: false, keep: null, said: -999 };
     let pw, ter, hard;
     const V = (x, y) => new PL.Vec2(x, y), R = (r, o) => Object.assign({ shape: new PL.Box((r[2] - r[0]) / 2, (r[3] - r[1]) / 2, V((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), 0), friction: 1 }, o);
     const get = id => S.B.find(b => b.id === id), open = () => S.holes.b && S.holes.o, tun = h => { const w = h.w / 2; return h.n[0] ? [h.n[0] > 0 ? h.x - 1 : h.x, h.y - w, h.n[0] > 0 ? h.x : h.x + 1, h.y + w] : [h.x - w, h.n[1] > 0 ? h.y - 1 : h.y, h.x + w, h.n[1] > 0 ? h.y : h.y + 1]; };
@@ -151,8 +152,8 @@ const HOLE = (() => {
     function world() { pw = new PL.World({ gravity: V(0, 0) }); ter = null; S.gates.forEach(g => { g.pb = null; gateFix(g); }); wall(); S.B.forEach(mkBody); }
 
     /* 存一份、放回去(退一步用) */
-    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink'], snap = () => JSON.stringify({ t: S.t, m: S.m, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open) });
-    function load(s) { const d = JSON.parse(s); S.t = d.t; S.m = d.m; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.won = false; S.jb = 0; S.keep = null; S.said = -999; world(); sense(); }
+    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink'], snap = () => JSON.stringify({ t: S.t, m: S.m, fan: S.fan, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open) });
+    function load(s) { const d = JSON.parse(s); S.t = d.t; S.m = d.m; S.fan = d.fan || {}; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.won = false; S.jb = 0; S.keep = null; S.said = -999; world(); sense(); }
     const mark = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); };
     S.undo = () => { if (!S.hist.length) return false; load(S.hist.pop()); return true; };
     S.snap = snap; S.load = load;
@@ -188,14 +189,18 @@ const HOLE = (() => {
     /* 開關、光、門 */
     function sense() {
       const on = {}; (L.btn || []).forEach(q => { const [id, x, y, w, n, need] = q, z = n[1] ? [x, Math.min(y, y + n[1] * .12), x + w, Math.max(y, y + n[1] * .12)] : [Math.min(y, 0), 0, 0, 0], ok = b => !b.held && dot(b.dn, n) < -.5, L1 = S.B.filter(b => ok(b) && hit(rect(b), z)), up = S.B.filter(b => ok(b) && !L1.includes(b) && L1.some(c => hit(rect(b, .05), rect(c)) && (b.x - c.x) * n[0] + (b.y - c.y) * n[1] > .3)), all = L1.concat(up); all.slice().forEach(b => { if (b.hold) all.push(get(b.hold)); }); S.load[id] = all.reduce((s, b) => s + RULE.kg(b.kind, b.k), 0) / need; if (RULE.pressed(need, all)) on[id] = true; });
-      S.beams = (L.beam || []).map(([x, y, d]) => { const pts = [], block = P.opq.concat(shut(), S.B.filter(b => b.kind === 'box' && !b.held).map(b => rect(b))); d = d.slice();
-        for (let i = 0; i < 8; i++) {
-          let q = 1; const far = 60, x1 = x + d[0] * far, y1 = y + d[1] * far; block.concat([[-4, -4, P.W + 4, 0], [-4, P.H, P.W + 4, P.H + 4], [-4, 0, 0, P.H], [P.W, 0, P.W + 4, P.H]]).forEach(r => { q = Math.min(q, seg(x + d[0] * .01, y + d[1] * .01, x1, y1, r)); }); const ex = x + d[0] * far * q, ey = y + d[1] * far * q; pts.push([x, y, ex, ey]);
-          (L.eye || []).forEach(([id, a, b, n]) => { if (dot(n, d) < -.5 && Math.hypot(a - ex, b - ey) < .5) on[id] = true; });
-          const h = open() && ['b', 'o'].map(c => S.holes[c]).find(h => dot(h.n, d) < -.5 && Math.abs((ex - h.x) * h.n[0] + (ey - h.y) * h.n[1]) < .05 && Math.abs(h.n[0] ? ey - h.y : ex - h.x) < h.w / 2 - .02); if (!h) break; const g = S.holes[RULE.other(h.c)], m = turn(h.n, g.n), l = mul(m, h.n[0] ? 0 : ex - h.x, h.n[0] ? ey - h.y : 0); x = g.x + l[0] * g.w / h.w; y = g.y + l[1] * g.w / h.w; d = g.n.slice();
-        } return pts; });
+      const wallB = P.opq.concat(shut()), boxB = S.B.filter(b => b.kind === 'box' && !b.held).map(b => rect(b));
+      S.beams = (L.beam || []).map(([x, y, d]) => trace(x, y, d, wallB.concat(boxB), L.eye, id => { on[id] = true; }));
+      S.jets = (L.jet || []).map(([x, y, d, ...c]) => { const p = trace(x, y, d, wallB.concat(P.glass), blow(c) && L.fan, id => { S.fan[id] = 360; }); p.on = blow(c); p.soon = !p.on && blow(c, .7); return p; }); for (const id in S.fan) if (S.fan[id] > 0) on[id] = true;
       S.on = on;
     }
+    const blow = ([on, off, ph = 0], ahead = 0) => !off || (S.t * DT + ph + ahead) % (on + off) < on;      // 蒸氣噴 on 秒、停 off 秒;沒寫就一直噴
+    function trace(x, y, d, block, eyes, lit) { const pts = []; d = d.slice(); block = block.concat([[-4, -4, P.W + 4, 0], [-4, P.H, P.W + 4, P.H + 4], [-4, 0, 0, P.H], [P.W, 0, P.W + 4, P.H]]);      // 光和蒸氣:直直走,碰到洞就從另一邊出來
+        for (let i = 0; i < 8; i++) {
+          let q = 1; const far = 60, x1 = x + d[0] * far, y1 = y + d[1] * far; block.forEach(r => { q = Math.min(q, seg(x + d[0] * .01, y + d[1] * .01, x1, y1, r)); }); const ex = x + d[0] * far * q, ey = y + d[1] * far * q; pts.push([x, y, ex, ey]);
+          (eyes || []).forEach(([id, a, b, n]) => { if (dot(n, d) < -.5 && Math.hypot(a - ex, b - ey) < .5) lit(id); });
+          const h = open() && ['b', 'o'].map(c => S.holes[c]).find(h => dot(h.n, d) < -.5 && Math.abs((ex - h.x) * h.n[0] + (ey - h.y) * h.n[1]) < .05 && Math.abs(h.n[0] ? ey - h.y : ex - h.x) < h.w / 2 - .02); if (!h) break; const g = S.holes[RULE.other(h.c)], m = turn(h.n, g.n), l = mul(m, h.n[0] ? 0 : ex - h.x, h.n[0] ? ey - h.y : 0); x = g.x + l[0] * g.w / h.w; y = g.y + l[1] * g.w / h.w; d = g.n.slice();
+        } return pts; }
     function moveGates() { S.gates.forEach(g => { const to = S.on[g.id] ? 1 : 0; if (g.open === to) return; const was = g.open; g.open = clampN(g.open + (to ? 4 : -4) * DT, 0, 1); if (!to && S.B.some(b => !b.held && (b.kind === 'eel' ? hit(rect(b), box4(g.r), .02) : hit(rect(b), gateR(g), .02)))) { g.open = was; S.B.forEach(b => { if (b.kind === 'eel' && g.dir === 'u' && hit(rect(b), box4(g.r), .02)) b.shove = b.x < g.r[0] + g.r[2] / 2 ? -7 : 7; }); return; } gateFix(g); }); }      // 門關到一半碰到箱子就停住;鰻會被輕輕推到旁邊,不能幫忙擋門
 
     /* 這個東西能不能進這個洞,不能就回傳原因:大小到底了、剛從這裡出來(重力環的膜)、出口前面放不下,都不行。穿不過去時洞口像牆一樣硬 */
@@ -209,7 +214,7 @@ const HOLE = (() => {
 
     /* 走一步。I = { l, r, j }:目前控制的鰻往左、往右(牆上的鰻是往上、往下)、跳 */
     S.step = (I = {}) => {
-      S.t++; sense(); moveGates(); if (I.j && !S.jl) S.jb = 15; S.jl = !!I.j; if (S.jb) S.jb--; const raw = (I.r ? 1 : 0) - (I.l ? 1 : 0); if (S.keep && S.keep.raw !== raw) S.keep = null; S.raw = raw;
+      S.t++; for (const k in S.fan) if (S.fan[k] > 0) S.fan[k]--; sense(); moveGates(); if (I.j && !S.jl) S.jb = 15; S.jl = !!I.j; if (S.jb) S.jb--; const raw = (I.r ? 1 : 0) - (I.l ? 1 : 0); if (S.keep && S.keep.raw !== raw) S.keep = null; S.raw = raw;
       for (const b of S.B) {
         if (b.held) continue; const s = sizeOf(b), t = right(b.dn), eel = b.kind === 'eel', me = b.id === S.cur, sr = b.dn[1] ? [1, 0] : [0, 1], dir = eel && me ? S.keep ? S.keep.dir : raw * dot(sr, t) : 0;
         let vt = b.vx * t[0] + b.vy * t[1], vd = b.vx * b.dn[0] + b.vy * b.dn[1]; const float = b.out && RULE.film(ring), oh = b.out && S.holes[b.out];
@@ -237,9 +242,17 @@ const HOLE = (() => {
       }
       S.B.forEach(e => { if (!e.hold) return; const c = get(e.hold), u = sizeOf(e) / 2 + sizeOf(c) * .28; c.x = e.x - e.dn[0] * u; c.y = e.y - e.dn[1] * u; c.dn = e.dn; });
       const at = {}; S.B.forEach(b => { if (b.kind === 'eel') at[b.id] = b.gnd && P.exits.some(z => (!z.who || z.who === b.id) && b.x > z.r[0] && b.x < z.r[2] && b.y > z.r[1] && b.y < z.r[3]); }); S.at = at; if (!S.won && RULE.won(at)) { S.won = true; S.ev.push(['won']); }
+      if (risky && danger()) return;
       if (L.egg && !S.egg && S.B.some(b => b.kind === 'eel' && Math.hypot(b.x - L.egg[0], b.y - L.egg[1]) < sizeOf(b) / 2 + .3)) { S.egg = true; S.ev.push(['egg']); }
       if (L.feat && !S.feat && L.feat.ok && L.feat.ok(S, S.m)) { S.feat = true; S.ev.push(['feat']); }
     };
+    /* 陷阱:鰻碰到,整間重來(退一步會回到碰到之前最後站穩的時候);箱子碰到,回原位。zones = 現在會傷人的長方形,all = 連停著的時候也算 */
+    const risky = !!L.jet, wideR = ([x, y, X, Y], g) => [Math.min(x, X) - (x === X ? g : 0), Math.min(y, Y) - (y === Y ? g : 0), Math.max(x, X) + (x === X ? g : 0), Math.max(y, Y) + (y === Y ? g : 0)];
+    const zones = all => S.jets.filter(j => all || j.on).flatMap(j => j.map(q => wideR(q.map((v, i) => Math.abs(v - q[(i + 2) % 4]) < 1e-6 ? q[i % 2] : v), .28)));
+    function danger() {
+      const Z = zones(); for (const b of S.B) { if (b.held || !Z.some(r => hit(rect(b, -.06), r))) continue; if (b.kind === 'box') { back(b); continue; } const s = S.good, h = S.hist; load(S.first); S.hist = s ? h.concat(s) : h; S.good = null; S.ev = [['trap', b.id]]; return true; }
+      if (S.t % 12 === 0 && S.B.every(b => b.kind !== 'eel' || b.gnd && !b.out && b.safe && !zones(1).some(r => hit(rect(b, .5), r)))) S.good = snap(); return false;
+    }
     function through(b) {
       if (b.out) { const h = S.holes[b.out]; if (dist(b, h) >= sizeOf(b) / 2 + .01 || Math.abs(side(b, h)) > h.w / 2) { if (RULE.film(ring)) b.film = b.out; b.out = null; } }
       if (b.film) { const h = S.holes[b.film]; if (Math.abs(side(b, h)) >= h.w / 2 + sizeOf(b) / 2 - .05) b.film = null; }
@@ -257,12 +270,12 @@ const HOLE = (() => {
 
     S.gates = (L.gate || []).map(([id, x, y, w, h, dir]) => ({ id, r: [x, y, w, h], dir, open: 0 }));
     S.B = P.start.map(b => Object.assign({ vx: 0, vy: 0, k: 1, dn: [0, 1], f: b.id === 'b' && L.map[0].length / 2 < b.x ? -1 : 1, ang: 0, out: null, film: null, lid: { b: false, o: false }, hold: null, held: null, gnd: false, home: { x: b.x, y: b.y, k: 1, dn: [0, 1] } }, b));
-    S.get = get; S.sees = sees; S.rect = rect; S.size = sizeOf; S.gateR = gateR; world(); sense(); return S;
+    S.get = get; S.sees = sees; S.rect = rect; S.size = sizeOf; S.gateR = gateR; world(); sense(); S.first = snap(); return S;
   }
 
   /* ===== 4. 照著步驟自己玩(測試重播、提示示範用) =====
      o 顏色 x y 開洞;w 換另一隻;x 位置 走到那裡(xj 邊跳邊走);p 方向 走到穿過洞;push 方向 把箱子推進洞;d 方向 秒 一直走;j 方向 秒 邊跳邊走;t 拿或放;f 方向 轉身;put 位置 走到能把箱子放在那裡再放
-     s 秒 等;near 走到箱子旁邊;hop 方向 跳進高一格的洞;fall 掉到地板洞上方;land 飛完落地;rest 停下來;far 位置 飛過那裡 */
+     s 秒 等;near 走到箱子旁邊;hop 方向 跳進高一格的洞;fall 掉到地板洞上方;land 飛完落地;rest 停下來;far 位置 飛過那裡;calm 等蒸氣剛停 */
   function play(S, steps) {
     let i = 0, n = 0, q = null, seen = 0; const bad = [], e = () => S.get(S.cur), key = d => d === 'l' ? { l: 1 } : { r: 1 }, ax = () => e().dn[1] ? e().x : e().y;
     const go = (x, j, tol = .12) => { const d = x - ax(); if (Math.abs(d) < tol) return null; return Object.assign(d < 0 ? { l: 1 } : { r: 1 }, j ? { j: n % 40 < 20 } : {}); };
@@ -272,7 +285,7 @@ const HOLE = (() => {
       if (c === 'o') { const w = S.tap(a, b, d); if (w) bad.push(i + ':' + w); end = true; } else if (c === 'w') { S.swap(); end = true; } else if (c === 't') { if (!S.take()) bad.push(i + ':take'); end = true; } else if (c === 's') end = sec >= a; else if (c === 'd') { I = key(a); end = sec >= b; } else if (c === 'j') { I = Object.assign(key(a), { j: n % 40 < 20 }); end = sec >= b; } else if (c === 'f') { I = key(a); end = n >= 2; }
       else if (c === 'x' || c === 'xj') { const g = go(a, c === 'xj'); if (g) I = g; else end = true; } else if (c === 'push') { I = key(a); end = S.passN > q; } else if (c === 'p') { I = key(a); end = S.passN > q && !e().out; } else if (c === 'hop') { I = Object.assign(key(a), { j: n % 80 < 20 }); end = S.passN > q && !e().out; }
       else if (c === 'near') { const k = S.B.find(o => o.kind === 'box'), g = go(k.x, false, .95); if (S.grabbable()) end = true; else I = g || {}; } else if (c === 'put') { const g = go(a - e().f * .94, false, .15); if (g && n < 200) I = {}; if (n > 5) { if (!S.take()) bad.push(i + ':put'); end = true; } }
-      else if (c === 'fall') end = e().vy > 6 && e().y > 5; else if (c === 'land') { if (Math.abs(e().vx) > 10) seen = 1; end = seen && e().gnd && Math.abs(e().vx) < .5; } else if (c === 'rest') { if (Math.hypot(e().vx, e().vy) > 10) seen = 1; end = seen && e().gnd; } else if (c === 'far') end = e().x > a;
+      else if (c === 'fall') end = e().vy > 6 && e().y > 5; else if (c === 'land') { if (Math.abs(e().vx) > 10) seen = 1; end = seen && e().gnd && Math.abs(e().vx) < .5; } else if (c === 'rest') { if (Math.hypot(e().vx, e().vy) > 10) seen = 1; end = seen && e().gnd; } else if (c === 'far') end = e().x > a; else if (c === 'calm') { if (S.jets.some(j => j.on)) seen = 1; end = seen && !S.jets.some(j => j.on); }
       S.step(I); n++; if (end || sec > 7) { if (!end) bad.push(i + ':time'); i++; n = 0; } return true;
     } };
   }
