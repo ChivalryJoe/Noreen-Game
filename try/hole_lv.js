@@ -41,6 +41,7 @@ const HOLE = (() => {
      jet 噴氣口:[x, y, 方向, 噴幾秒, 停幾秒, 從第幾秒開始](不寫秒數就一直噴);fan 風車:[代號, x, y, 朝向],蒸氣吹到會轉,停了再轉 3 秒,轉著門就開。tell 第一次進來要看的說明(hole.js 的 TELL)
      belt 傳送帶:[x, y(帶子的面), 寬, 速度(正的往右), 代號, 關著時的速度],沒有代號就一直動;ball 滾球:[x, 底部 y, 速度](沒有速度就停著),重 4
      weak 會垮的木板:[x, y(木板的面), 寬, 多重會垮],一裂開,.35 秒後一定垮(跳開也沒用),不會自己修好;垮掉以後鰻掉進深坑,整間重來
+     goo 黏黏牆:[x, y, 多長, 朝向],牆或天花板,碰到就黏住;往外走、按跳就放手,黏在天花板上可以慢慢往旁邊爬
      祕密(不影響過關):egg 彩蛋 [x, y, 哪一種小動物],碰到就拿到;feat 成就 { n 名字, ok(S, m) 每一步問一次做到了沒,m 是可以記東西的地方(退一步會還原) }
      say 第一次過關後給的謎語;eggSol、featSol 拿到祕密的步驟(測試用) */
   const LV = [
@@ -142,7 +143,7 @@ const HOLE = (() => {
     function mask(b) { let m = 1 | CAT.box; if (b.kind !== 'eel') m |= CAT.eel; for (const c of ['b', 'o']) if (b.lid[c]) m |= CAT[c]; return m; }
     function fix(b) {      // 重做這個東西的碰撞形狀(大小變了,或哪個洞擋住它變了)
       let f; while (f = b.pb.getFixtureList()) b.pb.destroyFixture(f); const s = sizeOf(b) / 2, c = s * .1, p = [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]];
-      b.pb.createFixture({ shape: new PL.Polygon(p.map(q => V(q[0], q[1]))), density: RULE.kg(b.kind, b.k) * (b.sink ? 60 : 1) / (4 * s * s), friction: b.kind !== 'box' || b.sink ? 0 : b.k > 1 ? 9 : b.grip ? 400 : .4, filterCategoryBits: CAT[b.kind], filterMaskBits: mask(b) });
+      b.pb.createFixture({ shape: new PL.Polygon(p.map(q => V(q[0], q[1]))), density: RULE.kg(b.kind, b.k) * (b.sink ? 60 : b.kind === 'box' && b.rest ? 400 : 1) / (4 * s * s), friction: b.kind !== 'box' || b.sink ? 0 : b.grip ? 400 : b.k > 1 ? 9 : .4, filterCategoryBits: CAT[b.kind], filterMaskBits: mask(b) });
     }
     function mkBody(b) { b.pb = pw.createBody({ type: 'dynamic', position: V(b.x, b.y), fixedRotation: true, allowSleep: false }); fix(b); b.pb.setLinearVelocity(V(b.vx, b.vy)); if (b.held) b.pb.setActive(false); }
     function wall() {      // 牆:開著的洞挖掉一格深;蓋子只擋「不能穿過去」的東西
@@ -157,7 +158,7 @@ const HOLE = (() => {
     function world() { pw = new PL.World({ gravity: V(0, 0) }); ter = null; S.gates.forEach(g => { g.pb = null; gateFix(g); }); S.weak.forEach(w => { w.pb = null; weakFix(w); }); wall(); S.B.forEach(mkBody); }
 
     /* 存一份、放回去(退一步用) */
-    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink', 'rest'], snap = () => JSON.stringify({ t: S.t, m: S.m, fan: S.fan, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open), weak: S.weak.map(w => [w.t, w.gone]) });
+    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink', 'rest', 'goo', 'off'], snap = () => JSON.stringify({ t: S.t, m: S.m, fan: S.fan, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open), weak: S.weak.map(w => [w.t, w.gone]) });
     function load(s) { const d = JSON.parse(s); S.t = d.t; S.m = d.m; S.fan = d.fan || {}; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.weak.forEach((w, i) => { [w.t, w.gone] = d.weak[i]; }); S.won = false; S.jb = 0; S.keep = null; S.said = -999; world(); sense(); }
     const mark = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); };
     S.undo = () => { if (!S.hist.length) return false; load(S.hist.pop()); return true; };
@@ -227,6 +228,8 @@ const HOLE = (() => {
         const sink = !eel && !!open() && ['b', 'o'].some(c => { const h = S.holes[c], d = dist(b, h); return !b.lid[c] && dot(h.n, b.dn) < -.5 && h.w - s < .4 && h.w > s && Math.abs(side(b, h)) < .3 && d > 0 && d < s / 2 + .1; }); if (sink !== !!b.sink) { b.sink = sink; fix(b); }      // 剛好一樣寬的洞:箱子推到上面就會掉進去
         const lid = onLid(b); b.gnd = vd > -1 && (onWall(b) || onBox(b) || lid); const drive = b.gnd ? beltAt(b) : 0; if (!eel && drive) vt += clampN(drive - vt, -30 * DT, 30 * DT); if (b.kind === 'ball') vt = roll(b, vt, drive); if (b.gnd) b.cg = 6; else if (b.cg) b.cg--;
         if (b.kind === 'box') { const g = (L.btn || []).some(q => q[4][1] === -b.dn[1] && Math.abs(b.y + b.dn[1] * s / 2 - q[2]) < .05 && b.x > q[1] && b.x < q[1] + q[3]); if (g !== !!b.grip) { b.grip = g; fix(b); } }      // 開關有凹槽,箱子放上去就推不走
+        if (b.kind === 'box' && b.dn[0]) { if (b.out) vt = 0; const q = b.gnd && !b.out; if (q !== !!b.rest) { b.rest = q; fix(b); } } else if (b.kind === 'box' && b.rest) { b.rest = false; fix(b); }      // 從牆上出來的箱子直直出來,停在洞口,站在上面也不會往下滑
+        if (L.goo && cling(b, dir, t, me)) continue;
         if (eel) {
           if (dir) b.f = dir; const w = RULE.WALK * (b.k < 1 ? .75 : 1);
           if (b.gnd) vt += clampN(dir * w + drive - vt, -60 * DT, 60 * DT); else if (dir && vt * dir < w) vt += dir * Math.min(w - vt * dir, (Math.abs(vt) > 6 ? 4 : 30) * DT); else if (!dir && Math.abs(vt) <= w + .1) vt -= Math.sign(vt) * Math.min(Math.abs(vt), 6 * DT);      // 飛得很快時拐不了彎
@@ -242,7 +245,7 @@ const HOLE = (() => {
       }
       pw.step(DT, 8, 4);
       for (const b of S.B) {
-        if (b.held) continue; const p = b.pb.getPosition(), v = b.pb.getLinearVelocity(); if (b.rest) b.pb.setPosition(V(b.x, p.y)); else b.x = p.x; b.y = p.y; b.vx = v.x; b.vy = v.y; if (b.kind === 'ball' && Math.abs(b.was) > 1 && b.vx * b.was < .2 * b.was * b.was && !(b.dn[0])) { b.vx = -b.was; b.pb.setLinearVelocity(V(b.vx, b.vy)); } if (open()) through(b); const cx = Math.floor(b.x), cy = Math.floor(b.y);
+        if (b.held) continue; const p = b.pb.getPosition(), v = b.pb.getLinearVelocity(); if (b.rest) b.pb.setPosition(b.dn[0] ? V(p.x, b.y) : V(b.x, p.y)); if (!b.rest || b.dn[0]) b.x = p.x; if (!b.rest || !b.dn[0]) b.y = p.y; b.vx = v.x; b.vy = v.y; if (b.kind === 'ball' && Math.abs(b.was) > 1 && b.vx * b.was < .2 * b.was * b.was && !(b.dn[0])) { b.vx = -b.was; b.pb.setLinearVelocity(V(b.vx, b.vy)); } if (open()) through(b); const cx = Math.floor(b.x), cy = Math.floor(b.y);
         if (P.at(cx, cy) === '^' && b.kind === 'eel' && S.weak.some(w => w.gone)) { again(b); return; }
         if (P.at(cx, cy) === '^' || b.x < -1 || b.y < -1 || b.x > P.W + 1 || b.y > P.H + 1) back(b); else if (b.kind === 'eel' && b.gnd && !b.out && onWall(b) && !onLid(b) && !S.B.some(c => c.kind === 'box' && hit(rect(b, .1), rect(c)))) b.safe = { x: b.x, y: b.y, k: b.k, dn: b.dn };
       }
@@ -253,6 +256,12 @@ const HOLE = (() => {
       if (L.feat && !S.feat && L.feat.ok && L.feat.ok(S, S.m)) { S.feat = true; S.ev.push(['feat']); }
     };
     /* 陷阱:鰻碰到,整間重來(退一步會回到碰到之前最後站穩的時候);箱子碰到,回原位。zones = 現在會傷人的長方形,all = 連停著的時候也算 */
+    // 黏黏牆:碰到就黏住、不會往下掉;回傳 true = 現在黏著。off = 剛放手,暫時不黏
+    const gooOf = b => (L.goo || []).find(([x, y, n, d]) => dot(d, b.dn) > -.5 && hit(rect(b, .05), d[0] ? [x - .06, y, x + .06, y + n] : [x, y - .06, x + n, y + .06]) && (b.x - x) * d[0] + (b.y - y) * d[1] > 0);
+    function cling(b, dir, t, me) {
+      if (b.off) b.off--; const q = !b.off && !b.out && gooOf(b); if (!q) { b.goo = false; return false; } if (!b.goo) S.ev.push(['goo', b.id]); b.goo = true; const away = dir * dot(t, q[3]) > .5, hop = me && S.jb; if (b.kind === 'eel' && (away || hop)) { b.goo = false; b.off = 24; S.jb = 0; return false; }
+      const v = b.kind === 'eel' && !dot(t, q[3]) ? dir * 2.4 : 0; if (dir) b.f = dir; b.gnd = false; b.vx = v * t[0]; b.vy = v * t[1]; b.pb.setLinearVelocity(V(b.vx, b.vy)); return true;
+    }
     /* 傳送帶:腳下的帶子往哪邊、多快。滾球:一直滾,碰到牆就往回滾;滾到開關的凹槽、或落地時沒有往旁邊的速度就停住,停住的球推不動,不會傷人 */
     function beltV(q) { return q[4] && !S.on[q[4]] ? q[5] || 0 : q[3]; }
     function beltAt(b) { if (b.dn[1] !== 1) return 0; const y = b.y + sizeOf(b) / 2, q = (L.belt || []).find(q => Math.abs(y - q[1]) < .08 && b.x > q[0] && b.x < q[0] + q[2]); return q ? beltV(q) : 0; }
