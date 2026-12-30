@@ -42,6 +42,7 @@ const HOLE = (() => {
      belt 傳送帶:[x, y(帶子的面), 寬, 速度(正的往右), 代號, 關著時的速度],沒有代號就一直動;ball 滾球:[x, 底部 y, 速度](沒有速度就停著),重 4
      weak 會垮的木板:[x, y(木板的面), 寬, 多重會垮],一裂開,.35 秒後一定垮(跳開也沒用),不會自己修好;垮掉以後鰻掉進深坑,整間重來
      goo 黏黏牆:[x, y, 多長, 朝向],牆或天花板,碰到就黏住;往外走、按跳就放手,黏在天花板上可以慢慢往旁邊爬
+     hot 熱光束:[x, y, 方向],像光一樣會穿洞、照接收器,可是箱子擋不住;鰻碰到整間重來,箱子碰到回原位
      祕密(不影響過關):egg 彩蛋 [x, y, 哪一種小動物],碰到就拿到;feat 成就 { n 名字, ok(S, m) 每一步問一次做到了沒,m 是可以記東西的地方(退一步會還原) }
      say 第一次過關後給的謎語;eggSol、featSol 拿到祕密的步驟(測試用) */
   const LV = [
@@ -133,7 +134,7 @@ const HOLE = (() => {
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v)), right = dn => [dn[1], dn[0] ? -dn[0] : 0];      // right:以「下面」為準的右手邊
 
   function make(L) {
-    const P = parse(L), ring = L.ring, PL = typeof planck !== 'undefined' ? planck : require('../vendor/planck.min.js'), S = { L, P, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, beams: [], jets: [], fan: {}, weak: [], ev: [], hist: [], won: false, egg: false, feat: false, m: {}, passN: 0, jb: 0, jl: false, keep: null, said: -999 };
+    const P = parse(L), ring = L.ring, PL = typeof planck !== 'undefined' ? planck : require('../vendor/planck.min.js'), S = { L, P, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, beams: [], hots: [], jets: [], fan: {}, weak: [], ev: [], hist: [], won: false, egg: false, feat: false, m: {}, passN: 0, jb: 0, jl: false, keep: null, said: -999 };
     let pw, ter, hard;
     const V = (x, y) => new PL.Vec2(x, y), R = (r, o) => Object.assign({ shape: new PL.Box((r[2] - r[0]) / 2, (r[3] - r[1]) / 2, V((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), 0), friction: 1 }, o);
     const get = id => S.B.find(b => b.id === id), open = () => S.holes.b && S.holes.o, tun = h => { const w = h.w / 2; return h.n[0] ? [h.n[0] > 0 ? h.x - 1 : h.x, h.y - w, h.n[0] > 0 ? h.x : h.x + 1, h.y + w] : [h.x - w, h.n[1] > 0 ? h.y - 1 : h.y, h.x + w, h.n[1] > 0 ? h.y : h.y + 1]; };
@@ -197,6 +198,7 @@ const HOLE = (() => {
       const on = {}; (L.btn || []).forEach(q => { const [id, x, y, w, n, need] = q, z = n[1] ? [x, Math.min(y, y + n[1] * .12), x + w, Math.max(y, y + n[1] * .12)] : [Math.min(y, 0), 0, 0, 0], ok = b => !b.held && dot(b.dn, n) < -.5, L1 = S.B.filter(b => ok(b) && hit(rect(b), z)), up = S.B.filter(b => ok(b) && !L1.includes(b) && L1.some(c => hit(rect(b, .05), rect(c)) && (b.x - c.x) * n[0] + (b.y - c.y) * n[1] > .3)), all = L1.concat(up); all.slice().forEach(b => { if (b.hold) all.push(get(b.hold)); }); S.load[id] = all.reduce((s, b) => s + RULE.kg(b.kind, b.k), 0) / need; if (RULE.pressed(need, all)) on[id] = true; });
       const wallB = P.opq.concat(shut()), boxB = S.B.filter(b => b.kind === 'box' && !b.held).map(b => rect(b));
       S.beams = (L.beam || []).map(([x, y, d]) => trace(x, y, d, wallB.concat(boxB), L.eye, id => { on[id] = true; }));
+      S.hots = (L.hot || []).map(([x, y, d]) => trace(x, y, d, wallB, L.eye, id => { on[id] = true; }));
       S.jets = (L.jet || []).map(([x, y, d, ...c]) => { const p = trace(x, y, d, wallB.concat(P.glass), blow(c) && L.fan, id => { S.fan[id] = 360; }); p.on = blow(c); p.soon = !p.on && blow(c, .7); return p; }); for (const id in S.fan) if (S.fan[id] > 0) on[id] = true;
       S.on = on;
     }
@@ -269,11 +271,12 @@ const HOLE = (() => {
       const hole = open() && ['b', 'o'].some(c => { const h = S.holes[c]; return !b.lid[c] && dot(h.n, b.dn) < -.5 && Math.abs(side(b, h)) < h.w / 2 && Math.abs(dist(b, h)) < 1; }); if (!b.gnd || drive || hole) { b.rest = false; return vt; }
       const q = (L.btn || []).some(q => q[4][1] === -b.dn[1] && Math.abs(b.y + b.dn[1] * sizeOf(b) / 2 - q[2]) < .08 && Math.abs(b.x - q[1] - q[3] / 2) < .22); if (b.rest || q || Math.abs(vt) < .5) { if (!b.rest) S.ev.push(['clunk']); b.rest = true; return 0; } return vt;
     }
-    const rolling = b => b.kind === 'ball' && !b.rest && Math.hypot(b.vx, b.vy) > 1.5, risky = !!(L.jet || L.ball || L.weak), wideR = ([x, y, X, Y], g) => [Math.min(x, X) - (x === X ? g : 0), Math.min(y, Y) - (y === Y ? g : 0), Math.max(x, X) + (x === X ? g : 0), Math.max(y, Y) + (y === Y ? g : 0)];
-    const zones = all => S.jets.filter(j => all || j.on).flatMap(j => j.map(q => wideR(q.map((v, i) => Math.abs(v - q[(i + 2) % 4]) < 1e-6 ? q[i % 2] : v), .28))).concat(S.B.filter(rolling).map(b => rect(b, all ? .8 : .1)));
+    const rolling = b => b.kind === 'ball' && !b.rest && Math.hypot(b.vx, b.vy) > 1.5, risky = !!(L.jet || L.ball || L.weak || L.hot), wideR = ([x, y, X, Y], g) => [Math.min(x, X) - (x === X ? g : 0), Math.min(y, Y) - (y === Y ? g : 0), Math.max(x, X) + (x === X ? g : 0), Math.max(y, Y) + (y === Y ? g : 0)];
+    const wide = (j, g) => j.map(q => wideR(q.map((v, i) => Math.abs(v - q[(i + 2) % 4]) < 1e-6 ? q[i % 2] : v), g)), hotR = () => S.hots.flatMap(j => wide(j, .1));
+    const zones = all => S.jets.filter(j => all || j.on).flatMap(j => wide(j, .28)).concat(S.B.filter(rolling).map(b => rect(b, all ? .8 : .1)));
     function danger() {
-      const Z = zones(); for (const b of S.B) { if (b.held || b.kind === 'ball' || !Z.some(r => hit(rect(b, -.06), r))) continue; if (b.kind === 'box') { back(b); continue; } again(b); return true; }
-      if (S.t % 12 === 0 && !S.weak.some(w => w.t && !w.gone) && S.B.every(b => b.kind !== 'eel' || b.gnd && !b.out && b.safe && !zones(1).some(r => hit(rect(b, .5), r)))) S.good = snap(); return false;
+      const Z = zones().concat(hotR()), H = hotR(); for (const b of S.B) { if (b.held || b.kind === 'ball' || !Z.some(r => hit(rect(b, -.06), r))) continue; if (b.kind === 'box') { back(b); continue; } again(b); return true; }
+      if (S.t % 12 === 0 && !S.weak.some(w => w.t && !w.gone) && S.B.every(b => b.kind !== 'eel' || b.gnd && !b.out && b.safe && !zones(1).some(r => hit(rect(b, .5), r)) && !H.some(r => hit(rect(b, .15), r)))) S.good = snap(); return false;
     }
     function again(b) { const s = S.good, h = S.hist; load(S.first); S.hist = s ? h.concat(s) : h; S.good = null; S.ev = [['trap', b.id]]; }
     function through(b) {
