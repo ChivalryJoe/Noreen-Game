@@ -1,8 +1,7 @@
 // 九格田及牧場在立體小鎮操作，並讀回 v1 存檔。
 module.exports = async (page, ok, H) => {
   const { ev, tap } = H;
-  await ev(() => {
-    T = {
+  const old = await ev(() => JSON.stringify({
       v: 1, day: 11, zy: T.zy, mute: 1, money: 72, eel: 'b',
       bag: { s_corn: 2, radish: 4, corn: 3 },
       farm: {
@@ -23,12 +22,12 @@ module.exports = async (page, ok, H) => {
         })).concat([{ id: 'away_duck', sp: 'duck', n: '芋圓', away: { to: 'sea', back: 19 } }]),
         fr: { 'old_duck|old_sheep': { n: 4, d: 10 } }
       },
-      town: { done: { move: 2 } },
-      clinic: T.clinic      // 重新整理前小鎮還在畫,會讀候診名單
-    };
-    saveNow();
-  });
-  await page.reload();
+      town: { done: { move: 2 } }
+    }));
+  // 先離開遊戲頁再換存檔：小鎮還在畫的時候換，會讀到還沒補齊的舊資料
+  await page.goto(H.url + 'try/kit.js');
+  await ev(s => localStorage.setItem('try_save_v1', s), old);
+  await page.goto(H.url + 'try/');
   await page.locator('canvas.meadow').waitFor();
   ok(await ev(() => T.day === 11 && T.money === 72 && T.farm.wish === 'applepie' &&
     T.farm.shelf[0].crop === 'pumpkin' && T.farm.more[1][0].crop === 'apple' &&
