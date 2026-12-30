@@ -63,7 +63,7 @@ function advBook(loc, tab) {
     else if (tab === 'play') {
       const rec = advRecommend(loc), pl = (S.played || {})[loc.id] || [], lack = lackHere(loc);
       const here = locGames(loc), ord = ADV_GAMES.filter(a => here.includes(a[0])).sort((a, b) => rec.includes(b[0]) - rec.includes(a[0]));
-      tc.innerHTML = (lack.length ? `<div class="row" style="background:#e6f7e0;font-size:20px;display:block">🥕 ${zh('這裡拿得到你缺的食材:' + lack.slice(0, 5).join('、'))}</div>` : '') + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">` + ord.map(([k, em, n]) => {
+      tc.innerHTML = (lack.length ? `<div class="row" style="background:#e6f7e0;font-size:20px;display:block">${zh('這裡拿得到你缺的食材:')}${lack.slice(0, 5).map(n => `<span style="white-space:nowrap">${ico(n)}${zh(n)}</span>`).join('、')}</div>` : '') + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">` + ord.map(([k, em, n]) => {
         const b = bestOf(loc, k), r = rec.includes(k);
         return `<div class="card" data-g="${k}" style="position:relative;left:auto;top:auto;width:auto;height:96px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;text-align:left;cursor:pointer${r ? ';border-color:#ff8a3d' : ''}">${r ? `<span style="position:absolute;left:-6px;top:-10px;background:#ff8a3d;color:#fff;font-size:16px;border-radius:10px;padding:0 8px">${zh('推薦')}</span>` : ''}<div style="font-size:38px">${em}</div><div style="flex:1;min-width:0;font-size:19px;font-weight:700;line-height:1.15">${zh(n)}</div><div style="position:absolute;right:6px;top:4px">${b ? gbadge(b) : pl.includes(k) ? '✓' : ''}</div></div>`;
       }).join('') + '</div>';
@@ -104,12 +104,12 @@ reward = function (loc, first, ex) {
   const pb = o.querySelector('.pb'), x1 = xpToday().n, f0 = x0 / XP_CAP, f1 = Math.min(1, x1 / XP_CAP);
   pb.insertAdjacentHTML('afterbegin', `<div class="row" style="gap:10px"><span style="font-size:30px">✨</span><div style="flex:1;background:#eee;border-radius:10px;height:18px;overflow:hidden"><div id="xfx" style="width:${f0 * 100}%;height:18px;background:linear-gradient(90deg,#ffd54f,#ff9f1c);transition:width 1.2s ease-out"></div></div><small>${zh('今天經驗 ' + x1 + '/' + XP_CAP)}</small></div>`);
   setTimeout(() => { const b = o.querySelector('#xfx'); if (b) b.style.width = f1 * 100 + '%'; }, 400);
-  // 獎品(🥕 食材)從列表飛到右下角的背包
+  // 食材從列表飛到右下角的背包
   const bag = document.createElement('div'); bag.textContent = '🎒'; bag.style.cssText = 'position:absolute;right:26px;bottom:20px;font-size:64px;z-index:70;transition:transform .2s'; stage.appendChild(bag); setTimeout(() => bag.remove(), 4200);
   const sr = stage.getBoundingClientRect(), k = sr.width / 1024;
-  [...pb.querySelectorAll('.row')].filter(r => r.textContent.includes('🥕') || r.textContent.includes('🌟')).slice(0, 8).forEach((r, i) => {
-    const em = document.createElement('div'), rr = r.getBoundingClientRect(); em.textContent = r.textContent.includes('🌟') ? '🌟' : '🥕';
-    em.style.cssText = `position:absolute;left:${(rr.left - sr.left) / k + 30}px;top:${(rr.top - sr.top) / k}px;font-size:44px;z-index:71;transition:left .9s ease-in,top .9s ease-in,transform .9s,opacity .9s`; stage.appendChild(em);
+  [...pb.querySelectorAll('[data-loot] .reward-icon')].slice(0, 8).forEach((r, i) => {
+    const em = r.cloneNode(true), rr = r.getBoundingClientRect();
+    em.style.cssText = `position:absolute;left:${(rr.left - sr.left) / k}px;top:${(rr.top - sr.top) / k}px;font-size:40px;line-height:1;pointer-events:none;z-index:71;transition:left .9s ease-in,top .9s ease-in,transform .9s,opacity .9s`; stage.appendChild(em);
     setTimeout(() => { em.style.left = '930px'; em.style.top = '690px'; em.style.transform = 'scale(.5)'; em.style.opacity = '.3'; }, 700 + i * 220);
     setTimeout(() => { em.remove(); bag.style.transform = 'scale(1.25)'; setTimeout(() => bag.style.transform = '', 160); tone(600 + i * 60, .08, 'sine', .06); }, 1650 + i * 220);
   });

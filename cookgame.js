@@ -228,7 +228,7 @@ CG.play = (play, done, loc, L) => {
   // ---- 上菜 ----
   function end() {
     const all = M.sc.flatMap(a => a.filter(x => x != null)), m = mean(all), ok = CG.stars(M.miss, all), gr = gradeOf(m); M.mean = m;
-    page('end', head(zh(ds.join('和') + '做好了!')) + ds.map((d, i) => { const R = Object.values(RECIPES).find(r => r.n === d); return `<svg viewBox="0 0 240 240" style="position:absolute;left:${512 - ds.length * 115 + i * 230}px;top:66px;width:230px;height:230px;overflow:visible">${containerSVG(containerKind(R), ctier())}${window.DISHES && DISHES[d] ? `<svg x="60" y="20" width="120" height="120" viewBox="0 0 64 64" style="overflow:visible">${DISHES[d]}</svg>` : `<text x="120" y="122" font-size="90" text-anchor="middle">${ICON[d] || '🍽️'}</text>`}</svg>`; }).join('') +
+    page('end', head(zh(ds.join('和') + '做好了!')) + ds.map((d, i) => { const R = Object.values(RECIPES).find(r => r.n === d); return `<svg viewBox="0 0 240 240" style="position:absolute;left:${512 - ds.length * 115 + i * 230}px;top:66px;width:230px;height:230px;overflow:visible">${containerSVG(containerKind(R), ctier())}${subi(d, 60, 20, 120)}</svg>`; }).join('') +
       `<div class="cgb" style="left:112px;top:306px;width:800px;height:56px;text-align:center;font-size:23px;line-height:1.9">${L.cust ? L.cust.map(c => c.e).join('') + ' ' : ''}${'⭐'.repeat(gr + 1)} ${zh('手勢:' + GRADES[gr] + ' 選錯:' + M.miss + ' 次')}</div><div class="cgb" style="left:62px;top:374px;width:900px;height:212px;padding:6px 26px;font-size:23px;background:#e7f7dc;display:flex;align-items:center"><div>💡 ${zh(L.kn)}</div></div>`);
     say(L.kn, 'guide');
     put(play, btn('上菜!', 440, 600, e => { if (dead) return; const b = q(':scope>.btn'); if (b) b.disabled = true; dead = true;

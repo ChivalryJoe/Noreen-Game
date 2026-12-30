@@ -145,9 +145,11 @@ function collection() {
       const fr = friendGrid(q);
       if (fr) h += sec('朋友', `<div id="fg">${fr}</div>`, '點一下聽自我介紹');
     } else if (tab === '明信片') {
+      const later = LOCS.filter(l => S.laterCards?.[l.id] && !hasDrawnAt(l) && has(l.n) && (CTRY === 'all' || l.country === CTRY));
+      if (later.length) h += sec('以後再畫', later.map(l => `<button class="ctab" data-later="${l.id}" style="font:inherit;padding:8px;margin:4px">🎨 ${zh(l.n)}</button>`).join(''));
       const cards = Object.keys(S.cards || {}).filter(k => has(S.cards[k].t) && (CTRY === 'all' || !/^(scene|mine)_/.test(k) || ((cardLoc(k) || {}).country || 'tw') === CTRY));
       if (cards.length) h += sec('明信片', cards.map(k => `<div class="pcard" data-k="${k}" style="display:inline-block;margin:6px 10px 6px 0;cursor:pointer;text-align:center"><svg viewBox="0 0 600 400" width="200" height="133" class="frame">${S.cards[k].svg}</svg><div>${zh((k.startsWith('mine_') ? '🎨 ' : '') + S.cards[k].t)}${cardOld(k) ? OLD_TAG() : ''}</div></div>`).join(''), '點一下放大');
-      else if (!q) h += sec('明信片', zh('旅行拿到的明信片,會收藏在這裡!'));
+      else if (!q && !later.length) h += sec('明信片', zh('旅行拿到的明信片,會收藏在這裡!'));
     } else if (tab === '貼紙') {
       const sks = Object.keys(S.stickers || {}).filter(k => FRIENDS[artId(k)] && has(FRIENDS[artId(k)].n));
       if (sks.length) h += sec('貼紙', sks.map(k => `<span style="display:inline-block;text-align:center;margin-right:10px"><svg viewBox="${stkBB(S.stickers[k]).join(' ')}" width="110" height="105">${stkSvg(S.stickers[k])}</svg><br>${zh(FRIENDS[artId(k)].n)}${stkOld(k) ? OLD_TAG() : ''}</span>`).join(''), '編輯明信片時,按「🏷️ 貼紙」就可以貼上去');
@@ -172,6 +174,9 @@ function collection() {
       const fr = (l.friends || []).filter(f => FRIENDS[f]).map(f => face(f, 40) + zh(FRIENDS[f].n)).join('  ');
       overlay(LOC_IMG.has(l.id) ? l.n : l.e + ' ' + l.n, `${LOC_IMG.has(l.id) ? `<div style="float:right;margin:0 0 8px 16px">${locIcon(l, 170)}</div>` : ''}<div style="font-size:26px;line-height:1.8">${zh(l.blurb || '')}</div>${fr ? `<div style="margin-top:12px;font-size:26px">${zh('在這裡認識的朋友')}:${fr}</div>` : ''}`, stopVoice).style.zIndex = 50;
       say(l.blurb || l.n);
+    });
+    body.querySelectorAll('[data-later]').forEach(b => b.onclick = () => {
+      drawAt(LOCS.find(l => l.id === b.dataset.later), () => { home(); collection(); });
     });
     body.querySelectorAll('#fg .fr').forEach(el => el.onclick = () => introduce(el.dataset.f));
     body.querySelectorAll('.fes').forEach(el => el.onclick = () => {

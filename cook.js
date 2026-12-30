@@ -161,7 +161,12 @@ const CKCSS = `<style>
 .cks *{transform-box:fill-box}
 </style>`;
 const A = (n, d, o = 'ease-in-out infinite', org = '50% 50%') => `style="transform-origin:${org};animation:${n} ${d} ${o}"`;
-const subi = (n, x, y, s, st = '') => `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 64 64" style="overflow:visible;${st}">${(window.ING && ING[n]) || (window.DISHES && DISHES[n]) || ''}</svg>`;
+const subi = (n, x, y, s, st = '') => {
+  const art = (window.ING && ING[n]) || (window.DISHES && DISHES[n]);
+  const src = !art && typeof emNamed === 'function' && emNamed(n);
+  if (src) return `<image x="${x}" y="${y}" width="${s}" height="${s}" href="${src}" style="${st}"/>`;
+  return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 64 64" style="overflow:visible;${st}">${art || ''}</svg>`;
+};
 const TABLE = '<rect x="-60" y="300" width="620" height="100" fill="#d9b27a"/><rect x="-60" y="300" width="620" height="8" fill="#b8905a"/>';
 const HAND = (x, y, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-34" y="0" width="68" height="38" rx="16" fill="#ffd9b0" stroke="#4a3826" stroke-width="2.4"/>${[-24, -8, 8, 24].map(dx => `<rect x="${dx - 7}" y="-18" width="14" height="30" rx="7" fill="#ffd9b0" stroke="#4a3826" stroke-width="2.4"/>`).join('')}<rect x="-34" y="18" width="68" height="20" rx="10" fill="#ffd9b0"/></g>`;
 const FLAME = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g ${A('kFlame', '.45s', 'ease-in-out infinite', '50% 100%')}><path d="M0 0 Q-16 -18 -6 -42 Q0 -30 6 -44 Q22 -20 0 0Z" fill="#ff8a2a" stroke="#4a3826" stroke-width="2"/><path d="M0 0 Q-7 -9 -2 -22 Q6 -12 0 0Z" fill="#ffd23a"/></g></g>`;
@@ -348,7 +353,7 @@ function cookAnim(R, n, cb) {
   }
   function finish() {
     clearTimeout(timer);
-    v.querySelector('#cks').innerHTML = `<svg class="cks" viewBox="0 0 500 380" style="position:absolute;left:262px;top:96px;width:500px;height:380px;overflow:visible"><circle cx="250" cy="200" r="150" fill="#fff" opacity=".7"/><g style="transform-origin:50% 100%;animation:kHop .8s infinite">${(window.DISHES && DISHES[R.n]) ? `<svg x="130" y="80" width="240" height="240" viewBox="0 0 64 64" style="overflow:visible">${DISHES[R.n]}</svg>` : ''}</g>${[0, 1, 2, 3].map(k => `<text x="${110 + k * 100}" y="${90 + k % 2 * 40}" font-size="44" style="animation:kRise 1.4s infinite;animation-delay:${k * .3}s">✨</text>`).join('')}</svg>`;
+    v.querySelector('#cks').innerHTML = `<svg class="cks" viewBox="0 0 500 380" style="position:absolute;left:262px;top:96px;width:500px;height:380px;overflow:visible"><circle cx="250" cy="200" r="150" fill="#fff" opacity=".7"/><g style="transform-origin:50% 100%;animation:kHop .8s infinite">${subi(R.n, 130, 80, 240)}</g>${[0, 1, 2, 3].map(k => `<text x="${110 + k * 100}" y="${90 + k % 2 * 40}" font-size="44" style="animation:kRise 1.4s infinite;animation-delay:${k * .3}s">✨</text>`).join('')}</svg>`;
     v.querySelector('#ckh').innerHTML = zh('好香喔!');
     v.querySelector('#ckfill').style.width = '100%';
     v.querySelector('#ckt').innerHTML = zh(R.n + '做好了!') + (n > 1 ? '<br>' + zh(moreDish(n)) : '');

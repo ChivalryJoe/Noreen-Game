@@ -158,7 +158,7 @@ function cookResult(R, n, grade, cb) {
   while (q.length < have - n) q.unshift(0); for (let k = 0; k < n; k++) q.push(grade); while (q.length > have) q.shift();
   (S.made = S.made || {})[R.n] = 1; save();
   const tier = ctier(), v = document.createElement('div'); v.className = 'overlay'; v.style.zIndex = 60; v.style.background = '#fff3d6';
-  const dish = window.DISHES && DISHES[R.n] ? `<svg x="60" y="20" width="120" height="120" viewBox="0 0 64 64" style="overflow:visible">${DISHES[R.n]}</svg>` : `<text x="120" y="120" font-size="90" text-anchor="middle">${ICON[R.n] || '🍽️'}</text>`;
+  const dish = subi(R.n, 60, 20, 120);
   v.innerHTML = CKCSS + `<div class="title" style="top:20px;font-size:48px">${zh(R.n + '做好了!')}</div>
     <svg viewBox="0 0 240 240" style="position:absolute;left:312px;top:110px;width:400px;height:400px;overflow:visible"><g style="transform-origin:50% 100%;animation:kHop .8s infinite">${containerSVG(containerKind(R), tier)}${dish}</g>${grade === 2 ? [0, 1, 2].map(k => `<text x="${30 + k * 80}" y="${40 + k % 2 * 30}" font-size="34" style="animation:kRise 1.4s infinite;animation-delay:${k * .3}s">✨</text>`).join('') : ''}</svg>
     <div class="say" style="left:312px;top:520px;width:400px;box-sizing:border-box;text-align:center;font-size:40px">${'⭐'.repeat(grade + 1)} ${zh(GRADES[grade])}</div>` + (n > 1 ? `<div class="say" style="left:312px;top:590px;width:400px;box-sizing:border-box;text-align:center;font-size:26px">${zh(moreDish(n))}</div>` : '');

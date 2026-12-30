@@ -349,5 +349,5 @@ function newFriends(loc, fs, next) {
   const o = overlay('認識了 ' + fs.length + ' 位新朋友!', `<div class="mgrid">${fs.map(f => `<div class="mwho" data-f="${f}">${face(f, 100)}<div>${zh(FRIENDS[f].n)}</div><small>${zh(stkTodo(f) ? '點我上色' : '有貼紙了')}</small></div>`).join('')}</div>`, next, '好了'); say('認識新朋友了!點一位,可以幫牠上色變成貼紙。', 'guide');
   o.querySelectorAll('.mwho').forEach(e => e.onclick = () => { if (!stkTodo(e.dataset.f)) return SND.soft(); o.remove(); stickerColor(e.dataset.f, () => { screen('bg-game', ''); newFriends(loc, fs, next); }); });
 }
-/** 朋友介紹裡:還沒有貼紙、或只有舊線圖貼紙的朋友可以上色(game.js introduce 呼叫);朋友明信片也是舊背景的,接著畫一張新的 */
-function stickerBtn(o, f) { if (S.friends.includes(f) && stkTodo(f)) o.querySelector('.pf').prepend(btn('🎨 幫牠上色', 0, 0, () => { stopVoice(); const back = () => { home(); collection(); }; stickerColor(f, () => !stkTodo(f) && cardOld('card_' + f) && !S.cards['card_' + f + '~n'] ? postcard(f, back, null, back) : back()); }, 'ok')); }
+/** 朋友介紹裡:還沒有貼紙、或只有舊線圖貼紙的朋友可以上色(game.js introduce 呼叫) */
+function stickerBtn(o, f) { if (S.friends.includes(f) && stkTodo(f)) o.querySelector('.pf').prepend(btn('🎨 幫牠上色', 0, 0, () => { stopVoice(); const back = () => { home(); collection(); }; stickerColor(f, back); }, 'ok')); }

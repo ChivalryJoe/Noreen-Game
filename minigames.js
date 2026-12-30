@@ -79,6 +79,43 @@ const stkOf = f => (S.stickers || {})[f + '~n'] || (S.stickers || {})[f];
 /** 朋友明信片的背景:牠住的景點裡有新線圖的那一個;都沒有是 '' */
 function lineBg(f) { const b = String(FRIEND_BG[f] || '').replace('loc_', ''); if (CARD_IMG.has(b) && LOCS.some(l => l.id === b)) return b; const l = LOCS.find(l => l.friends.includes(f) && CARD_IMG.has(l.id)); return l ? l.id : ''; }
 
+function artLeave(sc, leave, editing) {
+  const b = put(sc, btn(editing ? '🏠 先離開' : '以後再畫', 14, 14, () => {
+    sc.style.pointerEvents = 'none';
+    leave();
+  }));
+  b.style.zIndex = 6;
+}
+// 手作棚與旅行共用調色盤。第一次開啟時才載入，路徑與離線快取一致。
+const pickerAssets = {};
+function loadPickerAsset(ext) {
+  if (!pickerAssets[ext]) pickerAssets[ext] = new Promise(resolve => {
+    const css = ext === 'css', url = 'try/workshop_finish.' + ext + '?v=2';
+    const el = document.createElement(css ? 'link' : 'script');
+    if (css) { el.rel = 'stylesheet'; el.href = url; }
+    else el.src = url;
+    el.onload = () => resolve(true);
+    el.onerror = () => { el.remove(); delete pickerAssets[ext]; resolve(false); };
+    document.head.appendChild(el);
+  });
+  return pickerAssets[ext];
+}
+function artReference(play, loc, friend) {
+  const scene = loc && (CARD_IMG.has(loc.id) || SCENES[loc.scene]);
+  if (!scene && !friend) return;
+  const view = scene ? '0 0 600 400' : '-16 -14 242 228';
+  const pic = scene ? cardScene(loc) : friendInner(friend);
+  const svg = h => `<svg data-sa="0" viewBox="${view}" style="display:block;width:100%;height:${h}px">${pic}</svg>`;
+  const preview = document.createElement('button');
+  preview.className = 'art-ref';
+  preview.style.cssText = 'position:absolute;left:790px;top:350px;width:206px;padding:5px;border:3px solid #c9b48a;border-radius:16px;background:#fff8e0;color:#624320;font-family:inherit;font-size:18px;line-height:1.3;cursor:zoom-in';
+  preview.innerHTML = svg(130) + zh('點一下放大');
+  preview.onclick = () => {
+    const o = overlay(scene ? loc.n : FRIENDS[friend].n, svg(450));
+    o.querySelector('.pb').onclick = () => o.querySelector('.pf .btn').click();
+  };
+  play.appendChild(preview);
+}
 // opts.la:regs 是新線圖的格子(不加打光濾鏡、不用拆;存檔只留塗過的格子)
 function colorGame(play, done, regs, extra, init, opts) {
   const la = !!(opts && opts.la);
@@ -97,12 +134,32 @@ function colorGame(play, done, regs, extra, init, opts) {
     <div id="pal" style="position:absolute;left:790px;top:18px;width:206px;display:flex;flex-wrap:wrap;gap:4px"></div>`;
   if (!la) splitRegions(document.getElementById('sv'));
   const pal = document.getElementById('pal');
+  function choose(c, b) {
+    col = c;
+    if (tool === 'erase' || tool === 'stk') { tool = 'fill'; mark(); }
+    SND.pop();
+    pal.querySelectorAll('button').forEach(x => x.style.borderColor = '#fff');
+    b.style.borderColor = '#6b5a3a';
+  }
   PAL.forEach((c, i) => {
     const b = document.createElement('button');
     b.style.cssText = `width:30px;height:30px;border-radius:50%;border:3px solid ${i ? '#fff' : '#6b5a3a'};background:${c};box-shadow:0 2px 0 rgba(0,0,0,.25);padding:0`;
-    b.onclick = () => { col = c; if (tool === 'erase' || tool === 'stk') { tool = 'fill'; mark(); } SND.pop(); pal.querySelectorAll('button').forEach(x => x.style.borderColor = '#fff'); b.style.borderColor = '#6b5a3a'; };
+    b.onclick = () => choose(c, b);
     pal.appendChild(b);
   });
+  const custom = document.createElement('button');
+  custom.style.cssText = 'width:100%;height:50px;margin-top:5px;border:3px solid white;border-radius:15px;background:#fff4cb;color:#624320;font-family:inherit;font-size:20px;cursor:pointer';
+  custom.innerHTML = `<i style="display:inline-block;width:24px;height:24px;border:2px solid #987;border-radius:50%;vertical-align:middle;background:${col}"></i> ${zh('自訂顏色')}`;
+  custom.onclick = async () => {
+    custom.disabled = true;
+    const ready = await Promise.all(['css', 'js'].map(loadPickerAsset));
+    custom.disabled = false;
+    if (!play.isConnected) return;
+    if (!ready.every(Boolean) || typeof WorkshopFinish === 'undefined') return toast('自訂顏色載入失敗,請稍後再試');
+    WorkshopFinish.pickColor(col, c => { custom.querySelector('i').style.background = c; choose(c, custom); });
+  };
+  pal.appendChild(custom);
+  artReference(play, opts?.loc, opts?.friend);
   // 工具:填色(點一下整塊上色)/ 畫筆(自由畫)/ 橡皮擦(擦掉畫的線)
   play.querySelectorAll('.rg').forEach(g => g.onpointerdown = () => {
     if (tool === 'erase') { g.setAttribute('fill', '#fffdf6'); filled.delete(g.dataset.i); SND.pop(); return; }   // 橡皮擦:把這一塊的顏色擦掉
@@ -122,7 +179,7 @@ function colorGame(play, done, regs, extra, init, opts) {
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'stkg'); g.innerHTML = `<rect x="${bb[0]}" y="${bb[1]}" width="${bb[2]}" height="${bb[3]}" fill="#000" fill-opacity="0"/>` + stkSvg(c);   // 透明底板:點到貼紙範圍內任何地方都能拖
     const o = { k, x, y, s, bb, el: g }; g.setAttribute('transform', stkT(o)); stkG.appendChild(g); stkL.push(o); return o;
   };
-  const tray = document.createElement('div'); tray.style.cssText = 'position:absolute;left:790px;top:232px;width:206px;max-height:320px;overflow:auto;display:none;background:#fff8e0;border:3px solid #c9b48a;border-radius:14px;padding:6px;box-sizing:border-box';
+  const tray = document.createElement('div'); tray.style.cssText = 'position:absolute;left:790px;top:346px;width:206px;height:204px;overflow:auto;display:none;background:#fff8e0;border:3px solid #c9b48a;border-radius:14px;padding:6px;box-sizing:border-box';
   play.appendChild(tray);
   function select(o) {
     sel = o; if (selEl) { selEl.remove(); selEl = null; }
@@ -216,6 +273,7 @@ function colorGame(play, done, regs, extra, init, opts) {
     select(null);
     if (!filled.size) { SND.soft(); toast('至少要幫一個地方塗上顏色喔'); return; }   // 不用每一塊都上色,至少一塊就可以完成
     const out = document.getElementById('sv').cloneNode(true); if (la && !opts.all) { out.querySelectorAll(`.rg[fill="${PAPER}"]`).forEach(g => g.remove()); out.insertAdjacentHTML('afterbegin', `<rect width="600" height="400" fill="${PAPER}"/>`); }
+    play.parentElement.style.pointerEvents = 'none';
     done(out.innerHTML, getState());
   }, 'ok'));
   say('選一個顏色。點圖案填色,也可以用畫筆自己畫畫。不需要每個地方都上色,畫好了就按完成');
@@ -261,10 +319,10 @@ function scenePostcard(loc, done, init, onLeave, key = 'scene_' + loc.id, la = i
   const make = SCENES[loc.scene]; if (!make && !A) { done && done(); return; }
   const art = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : make();
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
-  if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;
+  if (onLeave) artLeave(sc, onLeave, init);
   const play = sc.querySelector('#play'); midTitle(sc.querySelector('.title'));
   const frame = sceneFrame(loc);
-  colorGame(play, (svg, st) => { saveCard(key, loc.n + '的明信片', svg, st, 0, la); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, art.regs, art.extra + frame, init, { la });
+  colorGame(play, (svg, st) => { saveCard(key, loc.n + '的明信片', svg, st, 0, la); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, art.regs, art.extra + frame, init, { la, loc });
 }
 
 /* ===== 明信片:朋友插圖 + 景點背景 + 郵票郵戳,完成後收藏 ===== */
@@ -274,6 +332,7 @@ function stickerColor(f, done, A = null) {
   if (FRIEND_COLOR.has(f) && !A) return withLine('friends', f, a => stickerColor(f, done, a), done);
   const F = FRIENDS[f], T = A ? 'translate(120 20)' : 'translate(160 62) scale(1.4)', key = stkKey(f), art = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : FRIEND_ART[f];
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px">${zh('幫' + F.n + '上色,變成貼紙')}</div><div id="play"></div>`);
+  artLeave(sc, done, false); midTitle(sc.querySelector('.title'));
   const regs = art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`]);
   colorGame(sc.querySelector('#play'), svg => {
     const box = document.createElement('div'); box.innerHTML = `<svg>${svg}</svg>`;
@@ -281,14 +340,29 @@ function stickerColor(f, done, A = null) {
     box.querySelectorAll('.rg').forEach(g => g.setAttribute('class', 'sg')); box.querySelectorAll('[id=ink]').forEach(e => e.removeAttribute('id'));
     box.querySelectorAll('defs').forEach(d => A && d.remove());
     S.stickers[key] = { svg: box.firstChild.innerHTML.replace(/ id="(stk|ink)"/g, ''), la: A ? 1 : undefined }; S.stickers[key].bb = stkBB(S.stickers[key]); save(); SND.ok(); toast(F.n + '變成貼紙了!'); setTimeout(done, 900);
-  }, regs, `<g transform="${T}">${art.extra}</g>`, null, { noStk: true, la: !!A, all: 1 });
+  }, regs, `<g transform="${T}">${art.extra}</g>`, null, { noStk: true, la: !!A, all: 1, friend: f });
+}
+// 舊作品依線圖或初遇地點辨認。旅行送的彩色成品不算自己畫過。
+function hasDrawnAt(loc) {
+  return Object.entries(S.cards).some(([k, c]) => !c.pre && (
+    c.la === loc.id || artId(k) === 'mine_' + loc.id || artId(k) === 'scene_' + loc.id ||
+    (!c.la && k.startsWith('card_') && S.met?.[artId(k).slice(5)]?.a?.[0] === loc.id)));
+}
+function drawAt(loc, next) {
+  const f = S.laterCards[loc.id];
+  if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;
+  postcard(f, () => {
+    delete S.laterCards[loc.id];
+    save();
+    next();
+  }, null, next, '', CARD_IMG.has(loc.id) ? loc.id : '');
 }
 function postcard(f, done, init, onLeave, key = '', la = init ? '' : lineBg(f), A = null) {
   if (la && !A) return withLine('postcards', la, a => postcard(f, done, init, onLeave, key, la, a), onLeave || done);
   key = key || cardKey('card_' + f);
   const F = FRIENDS[f], art = FRIEND_ART[f], bg = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : BG_ART[FRIEND_BG[f]], legacy = !A && !!(init && init.legacy), stk = init && !A ? (S.stickers || {})[f] : stkOf(f);
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
-  if (onLeave) put(sc, btn('🏠 先離開', 14, 14, onLeave, '')).style.zIndex = 6;   // 編輯舊明信片時,可以不存檔就離開
+  if (onLeave) artLeave(sc, onLeave, init);
   const play = sc.querySelector('#play'); midTitle(sc.querySelector('.title'));
   const T = 'translate(160 62) scale(1.4)';
   const regs = legacy ? bg.regs.concat(art.regs.map(([n, s]) => [F.n + n, `<g transform="${T}">${s}</g>`])) : bg.regs;   // 新版:正中央不放朋友,朋友變成右上角的郵票貼紙
@@ -300,7 +374,7 @@ function postcard(f, done, init, onLeave, key = '', la = init ? '' : lineBg(f), 
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
   const extra = bg.extra + frame + (legacy ? `<g transform="${T}">${art.extra}</g>` : '');
   if (!legacy && stk && !init) setTimeout(() => toast(F.n + '變成郵票,貼在明信片的右上角了!', 2600), 400);
-  colorGame(play, (svg, st) => { saveCard(key, F.n + '的明信片', svg, st, !legacy, la); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init, { la });
+  colorGame(play, (svg, st) => { saveCard(key, F.n + '的明信片', svg, st, !legacy, la); SND.ok(); toast(init ? '明信片已更新!' : '明信片已收藏!'); setTimeout(done, 900); }, regs, extra, init, { la, loc: LOCS.find(l => l.id === (la || S.met?.[f]?.a?.[0] || String(FRIEND_BG[f]).replace('loc_', ''))), friend: f });
 }
 
 /* ===== 1. 找不同:用這個景點的彩色風景圖(有朋友站在裡面),三回合,差異愈來愈多 ===== */

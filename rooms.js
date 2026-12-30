@@ -213,11 +213,11 @@ function trashGame(it, el) {
 const DC_MIN = 0.4, DC_MAX = 3;
 function decorEl(sc, room, d, edit, ui) {
   const D = DECOR.find(x => x.id === d.id); if (!D) return null;
-  const el = document.createElement('div'); el.textContent = D.ic; el.className = edit ? 'dc drag' : 'dc';
+  const el = document.createElement('div'); if (D.art) el.innerHTML = D.art; else el.textContent = D.ic; el.className = edit ? 'dc drag' : 'dc';
   const [dp, dw] = DECOR_IMG[D.id] || ['home/decor_' + D.id + '.png', 70];
   el.size = () => { el.style.fontSize = 60 * d.s + 'px'; const im = el.querySelector('img'); if (im) im.style.width = dw * d.s + 'px'; };
   el.style.cssText = `position:absolute;left:${d.x}px;top:${d.y}px;z-index:3;touch-action:none;cursor:${edit ? 'move' : 'pointer'};user-select:none`; el.size();
-  upg(dp, () => { el.innerHTML = imgT(dp, ''); el.size(); });
+  if (!D.art) upg(dp, () => { el.innerHTML = imgT(dp, ''); el.size(); });
   if (edit) el.onpointerdown = e => {
     if (e.button && e.button !== 0) return;
     e.preventDefault(); ui.pick(d);
@@ -270,7 +270,7 @@ function decorMode(room) {
   const fillDr = () => {
     const pages = Math.max(1, Math.ceil(all.length / PER)); pg = Math.min(pg, pages - 1);
     const arrow = (t, dl, off) => `<button class="btn" data-pg="${dl}" style="position:static;font-size:30px;padding:0 16px;${off ? 'visibility:hidden' : ''}">${t}</button>`;
-    dr.innerHTML = arrow('◀', -1, pg === 0) + all.slice(pg * PER, pg * PER + PER).map(d => `<div data-d="${d.id}" style="width:100px;font-size:54px;line-height:1.2;text-align:center;cursor:pointer;padding:4px 0;border-radius:14px;background:#fff"><div>${d.ic}</div><div style="font-size:16px;line-height:1.4">${zh(d.n)}</div></div>`).join('') + arrow('▶', 1, pg >= pages - 1);
+    dr.innerHTML = arrow('◀', -1, pg === 0) + all.slice(pg * PER, pg * PER + PER).map(d => `<div data-d="${d.id}" style="width:100px;font-size:54px;line-height:1.2;text-align:center;cursor:pointer;padding:4px 0;border-radius:14px;background:#fff"><div>${d.art || d.ic}</div><div style="font-size:16px;line-height:1.4">${zh(d.n)}</div></div>`).join('') + arrow('▶', 1, pg >= pages - 1);
     dr.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { SND.pop(); pg += +b.dataset.pg; fillDr(); });
     dr.querySelectorAll('[data-d]').forEach(c => c.onclick = () => {
       const d = { id: c.dataset.d, x: 420 + Math.random() * 120, y: 260 + Math.random() * 60, s: 1 };

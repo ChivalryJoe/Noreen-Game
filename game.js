@@ -332,7 +332,7 @@ function home(fresh, swap) {
     const b = document.createElement('div'); b.className = 'say'; b.style.cssText = 'left:640px;top:140px;width:370px;box-sizing:border-box;font-size:24px;line-height:1.7;z-index:3'; b.innerHTML = zh(m);
     b.style.cursor = 'pointer'; b.onclick = () => low && myHome(NEED_ROOM[low]); sc.appendChild(b); SND.eel(); say(m, eelKey);
   }, 600);
-  const tick = () => { const c = document.getElementById('clk'); if (c) c.innerHTML = clockHTML(); };
+  const tick = () => { const c = document.getElementById('clk'); if (c) c.innerHTML = clockHTML(); sc.refreshFestival?.(); };
   tick(); const iv = setInterval(tick, 20000);
   cleanup = () => { clearTimeout(t); clearInterval(iv); };
   if (fresh) setTimeout(() => { if (!document.getElementById('clk')) return; const go = () => { dailyCheck(); setTimeout(bkFirstAsk, 400); }; if (away) awayShow(away.days, away.ev, go); else go(); }, 900);
@@ -572,39 +572,44 @@ function pickLoot(loc, taken) {
   return rand(wanted.length ? wanted : lack.length ? lack : loc.loot);
 }
 /** 過關結算:只改存檔(食材、錢、經驗、鰻),不畫畫面。食譜和配件改成在景點買(tripshop.js),紀念章是抵達就蓋(tripdiary.js)。
- * @returns {{got: string[], notes: string[]}} got:拿到的東西;notes:要特別標出來的訊息(升級) */
+ * @returns {{got: object[], notes: object[]}} got:拿到的東西;notes:要特別標出來的訊息(升級) */
 function rewardSettle(loc, first, ex) {
   const got = [], taken = {};
   const stars = ex.J ? ex.J.s : 1;
-  if (ex.J) got.push(starTxt(stars) + ' ' + stars + ' 顆星');
+  if (ex.J) got.push({ text: starTxt(stars) + ' ' + stars + ' 顆星' });
   const nLoot = 1 + stars + (BONUS.n || 0); BONUS.n = 0;      // 星越多食材越多
-  for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; invAdd(it); got.push('🥕' + it); }
-  (ex.items || []).forEach(it => { invAdd(it); got.push('🌟' + it); });
-  if (first && typeof COLD !== 'undefined' && COLD.has(loc.id)) { const wp = grantPattern(); if (wp) got.push('🧶編織圖樣:' + wp.n); }   // 寒冷地區第一次過關:給一張毛線編織圖樣
+  for (let i = 0; i < nLoot; i++) { const it = pickLoot(loc, taken); taken[it] = (taken[it] || 0) + 1; invAdd(it); got.push({ text: it, food: it }); }
+  (ex.items || []).forEach(it => { invAdd(it); got.push({ text: it, food: it, bonus: true }); });
+  if (first && typeof COLD !== 'undefined' && COLD.has(loc.id)) { const wp = grantPattern(); if (wp) got.push({ text: '編織圖樣:' + wp.n, icon: wp.ic }); }   // 寒冷地區第一次過關:給一張毛線編織圖樣
   // 錢:台灣景點給台幣、日本景點給日圓;第一次拿到的星星另外加
   const jp = isJapanLoc(loc), cur = jp ? 'jpy' : 'twd', pay = (jp ? 100 : 20) + (ex.newStars || 0) * (jp ? 50 : 10);
-  const net = earn(pay, cur, '過關獎勵'); got.push('💰' + money(pay, cur) + (net < pay ? '(先還銀行 ' + (pay - net) + ' 元)' : ''));
+  const net = earn(pay, cur, '過關獎勵'); got.push({ icon: '💰', text: money(pay, cur) + (net < pay ? '(先還銀行 ' + (pay - net) + ' 元)' : '') });
   // 經驗:第一次通過這個景點的這個遊戲,加上第一次拿到的每一顆星;重複玩不給
   const x1 = ex.firstClear ? xpOnce('adv:' + loc.id + ':' + ex.g, XP_VAL.advFirst + (ex.more ? 2 : 0), 'adv') : { got: 0, ups: [] };
   const x2 = ex.newStars ? gainXP(ex.newStars * XP_VAL.star, 'star') : { got: 0, ups: [] };
   const xp = x1.got + x2.got, ups = [];
-  if (xp) got.push('✨經驗 +' + xp); else if (xpLeft() === 0) ups.push(XP_TIRED);
+  if (xp) got.push({ icon: '✨', text: '經驗 +' + xp }); else if (xpLeft() === 0) ups.push({ text: XP_TIRED });
   Object.values(S.eels).forEach(e => {
     if (ex.love) e.love += ex.love;
     STATS.forEach(([k]) => { if (k !== 'mood') add(e, k, -(5 + Math.floor(Math.random() * 8))); });
     add(e, 'mood', 12);
   });
   x1.ups.concat(x2.ups).forEach(n => {
-    ups.push('升到' + n + '級了!得到:' + lvUnlockText(n).join('、'));
-    const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push('學會做' + RECIPES[r].n + '!'); }
+    ups.push({ text: '升到' + n + '級了!得到:' + lvUnlockText(n).join('、') });
+    const nr = Object.keys(RECIPES).filter(r => !S.recipes.includes(r)); if (nr.length) { const r = rand(nr); S.recipes.push(r); (S.recipeSrc = S.recipeSrc || {})[r] = '升級獎勵'; ups.push({ text: '學會做' + RECIPES[r].n + '!', food: RECIPES[r].n }); }
   });
   save();
   return { got, notes: ups };
 }
 function reward(loc, first, ex = {}) {
   const { got, notes } = rewardSettle(loc, first, ex);
-  overlay('過關了!🎉', got.map(g => `<div class="row">${zh(g)}</div>`).join('') + notes.map(g => `<div class="row" style="background:#fff0b3">${zh(g)}</div>`).join(''), () => meet(loc));
-  SND.ok(); say('過關了!' + got.join(','));
+  function row({ text, food, icon, bonus }, note) {
+    const pic = food ? ico(food) : icon;
+    const art = pic ? `<span class="reward-icon" style="font-size:40px;line-height:1">${pic}</span>` : '';
+    return `<div class="row"${note ? ' style="background:#fff0b3"' : ''}${food && !note ? ' data-loot' : ''}>${art}<span>${zh(text)}</span>${bonus ? '🌟' : ''}</div>`;
+  }
+  overlay('過關了!🎉', got.map(g => row(g, false)).join('') + notes.map(g => row(g, true)).join(''), () => meet(loc));
+  SND.ok(); say('過關了!' + got.map(g => g.text).join(','));
 }
 function meet(loc) {
   if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, () => { metAt(rf, loc); save(); meet(loc); }); return; }
@@ -621,11 +626,15 @@ function meet(loc) {
 /** 認識一位新朋友:自我介紹 → 上色變貼紙 → 明信片。過關(meet)和旅行導演(tripdir.js)共用 */
 function befriend(loc, f, next) {
   const F = FRIENDS[f];
-  if (BG_ART['loc_' + loc.id]) FRIEND_BG[f] = 'loc_' + loc.id;   // 明信片用「在這個景點遇到」的風景(同一位朋友可以出現在好幾個景點)
-  dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => postcard(f, () => {
+  const finish = () => {
     if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); metAt(f, loc); save();
     const sd = seedFriend(f, loc); toast('和' + F.n + '成為朋友了!' + sd, sd ? 3200 : undefined); const sc = stage.firstChild; setTimeout(() => next(sc.isConnected), sd ? 2600 : 1200);      // 這段時間自己先離開了就傳 false
-  })));
+  };
+  dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => {
+    if (S.laterCards?.[loc.id] || hasDrawnAt(loc)) return finish();
+    (S.laterCards ||= {})[loc.id] = f;
+    drawAt(loc, finish);
+  }));
 }
 
 /* ===== 小遊戲 ===== */

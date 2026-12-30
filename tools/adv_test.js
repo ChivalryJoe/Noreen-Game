@@ -74,7 +74,49 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
       ok(!f.miss, `新文字字型(${f.fam})都有 ` + f.miss); ok(!er.length, '資料檢查沒有 console error ' + er.slice(0, 3)); await cx.close();
     },
 
+    async drawing() {
+      const [pg, er, cx] = await open();
+      await pg.evaluate(() => {
+        dialog = (_, cb) => cb();
+        window.spot = LOCS.find(l => l.country === 'tw' && CARD_IMG.has(l.id) && l.friends.length >= 3);
+        window.visit = i => befriend(spot, spot.friends[i], () => home());
+        visit(0);
+      });
+      const skip = async () => {
+        await pg.waitForSelector('#sv');
+        await pg.locator('.scr > .btn').filter({ hasText: '以後再畫' }).click({ timeout: 4000 });
+      };
+      await pg.locator('.art-ref').click();
+      ok(await pg.evaluate(() => document.querySelector('.overlay .pb svg').clientHeight > 400), '動植物原圖能放大');
+      await pg.locator('.overlay .pb svg').click();
+      await skip();
+      ok(await wait(pg, () => document.querySelector('.art-ref image')?.getAttribute('href') === 'img/postcards/' + spot.id + '.webp'), '景點原圖與景點相符');
+      await skip();
+      ok(await wait(pg, () => !document.querySelector('#sv') && S.friends.includes(spot.friends[0]) && stkTodo(spot.friends[0])), '略過兩張線圖仍能交朋友');
+      await pg.evaluate(() => visit(1));
+      await skip();
+      ok(await wait(pg, () => !document.querySelector('#sv') && S.friends.includes(spot.friends[1])), '略過後同一景點不再問');
+      await pg.evaluate(() => { collection(); document.querySelector('[data-t="明信片"]').click(); document.querySelector('[data-later]').click(); });
+      await pg.waitForSelector('#sv .rg');
+      await pg.locator('#pal button:last-child').click();
+      await pg.locator('.wf-hex input').fill('#267d91');
+      await pg.locator('.wf-done').click();
+      await pg.evaluate(() => { document.querySelector('#sv .rg').onpointerdown(); document.querySelector('#play > .btn.ok').click(); });
+      ok(await pg.evaluate(() => Object.values(S.cards)[0].svg.includes('#267d91')), '手作棚自訂顏色存入作品');
+      ok(await wait(pg, () => hasDrawnAt(spot) && !S.laterCards[spot.id] && !!document.querySelector('#cbody')), '可從收藏補畫景點');
+      await pg.evaluate(() => visit(2));
+      await skip();
+      ok(await wait(pg, () => !document.querySelector('#sv') && S.friends.includes(spot.friends[2]) && Object.keys(S.cards).length === 1), '畫過後同一景點只留一張');
+      await pg.evaluate(() => { collection(); document.querySelector('[data-t="朋友"]').click(); document.querySelector('#fg [data-f="' + spot.friends[0] + '"]').click(); });
+      await pg.locator('.pf .btn').filter({ hasText: '幫牠上色' }).click({ timeout: 4000 });
+      await pg.waitForSelector('#sv .rg');
+      await pg.evaluate(() => { document.querySelector('#sv .rg').onpointerdown(); document.querySelector('#play > .btn.ok').click(); });
+      ok(await wait(pg, () => !stkTodo(spot.friends[0]) && !!document.querySelector('#cbody')), '從朋友補畫貼紙後回到收藏');
+      ok(!er.length, '上色沒有錯誤 ' + er.join('|'));
+      await cx.close();
+    },
     async flow() {
+      await T.drawing();
       const run = async zy => {
         const N = zy ? '注音' : '一般', [pg, er, cx] = await open({ zy });
         await pg.evaluate(() => home()); await pg.waitForTimeout(200);
