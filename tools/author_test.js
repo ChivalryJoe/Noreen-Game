@@ -1,6 +1,6 @@
 /* 做內容用的三個工具的測試:node tools/author_test.js(有 playwright 就連畫面一起測;一次只開一個瀏覽器) */
 const fs = require('fs'), path = require('path'), assert = require('assert'), { pathToFileURL } = require('url');
-const HOLE = require('../try/hole_lv.js'), HED = require('./hole_editor.js'), HS = require('./hotspot_core.js');
+const HOLE = require('../try/hole_rooms.js'), HED = require('./hole_editor.js'), HS = require('./hotspot_core.js'); HOLE.LV.forEach(L => { delete L.feat; delete L.featSol; });      // 編輯器不處理成就
 let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) { bad++; console.log('  ✗ ' + m); } };
 const same = (a, b) => { try { assert.deepStrictEqual(a, b); return true; } catch (e) { return false; } };

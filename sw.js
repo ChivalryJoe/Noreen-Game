@@ -21,7 +21,7 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   // 3D 小鎮離線資源，網址與試玩入口相同。
   'try/', 'try/NoreenTry.ttf', 'try/try.css?v=4', 'try/village.css?v=7',
   'try/ranch.css?v=3', 'try/farm.css?v=1', 'try/town.css?v=1', 'try/clinic.css?v=3',
-  'try/hall.css?v=1', 'try/lab.css?v=1', 'try/hole.css?v=1', 'try/workshop.css?v=4',
+  'try/hall.css?v=1', 'try/lab.css?v=1', 'try/hole.css?v=2', 'try/workshop.css?v=4',
   'try/workshop_finish.css?v=2', 'try/clinic3d.css?v=2', 'try/facilities.css?v=2', 'try/coast.css?v=2',
   'try/public.css?v=2', 'try/try-safe.js?v=1', 'try/kit.js?v=4', 'try/art.js?v=1',
   'try/art_ranch.js?v=1', 'try/art_farm.js?v=1', 'try/art_town.js?v=1', 'try/art_clinic.js?v=1',
@@ -32,7 +32,7 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'try/workshop_finish.js?v=2', 'try/workshop.js?v=5', 'try/town.js?v=3', 'try/clinic_data.js?v=1',
   'try/clinic.js?v=3', 'try/clinic3d.js?v=2',
   'try/hall.js?v=1', 'try/lab_rule.js?v=1', 'try/lab.js?v=1', 'try/goo.js?v=1',
-  'try/goo_ui.js?v=1', 'try/hole_lv.js?v=1', 'try/hole.js?v=1', 'try/hole3d.js?v=1',
+  'try/goo_ui.js?v=1', 'try/hole_ui.js?v=1', 'try/hole_art.js?v=1', 'try/hole_lv.js?v=2', 'try/hole_rooms.js?v=1', 'try/hole.js?v=2', 'try/hole3d.js?v=1',
   'try/img/eel_a.webp', 'try/img/eel_a_eat.webp', 'try/img/eel_a_happy.webp', 'try/img/eel_a_yawn.webp',
   'try/img/eel_b.webp', 'try/img/eel_b_eat.webp', 'try/img/eel_b_happy.webp', 'try/img/eel_b_yawn.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });

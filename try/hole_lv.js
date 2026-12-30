@@ -37,7 +37,9 @@ const HOLE = (() => {
      map:# 深色鐵牆(不能開洞)、W 白牆(能開洞)、G 玻璃(看得過去、走不過去)、^ 深坑、a b 兩隻鰻、c 箱子、x 出口(1 只給橘白鰻、2 只給黑斑鰻)
      btn:[代號, x, y, 寬, 朝向, 要多重];gate:[代號, x, y, 寬, 高, 往哪邊收];beam:[x, y, 方向];eye(光的接收器):[代號, x, y, 朝向];ex:多的半格牆 [x, y, 寬, 高]。門的代號和開關一樣就連在一起
      hint:[看哪裡, 想什麼, 第一步];at:看哪裡要圈起來的地方 [x, y, 半徑];demo:參考解的前幾步拿來示範
-     sol 參考解、bad 直覺錯解,寫法看 play() */
+     sol 參考解、bad 直覺錯解,寫法看 play()
+     祕密(不影響過關):egg 彩蛋 [x, y, 哪一種小動物],碰到就拿到;feat 成就 { n 名字, ok(S, m) 每一步問一次做到了沒,m 是可以記東西的地方(退一步會還原) }
+     say 第一次過關後給的謎語;eggSol、featSol 拿到祕密的步驟(測試用) */
   const LV = [
     { t: '交換位子', ring: '', map: ['################', '#......GG......#', '#......GG......#', '#......GG......#', 'W......GG......W', 'W......GG......W', 'W....22GG11....W', 'W..a.22GG11.b..W', '################'],
       hint: ['看看每個出口上面，畫的是哪一隻鰻。', '玻璃擋得[˙ㄉㄜ]住鰻，擋不住洞。兩個洞，可以在不同的房間。', '先在這一邊的白牆開一個洞。'], at: [10, 7, 1.6], demo: 1,
@@ -127,7 +129,7 @@ const HOLE = (() => {
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v)), right = dn => [dn[1], dn[0] ? -dn[0] : 0];      // right:以「下面」為準的右手邊
 
   function make(L) {
-    const P = parse(L), ring = L.ring, PL = typeof planck !== 'undefined' ? planck : require('../vendor/planck.min.js'), S = { L, P, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, beams: [], ev: [], hist: [], won: false, passN: 0, jb: 0, jl: false, keep: null, said: -999 };
+    const P = parse(L), ring = L.ring, PL = typeof planck !== 'undefined' ? planck : require('../vendor/planck.min.js'), S = { L, P, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, beams: [], ev: [], hist: [], won: false, egg: false, feat: false, m: {}, passN: 0, jb: 0, jl: false, keep: null, said: -999 };
     let pw, ter, hard;
     const V = (x, y) => new PL.Vec2(x, y), R = (r, o) => Object.assign({ shape: new PL.Box((r[2] - r[0]) / 2, (r[3] - r[1]) / 2, V((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), 0), friction: 1 }, o);
     const get = id => S.B.find(b => b.id === id), open = () => S.holes.b && S.holes.o, tun = h => { const w = h.w / 2; return h.n[0] ? [h.n[0] > 0 ? h.x - 1 : h.x, h.y - w, h.n[0] > 0 ? h.x : h.x + 1, h.y + w] : [h.x - w, h.n[1] > 0 ? h.y - 1 : h.y, h.x + w, h.n[1] > 0 ? h.y : h.y + 1]; };
@@ -149,8 +151,8 @@ const HOLE = (() => {
     function world() { pw = new PL.World({ gravity: V(0, 0) }); ter = null; S.gates.forEach(g => { g.pb = null; gateFix(g); }); wall(); S.B.forEach(mkBody); }
 
     /* 存一份、放回去(退一步用) */
-    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink'], snap = () => JSON.stringify({ t: S.t, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open) });
-    function load(s) { const d = JSON.parse(s); S.t = d.t; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.won = false; S.jb = 0; S.keep = null; S.said = -999; world(); sense(); }
+    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink'], snap = () => JSON.stringify({ t: S.t, m: S.m, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open) });
+    function load(s) { const d = JSON.parse(s); S.t = d.t; S.m = d.m; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.won = false; S.jb = 0; S.keep = null; S.said = -999; world(); sense(); }
     const mark = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); };
     S.undo = () => { if (!S.hist.length) return false; load(S.hist.pop()); return true; };
     S.snap = snap; S.load = load;
@@ -235,6 +237,8 @@ const HOLE = (() => {
       }
       S.B.forEach(e => { if (!e.hold) return; const c = get(e.hold), u = sizeOf(e) / 2 + sizeOf(c) * .28; c.x = e.x - e.dn[0] * u; c.y = e.y - e.dn[1] * u; c.dn = e.dn; });
       const at = {}; S.B.forEach(b => { if (b.kind === 'eel') at[b.id] = b.gnd && P.exits.some(z => (!z.who || z.who === b.id) && b.x > z.r[0] && b.x < z.r[2] && b.y > z.r[1] && b.y < z.r[3]); }); S.at = at; if (!S.won && RULE.won(at)) { S.won = true; S.ev.push(['won']); }
+      if (L.egg && !S.egg && S.B.some(b => b.kind === 'eel' && Math.hypot(b.x - L.egg[0], b.y - L.egg[1]) < sizeOf(b) / 2 + .3)) { S.egg = true; S.ev.push(['egg']); }
+      if (L.feat && !S.feat && L.feat.ok && L.feat.ok(S, S.m)) { S.feat = true; S.ev.push(['feat']); }
     };
     function through(b) {
       if (b.out) { const h = S.holes[b.out]; if (dist(b, h) >= sizeOf(b) / 2 + .01 || Math.abs(side(b, h)) > h.w / 2) { if (RULE.film(ring)) b.film = b.out; b.out = null; } }

@@ -5,7 +5,7 @@
 - 開法：正式遊戲網址後面加 `?try`，會轉到 `try/`；`try/#ranch`、`#farm`、`#town`、`#clinic` 直接開那一頁。
 - **遊戲廳新作的原型**（給孩子挑，挑中的才做精緻版；企劃看 `docs/game-hall-plan.md`）：`try/#hall` 是選單；`#lab`、`#make`、`#gear` 是鰻鰻實驗室的 3 個，`#hole`、`#hole3d` 是異洞雙鰻的側面版和第一人稱版。
 - 單一檔案版：`node tools/try_pack.js` 會產生一個 HTML，可以直接傳給別人打開。
-- 測試：`node tools/try_test.js [頁]`，`link` 測四頁互通。全部跑一次約 25 分鐘，可以拆開同時跑：`ZY=0`、`ZY=1` 只跑關、開注音；`RANCH=`、`TOWN=`、`CLINIC=`、`LAB=rule|lab|make|gear`、`GOO=rule|slime|snow`、`HOLE=rule|1-6|7-12|ui`、`H3D=rule|play|ui` 只跑某幾段（段名看 `tools/try_test/<頁>.js`）。`HOLE`、`H3D` 的規則和過關只在 `ZY=0` 跑。**不要用 `timeout` 包短時限**：時間到會先砍掉分頁，看起來像 "Target crashed"（實驗室的動手做一次要將近 3 分鐘）。
+- 測試：`node tools/try_test.js [頁]`，`link` 測四頁互通。全部跑一次約 25 分鐘，可以拆開同時跑：`ZY=0`、`ZY=1` 只跑關、開注音；`RANCH=`、`TOWN=`、`CLINIC=`、`LAB=rule|lab|make|gear`、`GOO=rule|slime|snow`、`HOLE=rule|1-6|13-18|ui`（房間從幾到幾都可以）、`H3D=rule|play|ui` 只跑某幾段（段名看 `tools/try_test/<頁>.js`）。`HOLE`、`H3D` 的規則和過關只在 `ZY=0` 跑。**不要用 `timeout` 包短時限**：時間到會先砍掉分頁，看起來像 "Target crashed"（實驗室的動手做一次要將近 3 分鐘）。
 - 改了文字：跑 `try_test.js font` 看字型缺不缺字。缺的話用 `tools/font_extra.mjs` 重做，搬成 `try/NoreenTry.ttf`（那支工具會覆蓋 `fonts/NoreenRoundExtra.ttf`，要先還原正式檔），再改 `try/try.css` 的 `unicode-range`。
 - 還沒驗證：iPad 觸控手感、Safari、聲音、很多動物同時走的流暢度。診所的醫療內容已打開原頁逐句核對（`docs/診所知識來源.md`），放進正式遊戲前最好再請醫護看過；牧場、農場、打工的知識句（`docs/小鎮知識句清單.md`）來源還只看過搜尋摘要。
 

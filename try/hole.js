@@ -1,6 +1,7 @@
 'use strict';
-/* 異洞雙鰻(側面)的畫面和操作;規則、房間、物理在 hole_lv.js */
+/* 異洞雙鰻:機關工廠(側面)的畫面和操作。規則、物理在 hole_lv.js,房間在 hole_lv.js 和 hole_rooms.js,選單、故事、音樂、收藏冊在 hole_ui.js,背景的圖在 hole_art.js */
 (() => {
+  const { tone, noise, SND } = HUI.snd;      // 音效可以單獨關掉
   const VW = 1024, VH = 588, COL = { b: ['#2f8fe8', '#bfe2ff'], o: ['#f08a1d', '#ffe0b8'] }, INKC = '#4a3826', sv = (w, h, s, o = '') => `<svg viewBox="0 0 ${w} ${h}" fill="none" stroke="${INKC}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" ${o}>${s}</svg>`;
   const P = {
     l: sv(60, 60, '<path d="M38 10 L14 30 L38 50Z" fill="#8fcbe0"/>', 'class="ar"'), r: sv(60, 60, '<path d="M22 10 L46 30 L22 50Z" fill="#8fcbe0"/>', 'class="ar"'), j: sv(60, 60, '<path d="M30 6 L48 28 H37 V42 H23 V28 H12Z" fill="#a8dc9c"/><path d="M12 53 H48" stroke-width="5"/>'),
@@ -9,11 +10,11 @@
     list: sv(32, 32, '<rect x="4" y="4" width="10" height="10" rx="2" fill="#ffe0a0"/><rect x="18" y="4" width="10" height="10" rx="2" fill="#ffe0a0"/><rect x="4" y="18" width="10" height="10" rx="2" fill="#ffe0a0"/><rect x="18" y="18" width="10" height="10" rx="2" fill="#ffe0a0"/>'), undo: sv(32, 32, '<path d="M12 6 L5 13 L12 20 M6 13 H19 Q27 13 27 20 Q27 26 19 26 H12" stroke-width="4"/>'), again: sv(32, 32, '<path d="M26 16 A10 10 0 1 1 22 8 M23 3 V10 H16" stroke-width="4"/>'), bulb: sv(32, 32, '<path d="M16 3 Q26 3 26 13 Q26 18 21 21 V25 H11 V21 Q6 18 6 13 Q6 3 16 3Z" fill="#ffe48a"/><path d="M12 29 H20"/>'),
     hole: c => sv(60, 60, `<ellipse cx="30" cy="30" rx="15" ry="24" fill="#2b2440" stroke="${COL[c][0]}" stroke-width="9"/>`)
   };
-  // 環的圖:藍洞、橘洞和一隻大小不同的泡泡;重力環是箭頭指回洞的那一面
+  // 環的圖:藍洞、橘洞和一大一小的鰻;重力環是倒掛的鰻,箭頭指回洞的那一面
   const RING = {
     '': sv(180, 80, `<ellipse cx="34" cy="40" rx="13" ry="30" fill="#2b2440" stroke="${COL.b[0]}" stroke-width="7"/><ellipse cx="146" cy="40" rx="13" ry="30" fill="#2b2440" stroke="${COL.o[0]}" stroke-width="7"/><path d="M62 40 H116 M106 30 L118 40 L106 50 M72 30 L60 40 L72 50" stroke-width="4"/>`),
-    size: sv(180, 80, `<ellipse cx="26" cy="40" rx="12" ry="32" fill="#2b2440" stroke="${COL.b[0]}" stroke-width="7"/><ellipse cx="158" cy="40" rx="7" ry="16" fill="#2b2440" stroke="${COL.o[0]}" stroke-width="7"/><circle cx="64" cy="40" r="20" fill="#fff"/><path d="M92 40 H114 M108 33 L116 40 L108 47 M98 33 L90 40 L98 47" stroke-width="4"/><circle cx="132" cy="40" r="10" fill="#fff"/>`),
-    down: sv(180, 80, `<path d="M20 8 H160" stroke-width="7"/><ellipse cx="90" cy="10" rx="34" ry="7" fill="#2b2440" stroke="${COL.o[0]}" stroke-width="6"/><circle cx="90" cy="36" r="13" fill="#fff"/><path d="M85 33 v.1 M95 33 v.1" stroke-width="5"/><path d="M90 74 V56 M82 64 L90 55 L98 64" stroke-width="4"/>`)
+    size: sv(180, 80, `<ellipse cx="26" cy="40" rx="12" ry="32" fill="#2b2440" stroke="${COL.b[0]}" stroke-width="7"/><ellipse cx="158" cy="40" rx="7" ry="16" fill="#2b2440" stroke="${COL.o[0]}" stroke-width="7"/>${HART.eel('a', 64, 68, 54)}<path d="M92 40 H114 M108 33 L116 40 L108 47 M98 33 L90 40 L98 47" stroke-width="4"/>${HART.eel('a', 130, 54, 27)}`),
+    down: sv(180, 80, `<path d="M20 8 H160" stroke-width="7"/><ellipse cx="90" cy="10" rx="34" ry="7" fill="#2b2440" stroke="${COL.o[0]}" stroke-width="6"/>${HART.eel('a', 90, 17, 42, { r: 180 })}<path d="M134 62 V34 M126 43 L134 33 L142 43" stroke-width="4"/>`)
   };
   const TELL = {
     base: ['兩隻鰻，一對洞', '點一下白色的牆，就能開洞。\n從藍色進去，會從橘色出來；反過來也可以。\n兩隻鰻共用同一對洞。只要有一隻看得到，就能開。\n點另一隻鰻，就換牠走。兩隻都到出口就過關。', ''],
@@ -23,27 +24,30 @@
   };
   const why = { small: '這面牆太窄，放不下這個洞。', see: '現在沒有鰻看得到那裡。', lap: '兩個洞不能疊在一起。' };
   const needTell = i => i === 11 ? 'light' : HOLE.LV[i].ring || 'base';
+  const bead = (k, c) => ({ k, c });
+  const GM = {
+    page: 'hole', t: '機關工廠', st: () => T.hole, LV: HOLE.LV, CH: HOLE.CH, zone: HART.ZONE, art: () => HART.factory(GM), pics: HART.pics,
+    open: [['shore', '海邊有一座老工廠，很久沒有人來了。海草爬上窗戶，機器全都停了。'], ['glass', '橘白鰻和黑斑鰻走進去看看。忽然，一片玻璃落下來，把牠們隔開了！'], ['rings', '牆上有兩個發光的洞，一個藍色，一個橘色。從藍色走進去，竟然從橘色走出來！'], ['team', '「我們用這對洞，把工廠修好吧！」']],
+    story: [[['lamps', '最後一扇門打開了。工廠的燈，一盞一盞亮了起來。'], ['tower', '大齒輪慢慢轉了一圈。樓上傳來「咚、咚、咚」的聲音。那裡有一口好高好高的井。']]],
+    gifts: [{ n: 2, t: '泡泡花紋的洞口', rim: 'bub' }, { n: 5, t: '海邊項鍊', wear: { id: 'hole-beads', type: 'beads', n: '海邊項鍊', c: ['#8fcbe0', '#ffffff', '#2f8fe8'], pat: 'plain', deco: [], beads: [bead('shell', '#ffd9c7'), bead('ball', '#8fcbe0'), bead('star', '#ffd24d'), bead('ball', '#8fcbe0'), bead('shell', '#ffd9c7')] } }, { n: 8, t: '星星花紋的洞口', rim: 'star' }]
+  };
   const img = {}; const pic = f => { if (!img[f]) { img[f] = new Image(); img[f].src = eelSrc(f); } return img[f]; };
-  let cur = null, lastZy = null, S, L, I, col, slow, acc, demo, busy, fx, C, U, OX, OY, back, time;
-
-  function menu(sc) {
-    cur = null; sc.innerHTML = `<div class="ho-m"><p>${zh('兩隻鰻共用一對洞，一起走出房間。每一間都可以直接玩。')}</p><div class="ho-g">${HOLE.LV.map((r, i) => `<button class="ho-r ${i === 11 ? 'light' : r.ring}" data-i="${i}"><b>${i + 1}</b><span class="n">${zh(r.t)}</span><span class="k">${RING[r.ring]}</span>${T.hole.done[i] ? `<span class="ok">${ICN.star}</span>` : ''}</button>`).join('')}</div></div>`;
-    $$('.ho-r', sc).forEach(b => tap(b, () => { SND.ok(); go('hole', +b.dataset.i); }));
-  }
+  const PI = {}, petImg = k => PI[k] || (PI[k] = Object.assign(new Image(), { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(HUI.pet(k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="216" height="216" ')) }));
+  let cur = null, lastZy = null, S, L, I, col, slow, acc, demo, busy, fx, C, U, OX, OY, back, time, stay, A, wind;
 
   function room(sc, i) {
-    cur = i; L = HOLE.LV[i];
+    cur = i; L = HOLE.LV[i]; stay = 0;
     sc.innerHTML = `<canvas class="ho-c"></canvas><div class="ho-top">${btn('選房間', 'w', P.list)}${btn('提示', '', P.bulb)}${btn('退一步', 'w', P.undo)}${btn('重來', 'w', P.again)}</div>
-      <div class="ho-b">${[['l', 10, '往左'], ['r', 106, '往右'], ['j', 202, '跳'], ['t', 298, '拿或放箱子'], ['w', 404, '換另一隻鰻'], ['s', 500, '慢動作'], ['b', 808, '開藍洞'], ['o', 914, '開橘洞']].map(([k, x, n]) => `<button class="ho-k" data-k="${k}" style="left:${x}px" aria-label="${n}">${k === 'b' || k === 'o' ? P.hole(k) : P[k] || ''}</button>`).join('')}<div class="ho-i"><span>${zh(`${i + 1}　${L.t}`)}</span>${L.ring || i === 11 ? `<button aria-label="說明">${L.ring ? RING[L.ring] : sv(100, 44, '<circle cx="18" cy="22" r="9" fill="#ffe48a"/><path d="M32 22 H88 M80 14 L89 22 L80 30" stroke="#eab13a" stroke-width="5"/>')}</button>` : ''}</div></div>`;
+      <div class="ho-b">${[['l', 10, '往左'], ['r', 106, '往右'], ['j', 202, '跳'], ['t', 298, '拿或放箱子'], ['w', 404, '換另一隻鰻'], ['s', 500, '慢動作'], ['b', 808, '開藍洞'], ['o', 914, '開橘洞']].map(([k, x, n]) => `<button class="ho-k" data-k="${k}" style="left:${x}px" aria-label="${n}">${k === 'b' || k === 'o' ? P.hole(k) : P[k] || ''}</button>`).join('')}<div class="ho-i"><span>${zh(`${HUI.noOf(GM, i)}　${L.t}`)}</span>${L.ring || i === 11 ? `<button aria-label="說明">${L.ring ? RING[L.ring] : sv(100, 44, '<circle cx="18" cy="22" r="9" fill="#ffe48a"/><path d="M32 22 H88 M80 14 L89 22 L80 30" stroke="#eab13a" stroke-width="5"/>')}</button>` : ''}</div></div>`;
     C = $('.ho-c', sc); U = Math.min((VW - 8) / L.map[0].length, VH / L.map.length); OX = (VW - U * L.map[0].length) / 2; OY = (VH - U * L.map.length) / 2; const q = Math.min(2.5, (window.devicePixelRatio || 1) * SC); C.width = VW * q; C.height = VH * q; C.q = q;
-    restart(); paintBack();
+    restart(); paintBack(); HUI.music(HUI.chOf(GM, i), C);
     const T4 = $$('.ho-top .bt', sc); tap(T4[0], () => { SND.pop(); go('hole', -1); }); tap(T4[1], () => { SND.pop(); hint(sc); }); tap(T4[2], () => { if (busy) return; stopDemo(); if (S.undo()) { SND.soft(); fx = []; } else SND.no(); }); tap(T4[3], () => { if (busy) return; SND.soft(); restart(); });
     $$('.ho-k', sc).forEach(b => { const k = b.dataset.k; if ('lrj'.includes(k)) drag(b, { down() { stopDemo(); I[k] = 1; if (k === 'j') I.q = 1; b.classList.add('on'); }, up() { I[k] = 0; b.classList.remove('on'); } }); else drag(b, { down() { press(k); } }); });
     const info = $('.ho-i button', sc); if (info) tap(info, () => { SND.pop(); tell(needTell(i)); });
     drag(C, { down(x, y) { touch((x - OX) / U, (y - 64 - OY) / U); } });
     loop(frame, C); keys(sc); const n = needTell(i); if (!T.hole.seen[n]) tell(n);
   }
-  function restart() { S = HOLE.make(L); I = {}; col = 'b'; slow = false; acc = 0; demo = null; busy = false; fx = []; time = 0; mark(); }
+  function restart() { S = HOLE.make(L); I = {}; col = 'b'; slow = false; acc = 0; demo = null; busy = false; fx = []; time = 0; wind = 0; A = {}; S.B.forEach(b => { A[b.id] = { sq: 0, sv: 0, st: 0, step: 0, tilt: 0, gnd: true, vd: 0 }; }); HUI.quiet(); mark(); }
   const stopDemo = () => { demo = null; };
   function mark() { const sc = $('.pg-hole'); $$('.ho-k', sc).forEach(b => { const k = b.dataset.k; if (k === 'b' || k === 'o') b.classList.toggle('on', col === k); if (k === 's') b.classList.toggle('on', slow); if (k === 'w' && b.v !== S.cur) { b.v = S.cur; b.innerHTML = `<div style="width:50px;height:78px">${eelPic(S.cur === 'a' ? 'b' : 'a', { wear: {} })}</div>`; } }); }
   function press(k) {
@@ -67,46 +71,45 @@
   }
 
   async function done() {
-    busy = true; I = {}; T.hole.done[cur] = 1; save(); SND.ok(); ['a', 'b'].forEach(k => { const b = S.get(k); puff(OX + b.x * U, 64 + OY + b.y * U, ICN.star); }); const c = C; await wait(900); if (!c.isConnected) return;
-    const n = cur + 1 < HOLE.LV.length, W = win({ t: '兩隻都出來了！', w: 640, h: 430, x: false, html: `<div class="ho-w"><div class="e"><div>${eelPic('a', { mood: 'happy', wear: {} })}</div><div>${eelPic('b', { mood: 'happy', wear: {} })}</div></div><div class="row c">${btn('選房間', 'w')}${btn('再玩一次', 'w')}${n ? btn('下一間', 'g') : ''}</div></div>` }), B = $$('.bt', W.el);
-    tap(B[0], () => go('hole', -1)); tap(B[1], () => { W.close(); restart(); }); if (n) tap(B[2], () => { SND.ok(); go('hole', cur + 1); });
+    busy = true; I = {}; HUI.layer(5); SND.ok(); ['a', 'b'].forEach(k => { const b = S.get(k); puff(OX + b.x * U, 64 + OY + b.y * U, ICN.star); }); const c = C, i = cur; await wait(1100); if (c.isConnected) HUI.won(GM, i, restart);
   }
 
   /* ---------- 每一格畫面 ---------- */
   function frame(dt) {
     if ($('.mask')) dt = 0; time += dt; acc = Math.min(acc + dt * (slow && !demo ? .25 : 1), .1); while (acc >= HOLE.DT) { acc -= HOLE.DT; if (demo) { if (!demo.tick()) demo = null; } else { S.step({ l: I.l, r: I.r, j: I.j || I.q }); I.q = 0; } }      // I.q:點很快的跳也要算到
     for (const e of S.ev.splice(0)) {
-      if (e[0] === 'pass') { noise(.12, 0, .05, 900); tone(e[2] ? (e[2] < 1 ? 700 : e[2] > 1 ? 260 : 420) : 520, .14, 'sine', 0, .09, e[2] ? (e[2] < 1 ? 1200 : 140) : 760); } else if (e[0] === 'hole') { tone(e[1] === 'b' ? 440 : 587, .18, 'triangle', 0, .12, e[1] === 'b' ? 880 : 1175); const h = S.holes[e[1]]; if (h) fx.push({ k: 'ring', x: h.x, y: h.y, c: e[1], t: .4 }); } else if (e[0] === 'jump') tone(330, .12, 'sine', 0, .06, 520); else if (e[0] === 'back') { SND.soft(); const b = S.get(e[1]); fx.push({ k: 'ring', x: b.x, y: b.y, c: 'b', t: .4 }); } else if (e[0] === 'take' || e[0] === 'put') SND.pop(); else if (e[0] === 'swap') { SND.eel(); mark(); } else if (e[0] === 'no') { SND.no(); toast({ fit: '出口前面太窄，放不下。', min: '已經最小了，不能再縮小。', big: '太大了，塞不進去。' }[e[1]], 2200); } else if (e[0] === 'won') done();
+      if (e[0] === 'pass') { noise(.12, 0, .05, 900); tone(e[2] ? (e[2] < 1 ? 700 : e[2] > 1 ? 260 : 420) : 520, .14, 'sine', 0, .09, e[2] ? (e[2] < 1 ? 1200 : 140) : 760); } else if (e[0] === 'hole') { tone(e[1] === 'b' ? 440 : 587, .18, 'triangle', 0, .12, e[1] === 'b' ? 880 : 1175); const h = S.holes[e[1]]; if (h) fx.push({ k: 'ring', x: h.x, y: h.y, c: e[1], t: .4 }); } else if (e[0] === 'jump') tone(330, .12, 'sine', 0, .06, 520); else if (e[0] === 'back') { SND.soft(); const b = S.get(e[1]); fx.push({ k: 'ring', x: b.x, y: b.y, c: 'b', t: .4 }); } else if (e[0] === 'take' || e[0] === 'put') SND.pop(); else if (e[0] === 'swap') { SND.eel(); mark(); } else if (e[0] === 'no') { SND.no(); toast({ fit: '出口前面太窄，放不下。', min: '已經最小了，不能再縮小。', big: '太大了，塞不進去。' }[e[1]], 2200); } else if (e[0] === 'egg' || e[0] === 'feat') HUI.secret(GM, cur, e[0]); else if (e[0] === 'won') done();
     }
     const on = Object.keys(S.on).join(); if (on !== S.was) { if ((S.was || '').length < on.length) SND.bell(); S.was = on; }
+    HUI.layer(1 + (S.passN > 0) + (on || S.passN > 1 ? 1 : 0) + (S.at && (S.at.a || S.at.b) ? 1 : 0)); if ((stay += dt) > 300) { const h = $('.ho-top .bt:nth-child(2)'); if (h) h.classList.add('gl'); }      // 卡超過 5 分鐘,提示輕輕亮一下
+    feel(dt);
     fx = fx.filter(f => (f.t -= dt) > 0); const e = S.get(S.cur), v = !!e.dn[0], G = $('.ho-k[data-k="t"]'), have = !!e.hold; if (G && (G.have !== have || !G.svg)) { G.have = have; G.svg = 1; G.innerHTML = have ? P.u : P.t; } if (G) G.classList.toggle('off', !have && !S.grabbable()); $$('.ho-k[data-k="l"],.ho-k[data-k="r"]').forEach(b => b.classList.toggle('v', v));
     S.B.forEach(b => { if (b.kind !== 'eel') return; const d = b.dn, to = d[1] ? d[1] > 0 ? 0 : Math.PI : -d[0] * Math.PI / 2; let q = (to - b.ang) % (2 * Math.PI); if (q > Math.PI) q -= 2 * Math.PI; if (q < -Math.PI) q += 2 * Math.PI; if (!b.out) b.ang += q * Math.min(1, dt * 12); }); draw();
   }
   const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
   const at0 = (g, q) => g.setTransform(q * U, 0, 0, q * U, q * OX, q * OY);
 
-  // 不會動的部分只畫一次:牆、玻璃、深坑、出口
-  function paintBack() {
-    back = document.createElement('canvas'); back.width = C.width; back.height = C.height; const g = back.getContext('2d'), M = S.P, q = C.q; g.fillStyle = '#39404f'; g.fillRect(0, 0, back.width, back.height); at0(g, q);
-    const bg = g.createLinearGradient(0, 0, 0, M.H); bg.addColorStop(0, '#d9ecf2'); bg.addColorStop(1, '#eef3e2'); g.fillStyle = bg; g.fillRect(0, 0, M.W, M.H); g.strokeStyle = 'rgba(90,130,150,.13)'; g.lineWidth = .03; for (let x = 0; x <= M.W; x += 2) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, M.H); g.stroke(); } for (let y = 0; y <= M.H; y += 2) { g.beginPath(); g.moveTo(0, y); g.lineTo(M.W, y); g.stroke(); }
-    M.exits.forEach(z => { const [a, b, c, d] = z.r; g.fillStyle = 'rgba(120,200,130,.3)'; g.strokeStyle = '#4ea564'; g.lineWidth = .08; g.setLineDash([.25, .15]); rr(g, a + .06, b + .06, c - a - .12, d - b - .12, .25); g.fill(); g.stroke(); g.setLineDash([]); });
-    M.pits.forEach(([x, y]) => { const top = M.at(x, y - 1) !== '^', p = g.createLinearGradient(0, y, 0, y + 1); p.addColorStop(0, top ? 'rgba(52,44,82,.15)' : '#40375f'); p.addColorStop(1, top ? '#40375f' : '#241d3c'); g.fillStyle = p; g.fillRect(x, y, 1.01, 1.01); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .06; g.beginPath(); g.moveTo(x + .35, y + .7); g.lineTo(x + .5, y + .5); g.lineTo(x + .65, y + .7); g.stroke(); });
-    for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) { const c = M.at(x, y);
-      if (c === '#') { g.fillStyle = '#4b5365'; g.fillRect(x - .01, y - .01, 1.02, 1.02); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = .09; g.beginPath(); g.moveTo(x, y + 1); g.lineTo(x + 1, y); g.moveTo(x, y + .5); g.lineTo(x + .5, y); g.moveTo(x + .5, y + 1); g.lineTo(x + 1, y + .5); g.stroke(); }
-      if (c === 'W') { g.fillStyle = '#8d7f68'; g.fillRect(x - .01, y - .01, 1.02, 1.02); g.fillStyle = '#fffdf4'; rr(g, x + .04, y + .04, .92, .92, .1); g.fill(); g.strokeStyle = '#e6d9b8'; g.lineWidth = .05; rr(g, x + .16, y + .16, .68, .68, .08); g.stroke(); }
-      if (c === 'G') { g.fillStyle = 'rgba(140,205,235,.42)'; g.fillRect(x, y, 1, 1); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = .07; g.beginPath(); g.moveTo(x + .2, y + .75); g.lineTo(x + .6, y + .25); g.moveTo(x + .5, y + .8); g.lineTo(x + .8, y + .45); g.stroke(); } }
-    const inEx = (x, y) => (L.ex || []).some(r => x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]); (L.ex || []).forEach(r => { g.save(); g.fillStyle = '#4b5365'; g.fillRect(...r); g.beginPath(); g.rect(...r); g.clip(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = .09; g.beginPath(); for (let i = 0; i < r[2] + 1; i += .5) { g.moveTo(r[0] + i - 1, r[1] + 1); g.lineTo(r[0] + i, r[1]); } g.stroke(); g.restore(); });
-    g.strokeStyle = '#2c3240'; g.lineWidth = .07; const so = (x, y) => '#W'.includes(M.at(x, y)); g.beginPath(); for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) { if (so(x, y)) continue; if (so(x - 1, y)) { g.moveTo(x, y); g.lineTo(x, y + 1); } if (so(x + 1, y)) { g.moveTo(x + 1, y); g.lineTo(x + 1, y + 1); } if (so(x, y - 1) && !inEx(x + .5, y + .1)) { g.moveTo(x, y); g.lineTo(x + 1, y); } if (so(x, y + 1)) { g.moveTo(x, y + 1); g.lineTo(x + 1, y + 1); } } (L.ex || []).forEach(r => { g.moveTo(r[0], r[1] + r[3]); g.lineTo(r[0] + r[2], r[1] + r[3]); }); g.stroke();
-    g.strokeStyle = '#7fb8d2'; g.lineWidth = .08; M.glass.forEach(r => g.strokeRect(r[0], r[1], r[2] - r[0], r[3] - r[1]));
+  // 不會動的部分只畫一次
+  function paintBack() { back = document.createElement('canvas'); back.width = C.width; back.height = C.height; const g = back.getContext('2d'), k = HUI.chOf(GM, cur); g.fillStyle = HART.THEME[k].dark; g.fillRect(0, 0, back.width, back.height); at0(g, C.q); back.deco = HART.room(g, S.P, L, k, cur + 1); }
+
+  /* 鰻的動作:只是畫面,不影響物理。走路輕輕搖、跳起來拉長、落地壓扁、飛很快時往前傾;飛很快有風和線,落地有灰塵 */
+  function feel(dt) {
+    const on = HUI.set().fx; let top = 0; S.B.forEach(b => {
+      const a = A[b.id], t = [b.dn[1], -b.dn[0]], vt = b.vx * t[0] + b.vy * t[1], vd = b.vx * b.dn[0] + b.vy * b.dn[1], sp = Math.hypot(b.vx, b.vy); if (b.held) return; if (b.gnd && !a.gnd && a.vd > 4) { a.sv -= Math.min(6, a.vd * .3) * (b.kind === 'eel' ? 1 : 0); if (a.vd > 7) { tone(b.kind === 'eel' ? 110 : 80, .16, 'sine', 0, Math.min(.2, a.vd / 90), 48); if (on) for (const q of [-1, 1]) fx.push({ k: 'dust', x: b.x + b.dn[0] * S.size(b) / 2, y: b.y + b.dn[1] * S.size(b) / 2, dx: t[0] * q, dy: t[1] * q, t: .45 }); } }
+      a.gnd = b.gnd; a.vd = b.gnd ? 0 : vd; a.sv += (-a.sq * 260 - a.sv * 17) * dt; a.sq = Math.max(-.26, Math.min(.2, a.sq + a.sv * dt)); a.st += ((b.gnd ? 0 : Math.min(.16, Math.abs(vd) * .011)) - a.st) * Math.min(1, dt * 14); a.step = b.gnd && Math.abs(vt) > .4 ? a.step + Math.abs(vt) * dt * 2.1 : Math.round(a.step); a.tilt += ((b.gnd || sp < 7 ? 0 : Math.max(-1, Math.min(1, vt / 18)) * .85) * b.f - a.tilt) * Math.min(1, dt * 9);
+      top = Math.max(top, sp); if (on && sp > 10 && dt) fx.push({ k: 'str', x: b.x - b.vx * .02 + (Math.random() - .5) * S.size(b) * .8 * Math.abs(b.vy) / sp, y: b.y - b.vy * .02 + (Math.random() - .5) * S.size(b) * .8 * Math.abs(b.vx) / sp, dx: b.vx / sp, dy: b.vy / sp, n: sp / 12, t: .22 });
+    }); if (on && top > 9 && (wind -= dt) < 0) { wind = .11; noise(.24, 0, Math.min(.09, top / 300), 300 + top * 45); }
   }
 
-  // 一隻鰻(裝在泡泡裡)或一個箱子,中心在 (0,0)、寬 s
+  // 一隻鰻或一個箱子,碰撞方塊的中心在 (0,0)、寬 s。鰻站在方塊的底邊上,動畫圖集 6×4 格(129×234),HEAD 是每一格頭頂往旁邊偏多少
+  const HEAD = [-1, -.3, .7, 1.5, 2.2, 2.8, 3.2, 3.4, 3.4, 3.1, 2.6, 1.9, 1.2, .4, -.6, -1.4, -2.1, -2.7, -3.1, -3.3, -3.2, -3, -2.5, -1.8], WR = {};
+  const wearImg = (id, at) => { const w = (T.wear['eel' + id] || {})[at]; if (!w) return null; const k = id + at; if (!WR[k] || WR[k].w !== w) { const m = WR[k] = new Image(); m.w = w; m.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" viewBox="-60 -80 120 160"><g fill="none" stroke="${INKC}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${craftWear(w)}</g></svg>`); } return WR[k]; };
   function body(g, b, s, happy) {
     if (b.kind === 'box') { box(g, s); return; }
-    const im = pic(`eel_${b.id}${happy ? '_happy' : ''}`), B = happy ? [-23.35, 2.4, 257.8, 343.7] : [-17, 19, 233.3, 311], r = s / 2, z = s * .92 / 165; g.save(); g.scale(b.f, 1);
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.save(); g.clip(); if (im.complete && im.naturalWidth) g.drawImage(im, (B[0] - 104) * z, (B[1] - 122) * z, B[2] * z, B[3] * z); g.restore();
-    g.strokeStyle = b.id === 'a' ? '#c2571a' : '#5d5a66'; g.lineWidth = s * .055; g.beginPath(); g.arc(0, 0, r * .97, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = s * .05; g.beginPath(); g.arc(0, 0, r * .76, 3.5, 4.3); g.stroke(); g.restore();
-    if (b.hold) { const c = S.get(b.hold); g.save(); g.translate(0, -s * .5 - S.size(c) * .26 * s / S.size(b)); box(g, S.size(c) * .62 * s / S.size(b)); g.restore(); }
+    const a = A[b.id], H = s * 1.17, sy = 1 + a.st + a.sq, f = Math.floor(time * 9.6 + (b.id === 'b' ? 11 : 0)) % 24, w = Math.sin(a.step * Math.PI); g.save(); g.scale(b.f, 1); g.translate(0, s / 2); g.rotate(a.tilt + w * .06); g.translate(0, -Math.abs(w) * s * .035 - (happy ? Math.abs(Math.sin(time * 5)) * s * .08 : 0)); g.scale(1 / sy, sy);
+    if (happy) { const im = pic(`eel_${b.id}_happy`), z = H / 466; if (im.complete && im.naturalWidth) g.drawImage(im, -191 * z, -526 * z, 432 * z, 576 * z); }
+    else { const im = pic(`eel_${b.id}_sway`), z = H / 228; if (im.complete && im.naturalWidth) g.drawImage(im, f % 6 * 129, Math.floor(f / 6) * 234, 129, 234, -57.7 * z, -231 * z, 129 * z, 234 * z); g.scale(z, z); for (const [at, x, y, r, q] of [['neck', -14, -136, .14, .5], ['head', 9, -224, -.2, 1]]) { const m = wearImg(b.id, at); if (m && m.complete && m.naturalWidth) { g.save(); g.translate(x + HEAD[f] * q, y); g.rotate(r); g.drawImage(m, -71, -94.7, 142, 189.4); g.restore(); } } }
+    g.restore(); if (b.hold) { const c = S.get(b.hold); g.save(); g.translate(0, -s * .66 - S.size(c) * .3 * s / S.size(b)); box(g, S.size(c) * .62 * s / S.size(b)); g.restore(); }
   }
   function box(g, s) { const r = s / 2; g.fillStyle = '#e2ab66'; g.strokeStyle = '#7a4d22'; g.lineWidth = .07; rr(g, -r + .03, -r + .03, s - .06, s - .06, s * .1); g.fill(); g.stroke(); g.lineWidth = .05; rr(g, -r * .68, -r * .68, r * 1.36, r * 1.36, s * .05); g.stroke(); g.beginPath(); g.moveTo(-r * .68, -r * .68); g.lineTo(r * .68, r * .68); g.moveTo(r * .68, -r * .68); g.lineTo(-r * .68, r * .68); g.stroke(); }
   // 洞口前面那一半平面:穿到一半的東西,兩邊各露出一半
@@ -119,12 +122,14 @@
   function drawHole(g, h) {
     const both = S.holes.b && S.holes.o, w = h.w / 2, k = COL[h.c]; g.save(); g.translate(h.x, h.y); g.rotate(Math.atan2(h.n[1], h.n[0])); g.globalAlpha = both ? 1 : .75;      // 這時 +x 就是洞的朝向
     g.fillStyle = both ? '#2b2440' : k[1]; g.strokeStyle = k[0]; g.lineWidth = .16; g.beginPath(); g.ellipse(0, 0, .2, w - .06, 0, 0, 7); g.fill(); g.stroke(); g.strokeStyle = k[1]; g.lineWidth = .05; g.beginPath(); g.ellipse(0, 0, .13, w - .14 - .05 * Math.sin(time * 5), 0, 0, 7); g.stroke();
+    const rim = HUI.rim(); if (rim) for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + time * .25, x = .22 * Math.cos(a), y = (w - .04) * Math.sin(a), r = rim === 'star' ? .13 : .07 + i % 3 * .025; g.fillStyle = rim === 'star' ? '#ffe27a' : '#eefaff'; g.strokeStyle = k[0]; g.lineWidth = .03; g.beginPath(); if (rim === 'star') for (let q = 0; q < 10; q++) { const u = q * Math.PI / 5, v = q % 2 ? r * .45 : r; g[q ? 'lineTo' : 'moveTo'](x + v * Math.cos(u), y + v * Math.sin(u)); } else g.arc(x, y, r, 0, 7); g.closePath(); g.fill(); g.stroke(); }
     if (both && L.ring) { g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = .07; g.lineCap = 'round'; if (L.ring === 'down') { g.beginPath(); for (const y of [-.55, 0, .55]) { g.moveTo(.75, y); g.lineTo(.38, y); g.moveTo(.5, y - .1); g.lineTo(.36, y); g.lineTo(.5, y + .1); } g.strokeStyle = k[0]; g.stroke(); } else { g.strokeStyle = k[0]; g.beginPath(); for (const v of [-1, 1]) { const y = v * (w + .02); if (h.c === 'b') { g.moveTo(.3, y); g.lineTo(.55, y); g.lineTo(.55, y - v * .22); } else { g.moveTo(.28, y); g.lineTo(.48, y); g.lineTo(.48, y - v * .14); } } g.stroke(); } }
     g.restore();
   }
   function draw() {
     const g = C.getContext('2d'), q = C.q; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); at0(g, q); g.lineCap = 'round'; g.lineJoin = 'round';
     const M = S.P, wireC = { d: '#ffd24d', s: '#7fe0c0' }, mid = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+    back.deco.weeds.forEach(([x, y, h, p]) => { const q = Math.sin(time * 1.3 + p) * .1, w = () => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - .14 + q * .4, y - h * .5, x + q, y - h); g.stroke(); }; g.strokeStyle = back.deco.line; g.lineWidth = .15; w(); g.strokeStyle = back.deco.moss; g.lineWidth = .09; w(); });
     // 開關、接收器連到門的線
     S.gates.forEach(G => { const B = (L.btn || []).find(b => b[0] === G.id), E = (L.eye || []).find(e => e[0] === G.id), a = B ? [B[1] + B[3] / 2, B[2] - B[4][1] * .55] : [E[1] - E[3][0] * .4, E[2] - E[3][1] * .4], z = mid(G.r), on = S.on[G.id]; if (G.dir === 'u') z[1] = G.r[1] - .35; g.strokeStyle = 'rgba(20,24,34,.55)'; g.lineWidth = .16; const p = () => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(z[0], a[1]); g.lineTo(z[0], z[1]); g.stroke(); }; p(); g.strokeStyle = on ? wireC[G.id] : '#8d95a6'; g.lineWidth = .08; g.setLineDash(on ? [] : [.18, .16]); p(); g.setLineDash([]); g.fillStyle = on ? wireC[G.id] : '#8d95a6'; g.beginPath(); g.arc(z[0], z[1], .14, 0, 7); g.fill(); });
     M.exits.forEach(z => { const [a, b, c, d] = z.r, who = z.who ? [z.who] : ['a', 'b'], w = .62; who.forEach((k, i) => { const im = pic('eel_' + k), x = (a + c) / 2 + (i - (who.length - 1) / 2) * .95, y = Math.min(b + .62, d - 1.35 + .62), on = S.at && S.at[k]; g.globalAlpha = on ? 1 : .6; g.fillStyle = on ? '#fff3b8' : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x, y, w * .62, 0, 7); g.fill(); g.save(); g.clip(); const u = w / 150; if (im.complete && im.naturalWidth) g.drawImage(im, x - 121 * u, y - 96 * u, 233.3 * u, 311 * u); g.restore(); g.globalAlpha = 1; g.strokeStyle = '#4ea564'; g.lineWidth = .07; g.beginPath(); g.arc(x, y, w * .62, 0, 7); g.stroke(); }); });
@@ -135,11 +140,14 @@
     S.gates.forEach(G => { if (G.open > .97) return; const r = S.gateR(G), w = r[2] - r[0], h = r[3] - r[1]; g.save(); g.fillStyle = '#c9a23c'; rr(g, r[0], r[1], w, h, .08); g.fill(); g.clip(); g.strokeStyle = '#5b4a2a'; g.lineWidth = .16; for (let i = -4; i < w + h + 1; i += .5) { g.beginPath(); g.moveTo(r[0] + i, r[1] - .1); g.lineTo(r[0] + i - h - .2, r[3] + .1); g.stroke(); } g.restore(); g.strokeStyle = INKC; g.lineWidth = .06; rr(g, r[0], r[1], w, h, .08); g.stroke(); });
     ['b', 'o'].forEach(c => S.holes[c] && drawHole(g, S.holes[c]));
     S.beams.forEach(b => b.forEach(([x, y, X, Y]) => { [['rgba(255,214,70,.35)', .34], ['#ffe26a', .16], ['#fffbe0', .06]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); }); })); g.lineCap = 'round';
+    if (L.egg && !S.egg) { const [x, y, k] = L.egg, im = petImg(k), v = y + Math.sin(time * 1.6) * .06, r = .46; g.globalAlpha = T.hole.egg[cur] ? .4 : 1; g.fillStyle = 'rgba(214,240,255,.55)'; g.strokeStyle = '#7fb8d2'; g.lineWidth = .05; g.beginPath(); g.arc(x, v, r, 0, 7); g.fill(); g.stroke(); if (im.complete && im.naturalWidth) g.drawImage(im, x - .36, v - .36, .72, .72); g.strokeStyle = '#fff'; g.lineWidth = .06; g.beginPath(); g.arc(x, v, r * .76, 3.6, 4.4); g.stroke(); g.globalAlpha = 1; }
     S.B.filter(b => b.kind === 'box').forEach(b => drawBody(g, b)); const e = S.get(S.cur), o = S.get(S.cur === 'a' ? 'b' : 'a'); drawBody(g, o); drawBody(g, e);
     // 目前控制的鰻:光圈和箭頭
-    { const s = S.size(e) / 2, u = [-e.dn[0], -e.dn[1]], hop = Math.sin(time * 6) * .07, a = s + .28 + hop + (e.hold ? S.size(S.get(e.hold)) * .55 : 0); g.save(); g.translate(e.x + u[0] * a, e.y + u[1] * a); g.rotate(Math.atan2(e.dn[1], e.dn[0]) - Math.PI / 2); g.fillStyle = '#ffd24d'; g.strokeStyle = INKC; g.lineWidth = .06; g.beginPath(); g.moveTo(-.24, -.2); g.lineTo(.24, -.2); g.lineTo(0, .14); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    { const s = S.size(e) / 2, u = [-e.dn[0], -e.dn[1]], hop = Math.sin(time * 6) * .07, a = s + .44 + hop + (e.hold ? S.size(S.get(e.hold)) * .55 : 0); g.save(); g.translate(e.x + u[0] * a, e.y + u[1] * a); g.rotate(Math.atan2(e.dn[1], e.dn[0]) - Math.PI / 2); g.fillStyle = '#ffd24d'; g.strokeStyle = INKC; g.lineWidth = .06; g.beginPath(); g.moveTo(-.24, -.2); g.lineTo(.24, -.2); g.lineTo(0, .14); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     fx.forEach(f => {
       if (f.k === 'x') { g.strokeStyle = `rgba(214,73,59,${f.t * 2})`; g.lineWidth = .09; g.beginPath(); g.moveTo(f.x - .2, f.y - .2); g.lineTo(f.x + .2, f.y + .2); g.moveTo(f.x + .2, f.y - .2); g.lineTo(f.x - .2, f.y + .2); g.stroke(); }
+      if (f.k === 'str') { g.strokeStyle = `rgba(255,255,255,${f.t * 3.6})`; g.lineWidth = .06; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(f.x - f.dx * f.n, f.y - f.dy * f.n); g.stroke(); }
+      if (f.k === 'dust') { const u = 1 - f.t / .45; g.fillStyle = `rgba(255,252,240,${.85 * (1 - u)})`; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(f.x + f.dx * (.2 + u * (.4 + i * .25)), f.y + f.dy * (.2 + u * (.4 + i * .25)) - u * .12 * i, .1 + u * .07, 0, 7); g.fill(); } }
       if (f.k === 'ring') { g.strokeStyle = COL[f.c][0]; g.globalAlpha = f.t * 2.5; g.lineWidth = .1; g.beginPath(); g.arc(f.x, f.y, 1.9 - f.t * 3, 0, 7); g.stroke(); g.globalAlpha = 1; }
       if (f.k === 'see') { g.globalAlpha = Math.min(1, f.t); g.strokeStyle = '#d6493b'; g.lineWidth = .07; g.setLineDash([.2, .16]); S.B.filter(b => b.kind === 'eel').forEach(b => { g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(f.x, f.y); g.stroke(); }); g.setLineDash([]); g.globalAlpha = 1; }
       if (f.k === 'at') { const [x, y, r] = L.at; g.strokeStyle = '#ff5fa0'; g.lineWidth = .12; g.setLineDash([.3, .2]); g.beginPath(); g.arc(x, y, r + Math.sin(time * 5) * .08, 0, 7); g.stroke(); g.setLineDash([]); }
@@ -148,8 +156,8 @@
   }
 
   PAGE.hole = {
-    t: '異洞雙鰻', back: 'hall', init() { T.hole = Object.assign({ done: {}, seen: {} }, T.hole); },
-    open(sc, i) { sc.classList.add('gm'); if (i == null && cur != null && lastZy !== null && lastZy !== T.zy) i = cur; lastZy = T.zy; if (i >= 0) room(sc, i); else menu(sc); },      // 換注音時留在原來的房間
-    see: () => ({ S, U, OX, OY: OY + 64, col, slow, demo: !!demo })      // 測試用:目前的狀態和格子位置
+    t: '機關工廠', back: () => go(T.hole.from || 'hall'), init() { HUI.init('hole'); },
+    open(sc, i) { sc.classList.add('gm'); if (i == null && cur != null && lastZy !== null && lastZy !== T.zy) i = cur; lastZy = T.zy; if (i >= 0) room(sc, i); else { cur = null; HUI.menu(sc, GM); } },      // 換注音時留在原來的房間
+    G: GM, see: () => ({ S, U, OX, OY: OY + 64, col, slow, demo: !!demo })      // 測試用:目前的狀態和格子位置
   };
 })();

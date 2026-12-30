@@ -36,10 +36,11 @@ h3{margin:14px 0 4px;font-size:16px}.obj{display:flex;gap:4px;margin:3px 0}.obj 
 <div id="play"><div class="row"><span id="msg"></span><button id="keepBad">把這次存成錯解</button><button id="close">關閉</button></div><div id="frameBox"></div></div>
 <script src="../vendor/planck.min.js"></script>
 <script src="../try/hole_lv.js"></script>
+<script src="../try/hole_rooms.js"></script>
 <script src="hole_editor.js"></script>
 <script>
 'use strict';
-const q = s => document.querySelector(s), KEY = 'hole_editor_v1', ORIG = HED.copy(HOLE.LV);
+const q = s => document.querySelector(s), KEY = 'hole_editor_v1', ORIG = HED.copy(HOLE.LV.map(L => { const q = Object.assign({}, L); delete q.feat; delete q.featSol; return q; }));      // 成就的判斷是程式,編輯器不處理:貼回 hole_rooms.js 時留著原本的 feat、featSol
 const BRUSH = [['.', '橡皮擦', '#dcecef'], ['#', '鐵牆', '#4b5365'], ['W', '白牆', '#fffdf4'], ['G', '玻璃', '#9fd0e8'], ['^', '深坑', '#40375f'], ['a', '橘白鰻', '#e8893a'], ['b', '黑斑鰻', '#6d6a76'], ['c', '箱子', '#e2ab66'], ['x', '出口', '#9fd8a0'], ['1', '橘白出口', '#f3c99a'], ['2', '黑斑出口', '#c4c2cb'], ['btn', '開關'], ['gate', '門'], ['beam', '光源'], ['eye', '接收器'], ['ex', '半格牆']];
 const DEF = {      // 點 (x, y) 那一格時放的東西
   btn: (x, y, id) => [id, x, y + 1, 1.6, [0, -1], 1], gate: (x, y, id) => [id, x, y, .6, 2, 'u'], beam: (x, y) => [x, y + .5, [1, 0]], eye: (x, y, id) => [id, x + 1, y + .5, [-1, 0]], ex: (x, y) => [x, y, 1, .5]
