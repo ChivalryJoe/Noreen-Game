@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v256';
+const VERSION = 'eel-v257';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'emolist.js', 'emoart.js', 'growth.js', 'uikit.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'bath.js', 'sleep.js',
@@ -20,7 +20,7 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   // 3D 小鎮離線資源，網址與試玩入口相同。
   'try/', 'try/NoreenTry.ttf', 'try/try.css?v=5', 'try/village.css?v=7',
-  'try/ranch.css?v=3', 'try/farm.css?v=1', 'try/town.css?v=1', 'try/clinic.css?v=3',
+  'try/ranch.css?v=3', 'try/farm.css?v=1', 'try/town.css?v=1', 'try/clinic.css?v=4',
   'try/hall.css?v=1', 'try/lab.css?v=1', 'try/hole.css?v=3', 'try/gearplay.css?v=1', 'try/workshop.css?v=4',
   'try/workshop_finish.css?v=2', 'try/clinic3d.css?v=2', 'try/facilities.css?v=2', 'try/coast.css?v=2',
   'try/public.css?v=2', 'try/try-safe.js?v=1', 'try/kit.js?v=4', 'try/art.js?v=1',

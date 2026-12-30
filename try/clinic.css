@@ -64,7 +64,7 @@
 .cl-vet .vo{position:absolute;left:24px;right:24px;bottom:18px;height:132px;z-index:4}.cl-vet .vo .d{background:#fffdf4;border:3px solid var(--line);border-radius:22px}.cl-vet .vo .n{font-size:23px;font-weight:700}.cl-vet .vo .n:has(.zy){font-size:20px;line-height:1.25}.cl-vet .vo .off{opacity:.4}
 .cl-act .cl-p:not(.hot):not(.cl-tool){pointer-events:none}      /* 圖片不擋手指,只有能碰的東西才收得到 */
 /* 開注音:字比較大,下面的盤子高一點,病人和護理師往上移 */
-.zyon .cl-tray{height:194px}.zyon .cl-ask{top:522px}.zyon .cl-nur{top:300px!important}.zyon .cl-pt{top:232px!important}.zyon .cl-pt.yard{top:240px!important}.zyon .cl-bub{bottom:540px}.zyon .cl-chart{height:432px}.zyon .cl-n .n:has(.zy){font-size:20px;line-height:1.2}.zyon .cl-t .t{max-width:160px}
+.zyon .cl-tray{height:194px}.zyon .cl-ask{top:522px}.zyon .cl-nur{top:300px!important}.zyon .cl-pt{top:232px!important}.zyon .cl-pt.yard{top:240px!important}.zyon .cl-bub{bottom:540px}.zyon .cl-chart{height:432px}.zyon .cl-n .n:has(.zy){font-size:20px;line-height:1.2}.zyon .cl-n.tip .n:has(.zy){font-size:18px}.zyon .cl-t .t{max-width:160px}
 .cl-vet .cl-x{top:4px;z-index:18}
 .zyon .cl-p.cov{top:416px!important}
 .zyon .cl-q{gap:4px 8px;grid-template-rows:repeat(2,minmax(0,1fr))}.zyon .cl-tray:has(.cl-q){padding:4px 10px 8px}.zyon .cl-q .zy{margin:0 .1em 0 0}
