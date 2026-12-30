@@ -238,7 +238,7 @@
         return;
       }
       if(keys.includes(tool)){
-        el('<b>'+zh('點一片平地')+'</b>',dock);
+        el('<b>'+zh('點一片平坦的空地')+'</b>',dock);
         action('轉向','flip',()=>{const old=clone(map);map.sites[tool][2]^=1;commit(old);labels();});
         action('搬到這裡','confirm',()=>{const old=clone(map);if(pending&&change(map,...pending,tool)){commit(old);select('pan');}},'g').disabled=!pending;
       }else{

@@ -1,18 +1,46 @@
-/* 小鎮試玩頁測試(要有 playwright)。用法:node tools/try_test.js [safe|entry|font|base|ranch|farm|craft|town|clinic|link|hall|lab|goo|hole|hole3d ...] [--shot 資料夾]
+/* 小鎮試玩頁測試(要有 playwright)。用法:node tools/try_test.js [頁 ...] [--shot 資料夾] [--fixture]
    每一頁的測試在 tools/try_test/<頁>.js:module.exports = async (page, ok, H) => {}。
    ok(條件, 說明);H 是下面的小工具。測試時 KIT.fast = 20(等待時間縮短)。
+   --fixture 由 Playwright 讀取檔案來回應請求，供本機 HTTP 受限時使用；需要 service worker 的 entry 測試仍須正常 HTTP。
    慢的可以拆開同時跑:ZY=0 或 ZY=1 只跑關/開注音;RANCH=、TOWN=、CLINIC= 只跑某幾段(段名看各檔開頭)。 */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json' };
-const A = process.argv.slice(2), si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'village', 'ranch', 'farm', 'craft', 'town', 'clinic', 'link', 'hall', 'gearworks', 'gearplay', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
-const OVER = {}, LONE = ['safe', 'entry', 'font'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
-const serve = () => new Promise(res => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); } fs.readFile(/[\\/]$/.test(f) ? f + 'index.html' : f, (e, b) => { const o = OVER[path.relative(root, f).replace(/\\/g, '/')]; if (o) b = o; r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'text/html' }); r.end(b); }); }).listen(0, () => res(s)); });
+const root = path.join(__dirname, '..'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json', '.txt': 'text/plain' };
+const A = process.argv.slice(2), fi = A.indexOf('--fixture'), fixture = fi >= 0;
+if (fixture) A.splice(fi, 1);
+const si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'village', 'stage3', 'stage6', 'public', 'stage-integration', 'ranch', 'farm', 'craft', 'workshop', 'pack', 'town', 'clinic', 'clinic3d', 'link', 'hall', 'gearworks', 'gearplay', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
+const OVER = {}, LONE = ['safe', 'entry', 'font', 'pack'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
+async function asset(pathname) {
+  const f = path.join(root, decodeURIComponent(pathname));
+  const relative = path.relative(root, f);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) return { status: 403 };
+  const file = pathname.endsWith('/') ? path.join(f, 'index.html') : f;
+  try {
+    const body = OVER[path.relative(root, file).replace(/\\/g, '/')] ?? await fs.promises.readFile(file);
+    return { status: 200, contentType: MT[path.extname(file)] || 'application/octet-stream', body };
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'EISDIR') return { status: 404 };
+    throw error;
+  }
+}
+const serve = () => new Promise(res => {
+  const s = http.createServer(async (q, r) => {
+    const { status, contentType, body } = await asset(q.url.split('?')[0]);
+    r.writeHead(status, { 'content-type': contentType || 'text/plain' });
+    r.end(body);
+  }).listen(0, () => res(s));
+});
 (async () => {
-  const s = await serve(), url = `http://localhost:${s.address().port}/`, b = await chromium.launch(); let bad = 0, n = 0;
+  const s = fixture ? null : await serve(), url = `http://localhost:${fixture ? 8123 : s.address().port}/`, b = await chromium.launch(); let bad = 0, n = 0;
   for (const name of want) {
+    if (fixture && name === 'entry') { console.log('- entry:測試 service worker 需要 HTTP'); continue; }
     const file = path.join(__dirname, 'try_test', name + '.js'); if (!fs.existsSync(file)) { console.log(`- ${name}:還沒有測試檔`); continue; }
     for (const zy of LONE.includes(name) ? [0] : process.env.ZY ? [+process.env.ZY] : [0, 1]) {      // 關、開注音各跑一次
-      const cx = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true }), page = await cx.newPage(), errs = []; let cnt = 0;
+      const cx = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, serviceWorkers: fixture ? 'block' : 'allow' });
+      if (fixture) await cx.route('**/*', route => {
+        const requestURL = route.request().url();
+        return requestURL.startsWith(url) ? asset(new URL(requestURL).pathname).then(a => route.fulfill(a)) : route.abort();
+      });
+      const page = await cx.newPage(), errs = []; let cnt = 0;
       page.on('console', m => { if (m.type() === 'error') errs.push(m.text() + ' ' + (m.location().url || '')); }); page.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
       const ok = (c, msg) => { n++; cnt++; if (!c) { bad++; console.log(`  ✗ ${name}${zy ? '(注音)' : ''}:${msg}`); } };
       const H = {
@@ -40,5 +68,5 @@ const serve = () => new Promise(res => { const s = http.createServer((q, r) => {
       ok(!errs.length, 'console error:' + errs.slice(0, 3).join(' | ')); console.log(`${name}${zy ? '(注音)' : ''}:${cnt} 項`); await cx.close();
     }
   }
-  await b.close(); s.close(); console.log(bad ? `✗ ${bad} 項沒過(共 ${n})` : `✓ 全部通過(${n} 項)`); process.exit(bad ? 1 : 0);
+  await b.close(); s?.close(); console.log(bad ? `✗ ${bad} 項沒過(共 ${n})` : `✓ 全部通過(${n} 項)`); process.exit(bad ? 1 : 0);
 })();

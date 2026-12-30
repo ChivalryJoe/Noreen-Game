@@ -61,8 +61,23 @@ const T = {
     await (await s.get(u)).saved(); await new Promise(r => setTimeout(r, 20)); assert.ok(s.store.get('eel-art').has('https://x/' + u)); on = false; assert.equal((await s.get(u)).body, '全景');
   },
   async 'FILES 每一個都在,大小寫也一樣'() {      // Windows 不分大小寫、線上分,所以逐層比對檔名;少一個就整個裝不起來
-    const F = boot(() => { }).FILES, bad = F.filter(f => f !== './' && !f.split('/').reduce((d, n) => d && fs.readdirSync(d).includes(n) && path.join(d, n), root));
+    const F = boot(() => { }).FILES, bad = F.filter(f => {
+      const pathname = f.split('?')[0].replace(/\/$/, '/index.html').replace(/^\.\//, '');
+      return !pathname.split('/').reduce((d, n) => d && fs.readdirSync(d).includes(n) && path.join(d, n), root);
+    });
     assert.deepEqual([...bad], []); assert.equal(new Set(F).size, F.length, '有重複');
+  },
+  async '離線小鎮預載所有樣式及腳本，包含原本的查詢字串'() {
+    const html = fs.readFileSync(path.join(root, 'try/index.html'), 'utf8');
+    const files = new Set(boot(() => {}).FILES);
+    assert.ok(files.has('try/'));
+    for (const [, file] of html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)) {
+      const url = new URL(file, 'https://example.test/try/');
+      assert.ok(files.has(url.pathname.slice(1) + url.search), file);
+    }
+    for (const file of fs.readdirSync(path.join(root, 'try/img')).filter(f => /^eel_.*\.webp$/.test(f))) {
+      assert.ok(files.has('try/img/' + file), file);
+    }
   }
 };
 (async () => { let bad = 0; for (const k in T) try { await T[k](); console.log('✓ ' + k); } catch (e) { bad++; console.log('✗ ' + k + '\n  ' + e.message); } console.log(bad ? `有 ${bad} 項不過 ✗` : 'ALL OK'); process.exit(bad ? 1 : 0); })();
