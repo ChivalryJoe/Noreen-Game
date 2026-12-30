@@ -6,7 +6,7 @@ const K = p => p.map(v => Math.round(v * Q)).join(), memo = new Map(), walkM = n
 const base = () => { const S = H.make(L); return S; };
 function put(S, id, p, yaw = 0) { const b = S.get(id); b.p = p.slice(); b.v = [0, 0, 0]; b.yaw = yaw; b.pit = 0; b.out = null; b.lid = {}; b.turn = null; b.gnd = true; b.stuck = 0; b.safe = null; }
 // 站得住的點:每 0.5 格一個,身體放得下、腳下有東西;門開著就不擋路。走路、往下掉、跳(中心最遠 3.5 格、最高 1.44 格)都算走得到
-const st0 = base(), hitB = (p, r, s = .44) => [0, 1, 2].every(i => p[i] - s < r[i + 3] && p[i] + s > r[i]), pit = p => (L.pit || []).some(r => H.inR(p, r)) || (L.trap && H.inR(p, L.trap));
+const st0 = base(), hitB = (p, r, s = .44) => [0, 1, 2].every(i => p[i] - s < r[i + 3] && p[i] + s > r[i]), pit = p => (L.pit || []).some(r => H.inR(p, r)) || (L.trap && !Array.isArray(L.trap[0]) && H.inR(p, L.trap));
 const boxes = on => st0.solids().concat(L.glass, (L.gate || []).filter(g => !on.includes(g.id)).map(g => g.r)), nodeM = new Map();
 function nodes(on) {
   if (nodeM.has(on)) return nodeM.get(on); const B = boxes(on), M = new Map(), tops = [...new Set(B.map(r => r[4]))].filter(y => y < L.size[1]); for (let x = .5; x < L.size[0]; x += .5) for (let z = .5; z < L.size[2]; z += .5) for (const y of tops) { const p = [x, y + .45, z]; if (B.some(r => hitB(p, r)) || pit(p) || !B.some(r => Math.abs(r[4] - y) < .01 && x + .44 > r[0] && x - .44 < r[3] && z + .44 > r[2] && z - .44 < r[5])) continue; M.set(K(p), p); }

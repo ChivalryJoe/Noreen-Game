@@ -23,7 +23,7 @@ const HOLE3D = (() => {
   function pass(h1, h2, ring, b) { let v = mv(turn(h1, h2), b.v); const vn = dot(v, h2.n); v = add(v, h2.n, R.speed(vn, h2.n, DN) - vn); return { p: move(h1, h2, b.p), v, k: R.size(ring, h1.c, b.k) }; }
 
   /* ===== 2. 房間(新的在 hole3d_rooms.js) =====
-     size 裡面的大小;solid 牆塊;glass 玻璃;white 能開洞的白牆 { n 朝向, r 範圍(厚度 0) };pit 深坑(中心進去就回原地);trap 沒開洞就出不來的地方,站一下就回原地
+     size 裡面的大小;solid 牆塊;glass 玻璃;white 能開洞的白牆 { n 朝向, r 範圍(厚度 0) };pit 深坑(中心進去就回原地);trap 沒開洞就出不來的地方(一塊,或一串),站一下就回原地;在水裡不算
      egg:[x, y, z, 小動物] 彩蛋、part:[x, y, z] 工廠零件(要繞路去找)、feat:{ n, ok(S, m) } 成就;say 謎語,eggSol、featSol、partSol 拿得到的步驟
      start:[代號, x, y(腳底), z, 朝向];exit:{ who '' 兩隻都行, r };btn、gate 和 2D 一樣,代號相同就連在一起
      陷阱和機關(意思和 2D 一樣,都沿著 x、y、z 直直走;p = 牆上的一點,dir、n = 方向):鰻碰到蒸氣、熱光束整間重來,箱子碰到回原位
@@ -72,7 +72,7 @@ const HOLE3D = (() => {
     const tun = h => { const r = cross(h.u, h.n), a = add(add(h.p, h.u, h.w / 2), r, h.w / 2), b = add(add(add(h.p, h.u, -h.w / 2), r, -h.w / 2), h.n, -1); return [0, 1, 2].map(i => Math.min(a[i], b[i])).concat([0, 1, 2].map(i => Math.max(a[i], b[i]))); };
     const wall = () => { hard = opq.concat(L.glass); if (open()) both().forEach(h => { hard = hard.flatMap(r => carve(r, tun(h))); }); };
     const gateR = g => { const r = g.r.slice(); r[1] = r[1] + (r[4] - r[1]) * g.open; return r; }, slab = w => [w.r[0], w.r[1] - .25, w.r[2], w.r[0] + w.r[3], w.r[1], w.r[2] + w.r[4]], planks = () => S.weak.filter(w => !w.gone).map(slab), shut = () => S.gates.filter(g => g.open < .98).map(gateR).concat(planks());
-    S.weak = (L.weak || []).map(r => ({ r, max: r[5], t: 0, v: 0, gone: false })); S.pool = (L.pool || []).map(({ r, y }) => ({ r, y, a: (r[3] - r[0]) * (r[5] - r[2]) })); const risky = !!(L.jet || L.hot || L.weak);
+    S.weak = (L.weak || []).map(r => ({ r, max: r[5], t: 0, v: 0, gone: false })); S.pool = (L.pool || []).map(({ r, y }) => ({ r, y, a: (r[3] - r[0]) * (r[5] - r[2]) })); const risky = !!(L.jet || L.hot || L.weak), traps = !L.trap ? [] : Array.isArray(L.trap[0]) ? L.trap : [L.trap];
 
     /* 光、蒸氣從 p 直直往 d 走,碰到洞就從另一邊繼續。回傳一段一段的 [起點, 終點],end = 最後停在哪一面 */
     function trace(p, d, block) {
@@ -177,7 +177,7 @@ const HOLE3D = (() => {
         const sp3 = len(b.v); if (sp3 > R.VMAX) b.v = b.v.map(v => v * R.VMAX / sp3);
         const list = hard.concat(shut(), S.B.filter(o => o !== b && o.kind === 'box' && !o.held).map(o => rect(o)), open() ? both().filter(h => b.lid[h.c]).map(tun) : []); b.gnd = false;
         for (const i of [0, 2, 1]) { const was = rect(b), d = b.v[i] * DT; b.p[i] += d; for (const r of list) if (hit(rect(b), r) && !hit(was, r)) { b.p[i] = d > 0 ? r[i] - s : r[i + 3] + s; if (i === 1 && d < 0) b.gnd = true; b.v[i] = 0; } }
-        if (open()) through(b); const F = [-1, 1].every(x => [-1, 1].every(z => hard.some(r => inR([b.p[0] + x * s * .9, b.p[1] - s - .03, b.p[2] + z * s * .9], r)))), trap = eel && L.trap && !f && inR(b.p, L.trap);
+        if (open()) through(b); const F = [-1, 1].every(x => [-1, 1].every(z => hard.some(r => inR([b.p[0] + x * s * .9, b.p[1] - s - .03, b.p[2] + z * s * .9], r)))), trap = eel && f < .6 && traps.some(r => inR(b.p, r));
         const low = eel && b.gnd && !(open() && both().some(h => h.n[1] > 0 && inside(b.p, h))) && ray(b.p, DN, hard.concat(planks())); b.brink = !!low && low.t > s + 2;      // 身體探出懸崖邊:慢下來,有時間往下看
         if (eel && L.curtain && (S.holes.b || S.holes.o) && L.curtain.some(r => hit(rect(b, -.1), r))) { evict(); S.holes = { b: null, o: null }; S.B.forEach(o => { o.out = null; o.lid = {}; }); wall(); S.ev.push(['wipe']); }
         if (eel && !L.lid && S.weak.some(w => w.gone) && (L.pit || []).some(r => inR(b.p, r))) return again(b);
@@ -280,7 +280,7 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
     for (let x = 0; x < X; x++) for (let y = 0; y < Y; y++) for (let z = 0; z < Z; z++) if (!solid(x, y, z)) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
       const c = [x, y, z], d = [0, 0, 0]; d[k] = s; if (!solid(x + d[0], y + d[1], z + d[2])) continue; const i = (k + 1) % 3, j = (k + 2) % 3, n = d.map(v => -v), ao = [], P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => { const p = c.slice(), q = (u, v) => { const e = c.slice(); e[i] += u; e[j] += v; return solid(...e) ? 1 : 0; }, u = a ? 1 : -1, v = b ? 1 : -1, s1 = q(u, 0), s2 = q(0, v); ao.push([1, .86, .74, .62][s1 && s2 ? 3 : s1 + s2 + q(u, v)]); p[k] += s > 0 ? 1 : 0; p[i] += a; p[j] += b; return p; });
       const mid = c.map((v, e) => v + .5 + d[e] * .5), W1 = L.white.some(w => dot(w.n, n) > .5 && mid.every((v, e) => v >= w.r[e] - .01 && v <= w.r[e + 3] + .01)), pit = (L.pit || []).some(r => mid[0] >= r[0] && mid[0] <= r[3] && mid[2] >= r[2] && mid[2] <= r[5]), odd = (x + y + z) & 1; let col = W1 ? [1, .985, .94] : k === 1 ? s < 0 ? H5[odd ? 0 : 1] : H5[4] : H5[odd ? 2 : 3]; if (!W1) { const v = .95 + RN() * .08, g = k !== 1 && y === 0 && RN() < .35 || k === 1 && s < 0 && RN() < .08 ? .22 : 0; col = col.map((q, e) => (q * (1 - g) + [.42, .62, .42][e] * g) * v); }      // 舊舊的:每一塊深淺不太一樣,靠近地面有一點青苔
-      if (L.trap && !W1 && y < 3 && mid.every((v, e) => v >= L.trap[e] - .01 && v <= L.trap[e + 3] + 1.01)) col = col.map((v, e) => v + ([.95, .93, .87][e] - v) * (.75 - y * .22));      // 深洞底下是白的:光映在旁邊的牆上,從上面看得出來
+      if (L.trap && !L.pool && !L.weak && !W1 && y < 3 && mid.every((v, e) => v >= L.trap[e] - .01 && v <= L.trap[e + 3] + 1.01)) col = col.map((v, e) => v + ([.95, .93, .87][e] - v) * (.75 - y * .22));      // 深洞底下是白的:光映在旁邊的牆上,從上面看得出來
       if (pit && !W1) { const q = cl((y - 3) / 9, 0, 1); col = col.map((v, e) => v * q + [.5, .38, .72][e] * (1 - q)); }      // 深坑連旁邊的牆都偏紫色,遠遠就看得出那一段沒有地板
       const f = s < 0, C = ao.map(a => col.map(v => v * (W1 ? (a + 1) / 2 : a))), or = a => f ? a : a.slice().reverse(), uv = [[0, 0], [1, 0], [1, 1], [0, 1]]; quad(o, or(P), n, or(C), W1 ? 2 : 1, or(uv), or(ao)[0] + or(ao)[2] < or(ao)[1] + or(ao)[3]);
     }
@@ -436,7 +436,8 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
     story: [[['parts', '房間的角落，有幾個掉下來的零件。它們是從哪裡來的呢？'], ['signal', '遠遠的光，又閃了三下。這一次，近了一點。']],
       [['wind', '大廳的風車轉起來了，暖暖的風一直吹到塔頂。'], ['far', '從塔頂往下看，遠遠的燈光又閃了三下。那裡好暗，什麼都看不到。']],
       [['glow', '光一間一間照進去。牆上的玻璃珠全都亮了起來，像星星一樣。'], ['tiny', '房間的角落，有一排小小的桌子和椅子。是誰住在這裡呢？']],
-      [['town', '這裡是一座小小的城。變小以後看，每一張桌子都像大樓一樣高。'], ['drip', '牆的後面有「嘩啦、嘩啦」的聲音。水從門縫裡流了進來。']]],
+      [['town', '這裡是一座小小的城。變小以後看，每一張桌子都像大樓一樣高。'], ['drip', '牆的後面有「嘩啦、嘩啦」的聲音。水從門縫裡流了進來。']],
+      [['steps', '水退了以後，地板上有一排圓圓的腳印，一直通到走廊的盡頭。'], ['nodoor', '走廊的盡頭有一扇好大的門。門上貼著一張紙：「這扇門不要開。」']]],
     gifts: [{ n: 2, t: '小花花紋的洞口', rim: 'flower' }, { n: 5, t: '探險帽', wear: { id: 'hole-hat', type: 'straw', n: '探險帽', c: ['#f2cf86', '#2f8fe8', '#ffffff'], pat: 'plain', deco: [], beads: [] } }, { n: 8, t: '齒輪花紋的洞口', rim: 'gear' },
       { n: 13, t: '深海領巾', wear: { id: 'hole-bandana', type: 'bandana', n: '深海領巾', c: ['#2f5f93', '#8fd3de', '#ffffff'], pat: 'dot', deco: [{ k: 'shell', c: '#ffd9c7' }], beads: [] } }, { n: 19, t: '太陽花紋的洞口', rim: 'sun' }, { n: 26, t: '信號鈴鐺', wear: { id: 'hole-bell', type: 'bell', n: '信號鈴鐺', c: ['#7fd0c0', '#ffffff', '#ffffff'], pat: 'plain', deco: [], beads: [] } }, { n: 34, t: '海膽花紋的洞口', rim: 'urchin' }]
   };
