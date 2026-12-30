@@ -74,7 +74,7 @@ PH.AN = {
       head: { poly: [[80, 44], [130, -12], [300, -12], [384, 30], [376, 130], [352, 212], [300, 226], [262, 212], [215, 206], [180, 188], [120, 150]], o: [206, 192] }
     },
     A: {
-      eat: { n: '低頭吃嫩葉', know: '山羌會吃嫩葉、嫩芽和掉下來的果子。清晨和黃昏,是牠們最活躍的時候。', d: (q, w) => ({ head: [40, 74, 42 + w * 6] }), fx: `<g transform="translate(46 -14)"><path d="M352 406V280M326 406V310M382 406V296" fill="none" stroke="#3f7d33" stroke-width="10"/>${phLeaf(352, 284, -70)}${phLeaf(352, 300, -20)}${phLeaf(382, 304, -30)}${phLeaf(382, 340, 10)}${phLeaf(326, 350, 160)}</g>` },
+      eat: { n: '低頭吃嫩葉', know: '山羌會吃嫩葉、嫩芽和果子。清晨和黃昏,是牠們最活躍的時候。', d: (q, w) => ({ head: [40, 74, 42 + w * 6] }), fx: `<g transform="translate(46 -14)"><path d="M352 406V280M326 406V310M382 406V296" fill="none" stroke="#3f7d33" stroke-width="10"/>${phLeaf(352, 284, -70)}${phLeaf(352, 300, -20)}${phLeaf(382, 304, -30)}${phLeaf(382, 340, 10)}${phLeaf(326, 350, 160)}</g>` },
       up: { n: '抬頭豎起耳朵', know: '山羌抬起頭、豎起耳朵看過來,可能是在警戒。看到這個動作,就該停下來或往後退。', warn: 1, d: q => ({ neck: [0, 0, 0, 1, 1, 0], head: [0, -12, q % .5 < .25 ? -5 : 7, 1.08, 1.08] }), fx: '<g stroke="#e03131" stroke-width="13" stroke-linecap="round"><path d="M400 -10v58M400 82v2M78 40l-34 -18M70 84h-38M356 18l22 -24"/></g>' },
       bark: { n: '像狗一樣大叫', know: '山羌覺得附近有危險,會發出像狗叫的聲音。聽到牠大叫,就該往後退。', warn: 1, d: (q, w) => ({ neck: [0, 0, 0, 1, 1, 0], head: [w * 5, -6, -14 + w * 6] }), fx: phRings(346, 150) }
     }
@@ -110,7 +110,7 @@ PH.AN = {
       lid: { svg: '<g fill="#a08264" stroke="#3a2416" stroke-width="7"><circle cx="206" cy="133" r="28"/><circle cx="286" cy="131" r="25"/></g><g fill="none" stroke="#2c1c10" stroke-width="8" stroke-linecap="round"><path d="M184 136q22 18 44 0M266 134q20 16 40 0"/></g>' }
     },
     A: {
-      call: { n: '發出低低的叫聲', know: '領角鴞大約每隔十秒叫一聲,聲音又低又短。雄鳥用叫聲宣示領域,也吸引雌鳥。', d: (q, w) => ({ back: [0, 0, 0, 0, 1, 0], lid: [0, 0, 0, 1, 1, 0], sac: [0, 0, 0, .85 + w * .3, .85 + w * .3] }), fx: phRings(330, 150) },
+      call: { n: '發出低低的叫聲', know: '領角鴞常常每隔幾秒叫一聲,聲音低沉又短促。雄鳥用叫聲宣示領域,也吸引雌鳥。', d: (q, w) => ({ back: [0, 0, 0, 0, 1, 0], lid: [0, 0, 0, 1, 1, 0], sac: [0, 0, 0, .85 + w * .3, .85 + w * .3] }), fx: phRings(330, 150) },
       turn: { n: '把頭轉到背後', know: '貓頭鷹的眼睛不能轉動,想看旁邊只能轉頭。牠的頭大約可以轉 270 度。', d: q => { const c = Math.cos(Math.min(1, q * 5, (1 - q) * 5) * Math.PI); return { head: [0, 0, 0, Math.max(0, c), 1, c > 0 ? 1 : 0], back: [0, 0, 0, Math.max(0, -c), 1, c > 0 ? 0 : 1], lid: [0, 0, 0, 1, 1, 0] }; }, fx: '<g fill="none" stroke="#e8590c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M70 -6Q220 -70 372 -6"/><path d="M340 -36l34 32l-44 14"/></g>' },
       rest: { n: '閉著眼睛休息', d: (q, w) => ({ back: [0, 0, 0, 0, 1, 0], head: [0, w * 2, 0], lid: [0, w * 2, 0] }), fx: '' }
     }
@@ -120,7 +120,7 @@ PH.AN = {
     P: { fruit: { poly: [[270, 216], [300, 190], [410, 198], [410, 292], [280, 292], [264, 244]], o: [302, 248] } },
     A: {
       eat: { n: '吃果子', know: '白鼻心什麼都吃,最愛的是水果。牠會在夜裡爬上樹,找成熟的果實。', d: (q, w) => ({ fruit: [6, -52 + w * 14, -8], b: [0, 0, w * 2] }), fx: '<g fill="#c94f6d" stroke="#5c1230" stroke-width="4"><circle cx="380" cy="216" r="8"/><circle cx="398" cy="252" r="7"/><circle cx="372" cy="280" r="7"/></g>' },
-      climb: { n: '爬樹', know: '白鼻心的腳爪可以伸縮,是爬樹高手。白天牠會躲在樹洞或岩洞裡休息。', mv: q => [0, 30 - Math.sin(q * 3.1416) * 70], d: (q, w) => ({ fruit: [0, 0, 0, 1, 1, 0], b: [w * 4, 0, -62 + w * 4] }), fx: '<g fill="none" stroke="#e8590c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M60 330V210M34 240l26 -30l26 30M96 380v-50"/></g><g fill="none" stroke="#e8c08a" stroke-width="7" stroke-linecap="round"><path d="M346 250l10 34M364 246l10 34M382 242l10 34"/></g>' },
+      climb: { n: '爬樹', know: '白鼻心的爪子和腳掌肉墊很特別,是爬樹高手。白天牠會躲在樹洞或岩洞裡休息。', mv: q => [0, 30 - Math.sin(q * 3.1416) * 70], d: (q, w) => ({ fruit: [0, 0, 0, 1, 1, 0], b: [w * 4, 0, -62 + w * 4] }), fx: '<g fill="none" stroke="#e8590c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M60 330V210M34 240l26 -30l26 30M96 380v-50"/></g><g fill="none" stroke="#e8c08a" stroke-width="7" stroke-linecap="round"><path d="M346 250l10 34M364 246l10 34M382 242l10 34"/></g>' },
       sniff: { n: '低頭聞味道', d: (q, w) => ({ fruit: [0, 0, 0, 1, 1, 0], b: [10, 34, 26 + w * 4] }), fx: phScent(388, 384) }
     }
   },

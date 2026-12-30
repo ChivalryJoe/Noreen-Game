@@ -404,7 +404,7 @@ GD.SPEC.scare = {
   '2A': { n: '油燈水盆', d: '油燈下面放水盆,蟲被光吸來掉進水裡', lv: 6, req: ['1A'], reqMode: 'any', pulse: 0, el: 'light', el2: 'water', aoe: 50, dur: 1.4, vs: { insect: 1.25 }, mType: 'radiant', tags: ['light', 'water'], sh: [0.3, 0.7, 0], replace: 1, k: '以前日本的稻田裡有「誘蛾燈」:晚上點燈,燈下放一盆加了油的水,被燈光吸引的蛾撞到燈掉進水裡,就飛不起來了。從一百多年前一直用到大約八十年前。', dm: 2.65 },
   '2B': { n: '黃色黏板', d: '把喜歡黃色的小蟲黏住,會飛的也跑不掉', lv: 6, req: ['1A', '1B'], reqMode: 'any', pulse: 0, el: 'sticky', air: true, aoe: 40, dur: 1.4, vs: { insect: 1.3, fly: 1.3 }, pType: 'snare', tags: ['plant', 'light'], sh: [1, 0, 0], replace: 1, k: '蚜蟲、粉蝨這些小蟲喜歡黃色。農夫在田裡掛黃色黏板,小蟲飛過來就被黏住,可以少用一些農藥。', dm: 2.05 },
   '2C': { n: '蚊香', d: '一大片的煙,害蟲往後退', lv: 6, req: ['1B'], reqMode: 'any', rg: 1.35, zone: ['smoke', 80, 4], vs: { fly: 1.5 }, tags: ['plant', 'fire'], replace: 1, k: '漩渦形的蚊香是日本人上山英一郎做出來的。一開始的蚊香是直直一根,四十分鐘就燒完;他的太太看到蛇盤成一圈,想到把蚊香捲成漩渦,就能燒得更久。', dm: 0.75 },
-  '2D': { n: '防蟲網', d: '在路上放網子擋住;壞了會自己補好', lv: 6, req: ['1B', '1C'], reqMode: 'any', place: ['net', 120], pType: 'snare', tags: ['plant'], replace: 1, k: '在菜園外面圍上細細的網子,蟲就飛不進去,這是不用農藥的防治方法。不過太小的蟲還是可能從網眼鑽進去,所以農夫還會搭配黃色黏板。', dm: 0.95 },
+  '2D': { n: '防蟲網', d: '在路上放網子擋住;壞了會自己補好', lv: 6, req: ['1B', '1C'], reqMode: 'any', place: ['net', 120], pType: 'snare', tags: ['plant'], replace: 1, k: '在菜園外面罩上細細的網子,邊邊壓好,可以擋住很多害蟲,不過很小的蟲還是可能鑽進去。這是不用農藥的防治方法。不過太小的蟲還是可能從網眼鑽進去,所以農夫還會搭配黃色黏板。', dm: 0.95 },
   '2E': { n: '誘餌捕捉籠', d: '放誘餌引進來,一次關兩隻', lv: 6, req: ['1C'], reqMode: 'any', place: ['cage', 45, 2, 4, 45], pType: 'snare', tags: ['plant'], replace: 1, k: '誘餌籠會在籠子最裡面放動物愛吃的食物。動物為了吃東西走進去,就會碰到機關被關住。', dm: 0.95 },
   '3A': { n: '高壓誘蟲電燈', d: '要電。燈光把蟲吸過來,再用電網電', lv: 9, req: ['2A'], reqMode: 'any', power: 1, pulse: 0, el: 'elec', el2: 'light', aoe: 60, mType: 'volt', tags: ['elec', 'light'], sh: [0, 1, 0], fx: { shockM: 22 }, replace: 1, k: '現在的誘蟲燈用很多昆蟲看得到的紫外線把蟲引過來,再用電網或黏板抓住。農夫也會看燈下抓到哪些蟲,知道田裡現在有什麼害蟲。', dm: 3.6 },
   '3B': { n: '費洛蒙誘捕器', d: '用昆蟲的氣味引過來,對昆蟲特別有效', lv: 9, req: ['2B'], reqMode: 'any', pulse: 0, el: 'phero', aoe: 70, vs: { insect: 1.6 }, mType: 'bio', tags: ['plant', 'psy'], sh: [0.2, 0.8, 0], fx: { gather: 36 }, replace: 1, k: '費洛蒙是昆蟲用來傳訊息的氣味。在誘捕器裡放雌蛾的性費洛蒙,雄蛾就會循著氣味飛進來被抓住,而且只抓那一種蟲,不會抓到益蟲。', dm: 3.35 },
@@ -427,7 +427,7 @@ GD.SPEC.monitor = {
   '3B': { n: '人工智慧預警網', d: '電腦學會認蟲,提早告訴大家', lv: 9, req: ['2B'], reqMode: 'any', fx: { hotspot: 1, vuln: 22 }, k: '讓電腦看好幾萬張蟲的照片,它就會慢慢學會自己認出是哪一種蟲。' },
   '3C': { n: '全民公民科學站', d: '大家一起拍照、一起記錄', lv: 9, req: ['2B', '2C'], reqMode: 'any', fx: { count: 1, share: 1, homeUp: 0.2 }, cm: 1.1, k: '公民科學是讓大家一起幫科學家收集資料,例如拍下看到的動物,上傳到網站。' },
   '3D': { n: '量子感測基地', d: '再小的動靜都量得到', lv: 9, req: ['2D'], reqMode: 'any', tags: ['light', 'mag'], fx: { share: 1, longmk: 1, power: 12 } },
-  '3E': { n: '都卜勒氣象雷達', d: '看得到風和雨往哪裡跑', lv: 9, req: ['2D', '2E'], reqMode: 'any', tags: ['light', 'wind'], rg: 1.2, fx: { haste: 8, rally: 11 }, tech: 'evo.ctl', k: '氣象署用都卜勒雷達看雨滴是靠近還是離開,就能知道風怎麼吹、颱風往哪裡走。' },
+  '3E': { n: '都卜勒氣象雷達', d: '看得到風和雨往哪裡跑', lv: 9, req: ['2D', '2E'], reqMode: 'any', tags: ['light', 'wind'], rg: 1.2, fx: { haste: 8, rally: 11 }, tech: 'evo.ctl', k: '氣象人員用都卜勒雷達看雨滴是靠近還是離開,就能知道風怎麼吹,也能幫忙掌握颱風往哪裡走。' },
   'X1': { n: '數位孿生農場', d: '在電腦裡蓋一座一樣的農場先試試看', lv: 9, fus: 1, field: [['monitor', '2A'], ['monitor', '2E'], ['bat', '2C']], req: ['2A', '2E'], reqMode: 'any', tags: ['light', 'mag', 'psy'], fx: { weakpt: 1, share: 1, haste: 15, power: 12 }, tech: 'fuse.ctl', cm: 1.35, replace: 1, k: '「數位孿生」是在電腦裡做一個和真的一模一樣的東西,先在電腦裡試,再到真的地方做。' }
 };
 GD.SPEC.dust = {
