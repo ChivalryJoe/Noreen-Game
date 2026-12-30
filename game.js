@@ -136,7 +136,8 @@ function splitDlg(l) {
   let at = 0;
   return pages.map((x, i) => { const o = full.indexOf(x, at); if (o >= 0) at = o + x.length; return [l[0], l[1], x, i ? null : l[3], 1, full, o]; });
 }
-function dialog(lines0, cb) {
+// 有選項時,最後一頁只能按按鈕作答,背景點擊不代選。
+function dialog(lines0, cb, choices) {
   const lines = lines0.flatMap(splitDlg); let i = 0;
   const o = document.createElement('div'); o.className = 'overlay'; stage.appendChild(o);
   const next = () => {
@@ -147,6 +148,15 @@ function dialog(lines0, cb) {
     const ek = em === '🟠' ? 'a' : em === '⚪' ? 'b' : !fid && S && S.eels ? Object.keys(S.eels).find(k => S.eels[k].name === cleanSpeech(who)) : null;
     o.innerHTML = `<div class="portrait${ek && S && S.eels[ek] ? ' eelp' : ''}"${fid ? ' data-sa="0"' : ''}>${ek && S && S.eels[ek] ? `<div style="margin-top:12px">${eelSVG(ek, S.eels[ek].outfit, 100)}</div>` : fid ? face(fid, 130) : em}</div>
       <div class="dlg" ${text.length > 40 ? 'style="font-size:27px"' : ''}><span class="tag">${zh(who)}</span>${zh(text)}<span class="nx">▼</span></div>`;
+    if (choices && i === lines.length) {
+      o.onclick = null; o.querySelector('.nx').remove();
+      const bar = document.createElement('div'); bar.className = 'pf';
+      choices.forEach(([label, value], j) => bar.appendChild(btn(label, 230 + j * 310, 674, () => {
+        if (!o.isConnected) return;
+        o.remove(); stopVoice(); cb(value);
+      }, j ? '' : 'go', 290)));
+      o.appendChild(bar);
+    }
     if (snd && SND[snd]) SND[snd]();
     // 只念這個角色說的話,用這個角色自己的口氣;念到哪個字,哪個字就亮起來(read.js)
     const vk = voiceKeyFor(who), sp = () => say(text, vk);
@@ -612,7 +622,7 @@ function reward(loc, first, ex = {}) {
   SND.ok(); say('過關了!' + got.map(g => g.text).join(','));
 }
 function meet(loc) {
-  if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, () => { metAt(rf, loc); save(); meet(loc); }); return; }
+  if (ADV.rare) { const rf = ADV.rare; ADV.rare = null; rareShow(rf, quick => { metAt(rf, loc); save(); if (quick) home(); else meet(loc); }); return; }
   const nf = loc.friends.filter(f => !S.friends.includes(f));
   if (!nf.length) {
     // 沒有新朋友時:有時候先遇到老朋友(advmeet.js);還有沒拿到的明信片就送一張(tripdir.js)
@@ -626,14 +636,15 @@ function meet(loc) {
 /** 認識一位新朋友:自我介紹 → 上色變貼紙 → 明信片。過關(meet)和旅行導演(tripdir.js)共用 */
 function befriend(loc, f, next) {
   const F = FRIENDS[f];
-  const finish = () => {
+  const finish = (quick = false) => {
     if (!S.friends.includes(f)) { S.friends.push(f); xpOnce('friend:' + f, XP_VAL.friend, 'friend'); } Object.values(S.eels).forEach(e => e.love += 3); metAt(f, loc); save();
-    const sd = seedFriend(f, loc); toast('和' + F.n + '成為朋友了!' + sd, sd ? 3200 : undefined); const sc = stage.firstChild; setTimeout(() => next(sc.isConnected), sd ? 2600 : 1200);      // 這段時間自己先離開了就傳 false
+    const sd = seedFriend(f, loc); if (quick) { next(true); if (sd) toast(sd, 3200); return; }
+    toast('和' + F.n + '成為朋友了!' + sd, sd ? 3200 : undefined); const sc = stage.firstChild; setTimeout(() => next(sc.isConnected), sd ? 2600 : 1200);      // 這段時間自己先離開了就傳 false
   };
-  dialog([[F.e, F.n, F.line, F.snd], [F.e, F.n, INTRO[f], null]], () => stickerColor(f, () => {
+  meetIntro(f, quick => quick ? finish(true) : stickerColor(f, () => {
     if (S.laterCards?.[loc.id] || hasDrawnAt(loc)) return finish();
     (S.laterCards ||= {})[loc.id] = f;
-    drawAt(loc, finish);
+    drawAt(loc, () => finish());
   }));
 }
 

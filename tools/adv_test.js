@@ -43,6 +43,7 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
         const met = new Set(LOCS.flatMap(l => l.friends)), text = [];
         PESTS.forEach(p => { text.push(p.a, p.b, p.c, p.n, p.kind, p.td.know, p.td.tip); }); Object.values(PEST_NOTE).forEach(a => text.push(...a)); Object.values(PEST_NOTE_JP).forEach(a => text.push(...a.filter(Boolean)));
         Object.values(PANO).forEach(P => { text.push(P.name, ...P.eelSay, ...Object.values(P.st).map(s => '去看' + s.t)); P.hot.forEach(h => text.push(h.t, h.d)); });
+        text.push(...Object.values(MEET_LONG), ...Object.values(MEET_TALK), ...Object.values(MEET_BRIEF), '想聽我的完整介紹嗎?想聽完整版繼續旅行聽聽看跳過');
         text.push(...Object.values(MEET), ...Object.values(MEET_AT), ...MEET_PET.cat, ...MEET_PET.dog, ...MEET_HI, ...MEET_HI_P, '上次在見過面吧?也有我的同伴喔!我們來拍一張合照吧!收進朋友的介紹裡了,在動植物圖鑑點牠就看得到。收好', '跟我來,那邊有好東西!帶你找到:我有一個朋友住在。下次去玩,說不定會遇到牠。想陪你走一段要一起走嗎?下次吧一起走跟你一起走!', '在這些地方遇過:還有個地方也找得到。');
         text.push(TRIP, '小遊戲料理', '去旅行', '觀察紀錄', '環顧四周', '回景點', '怎麼認', '看到怎麼辦', '平常做什麼', '為什麼會來到這裡', '不一定每次都看得到。', '用手指拖一拖,看看四周。發亮的圈圈,點一下有小知識喔!', '風景正在下載,等一下下喔!', '太厲害了!野柳的小秘密全部找到了!', '找到', '走,去看', '旅行過關', '或去旅行找找看', '被海水和風慢慢侵蝕');
         const old = ZY_ON; ZY_ON = true; const noZy = new Set(), chars = [...new Set(text.join('').match(/[一-鿿㐀-䶿]/g))];
@@ -77,7 +78,7 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
     async drawing() {
       const [pg, er, cx] = await open();
       await pg.evaluate(() => {
-        dialog = (_, cb) => cb();
+        dialog = (_, cb, choices) => cb(choices?.[0][1]);
         window.spot = LOCS.find(l => l.country === 'tw' && CARD_IMG.has(l.id) && l.friends.length >= 3);
         window.visit = i => befriend(spot, spot.friends[i], () => home());
         visit(0);
@@ -123,7 +124,7 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
         ok(await pg.evaluate(() => { const b = [...document.querySelectorAll('.btn')].filter(b => cleanSpeech(b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '')).includes('旅行去')); if (b.length !== 1 || !b[0].querySelector('img,svg,em-i')) return false; b[0].click(); return true; }), N + ':主畫面有「旅行去!」,有圖示'); await pg.waitForTimeout(500);
         ok(await pg.evaluate(() => !!document.querySelector('.tr-cards')), N + ':按下去先選行程');
         // 有害蟲的景點:第一次演、之後不演、看得到觀察紀錄
-        await pg.evaluate(() => { dirOpenPick = () => 'free'; window.__dlg = []; const d = dialog; dialog = function (l, cb) { __dlg.push(...l.map(x => x[2])); return d(l, cb); }; window.__arr = 0; const a = arrival; arrival = function (l, cb) { const n = (S.arrive || { ids: [] }).ids.length; a(l, cb); if (S.arrive.ids.length > n) __arr++; }; runLevel(LOCS.find(l => l.id === 'chishang')); });
+        await pg.evaluate(() => { dirOpenPick = () => 'free'; window.__dlg = []; const d = dialog; dialog = function (l, cb, choices) { __dlg.push(...l.map(x => x[2])); return d(l, cb, choices); }; window.__arr = 0; const a = arrival; arrival = function (l, cb) { const n = (S.arrive || { ids: [] }).ids.length; a(l, cb); if (S.arrive.ids.length > n) __arr++; }; runLevel(LOCS.find(l => l.id === 'chishang')); });
         const skip = () => pg.evaluate(() => { const b = [...document.querySelectorAll('.btn')].find(b => b.textContent.includes('下') && b.textContent.includes('車')); if (b) b.click(); });
         await skip(); ok(await clickOn(pg, PLACE), N + ':池上第一次進去,看完旁白到景點頁');
         let d = await pg.evaluate(() => ({ d: __dlg.splice(0), seen: S.pestSeen, b: S.pests, log: !!document.querySelector('[data-k=pestlog]') })); ok(d.d.length === 2 && /福壽螺/.test(d.d[0]) && d.seen.chishang === 1 && d.b.applesnail === 1 && d.log, N + ':第一次演害蟲,記下來,有「觀察紀錄」 ' + JSON.stringify(d).slice(0, 300));
@@ -155,7 +156,35 @@ const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swi
     async meet() {
       const run = async zy => {
         const N = zy ? '重逢(注音)' : '重逢', [pg, er, cx] = await open({ zy }), T = s => s.replace(/[ㄅ-ㄩˊˇˋ˙\s]/g, '');
-        await pg.evaluate(() => { window.L = id => LOCS.find(l => l.id === id); window.__d = []; const d = dialog; dialog = (l, cb) => { __d.push(l.map(x => x[2])); return d(l, cb); }; stickerColor = (f, cb) => cb(); postcard = (f, cb) => cb(); scenePostcard = (l, cb) => { window.__pc = l.id; cb(); }; window.__r = Math.random; S.compSet = 1; S.comp = ''; });
+        const intro = await pg.evaluate(() => {
+          const bad = Object.keys(FRIENDS).filter(f => {
+            const { brief, full } = meetStory(f);
+            return (!brief && full.length > DLG_MAX * 2) || !full || brief.length > DLG_MAX || brief.length >= full.length || (brief.match(/[。!?]/g) || []).length > 4 || /各位旅客/.test(full);
+          });
+          const result = [], top = () => [...stage.querySelectorAll('.overlay')].pop();
+          const choose = i => {
+            const o = top(), b = o.querySelectorAll('.pf button')[i], box = b.getBoundingClientRect(), s = stage.getBoundingClientRect();
+            if (box.bottom > s.bottom || box.right > s.right || b.scrollWidth > b.clientWidth + 2) bad.push(b.textContent);
+            o.click(); if (!o.isConnected) bad.push('背景代選');
+            b.click(); b.click();
+          };
+          const read = () => { for (let i = 0; i < 40 && top()?.querySelector('.nx'); i++) top().click(); };
+          meetIntro('gecko', v => result.push(v)); choose(0); read();
+          meetIntro('mochi', v => result.push(v)); choose(1);
+          meetIntro('pen', v => result.push(v)); choose(0); read(); choose(1);
+          meetIntro('biscuit', v => result.push(v), true); choose(0); read(); choose(0);
+          if (!top()?.querySelector('.dlg') || result.length !== 3) bad.push('完整版');
+          read();
+          // 真正的交友回呼也要直接離開,不能再打開著色或稀有獎勵視窗。
+          let exits = 0;
+          const loc = LOCS.find(l => l.friends.includes('mochi'));
+          befriend(loc, 'mochi', here => { if (here) exits++; }); choose(1);
+          rareShow('biscuit', quick => { if (quick) exits++; }); choose(0); read(); choose(1);
+          if (exits !== 2 || !S.friends.includes('mochi') || !S.rare.biscuit || document.querySelector('#sv')) bad.push('交友結束');
+          return [bad, result.join(), !!stage.querySelector('.overlay')];
+        });
+        ok(!intro[0].length && intro[1] === 'false,true,true,false' && !intro[2], N + ':摘要、跳過、婉拒、完整介紹,連點只結束一次 ' + intro);
+        await pg.evaluate(() => { window.L = id => LOCS.find(l => l.id === id); window.__d = []; const d = dialog; dialog = (l, cb, choices) => { __d.push(l.map(x => x[2])); return d(l, cb, choices); }; stickerColor = (f, cb) => cb(); postcard = (f, cb) => cb(); scenePostcard = (l, cb) => { window.__pc = l.id; cb(); }; window.__r = Math.random; S.compSet = 1; S.comp = ''; });
         // 認識新朋友:先當地的、再品種貓狗;記下在哪裡遇到
         let r = await pg.evaluate(() => { const l = L('jinshan'), out = []; S.friends = []; for (let i = 0; i < l.friends.length; i++) { const f = meetPick(l, l.friends.filter(f => !S.friends.includes(f))); S.friends.push(f); out.push(isPet(f)); } const l2 = L('xitou'), s = new Set(); S.friends = []; for (let i = 0; i < 60; i++) s.add(meetPick(l2, l2.friends)); S.metTip = { l: 'xitou', f: 'bamboo' }; const t = meetPick(l2, l2.friends); S.metTip = null; return { ord: out.join(), n: s.size, t }; });
         ok(/^(false,)+true(,true)*$/.test(r.ord) && r.n >= 6 && r.t === 'bamboo', N + ':新朋友隨機出現,品種貓狗排最後,老朋友說過的那位優先 ' + r.n);
