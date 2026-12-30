@@ -56,7 +56,7 @@ const HUI = (() => {
   const allDone = G => G.CH.every((c, k) => !c.wip && chDone(G, k));      // 一般房間全部過關(祕密、密室不算)
   const next = G => { for (const c of G.CH) for (const i of c.rooms) if (!G.st().done[i]) return i; return null; };
   const want = (G, i) => (G.LV[i].egg ? 1 : 0) + (G.LV[i].feat ? 1 : 0), got = (G, i) => (G.LV[i].egg && G.st().egg[i] ? 1 : 0) + (G.LV[i].feat && G.st().feat[i] ? 1 : 0), found = G => G.LV.reduce((s, L, i) => s + got(G, i), 0);
-  const init = key => { const o = T[key] = T[key] || {}; for (const k of ['done', 'seen', 'egg', 'feat', 'told', 'gift']) if (!o[k]) o[k] = {}; };      // 只補欄位,不換物件:別的地方可能正拿著它
+  const init = key => { const o = T[key] = T[key] || {}; for (const k of ['done', 'seen', 'egg', 'feat', 'told', 'gift', 'part']) if (!o[k]) o[k] = {}; };      // 只補欄位,不換物件:別的地方可能正拿著它
 
   /* ===== 4. 選單 ===== */
   let tab = {};
@@ -64,14 +64,14 @@ const HUI = (() => {
     const st = G.st(), nx = next(G); if (c == null) c = tab[G.page] != null ? tab[G.page] : nx == null ? 0 : chOf(G, nx); tab[G.page] = c; const C = G.CH[c], L = C.rooms.concat(C.secret != null ? [C.secret] : []), n = L.length;
     sc.innerHTML = `<div class="hu-m"><div class="hu-pic">${G.art(c)}${G.zone.map((z, k) => `<button class="hu-z ${k === c ? 'on' : ''}" data-c="${k}" aria-label="第 ${k + 1} 章" style="left:${z[0]}px;top:${z[1]}px;width:${z[2]}px;height:${z[3]}px"><i>${k + 1}</i></button>`).join('')}</div>
       <div class="hu-h"><b>${zh(`第 ${c + 1} 章　${C.t}`)}</b><span class="hu-s">${btn('收藏冊', 'w s', IC.book)}${btn('看故事', 'w s', IC.film)}${btn('設定', 'w s', IC.gear)}</span></div>
-      <div class="hu-g ${n > 8 ? 'n5' : ''}">${L.map(i => { const R = G.LV[i], key = i === C.secret, lock = key && !chDone(G, c), ok = st.done[i], w = want(G, i), g = got(G, i); return `<div class="hu-c ${ok ? 'ok' : ''} ${key ? 'key' : ''} ${lock ? 'lock' : ''} ${i === nx ? 'nx' : ''}"><button class="ho-r" data-i="${i}"><b>${key ? zh('密室') : noOf(G, i)}</b><span class="n">${lock ? zh('這一章全部過關，門就會打開。') : zh(R.t)}</span></button><span class="lp">${IC.lamp(ok)}</span>${w && !lock ? `<button class="sc ${g === w ? 'got' : ok ? 'q' : ''}" data-i="${i}" aria-label="祕密">${g === w ? (R.egg ? pet(R.egg[2]) : medal) : '<em>？</em>'}</button>` : ''}</div>`; }).join('')}</div></div>`;
+      <div class="hu-g ${n > 8 ? 'n5' : ''}">${L.map(i => { const R = G.LV[i], key = i === C.secret, lock = key && !chDone(G, c), ok = st.done[i], w = want(G, i), g = got(G, i); return `<div class="hu-c ${ok ? 'ok' : ''} ${key ? 'key' : ''} ${lock ? 'lock' : ''} ${i === nx ? 'nx' : ''}"><button class="ho-r" data-i="${i}"><b>${key ? zh('密室') : noOf(G, i)}</b><span class="n">${lock ? zh('這一章全部過關，門就會打開。') : zh(R.t)}</span></button><span class="lp">${IC.lamp(ok)}</span>${R.part && !lock ? `<span class="pt ${st.part[i] ? 'got' : ''}">${IC.gear}</span>` : ''}${w && !lock ? `<button class="sc ${g === w ? 'got' : ok ? 'q' : ''}" data-i="${i}" aria-label="祕密">${g === w ? (R.egg ? pet(kindOf(R)) : medal) : '<em>？</em>'}</button>` : ''}</div>`; }).join('') || `<p class="hu-e">${zh('這裡還沒開放。等前面的燈都亮起來，再來看看。')}</p>`}</div></div>`;
     $$('.hu-z', sc).forEach(b => tap(b, () => { snd.SND.pop(); menu(sc, G, +b.dataset.c); })); const top = $$('.hu-s .bt', sc); tap(top[0], () => { snd.SND.pop(); album(G); }); tap(top[1], () => { snd.SND.pop(); replay(G, c); }); tap(top[2], () => { snd.SND.pop(); options(G); });
     $$('.ho-r', sc).forEach(b => tap(b, () => { const i = +b.dataset.i; if (i === C.secret && !chDone(G, c)) { snd.SND.no(); toast(`這一章還有 ${left(G, c)} 間沒過關。`); return; } snd.SND.ok(); go(G.page, i); }));
     $$('.sc', sc).forEach(b => tap(b, () => riddle(G, +b.dataset.i))); music(c, sc);
     if (!st.told.open) { st.told.open = 1; save(); story(G, G.open); }
   }
   function riddle(G, i) {      // 點祕密:還沒過關、已經過關(給謎語)、找到了
-    const L = G.LV[i], st = G.st(); if (!st.done[i]) { snd.SND.no(); toast('先走出這個房間，就會知道這裡藏了什麼線索。'); return; } snd.SND.pop(); if (got(G, i) === want(G, i)) { if (L.egg) toast(`${PET[L.egg[2]][0]}：${PET[L.egg[2]][1].slice(3)}`, 4200, pet(L.egg[2])); else toast(`成就：${L.feat.n}`, 3000, medal); return; } toast(L.say, 5000, IC.lamp(1));
+    const L = G.LV[i], st = G.st(); if (!st.done[i]) { snd.SND.no(); toast('先走出這個房間，就會知道這裡藏了什麼線索。'); return; } snd.SND.pop(); if (got(G, i) === want(G, i)) { if (L.egg) toast(`${PET[kindOf(L)][0]}：${PET[kindOf(L)][1].slice(3)}`, 4200, pet(kindOf(L))); else toast(`成就：${L.feat.n}`, 3000, medal); return; } toast(L.say, 5000, IC.lamp(1));
   }
 
   /* 設定:開和關 */
@@ -90,31 +90,37 @@ const HUI = (() => {
   function replay(G, c) { const p = G.open.concat(...G.CH.map((_, k) => k <= c && G.st().told[k] && G.story[k] || [])); story(G, p); }
 
   /* ===== 6. 收藏冊和獎勵 ===== */
-  const RIM = { '': '原本的', bub: '泡泡', star: '星星' };
+  const RIM = { '': '原本的', bub: '泡泡', star: '星星', flower: '小花', gear: '齒輪' };
+  // 洞口花紋的形狀:角度 a 那個方向的半徑(1 = 全長)。兩款都用這個畫
+  const rimAt = (k, a) => k === 'star' ? [1, .45][Math.round(a / (Math.PI / 5)) % 2] : k === 'flower' ? .55 + .45 * Math.abs(Math.cos(a * 2.5)) : k === 'gear' ? Math.cos(a * 8) > 0 ? 1 : .72 : 1, RIMC = { bub: '#eefaff', star: '#ffe27a', flower: '#ffc4d6', gear: '#f2cf86' }, rimPath = (k, x, y, r) => 'M' + Array.from({ length: k === 'star' ? 10 : 40 }, (_, i, n = k === 'star' ? 10 : 40) => { const a = i / n * 2 * Math.PI, q = r * rimAt(k, a); return `${(x + q * Math.sin(a)).toFixed(1)} ${(y - q * Math.cos(a)).toFixed(1)}`; }).join('L') + 'Z';
   function album(G) {
-    const st = G.st(), n = found(G), rows = G.CH.map((C, c) => { const L = C.rooms.concat(C.secret != null ? [C.secret] : []).flatMap(i => [G.LV[i].egg && ['e', i], G.LV[i].feat && ['f', i]].filter(Boolean)); return L.length ? `<div class="hu-al"><b>${zh(`第 ${c + 1} 章`)}</b>${L.map(([k, i]) => { const ok = (k === 'e' ? st.egg : st.feat)[i], R = G.LV[i]; return `<div class="${ok ? '' : 'no'}">${ok ? (k === 'e' ? pet(R.egg[2]) : medal) : '<em>？</em>'}<span>${ok ? zh(k === 'e' ? PET[R.egg[2]][0] : R.feat.n) : noOf(G, i)}</span></div>`; }).join('')}</div>` : ''; }).join('');
+    const st = G.st(), n = found(G), rows = G.CH.map((C, c) => { const L = C.rooms.concat(C.secret != null ? [C.secret] : []).flatMap(i => [G.LV[i].egg && ['e', i], G.LV[i].feat && ['f', i]].filter(Boolean)); const pt = C.rooms.filter(i => G.LV[i].part); return L.length ? `<div class="hu-al"><b>${zh(`第 ${c + 1} 章`)}</b>${pt.length ? `<div class="${pt.every(i => st.part[i]) ? '' : 'no'}">${IC.gear}<span>${zh(`零件 ${pt.filter(i => st.part[i]).length} / ${pt.length}`)}</span></div>` : ''}${L.map(([k, i]) => { const ok = (k === 'e' ? st.egg : st.feat)[i], R = G.LV[i]; return `<div class="${ok ? '' : 'no'}">${ok ? (k === 'e' ? pet(kindOf(R)) : medal) : '<em>？</em>'}<span>${ok ? zh(k === 'e' ? PET[kindOf(R)][0] : R.feat.n) : noOf(G, i)}</span></div>`; }).join('')}</div>` : ''; }).join('');
     const W = win({ t: '收藏冊', w: 940, h: 690, html: `<div class="scroll hu-ab">${rows}<div class="hu-al g"><b>${zh('獎勵')}</b>${G.gifts.map((g, k) => `<button data-k="${k}" class="${st.gift[k] ? '' : 'no'}">${st.gift[k] ? giftPic(g) : `<em>${g.n}</em>`}<span>${zh(st.gift[k] ? g.t : `找到 ${g.n} 個`)}</span></button>`).join('')}</div></div>` });
     $$('.g button', W.el).forEach(b => tap(b, () => { const g = G.gifts[+b.dataset.k]; if (!st.gift[b.dataset.k]) { snd.SND.no(); toast(`找到 ${g.n} 個祕密就會打開。現在有 ${n} 個。`); return; } snd.SND.pop(); useGift(g); }));
   }
-  const rimPic = k => s0(72, 72, `<ellipse cx="36" cy="36" rx="21" ry="30" fill="#2b2440" stroke="#2f8fe8" stroke-width="9"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4, x = 36 + 22 * Math.cos(a), y = 36 + 31 * Math.sin(a); return k === 'star' ? `<path d="M${x} ${y - 6} l2 4 4 .5 -3 3 1 4.5 -4 -2 -4 2 1 -4.5 -3 -3 4 -.5Z" fill="#ffe27a" stroke-width="1.2"/>` : `<circle cx="${x}" cy="${y}" r="${4 + i % 2 * 2}" fill="#e6f6ff" stroke-width="1.6"/>`; }).join('')}`), giftPic = g => g.rim ? rimPic(g.rim) : craftIcon(g.wear);
+  const kindOf = L => L.egg[L.egg.length - 1];      // 側面版 [x, y, 種類],第一人稱版 [x, y, z, 種類]
+  const rimPic = k => s0(72, 72, `<ellipse cx="36" cy="36" rx="21" ry="30" fill="#2b2440" stroke="#2f8fe8" stroke-width="9"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<path d="${rimPath(k, 36 + 22 * Math.cos(a), 36 + 31 * Math.sin(a), k === 'bub' ? 4 + i % 2 * 2 : 7)}" fill="${RIMC[k]}" stroke-width="1.4"/>`; }).join('')}`), giftPic = g => g.rim ? rimPic(g.rim) : craftIcon(g.wear);
   async function useGift(g) {
     if (g.rim) { const on = set().rim === g.rim; set().rim = on ? '' : g.rim; save(); toast(on ? '洞口換回原本的樣子。' : `洞口換成${RIM[g.rim]}花紋了。`, 2400, rimPic(g.rim)); return; }
     const k = await choose('要給誰戴？', ['a', 'b'].map(e => ({ pic: eelPic(e), t: EEL_N[e] }))); if (k < 0) return; const id = 'eel' + 'ab'[k], at = CRAFT_AT[g.wear.type], now = T.wear[id] && T.wear[id][at]; if (now && now.id === g.wear.id) { delete T.wear[id][at]; save(); toast('拿下來了。'); } else { wearOn(id, g.wear); snd.SND.ok(); toast(`${EEL_N['ab'[k]]}戴上${g.wear.n}了。`); }
   }
   // 記下祕密;有新獎勵就一起給。回傳這次打開的獎勵
   function secret(G, i, k) {
-    const st = G.st(), L = G.LV[i]; if (st[k][i]) return; st[k][i] = 1; const n = found(G); snd.SND.bell(); snd.SND.ok(); if (k === 'egg') toast(`找到${PET[L.egg[2]][0]}了！`, 3200, pet(L.egg[2])); else toast(`成就：${L.feat.n}`, 3200, medal);
+    const st = G.st(), L = G.LV[i]; if (st[k][i]) return; st[k][i] = 1; const n = found(G); snd.SND.bell(); snd.SND.ok(); if (k === 'egg') toast(`找到${PET[kindOf(L)][0]}了！`, 3200, pet(kindOf(L))); else toast(`成就：${L.feat.n}`, 3200, medal);
     G.gifts.forEach((g, j) => { if (n >= g.n && !st.gift[j]) { st.gift[j] = 1; (st.box = st.box || []).push(j); if (g.wear && !T.craft.some(c => c.id === g.wear.id)) T.craft.push(g.wear); } }); save();
   }
+
+  // 工廠零件(第一人稱版):每章 3 個,找到就留著
+  function part(G, i) { const st = G.st(); if (st.part[i]) return; st.part[i] = 1; save(); snd.SND.bell(); const C = G.CH[chOf(G, i)], L = C.rooms.filter(j => G.LV[j].part), n = L.filter(j => st.part[j]).length; toast(`找到工廠零件了！這一章有 ${L.length} 個，找到 ${n} 個。`, 3400, IC.gear); }
 
   /* ===== 7. 過關 ===== */
   function won(G, i, again) {
     const st = G.st(), c = chOf(G, i), was = chDone(G, c); st.done[i] = 1; save(); const full = chDone(G, c), L = G.LV[i], fin = full && !G.CH[c].wip && !st.told[c], R = G.CH[c].rooms, k = R.indexOf(i), nx = fin ? null : full && !was ? null : k >= 0 && k + 1 < R.length ? R[k + 1] : next(G), miss = got(G, i) < want(G, i), box = (st.box || []).splice(0);
-    const W = win({ t: k < 0 ? '密室打開了！' : '兩隻都出來了！', w: 760, h: 520, x: false, html: `<div class="hu-w"><div class="e"><div>${eelPic('a', { mood: 'happy' })}</div><i>${IC.lamp(1)}</i><div>${eelPic('b', { mood: 'happy' })}</div></div><p class="s">${!want(G, i) ? '' : miss ? `<span class="q">？</span><span>${zh(L.say)}</span>` : `<span class="q">${L.egg ? pet(L.egg[2]) : medal}</span><span>${zh('這一間的祕密也找到了！')}</span>`}</p><div class="row c">${btn('選房間', 'w')}${btn('再玩一次', 'w')}${fin ? btn('看看工廠', 'g') : nx != null ? btn('下一間', 'g') : ''}</div></div>` }), B = $$('.bt', W.el);
+    const W = win({ t: k < 0 ? '密室打開了！' : '兩隻都出來了！', w: 760, h: 520, x: false, html: `<div class="hu-w"><div class="e"><div>${eelPic('a', { mood: 'happy' })}</div><i>${IC.lamp(1)}</i><div>${eelPic('b', { mood: 'happy' })}</div></div><p class="s">${!want(G, i) ? '' : miss ? `<span class="q">？</span><span>${zh(L.say)}</span>` : `<span class="q">${L.egg ? pet(kindOf(L)) : medal}</span><span>${zh('這一間的祕密也找到了！')}</span>`}</p><div class="row c">${btn('選房間', 'w')}${btn('再玩一次', 'w')}${fin ? btn('看看工廠', 'g') : nx != null ? btn('下一間', 'g') : ''}</div></div>` }), B = $$('.bt', W.el);
     const menuGo = () => { tab[G.page] = c; go(G.page, -1); }, give = () => { if (box.length) gift(G, box); }; tap(B[0], () => { menuGo(); give(); }); tap(B[1], () => { st.box = box; W.close(); again(); });      // 獎勵還沒看,留到下次過關
     if (fin) tap(B[2], () => { st.told[c] = 1; save(); menuGo(); snd.SND.ok(); const z = $(`.hu-z[data-c="${c}"]`); if (z) z.classList.add('up'); setTimeout(() => { if (KIT.page === G.page) story(G, G.story[c], () => { const n2 = next(G); if (n2 != null) { tab[G.page] = chOf(G, n2); go(G.page, -1); } give(); }); }, 1600 / KIT.fast); }); else if (B[2]) tap(B[2], () => { snd.SND.ok(); if (box.length) gift(G, box, () => go(G.page, nx)); else go(G.page, nx); });
   }
   function gift(G, L, then) { const g = G.gifts[L[0]], W = win({ t: '拿到獎勵了！', w: 600, h: 430, x: false, html: `<div class="hu-gi"><div>${giftPic(g)}</div><p>${zh(g.t)}</p><div class="row c">${btn('現在就用')}${btn('先收起來', 'w')}</div></div>` }), B = $$('.bt', W.el), end = () => { W.close(); if (L.length > 1) gift(G, L.slice(1), then); else then && then(); }; tap(B[0], async () => { await useGift(g); end(); }); tap(B[1], () => { snd.SND.pop(); end(); }); }
 
-  return { set, snd, PET, pet, medal, IC, s0, INKC, music, layer, quiet, stopMusic, chOf, chDone, left, allDone, next, noOf, found, want, got, init, menu, story, options, album, secret, won, rim: () => set().rim };
+  return { set, snd, PET, pet, medal, IC, s0, INKC, music, layer, quiet, stopMusic, chOf, chDone, left, allDone, next, noOf, found, want, got, init, menu, story, options, album, secret, won, rim: () => set().rim, rimAt, RIMC, part };
 })();

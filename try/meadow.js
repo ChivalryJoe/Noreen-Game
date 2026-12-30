@@ -1360,5 +1360,5 @@ const Meadow = (() => {
     }
     return {zoom,dispose,find,hour,wet,swap};
   }
-  return {attach,route,locations,navigation,destinations,lifeAt};
+  return {attach,route,locations,navigation,destinations,lifeAt,models:loadModels};
 })();

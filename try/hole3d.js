@@ -1,5 +1,6 @@
 'use strict';
-/* 異洞雙鰻(第一人稱):2D 版第 1、4、7 間改成 3D。規則用 hole_lv.js 的 HOLE.RULE,提示和名稱也從那裡拿。
+/* 異洞雙鰻:深處的訊號(第一人稱)。規則用 hole_lv.js 的 HOLE.RULE;最早的 3 間(側面版第 1、4、7 間改的)在這裡,提示和名稱從那裡拿,新的房間在 hole3d_rooms.js。
+   選單、故事、音樂、收藏冊在 hole_ui.js,選單和故事的圖在 hole_art.js;鰻借小鎮的 3D 模型(meadow.js 的 models)。
    前半是不碰畫面的規則、房間、物理(node 讀得到);後半是原生 WebGL 1 的畫面和觸控。
    座標單位是「格」,x 往東、y 往上、z 往南;yaw 0 看北邊(-z),yaw 90 度看東邊(+x);方盒子都是 [x0,y0,z0,x1,y1,z1] */
 const HOLE3D = (() => {
@@ -21,8 +22,9 @@ const HOLE3D = (() => {
   // 東西穿過洞:b = { p, v, k }。速度大小不變,只有太慢時輕輕推一下(RULE.speed)
   function pass(h1, h2, ring, b) { let v = mv(turn(h1, h2), b.v); const vn = dot(v, h2.n); v = add(v, h2.n, R.speed(vn, h2.n, DN) - vn); return { p: move(h1, h2, b.p), v, k: R.size(ring, h1.c, b.k) }; }
 
-  /* ===== 2. 房間 =====
+  /* ===== 2. 房間(新的在 hole3d_rooms.js) =====
      size 裡面的大小;solid 牆塊;glass 玻璃;white 能開洞的白牆 { n 朝向, r 範圍(厚度 0) };pit 深坑(中心進去就回原地);trap 沒開洞就出不來的地方,站一下就回原地
+     egg:[x, y, z, 小動物] 彩蛋、part:[x, y, z] 工廠零件(要繞路去找)、feat:{ n, ok(S, m) } 成就;say 謎語,eggSol、featSol、partSol 拿得到的步驟
      start:[代號, x, y(腳底), z, 朝向];exit:{ who '' 兩隻都行, r };btn、gate 和 2D 一樣,代號相同就連在一起
      hint、t 用 2D 的;sol 參考解、bad 直覺錯解,寫法看 play() */
   const E = Math.PI / 2, W0 = -Math.PI / 2;
@@ -58,7 +60,7 @@ const HOLE3D = (() => {
   function eye(b, late = 0) { const e = tilt(b), m = look(b.yaw, b.pit); return { p: add(add(b.p, b.v, late), e ? e[1] : UP, EYE * b.k), m: e ? mm(e, m) : m }; }
 
   function make(L) {
-    const [X, Y, Z] = L.size, ring = L.ring, S = { L, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, at: {}, ev: [], hist: [], won: false, passN: 0, jb: 0, jl: 0, free: 0, said: -999 };
+    const [X, Y, Z] = L.size, ring = L.ring, S = { L, t: 0, cur: 'a', holes: { b: null, o: null }, B: [], gates: [], on: {}, load: {}, at: {}, ev: [], hist: [], won: false, passN: 0, m: {}, egg: false, feat: false, part: false, jb: 0, jl: 0, free: 0, said: -999 };
     const opq = [[-1, -1, -1, X + 1, 0, Z + 1], [-1, Y, -1, X + 1, Y + 1, Z + 1], [-1, 0, -1, 0, Y, Z + 1], [X, 0, -1, X + 1, Y, Z + 1], [0, 0, -1, X, Y, 0], [0, 0, Z, X, Y, Z + 1]].concat(L.solid); let hard;
     const get = id => S.B.find(b => b.id === id), open = () => !!(S.holes.b && S.holes.o), both = () => ['b', 'o'].map(c => S.holes[c]);
     const tun = h => { const r = cross(h.u, h.n), a = add(add(h.p, h.u, h.w / 2), r, h.w / 2), b = add(add(add(h.p, h.u, -h.w / 2), r, -h.w / 2), h.n, -1); return [0, 1, 2].map(i => Math.min(a[i], b[i])).concat([0, 1, 2].map(i => Math.max(a[i], b[i]))); };
@@ -66,8 +68,8 @@ const HOLE3D = (() => {
     const gateR = g => { const r = g.r.slice(); r[1] = r[1] + (r[4] - r[1]) * g.open; return r; }, shut = () => S.gates.filter(g => g.open < .98).map(gateR);
 
     /* 存一份、放回去(退一步用) */
-    const snap = () => JSON.stringify({ t: S.t, cur: S.cur, holes: S.holes, B: S.B, open: S.gates.map(g => g.open) }), mark = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); };
-    S.undo = () => { if (!S.hist.length) return false; const d = JSON.parse(S.hist.pop()); S.t = d.t; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.won = false; S.jb = 0; S.said = -999; wall(); sense(); return true; };
+    const snap = () => JSON.stringify({ t: S.t, cur: S.cur, holes: S.holes, B: S.B, m: S.m, open: S.gates.map(g => g.open) }), mark = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); };
+    S.undo = () => { if (!S.hist.length) return false; const d = JSON.parse(S.hist.pop()); S.t = d.t; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.m = d.m || {}; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.won = false; S.jb = 0; S.said = -999; wall(); sense(); return true; };
 
     /* 準星對到哪裡。回傳 { h 可以開的洞 } 或 { why:'far 不是白牆、small 牆太窄、lap 兩個洞疊在一起' };洞對齊白牆的格子 */
     S.aim = c => {
@@ -141,6 +143,8 @@ const HOLE3D = (() => {
       }
       S.B.forEach(e => { if (e.hold) { const c = get(e.hold), u = half(e) + half(c) * .3; c.p = add(e.p, UP, u); c.yaw = e.yaw; } });
       S.B.forEach(b => { if (b.kind === 'eel') S.at[b.id] = b.gnd && L.exit.some(z => (!z.who || z.who === b.id) && inR(b.p, z.r)); }); if (!S.won && R.won(S.at)) { S.won = true; S.ev.push(['won']); }
+      for (const k of ['egg', 'part']) if (L[k] && !S[k] && S.B.some(b => b.kind === 'eel' && len(add(b.p, L[k], -1)) < half(b) + .45)) { S[k] = true; S.ev.push([k]); }      // 彩蛋、工廠零件:碰到就拿到
+      if (L.feat && !S.feat && L.feat.ok(S, S.m)) { S.feat = true; S.ev.push(['feat']); }
     };
     function through(b) {
       if (b.out) { const h = S.holes[b.out]; if (dist(b.p, h) >= half(b) + .01 || !inside(b.p, h)) b.out = null; }
@@ -167,7 +171,7 @@ const HOLE3D = (() => {
     return { bad, get i() { return i; }, tick() {      // 回傳 false = 做完了
       if (i >= steps.length) { S.step({}); return false; } const [c, a, b, d, e] = steps[i], sec = n * DT; let I = {}, end = false; if (!n) q = S.passN;
       if (c === 'o') { if (face(b)) { const w = S.tap(a); if (w) bad.push(i + ':' + w); end = true; } } else if (c === 'look') end = face(a); else if (c === 'w') { S.swap(); end = true; } else if (c === 't') { if (!S.take()) bad.push(i + ':take'); end = true; } else if (c === 's') end = sec >= a;
-      else if (c === 'go') { const p = me().p; I = walk(a - p[0], b - p[2]); end = Math.hypot(a - p[0], b - p[2]) < .12; } else if (c === 'in') { const h = S.holes[a], p = me().p; if (h) I = walk(h.p[0] - h.n[0] - p[0], h.p[2] - h.n[2] - p[2]); end = S.passN > q && !me().out; } else if (c === 'd') { I = walk(a, b, e && n % 40 < 20 ? 1 : 0); end = sec >= d; } else if (c === 'land') end = me().gnd && len(me().v) < .5;
+      else if (c === 'go') { const p = me().p; I = walk(a - p[0], b - p[2]); end = Math.hypot(a - p[0], b - p[2]) < .12; } else if (c === 'in') { const h = S.holes[a], p = me().p; if (h && S.passN === q) I = walk(h.p[0] - h.n[0] - p[0], h.p[2] - h.n[2] - p[2]); end = S.passN > q && !me().out; } else if (c === 'd') { I = walk(a, b, e && n % 40 < 20 ? 1 : 0); end = sec >= d; } else if (c === 'land') end = me().gnd && len(me().v) < .5;
       S.step(I); n++; if (end || sec > 7) { if (!end) bad.push(i + ':time'); i++; n = 0; } return true;
     } };
   }
@@ -179,6 +183,7 @@ if (typeof module !== 'undefined') module.exports = HOLE3D;
 /* ===== 5. 畫面(原生 WebGL 1) =====
    洞裡的畫面:先用模板緩衝框出洞的形狀,再從「洞另一邊的鏡頭」把整個房間重畫一次,最多往裡面 3 層 */
 if (typeof PAGE !== 'undefined') (() => {
+  const { tone, noise, SND } = HUI.snd;      // 音效可以單獨關掉
   const { add, dot, cross, len, mv, mm, look, axis, half, dist, inside, cl, UP, EYE, R } = HOLE3D, W = 1024, H = 704, FOVY = 58 * Math.PI / 180, COL = { b: ['#2f8fe8', [.18, .56, .95]], o: ['#f08a1d', [.96, .55, .1]] };
 
   const VS = `attribute vec3 p,n,c;attribute vec2 t;attribute float m;uniform mat4 vp,mo;uniform vec4 clip;uniform float mat;varying vec3 N,C,P;varying vec2 T;varying float M,D,Z;
@@ -186,7 +191,6 @@ void main(){vec4 w=mo*vec4(p,1.);P=w.xyz;N=mat3(mo)*n;C=c;T=t;M=m+mat;D=dot(clip
   const FS = `#extension GL_OES_standard_derivatives:enable
 precision highp float;varying vec3 N,C,P;varying vec2 T;varying float M,D,Z;uniform vec4 tint;uniform vec3 eye;uniform float time;uniform sampler2D tex;
 float ln(vec2 u,float w){vec2 d=min(u,1.-u),f=fwidth(u)+1e-4,a=1.-smoothstep(vec2(w)-f,vec2(w)+f,d);return max(a.x,a.y);}
-float spot(vec2 u,float x,float y,float r){vec2 d=u-vec2(x,y);d.x=(d.x-floor(d.x+.5))*1.15;return smoothstep(r+.012,r-.012,length(d));}
 void main(){if(D<0.)discard;int m=int(M+.5);vec3 n=normalize(N),c=C*tint.rgb;float a=tint.a,li=m==2?.96+.06*n.y:.74+.2*n.y+.1*n.x*n.x+.06*dot(n,vec3(.5,0.,.6));
 if(m==4){gl_FragColor=vec4(c,a);return;}
 if(m==5){vec4 s=texture2D(tex,T);if(s.a<.5)discard;gl_FragColor=vec4(s.rgb,1.);return;}
@@ -198,10 +202,7 @@ if(m==2){vec2 d=min(T,1.-T);float q=min(d.x,d.y),f=fwidth(q)+1e-4;c*=1.-.3*ln(T,
 if(m==3){float x=min(abs(T.x-T.y),abs(T.x+T.y-1.)),f=fwidth(x)+1e-4,b=ln(T,.13),e=ln(T,.03);c*=mix(mix(.86,1.,1.-smoothstep(.07-f,.07+f,x)),1.04,b);c*=1.-.45*e-.3*(b-ln(T,.105));}
 if(m==7){float s=fract((P.y+P.z)*1.1),f=fwidth(P.y+P.z)*1.1;c=mix(c,vec3(.36,.29,.17),smoothstep(.5-f,.5+f,s)*(1.-smoothstep(1.-f,1.,s)));}
 if(m==12)c=mix(c,vec3(.2,.55,.32),ln(T,.05));
-if(m==10||m==11){float v=T.y;
-if(m==10){float w=0.;w+=smoothstep(.10,.115,v)*smoothstep(.20,.185,v);w+=smoothstep(.31,.325,v)*smoothstep(.41,.395,v);w+=smoothstep(.52,.535,v)*smoothstep(.62,.605,v);w+=smoothstep(.70,.715,v)*smoothstep(.77,.755,v);c=mix(vec3(.97,.56,.16),vec3(1.,.97,.9),w);}
-else{float w=spot(T,.12,.2,.07)+spot(T,.42,.13,.045)+spot(T,.68,.24,.085)+spot(T,.9,.42,.05)+spot(T,.3,.4,.08)+spot(T,.55,.5,.05)+spot(T,.78,.6,.08)+spot(T,.08,.62,.06)+spot(T,.4,.66,.075)+spot(T,.6,.74,.03)+spot(T,.2,.76,.03);c=mix(vec3(.99,.97,.92),vec3(.17,.16,.18),min(w,1.));}
-float e=dot(n,normalize(eye-P));c=mix(m==10?vec3(.6,.27,.08):vec3(.42,.4,.44),c,smoothstep(.18,.34,e));li=.86+.16*n.y;}
+if(m==10){float e=dot(n,normalize(eye-P));c=mix(c*vec3(.5,.42,.4),c,smoothstep(.12,.32,e));li=.84+.18*n.y;}
 c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}`;
 
   /* ---------- 形狀:每個頂點 12 個數 = 位置 3、朝向 3、貼圖座標 2、顏色 3、材質 1 ---------- */
@@ -212,25 +213,44 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
   function ring(o, r0, r1, sq = true) { for (let i = 0; i < 40; i++) { const f = j => sq ? SE(j) : [Math.cos(j / 40 * 6.28319), Math.sin(j / 40 * 6.28319)], [a, b] = [f(i), f(i + 1)]; quad(o, [[a[0] * r0, a[1] * r0, 0], [a[0] * r1, a[1] * r1, 0], [b[0] * r1, b[1] * r1, 0], [b[0] * r0, b[1] * r0, 0]], [0, 0, 1], [1, 1, 1], 0); } return o; }
   function tube(o) { for (let i = 0; i < 40; i++) { const a = SE(i), b = SE(i + 1); quad(o, [[...a, 0], [...b, 0], [...b, -1], [...a, -1]], [0, 0, 1], [1, 1, 1], 0); for (const [x, y] of [[0, 0], a, b]) o.push(x, y, -1, 0, 0, 1, x, y, 1, 1, 1, 0); } return o; }
   function ball(o, c, r, col, m = 0) { const P = (i, j) => { const a = i / 10 * Math.PI, b = j / 14 * 2 * Math.PI; return [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; }; for (let i = 0; i < 10; i++) for (let j = 0; j < 14; j++) for (const q of [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]) { const n = P(...q); o.push(...c.map((v, k) => v + n[k] * (Array.isArray(r) ? r[k] : r)), ...n, 0, 0, ...col, m); } return o; }
-  // 鰻:一根管子,上面往前(-z)彎成頭;花紋在著色器裡照長度和角度畫
+  // 鰻:小鎮地圖上的同一隻(腳底 y -.45、眼睛 y .38、往前是 -z),再戴上手作的飾品
+  const RAW = {}, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), hue = (c, d) => rgb(/^#[0-9a-f]{6}$/i.test(c) ? c : d);
   function eelMesh(id) {
-    const o = [], K = 34, N = 20, Q = []; for (let i = 0; i <= K; i++) { const t = i / K; let y, z, a = 0, r = .165 + .035 * t; if (t < .08) { r *= Math.sqrt(1 - (1 - t / .08) ** 2) * .3 + .7; } if (t < .6) { y = -.45 + t / .6 * .5; z = .13 - .03 * Math.sin(t / .6 * 3.1); } else { const q = Math.min(1, (t - .6) / .25); a = q * 1.75; y = .05 + .19 * Math.sin(a); z = .13 - .19 * (1 - Math.cos(a)); if (t > .85) { const e = (t - .85) / .15; y += Math.cos(a) * e * .2; z -= Math.sin(a) * e * .2; r *= Math.sqrt(Math.max(0, 1 - e * e)); } } Q.push({ y, z, a, r, t }); }
-    const V = (q, j) => { const b = j / N * 2 * Math.PI, c = Math.cos(b), s = Math.sin(b), n = [s, Math.sin(q.a) * c, Math.cos(q.a) * c], e = q.t > .85 ? Math.min(1, (q.t - .85) / .15) : 0, d = [0, Math.cos(q.a), -Math.sin(q.a)]; return [n[0] * q.r, q.y + n[1] * q.r, q.z + n[2] * q.r, ...n.map((v, k) => v * Math.sqrt(1 - e * e) + d[k] * e), j / N, q.t, 1, 1, 1, id === 'a' ? 10 : 11]; };
-    for (let i = 0; i < K; i++) for (let j = 0; j < N; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) o.push(...V(Q[i + a], j + b));
-    for (const s of [-1, 1]) { ball(o, [s * .15, .265, -.15], [.045, .072, .072], id === 'a' ? [1, .99, .95] : [1, .82, .2]); ball(o, [s * .165, .266, -.16], [.037, .053, .053], [.2, .13, .1]); ball(o, [s * .196, .286, -.178], .013, [1.2, 1.2, 1.2], 4); ball(o, [s * .15, .165, -.13], [.045, .034, .045], [.98, .66, .6]); }
-    for (let i = -9; i <= 9; i++) { const a = i * .075; ball(o, [Math.sin(a) * .15, .125 + a * a * .07, -.175 - Math.cos(a) * .118], .011, [.32, .18, .12]); } return o;
+    if (!RAW[id]) { const g = Meadow.models()[id === 'a' ? 'orange' : 'black'], P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, o = [], q = .83 / 1.555, f = v => Math.max(0, v) ** (1 / 2.2); for (let i = 0; i < g.index.count; i++) { const v = g.index.getX(i); o.push(-P.getX(v) * q, P.getY(v) * q - .45, -P.getZ(v) * q, -N.getX(v), N.getY(v), -N.getZ(v), 0, 0, f(C.getX(v)), f(C.getY(v)), f(C.getZ(v)), 10); } RAW[id] = o; }
+    return RAW[id].concat(wearMesh(T.wear['eel' + id] || {}));
+  }
+  function wearMesh({ neck, head }) {
+    const o = [], G1 = [1, .82, .3], col = (w, i, d) => hue((w.c || [])[i], d); if (neck) { const A = col(neck, 0, '#ef8f78'), B = col(neck, 1, '#fff6de'), n = neck.type === 'beads' ? 14 : 22; for (let i = 0; i < n; i++) { const a = i / n * 6.28319, bd = neck.type === 'beads' && (neck.beads || []).length ? hue(neck.beads[i % neck.beads.length].c, '#8fcbe0') : i % 4 < 2 ? A : B; ball(o, [Math.sin(a) * .165, .17 - (Math.cos(a) > .5 ? .02 : 0), .03 - Math.cos(a) * .165], neck.type === 'beads' ? .036 : [.044, .042, .044], bd); }
+      if (neck.type === 'bell') ball(o, [0, .11, -.18], .05, G1); if (neck.type === 'scarf') ball(o, [.07, .04, -.17], [.045, .13, .03], A); if (neck.type === 'bandana') ball(o, [0, .09, -.165], [.11, .09, .025], A); }
+    if (head) { const A = col(head, 0, '#ef8f78'), B = col(head, 1, '#fff6de'), y = .53, z = -.09, k = head.type; if (k === 'crown') for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28319; ball(o, [Math.sin(a) * .11, y + (i % 2 ? .05 : .01), z + Math.cos(a) * .11], i % 2 ? .03 : [.045, .04, .045], i % 2 ? A : G1); } else if (k === 'bow') { for (const q of [-1, 1]) ball(o, [q * .09, y + .03, z], [.08, .055, .035], A); ball(o, [0, y + .03, z], .035, B); } else if (k === 'straw') { ball(o, [0, y, z], [.23, .018, .23], A); ball(o, [0, y + .03, z], [.12, .08, .12], A); ball(o, [0, y + .025, z], [.125, .025, .125], B); } else if (k === 'party') { for (let i = 0; i < 6; i++) ball(o, [0, y + i * .045, z], .1 * (1 - i / 6.5), i % 2 ? B : A); ball(o, [0, y + .29, z], .035, G1); } else { ball(o, [0, y - .01, z], [.15, .1, .15], A); ball(o, [0, y + .1, z], .04, B); } }
+    return o;
   }
   // 房間:每一格露出來的面畫一塊,角落比較暗(看得出牆和地板的交界),地板是棋盤格
-  function roomMesh(L) {
-    const o = [], [X, Y, Z] = L.size, solid = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z || L.solid.some(r => HOLE3D.inR([x + .5, y + .5, z + .5], r));
+  // 每一章一個主色 [地板深, 地板淺, 牆深, 牆淺, 天花板];白牆、開關、出口的顏色全程不變
+  const TINT = [[[.8, .87, .86], [.7, .79, .79], [.56, .67, .7], [.52, .63, .67], [.64, .7, .72]], [[.8, .87, .89], [.7, .79, .84], [.56, .65, .76], [.52, .61, .72], [.66, .72, .78]], [[.9, .82, .72], [.82, .72, .62], [.66, .55, .5], [.61, .5, .46], [.7, .62, .56]], [[.84, .9, .76], [.75, .82, .67], [.57, .69, .55], [.53, .64, .51], [.68, .74, .62]], [[.86, .84, .93], [.77, .75, .86], [.62, .59, .75], [.57, .54, .7], [.7, .68, .8]], [[.93, .87, .72], [.86, .78, .62], [.69, .62, .5], [.64, .57, .46], [.76, .7, .58]]];
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  function roomMesh(L, ch = 0, seed = 1) {
+    const H5 = TINT[ch], RN = rng(seed * 131 + 7), o = [], [X, Y, Z] = L.size, solid = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z || L.solid.some(r => HOLE3D.inR([x + .5, y + .5, z + .5], r));
     for (let x = 0; x < X; x++) for (let y = 0; y < Y; y++) for (let z = 0; z < Z; z++) if (!solid(x, y, z)) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
       const c = [x, y, z], d = [0, 0, 0]; d[k] = s; if (!solid(x + d[0], y + d[1], z + d[2])) continue; const i = (k + 1) % 3, j = (k + 2) % 3, n = d.map(v => -v), ao = [], P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => { const p = c.slice(), q = (u, v) => { const e = c.slice(); e[i] += u; e[j] += v; return solid(...e) ? 1 : 0; }, u = a ? 1 : -1, v = b ? 1 : -1, s1 = q(u, 0), s2 = q(0, v); ao.push([1, .86, .74, .62][s1 && s2 ? 3 : s1 + s2 + q(u, v)]); p[k] += s > 0 ? 1 : 0; p[i] += a; p[j] += b; return p; });
-      const mid = c.map((v, e) => v + .5 + d[e] * .5), W1 = L.white.some(w => dot(w.n, n) > .5 && mid.every((v, e) => v >= w.r[e] - .01 && v <= w.r[e + 3] + .01)), pit = (L.pit || []).some(r => mid[0] >= r[0] && mid[0] <= r[3] && mid[2] >= r[2] && mid[2] <= r[5]), odd = (x + y + z) & 1; let col = W1 ? [1, .985, .94] : k === 1 ? s < 0 ? odd ? [.8, .87, .89] : [.7, .79, .84] : [.66, .72, .78] : odd ? [.56, .65, .76] : [.52, .61, .72];
+      const mid = c.map((v, e) => v + .5 + d[e] * .5), W1 = L.white.some(w => dot(w.n, n) > .5 && mid.every((v, e) => v >= w.r[e] - .01 && v <= w.r[e + 3] + .01)), pit = (L.pit || []).some(r => mid[0] >= r[0] && mid[0] <= r[3] && mid[2] >= r[2] && mid[2] <= r[5]), odd = (x + y + z) & 1; let col = W1 ? [1, .985, .94] : k === 1 ? s < 0 ? H5[odd ? 0 : 1] : H5[4] : H5[odd ? 2 : 3]; if (!W1) { const v = .95 + RN() * .08, g = k !== 1 && y === 0 && RN() < .35 || k === 1 && s < 0 && RN() < .08 ? .22 : 0; col = col.map((q, e) => (q * (1 - g) + [.42, .62, .42][e] * g) * v); }      // 舊舊的:每一塊深淺不太一樣,靠近地面有一點青苔
       if (L.trap && !W1 && y < 3 && mid.every((v, e) => v >= L.trap[e] - .01 && v <= L.trap[e + 3] + 1.01)) col = col.map((v, e) => v + ([.95, .93, .87][e] - v) * (.75 - y * .22));      // 深洞底下是白的:光映在旁邊的牆上,從上面看得出來
       if (pit && !W1) { const q = cl((y - 3) / 9, 0, 1); col = col.map((v, e) => v * q + [.5, .38, .72][e] * (1 - q)); }      // 深坑連旁邊的牆都偏紫色,遠遠就看得出那一段沒有地板
       const f = s < 0, C = ao.map(a => col.map(v => v * (W1 ? (a + 1) / 2 : a))), or = a => f ? a : a.slice().reverse(), uv = [[0, 0], [1, 0], [1, 1], [0, 1]]; quad(o, or(P), n, or(C), W1 ? 2 : 1, or(uv), or(ao)[0] + or(ao)[2] < or(ao)[1] + or(ao)[3]);
     }
-    L.glass.forEach(r => { for (const y of [r[1], r[4] - .1]) box(o, [r[0] - .06, y, r[2], r[3] + .06, y + .1, r[5]], [.93, .97, 1]); }); return o;
+    L.glass.forEach(r => { for (const y of [r[1], r[4] - .1]) box(o, [r[0] - .06, y, r[2], r[3] + .06, y + .1, r[5]], [.93, .97, 1]); }); decor(o, L, solid, RN); return o;
+  }
+  // 裝飾:銅管、圓窗、海草、燈。都貼著牆,不擋路;白牆旁邊不放,才不會看錯
+  function decor(o, L, solid, RN) {
+    const [X, Y, Z] = L.size, white = (p, g = 1.1) => L.white.some(w => p.every((v, e) => v >= w.r[e] - g && v <= w.r[e + 3] + g)), keep = (x, y, z) => L.exit.concat(L.btn || [], L.gate || []).some(q => { const r = q.r; return x > r[0] - 1 && x < r[3] + 1 && y > r[1] - 1.5 && y < r[4] + 1 && z > r[2] - 1 && z < r[5] + 1; }) || L.start.some(q => Math.hypot(q[1] - x, q[3] - z) < 1.4); let win = 0, weed = 0, lamp = 0;
+    for (let x = 0; x < X; x++) for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) {
+      if (solid(x, y, z)) continue; const m = [x + .5, y + .5, z + .5];
+      if (y === Y - 1 && solid(x, Y, z) && x % 4 === 2 && z % 4 === 2 && lamp < 14 && !white([m[0], Y, m[2]])) { lamp++; box(o, [x + .15, Y - .1, z + .15, x + .85, Y, z + .85], [.36, .34, .36]); box(o, [x + .25, Y - .16, z + .25, x + .75, Y - .1, z + .75], [1, .94, .74], 4); }
+      for (const [k, s] of [[0, -1], [0, 1], [2, -1], [2, 1]]) { const d = [0, 0, 0]; d[k] = s; if (!solid(x + d[0], y, z + d[2])) continue; const w = m.slice(); w[k] += s * .5; if (white(w)) continue; const q = 2 - k, at = (u, dy, v) => { const p = w.slice(); p[k] -= s * u; p[q] += v; p[1] += dy; return p; }, bar = (u0, u1, y0, y1, v0, v1, c, mt) => { const a = at(u0, y0, v0), b = at(u1, y1, v1); box(o, [0, 1, 2].map(i => Math.min(a[i], b[i])).concat([0, 1, 2].map(i => Math.max(a[i], b[i]))), c, mt); };
+        if (y === Y - 1) { bar(.08, .24, .12, .28, -.5, .5, [.8, .52, .38]); if ((x + z) % 3 === 0) bar(0, .28, .08, .32, -.08, .08, [.5, .36, .3]); }
+        const flat = [-1, 0, 1].every(a => [-1, 0, 1].every(b => { const c = [x, y + b, z]; c[q] += a; const e = c.slice(); e[k] += s; return !solid(...c) && solid(...e); }));
+        if (win < 7 && y >= 2 && y < Y - 1 && flat && (x * 3 + z * 5 + y * 7) % 11 === 0) { win++; const c = at(0, 0, 0), r = k ? [.44, .44, .07] : [.07, .44, .44], r2 = k ? [.33, .33, .1] : [.1, .33, .33]; ball(o, c, r, [.83, .64, .36]); ball(o, c, r2, [.62, .88, .95], 4); bar(.09, .13, -.32, .32, -.02, .02, [.83, .64, .36]); bar(.09, .13, -.02, .02, -.32, .32, [.83, .64, .36]); }
+        if (weed < 22 && solid(x, y - 1, z) && !keep(...m) && !(L.pit || []).some(r => HOLE3D.inR(m, r)) && RN() < .16) { weed++; for (let i = 0; i < 4; i++) { const p = at(.12 + RN() * .22, -.5, RN() * .8 - .4), h = .35 + RN() * .65, t = RN() * 3, e = [Math.cos(t) * .05, 0, Math.sin(t) * .05], g = [(RN() - .5) * .3, 0, (RN() - .5) * .3], c0 = [.22, .48, .36], c1 = i % 2 ? [.45, .74, .46] : [.36, .66, .52], mid = add(add(p, g, .35), UP, h * .55), top = add(add(p, g), UP, h); for (const f of [false, true]) { quad(o, [add(p, e, -1), add(p, e), add(mid, e, .8), add(mid, e, -.8)], [0, .7, .7], [c0, c0, c1, c1], 0, undefined, f); quad(o, [add(mid, e, -.8), add(mid, e, .8), add(top, e, .15), add(top, e, -.15)], [0, .7, .7], c1, 0, undefined, f); } } } } }
   }
 
   /* ---------- 4×4 矩陣(一欄一欄排) ---------- */
@@ -242,11 +262,11 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
   /* 每一間共用同一張畫布和同一個 WebGL 環境。以前每換一間就丟掉舊的、馬上建新的,新的有時在準備到一半就失效,整間變全黑(2026-12-27 實機遇到) */
   let GLC = null; const glCanvas = () => { const g = GLC && GLC.getContext('webgl'); if (!g || g.isContextLost()) { GLC = document.createElement('canvas'); GLC.className = 'h3-c'; } return GLC; };
   /** 建好 WebGL;不行就回傳 null */
-  function view(cv, L) {
+  function view(cv, L, ch = 0, seed = 1) {
     const gl = cv.getContext('webgl', { alpha: false, antialias: true, stencil: true, powerPreference: 'high-performance' }); if (!gl || gl.isContextLost()) return null; gl.getExtension('OES_standard_derivatives');
     const pr = gl.createProgram(), BUF = [], TEX = []; for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); } const names = ['p', 'n', 't', 'c', 'm']; names.forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getContextAttributes().stencil) return null;
     gl.useProgram(pr); const U = Object.fromEntries(['vp', 'mo', 'clip', 'mat', 'tint', 'eye', 'time', 'tex'].map(n => [n, gl.getUniformLocation(pr, n)])), V = { gl, calls: 0, max: 3 }, mesh = a => { const b = gl.createBuffer(); BUF.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { b, n: a.length / 12 }; };
-    const Q = { room: mesh(roomMesh(L)), cube: mesh(box([], [-.5, -.5, -.5, .5, .5, .5], [1, 1, 1])), disc: mesh(disc([])), tube: mesh(tube([])), rim: mesh(ring([], .9, 1)), round: mesh(ring([], .86, 1, false)), a: mesh(eelMesh('a')), b: mesh(eelMesh('b')), flat: mesh((o => { quad(o, [[-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5], [-.5, 0, -.5]], UP, [1, 1, 1], 0); return o; })([])), card: mesh((o => { quad(o, [[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0]], [0, 0, 1], [1, 1, 1], 0, [[0, 1], [1, 1], [1, 0], [0, 0]]); return o; })([])) };
+    const Q = { room: mesh(roomMesh(L, ch, seed)), mark: mesh((o => { const k = HUI.rim(); if (k) for (let i = 0; i < 40; i++) for (const j of [-1, i, i + 1]) { const a = j / 40 * 2 * Math.PI, r = j < 0 ? 0 : HUI.rimAt(k, a); o.push(r * Math.sin(a), r * Math.cos(a), 0, 0, 0, 1, 0, 0, 1, 1, 1, 0); } return o; })([])), cube: mesh(box([], [-.5, -.5, -.5, .5, .5, .5], [1, 1, 1])), disc: mesh(disc([])), tube: mesh(tube([])), rim: mesh(ring([], .9, 1)), round: mesh(ring([], .86, 1, false)), a: mesh(eelMesh('a')), b: mesh(eelMesh('b')), flat: mesh((o => { quad(o, [[-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5], [-.5, 0, -.5]], UP, [1, 1, 1], 0); return o; })([])), card: mesh((o => { quad(o, [[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0]], [0, 0, 1], [1, 1, 1], 0, [[0, 1], [1, 1], [1, 0], [0, 0]]); return o; })([])) };
     names.forEach((n, i) => gl.enableVertexAttribArray(i)); let last = null, cam; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.enable(gl.STENCIL_TEST); gl.enable(gl.SCISSOR_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.tex, 0);
     function D(q, mo, mat = 0, tint = [1, 1, 1], a = 1) {
       if (last !== q) { last = q; gl.bindBuffer(gl.ARRAY_BUFFER, q.b); [[3, 0], [3, 12], [2, 24], [3, 32], [1, 44]].forEach(([n, o], i) => gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o)); }
@@ -254,9 +274,10 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
     }
     const cube = (r, mat, tint, a) => D(Q.cube, M4(I3, [0, 1, 2].map(i => (r[i] + r[i + 3]) / 2), [0, 1, 2].map(i => r[i + 3] - r[i])), mat, tint, a), I4 = M4(I3, [0, 0, 0]);
     // 出口的牌子:畫上是哪一隻鰻
-    const sign = L.exit.map(z => { const t = gl.createTexture(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; const who = z.who ? [z.who] : ['a', 'b'], im = who.map(k => { const i = new Image(); i.onload = put; i.src = eelSrc('eel_' + k); return i; });
-      TEX.push(t); function put() { if (V.off || gl.isContextLost()) return; g.clearRect(0, 0, 256, 256); g.beginPath(); g.arc(128, 128, 118, 0, 7); g.fillStyle = '#fffbe8'; g.fill(); g.lineWidth = 16; g.strokeStyle = '#4ea564'; g.stroke(); im.forEach((i, k) => { if (i.complete && i.naturalWidth) { const h = who.length > 1 ? 158 : 200, w = h * .75; g.drawImage(i, 128 - w / 2 + (k - (who.length - 1) / 2) * 92, 128 - h / 2, w, h); } }); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
-      put(); return t; });
+    const uri = s => 'data:image/svg+xml;utf8,' + encodeURIComponent(s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="216" height="216" ')), board = (src, sz, edge, bg) => { const t = gl.createTexture(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; const im = src.map(k => { const i = new Image(); i.onload = put; i.src = k; return i; });
+      TEX.push(t); function put() { if (V.off || gl.isContextLost()) return; g.clearRect(0, 0, 256, 256); g.beginPath(); g.arc(128, 128, 118, 0, 7); g.fillStyle = bg; g.fill(); g.lineWidth = 16; g.strokeStyle = edge; g.stroke(); im.forEach((i, k) => { if (i.complete && i.naturalWidth) g.drawImage(i, 128 - sz[0] / 2 + (k - (im.length - 1) / 2) * 92, 128 - sz[1] / 2, ...sz); }); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+      put(); return t; };
+    const sign = L.exit.map(z => { const who = z.who ? [z.who] : ['a', 'b'], h = who.length > 1 ? 158 : 200; return board(who.map(k => eelSrc('eel_' + k)), [h * .75, h], '#4ea564', '#fffbe8'); }), gem = { egg: L.egg && board([uri(HUI.pet(L.egg[3]))], [180, 180], '#7fb8d2', '#e4f5ff'), part: L.part && board([uri(HUI.IC.gear)], [180, 180], '#e0a02e', '#fff6d8') };
 
     V.draw = (S, o = {}) => {      // o = { late 最後一步之後過了幾秒, time, ghost 準星對到的洞, color, at 提示要看的地方 }
       if (gl.isContextLost()) return; const late = o.late || 0, time = o.time || 0, op = S.open(), H2 = ['b', 'o'].map(c => S.holes[c]).filter(Boolean), me = S.get(S.cur), e = HOLE3D.eye(me, late), t = Math.tan(FOVY / 2), near = .03, far = 90, P = [H / W / t, 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
@@ -264,7 +285,7 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
       if (op) for (const h of H2) { const d = dist(e.p, h); if (!me.lid[h.c] && d < 0 && d > -1.2 * h.w / 2 && inside(e.p, h)) { const g = S.holes[R.other(h.c)]; vm = mul(vm, jump(g, h)); pos = HOLE3D.move(h, g, e.p); break; } }      // 眼睛已經過了洞口、身體還沒(或反過來):從另一邊看,畫面才會連續
       // 會動的東西:穿到一半的,兩邊各畫一個
       const Bs = []; for (const b of S.B) {
-        if (b.held) continue; const p = add(b.p, b.v, late), y = axis(UP, -b.yaw), ti = b.kind === 'eel' ? HOLE3D.tilt(b) : null, m = ti ? mm(ti, y) : y, c = b.hold && S.get(b.hold), L1 = b.kind === 'eel' ? [[Q[b.id], M4(m, p, b.k), 0]] : [[Q.cube, M4(I3, p, half(b) * 2), 3]]; if (c) L1.push([Q.cube, M4(m, add(p, mv(m, [0, -.12, -.72]), b.k), half(c) * 1.05), 3]);
+        if (b.held) continue; const p = add(b.p, b.v, late), y = axis(UP, -b.yaw), ti = b.kind === 'eel' ? HOLE3D.tilt(b) : null, m = ti ? mm(ti, y) : y, c = b.hold && S.get(b.hold), L1 = b.kind === 'eel' ? [[Q[b.id], M4(m, p, b.k), 0]] : [[Q.cube, M4(I3, p, half(b) * 2), 3]]; if (b.kind === 'eel' && b.gnd && Math.hypot(b.v[0], b.v[2]) > .5) { const w = Math.sin(time * 11 + (b.id === 'b' ? 1 : 0)) * .09; L1[0][1] = M4(mm(m, axis([0, 0, 1], w)), add(p, UP, Math.abs(w) * .35 * b.k), b.k); } if (c) L1.push([Q.cube, M4(m, add(p, mv(m, [0, -.12, -.72]), b.k), half(c) * 1.05), 3]);
         const it = { L: L1, eye: b.kind === 'eel' ? add(p, m[1], EYE * b.k) : null, k: b.k, id: b.id, hold: !!c }; Bs.push(it); if (op) for (const h of H2) { const d = dist(p, h); if (!b.lid[h.c] && d < half(b) + (c ? .8 : .05) && d > -1.2 && inside(p, h)) { const g = S.holes[R.other(h.c)], T4 = jump(h, g); Bs.push(Object.assign({}, it, { L: L1.map(([q, mo, ma]) => [q, mul(T4, mo), ma]), eye: it.eye && HOLE3D.move(h, g, it.eye) })); } }
       }
       const shade = S.B.filter(b => !b.held).map(b => { const p = add(b.p, b.v, late), q = HOLE3D.ray(p, [0, -1, 0], S.solids().concat(b.kind === 'eel' ? S.B.filter(c => c.kind === 'box' && !c.held).map(c => HOLE3D.rect(c)) : [])); if (!q || q.t > 14) return null; const s = half(b) * (2.2 + q.t * .06); return [M4(I3, [p[0], p[1] - q.t + .014, p[2]], s), cl(.5 - q.t * .025, .18, .5)]; }).filter(Boolean);
@@ -276,11 +297,15 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
         use(c); gl.stencilFunc(gl.EQUAL, lv, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.depthFunc(gl.LEQUAL); gl.depthRange(0, 1); gl.colorMask(true, true, true, true); gl.depthMask(true); V.deep = Math.max(V.deep, lv);
         D(Q.room, I4); for (const b of Bs) { const mine = b.eye && len(add(b.eye, c.pos, -1)) < .22 * b.k; b.L.forEach(([q, mo, ma], i) => { if (!mine || i) D(q, mo, ma, ma === 3 ? [.93, .7, .42] : undefined); }); }      // 鏡頭就在自己頭裡:不畫自己的身體,只畫手上的箱子
         S.gates.forEach(g => { if (g.open < .98) cube(S.gateR(g), 7, [.95, .76, .28]); });
-        (L.btn || []).forEach(q => { const on = S.on[q.id], v = Math.min(1, S.load[q.id] || 0), r = q.r.slice(), g = S.gates.find(g => g.id === q.id), z = (r[2] + r[5]) / 2, x = r[3] + .1; cube([r[0] - .1, 0, r[2] - .1, r[3] + .1, .025, r[5] + .1], 0, [.3, .33, .4]); r[4] = .15 - .11 * v; cube(r, 0, on ? [.42, .84, .56] : [.94, .4, .33]); cube([x, .001, z - .09, g.r[0], .02, z + .09], 4, on ? [1, .84, .32] : [.36, .4, .5]);
-          const px = (r[0] + r[3]) / 2, pz = r[2] - .55; cube([px - .06, 0, pz - .24, px + .06, 1.75, pz + .24], 0, [.27, .3, .38]); if (v > 0) cube([px - .09, .1, pz - .17, px + .09, .1 + 1.55 * v, pz + .17], 4, on ? [.42, .84, .56] : [1, .72, .3]); });      // 重量柱:裝滿了門才會開
+        (L.btn || []).forEach((q, qi) => { const on = S.on[q.id], v = Math.min(1, S.load[q.id] || 0), r = q.r.slice(), g = S.gates.find(g => g.id === q.id), y0 = r[1], bx = (r[0] + r[3]) / 2, bz = (r[2] + r[5]) / 2; cube([r[0] - .1, y0, r[2] - .1, r[3] + .1, y0 + .025, r[5] + .1], 0, [.3, .33, .4]); r[4] = y0 + .15 - .11 * v; cube(r, 0, on ? [.42, .84, .56] : [.94, .4, .33]);
+          // 地上的線:從開關走到它的門。兩條線錯開一點,顏色也不同
+          const gx = (g.r[0] + g.r[3]) / 2, gz = (g.r[2] + g.r[5]) / 2, col = on ? [1, .84, .32] : [[.36, .4, .5], [.55, .4, .6]][qi % 2], seg = (a, b, c, d) => cube([Math.min(a, c) - .09, y0 + .001, Math.min(b, d) - .09, Math.max(a, c) + .09, y0 + .02, Math.max(b, d) + .09], 4, col), thinX = g.r[3] - g.r[0] < g.r[5] - g.r[2];
+          if (thinX) { const mx = gx - Math.sign(gx - bx) * (1.1 + qi * .4); seg(bx, bz, mx, bz); seg(mx, bz, mx, gz); seg(mx, gz, gx, gz); } else { const mz = gz - Math.sign(gz - bz) * (1.1 + qi * .4); seg(bx, bz, bx, mz); seg(bx, mz, gx, mz); seg(gx, mz, gx, gz); }
+          const pz = q.r[2] - .55; cube([bx - .06, y0, pz - .24, bx + .06, y0 + 1.75, pz + .24], 0, [.27, .3, .38]); if (v > 0) cube([bx - .09, y0 + .1, pz - .17, bx + .09, y0 + .1 + 1.55 * v, pz + .17], 4, on ? [.42, .84, .56] : [1, .72, .3]); });      // 重量柱:裝滿了門才會開
+        for (const k of ['egg', 'part']) if (gem[k] && !S[k] && !(o.hide && o.hide[k])) { const m = add(L[k].slice(0, 3), UP, Math.sin(time * 1.8) * .06), d = add(c.pos, m, -1); gl.bindTexture(gl.TEXTURE_2D, gem[k]); gl.disable(gl.CULL_FACE); D(Q.card, M4(axis(UP, Math.atan2(d[0], d[2])), m, k === 'egg' ? .95 : .72), 5); gl.enable(gl.CULL_FACE); }
         L.exit.forEach((z, i) => { const r = z.r, on = (z.who ? [z.who] : ['a', 'b']).every(k => S.at[k]), m = [(r[0] + r[3]) / 2, r[1] + 1.75 + Math.sin(time * 2) * .05, (r[2] + r[5]) / 2], d = add(c.pos, m, -1), y = Math.atan2(d[0], d[2]), s = (z.who ? 1.15 : 1.5) * cl(len(d) / 6, .4, 1);      // 走近了牌子變小,才不會擋住
           cube([r[0], r[1], r[2], r[3], r[1] + .02, r[5]], 12, on ? [1, .95, .55] : [.6, .9, .66]); gl.bindTexture(gl.TEXTURE_2D, sign[i]); D(Q.card, M4(axis(UP, y), m, s), 5); });
-        H2.forEach(h => { D(Q.rim, frame(h, 1, .012), 4, COL[h.c][1]); D(Q.rim, frame(h, .925, .016), 4, h.c === 'b' ? [.72, .88, 1] : [1, .86, .62]); if (!op || lv >= V.max) D(Q.disc, frame(h, .92, .004), 6, op ? COL[h.c][1].map(v => v * .5 + .25) : COL[h.c][1].map(v => v * .55 + .4)); });
+        H2.forEach(h => { D(Q.rim, frame(h, 1, .012), 4, COL[h.c][1]); D(Q.rim, frame(h, .925, .016), 4, h.c === 'b' ? [.72, .88, 1] : [1, .86, .62]); if (!op || lv >= V.max) D(Q.disc, frame(h, .92, .004), 6, op ? COL[h.c][1].map(v => v * .5 + .25) : COL[h.c][1].map(v => v * .55 + .4)); if (Q.mark.n) { const r = cross(h.u, h.n), col = rgb(HUI.RIMC[HUI.rim()]); for (let i = 0; i < 12; i++) { const [a, b] = SE((i / 12 * 40 + time * .8) % 40); D(Q.mark, M4([r, h.u, h.n], add(add(add(h.p, r, a * h.w * .48), h.u, b * h.w * .48), h.n, .022), h.w * (HUI.rim() === 'bub' ? .035 + i % 3 * .012 : .06)), 4, col); } } });
         gl.enable(gl.BLEND); gl.depthMask(false); shade.forEach(([mo, a]) => D(Q.flat, mo, 8, [1, 1, 1], a)); gl.depthMask(true); gl.disable(gl.BLEND);
         if (op && lv < V.max) for (const h of H2) {
           const d = dist(c.pos, h); if (d < 0 || dot(c.clip.slice(0, 3), h.p) + c.clip[3] < -.01 && len(c.clip.slice(0, 3)) && Math.abs(dot(c.clip.slice(0, 3), h.n)) > .5) continue; const r = cross(h.u, h.n); let sc = c.sc, x0 = 1, x1 = -1, y0 = 1, y1 = -1, all = true;
@@ -308,60 +333,66 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
   const IC = {
     b: sv(60, 60, oval(30, 'b')), o: sv(60, 60, oval(30, 'o')), j: sv(60, 60, '<path d="M30 6 L48 28 H37 V42 H23 V28 H12Z" fill="#a8dc9c"/><path d="M12 53 H48" stroke-width="5"/>'),
     t: sv(60, 60, '<rect x="16" y="26" width="28" height="26" rx="4" fill="#e8b878"/><path d="M16 26 L44 52 M44 26 L16 52" stroke-width="2"/><path d="M30 20 V5 M22 12 L30 4 L38 12" stroke-width="5"/>'), u: sv(60, 60, '<rect x="16" y="28" width="28" height="24" rx="4" fill="#e8b878"/><path d="M16 28 L44 52 M44 28 L16 52" stroke-width="2"/><path d="M30 4 V20 M22 13 L30 21 L38 13" stroke-width="5"/>'),
+    door: sv(60, 60, '<path d="M12 54 V24 Q12 6 30 6 Q48 6 48 24 V54Z" fill="#8fd3a0"/><path d="M22 34 H40 M33 26 L41 34 L33 42" stroke-width="5"/>'),
     list: sv(32, 32, '<path d="M4 4 H14 V14 H4Z M18 4 H28 V14 H18Z M4 18 H14 V28 H4Z M18 18 H28 V28 H18Z" fill="#ffe0a0"/>'), undo: sv(32, 32, '<path d="M12 6 L5 13 L12 20 M6 13 H19 Q27 13 27 20 Q27 26 19 26 H12" stroke-width="4"/>'), again: sv(32, 32, '<path d="M26 16 A10 10 0 1 1 22 8 M23 3 V10 H16" stroke-width="4"/>'), bulb: sv(32, 32, '<path d="M16 3 Q26 3 26 13 Q26 18 21 21 V25 H11 V21 Q6 18 6 13 Q6 3 16 3Z" fill="#ffe48a"/><path d="M12 29 H20"/>'),
-    size: sv(180, 60, `${oval(26, 'b', 24)}${oval(158, 'o', 13)}<circle cx="66" cy="30" r="17" fill="#fff"/><path d="M92 30 H114 M108 23 L116 30 L108 37 M98 23 L90 30 L98 37" stroke-width="4"/><circle cx="133" cy="30" r="9" fill="#fff"/>`),
-    how: sv(520, 150, `<rect x="4" y="4" width="512" height="142" rx="20" fill="#dcebf2"/><path d="M260 8 V142" stroke-dasharray="8 8"/><circle cx="118" cy="76" r="46" fill="#fff"/><circle cx="118" cy="58" r="21" fill="#8fcbe0"/><path d="M118 20 V10 M110 17 L118 9 L126 17" stroke-width="4"/><path d="M342 76 H440 M356 60 L340 76 L356 92 M426 60 L442 76 L426 92" stroke-width="6"/><circle cx="391" cy="76" r="17" fill="#8fcbe0"/>`)
+    size: sv(180, 60, `${oval(26, 'b', 24)}${oval(158, 'o', 13)}${HART.eel('a', 64, 54, 46)}<path d="M92 30 H114 M108 23 L116 30 L108 37 M98 23 L90 30 L98 37" stroke-width="4"/>${HART.eel('a', 132, 42, 23)}`),
+    s: sv(60, 60, '<circle cx="30" cy="32" r="20" fill="#fff6d8"/><path d="M30 20 V32 L39 38 M24 6 H36 M30 6 V12" stroke-width="4"/>'),
+    how: sv(520, 150, `<rect x="4" y="4" width="512" height="142" rx="20" fill="#dcebf2"/><path d="M260 8 V142" stroke-dasharray="8 8"/><circle cx="96" cy="76" r="46" fill="#fff"/><circle cx="96" cy="58" r="21" fill="#8fcbe0"/><path d="M96 20 V10 M88 17 L96 9 L104 17" stroke-width="4"/>${HART.eel('a', 200, 132, 104)}<path d="M342 76 H440 M356 60 L340 76 L356 92 M426 60 L442 76 L426 92" stroke-width="6"/><circle cx="391" cy="76" r="17" fill="#8fcbe0"/>`)
   };
-  const PICS = [sv(200, 90, `<path d="M4 80 H196" stroke-width="5"/><path d="M100 6 V78" stroke="#7fb8d2" stroke-width="8"/>${`<g transform="translate(-8 14)">${oval(30, 'b', 26)}</g>`}<g transform="translate(150 14)">${oval(30, 'o', 26)}</g><circle cx="62" cy="62" r="13" fill="#f8a13c"/><circle cx="136" cy="62" r="13" fill="#fff"/>`), sv(200, 90, '<path d="M4 40 H50 V84 H74 V40 H88 V84 M150 84 V60 H196" stroke-width="5"/><path d="M62 30 V70" stroke-dasharray="6 6"/><path d="M12 16 Q120 4 168 50 M168 34 V51 H152" stroke="#f08a1d" stroke-width="5"/>'), sv(200, 90, '<path d="M4 80 H196" stroke-width="5"/><rect x="22" y="56" width="22" height="22" fill="#e8b878"/><path d="M62 60 H94 M84 50 L96 60 L84 70" stroke-width="5"/><rect x="116" y="30" width="48" height="48" fill="#e8b878"/><path d="M116 30 L164 78 M164 30 L116 78" stroke-width="2"/>')];
-  const CSS = `.pg-hole3d{background:#dfeaf0}.h3-m{position:absolute;left:32px;top:84px;width:960px}.h3-m p{margin:0 0 18px;font-size:23px;line-height:1.5;text-align:center}.h3-g{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.h3-r{position:relative;height:330px;border-radius:30px;border:4px solid var(--line);box-shadow:0 7px 0 rgba(74,56,38,.3);background:#fff;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}.h3-r:active{transform:translateY(4px)}.h3-r b{font-size:46px;line-height:1}.h3-r span.n{font-size:27px;font-weight:700;line-height:1.35}.h3-r .k svg{width:230px;height:104px}.h3-r .ok{position:absolute;right:12px;top:12px;width:50px;height:50px}
-.h3-c{position:absolute;left:0;top:64px;width:1024px;height:704px;touch-action:none}.h3-p{position:absolute;top:64px;width:512px;height:704px;touch-action:none}
+  const CSS = `.h3-c{position:absolute;left:0;top:64px;width:1024px;height:704px;touch-action:none}.h3-p{position:absolute;top:64px;width:512px;height:704px;touch-action:none}
 .h3-top{position:absolute;left:268px;top:4px;z-index:21;display:flex;gap:8px}.h3-top .bt{min-height:56px;height:56px;padding:2px 12px;font-size:20px;border-radius:18px;box-shadow:none;gap:5px}.h3-top .bi{width:26px;height:26px}
 .h3-k{position:absolute;width:98px;height:98px;border-radius:28px;border:4px solid var(--line);background:rgba(255,255,255,.88);display:grid;place-items:center;box-shadow:0 5px 0 rgba(74,56,38,.35);touch-action:none}.h3-k svg{width:66px;height:66px}.h3-k.on{transform:translateY(4px);background:var(--sun);box-shadow:none}.h3-k.off{opacity:.38}.h3-k.b{background:rgba(214,235,255,.92)}.h3-k.o{background:rgba(255,232,204,.92)}.h3-k .e{width:52px;height:84px}
+.h3-v{position:absolute;left:0;top:64px;width:1024px;height:704px;pointer-events:none;opacity:0}.h3-v path{stroke:#fff;stroke-width:5;stroke-linecap:round}.h3-w0{position:absolute;left:0;top:64px;width:1024px;height:704px;pointer-events:none;opacity:0;border-radius:90px;transition:opacity .45s}
+.h3-a{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,251,232,.88);border:3px solid var(--line);pointer-events:none;display:grid;place-items:center}.h3-a[hidden]{display:none}.h3-a svg{width:40px;height:44px}.h3-a i{position:absolute;inset:-20px}.h3-a i:before{content:'';position:absolute;right:0;top:40px;border:9px solid transparent;border-left:14px solid var(--line)}
 .h3-s{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:4px solid rgba(255,255,255,.75);background:rgba(74,86,110,.22);pointer-events:none;opacity:.6}.h3-s i{position:absolute;left:43px;top:43px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.85);border:3px solid rgba(74,56,38,.5)}.h3-s.on{opacity:1}
 .h3-x{position:absolute;left:482px;top:386px;width:60px;height:60px;pointer-events:none}.h3-f{position:absolute;left:0;top:64px;width:1024px;height:704px;background:#26335e;opacity:0;pointer-events:none;transition:opacity .16s}
 .h3-i{position:absolute;right:12px;top:76px;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;background:rgba(255,251,232,.9);border:3px solid var(--line);border-radius:20px;padding:4px 16px;min-height:56px}.h3-i button{width:150px;height:56px}.h3-i button svg{width:150px;height:50px}
 .h3-h{position:absolute;left:122px;top:148px;width:780px;z-index:30;background:var(--cream);border:4px solid var(--line);border-radius:26px;display:flex;align-items:center;gap:14px;padding:10px 16px;box-shadow:0 6px 0 rgba(74,56,38,.35)}.h3-h .x{flex:1;font-size:24px;line-height:1.4}.h3-h .o{display:flex;flex-direction:column;gap:8px;flex:none}.h3-h .bt{min-height:58px;font-size:20px;padding:2px 14px}
-.h3-n{font-size:23px;line-height:1.55;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}.h3-n svg{width:360px;height:104px}.h3-w{display:flex;flex-direction:column;align-items:center;gap:18px}.h3-w .e{display:flex;gap:30px;height:190px}.h3-w .e>div{width:106px;height:190px}
-.h3-bad{position:absolute;left:132px;top:220px;width:760px;background:var(--cream);border:4px solid var(--line);border-radius:30px;padding:26px;font-size:25px;line-height:1.6;text-align:center;z-index:31}.h3-bad .row{margin-top:18px}`;
+.h3-n{font-size:23px;line-height:1.55;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}.h3-n svg{width:360px;height:104px}.h3-bad{position:absolute;left:132px;top:220px;width:760px;background:var(--cream);border:4px solid var(--line);border-radius:30px;padding:26px;font-size:25px;line-height:1.6;text-align:center;z-index:31}.h3-bad .row{margin-top:18px}`;
+  const mini = k => () => `<svg viewBox="0 0 60 66">${HART.eel(k, 30, 64, 62)}</svg>`; IC.pa = mini('a'); IC.pb = mini('b');
   const TELL = { base: ['怎麼走、怎麼看', '左邊按住拖：走路。右邊按住拖：看四周。\n中間的圈對準白色的牆，再按藍色或橘色的洞。\n兩隻鰻共用同一對洞。從藍色進去，會從橘色出來。\n按左上角的鰻，就換牠走。兩隻都到出口就過關。', 'how'], size: ['大小環', '藍色進、橘色出：變成一半大。\n橘色進、藍色出：變成兩倍大。\n長、寬、高都變一半，重量只剩八分之一。', 'size'] };
+  const GM = {
+    page: 'hole3d', t: '深處的訊號', st: () => T.hole3d, LV: HOLE3D.LV, get CH() { return HOLE3D.CH; }, zone: HART.ZONE2, art: () => HART.deep(GM), pics: HART.pics,
+    open: [['stairs', '地下室的門開了。門後面的樓梯一直往下，通到很深很深的海底。'], ['signal', '深處有一點光，一閃，一閃，又一閃。好像有人在打信號。'], ['rings', '這裡的牆，也有白色的地方。藍色和橘色的洞，在這裡一樣能用。'], ['team', '「我們下去看看，是誰在等我們！」']],
+    story: [[['parts', '房間的角落，有幾個掉下來的零件。它們是從哪裡來的呢？'], ['signal', '遠遠的光，又閃了三下。這一次，近了一點。']]],
+    gifts: [{ n: 2, t: '小花花紋的洞口', rim: 'flower' }, { n: 5, t: '探險帽', wear: { id: 'hole-hat', type: 'straw', n: '探險帽', c: ['#f2cf86', '#2f8fe8', '#ffffff'], pat: 'plain', deco: [], beads: [] } }, { n: 8, t: '齒輪花紋的洞口', rim: 'gear' }]
+  };
   let cur = null, lastZy = null, X = null;      // X = 目前這一間的全部狀態;離開就清掉
 
   function tell(k) { const [t, x, r] = TELL[k]; T.hole3d.seen[k] = 1; save(); const w = win({ t, w: 860, h: k === 'base' ? 560 : 460, html: `<div class="h3-n">${IC[r]}<div>${zh(x)}</div>${btn('知道了')}</div>` }); tap($('.bt', w.el), () => { SND.pop(); w.close(); }); }
-  function menu(sc) {
-    cur = null; sc.innerHTML = `<style>${CSS}</style><div class="h3-m"><p>${zh('走進房間裡面玩。先選一間吧！')}</p><div class="h3-g">${HOLE3D.LV.map((L, i) => `<button class="h3-r" data-i="${i}"><b>${L.i + 1}</b><span class="k">${PICS[i]}</span><span class="n">${zh(L.t)}</span>${T.hole3d.done[L.i] ? `<span class="ok">${ICN.star}</span>` : ''}</button>`).join('')}</div></div>`;
-    $$('.h3-r', sc).forEach(b => tap(b, () => { SND.ok(); go('hole3d', +b.dataset.i); }));
-  }
   function sorry(sc, i, lost) {      // 沒有 WebGL,或顯示卡中斷
-    const e = el(`<div class="h3-bad">${zh(lost ? '3D 畫面中斷了。再打開一次就好。' : '這台裝置打不開 3D 畫面。\n可以改玩側面的版本，房間是一樣的。')}<div class="row c">${lost ? btn('再打開一次', 'g') : btn('玩側面的版本', 'g')}${btn('選房間', 'w')}</div></div>`, sc), B = $$('.bt', e); tap(B[0], () => lost ? go('hole3d', i) : go('hole', HOLE3D.LV[i].i)); tap(B[1], () => go('hole3d', -1));
+    const e = el(`<div class="h3-bad">${zh(lost ? '3D 畫面中斷了。再打開一次就好。' : '這台裝置打不開 3D 畫面。\n可以先玩「機關工廠」。')}<div class="row c">${lost ? btn('再打開一次', 'g') : btn('去機關工廠', 'g')}${btn('選房間', 'w')}</div></div>`, sc), B = $$('.bt', e); tap(B[0], () => lost ? go('hole3d', i) : go('hole')); tap(B[1], () => go('hole3d', -1));
   }
 
   function room(sc, i) {
+    if (!T.hole3d.told.open) { T.hole3d.told.open = 1; save(); }      // 從網址直接進房間,就不再放開場故事
     cur = i; const L = HOLE3D.LV[i];
-    sc.innerHTML = `<style>${CSS}</style><div class="h3-p l" style="left:0"></div><div class="h3-p r" style="left:512px"></div><div class="h3-s" style="left:140px;top:630px"><i></i></div><svg class="h3-x" viewBox="0 0 60 60" fill="none" stroke-linecap="round"></svg><div class="h3-f"></div>
-      <div class="h3-top">${btn('選房間', 'w', IC.list)}${btn('提示', '', IC.bulb)}${btn('退一步', 'w', IC.undo)}${btn('重來', 'w', IC.again)}</div><div class="h3-i"><span>${zh(`${L.i + 1}　${L.t}`)}</span>${L.ring ? `<button aria-label="說明">${IC.size}</button>` : ''}</div>
-      ${[['w', 12, 76, '換另一隻鰻'], ['b', 804, 548, '開藍洞'], ['o', 914, 548, '開橘洞'], ['t', 804, 658, '拿或放箱子'], ['j', 914, 658, '跳']].map(([k, x, y, n]) => `<button class="h3-k ${k}" data-k="${k}" style="left:${x}px;top:${y}px" aria-label="${n}">${IC[k] || ''}</button>`).join('')}`;
-    const C = glCanvas(); sc.insertBefore(C, $('.h3-p', sc)); let V = null, err = null; try { V = view(C, L); } catch (e) { err = e; console.warn('3D 準備失敗', e); } if (!V) GLC = null;
-    const q0 = Math.min(1.5, (window.devicePixelRatio || 1) * SC), size = q => { x.q = q; C.width = Math.round(W * q); C.height = Math.round(H * q); }, x = X = { S: null, V, C, L, I: {}, key: {}, stick: null, col: 'b', demo: null, busy: false, time: 0, acc: 0, at: 0, ms: [], off: [], frames: 0 };
+    sc.innerHTML = `<style>${CSS}</style><div class="h3-p l" style="left:0"></div><div class="h3-p r" style="left:512px"></div><div class="h3-s" style="left:140px;top:630px"><i></i></div><svg class="h3-x" viewBox="0 0 60 60" fill="none" stroke-linecap="round"></svg><svg class="h3-v" viewBox="0 0 1024 704">${Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283 + i % 3 * .07, r = 330 + i % 4 * 34; return `<path d="M${512 + Math.cos(a) * r * 1.3} ${352 + Math.sin(a) * r} L${512 + Math.cos(a) * (r + 190) * 1.3} ${352 + Math.sin(a) * (r + 190)}"/>`; }).join('')}</svg><div class="h3-w0"></div><div class="h3-a p" hidden><i></i><b></b></div><div class="h3-a x" hidden><i></i>${IC.door}</div><div class="h3-f"></div>
+      <div class="h3-top">${btn('選房間', 'w', IC.list)}${btn('提示', '', IC.bulb)}${btn('退一步', 'w', IC.undo)}${btn('重來', 'w', IC.again)}</div><div class="h3-i"><span>${zh(`${HUI.noOf(GM, i)}　${L.t}`)}</span>${L.ring ? `<button aria-label="說明">${IC.size}</button>` : ''}</div>
+      ${[['w', 12, 76, '換另一隻鰻'], ['s', 122, 76, '慢動作'], ['b', 804, 548, '開藍洞'], ['o', 914, 548, '開橘洞'], ['t', 804, 658, '拿或放箱子'], ['j', 914, 658, '跳']].map(([k, x, y, n]) => `<button class="h3-k ${k}" data-k="${k}" style="left:${x}px;top:${y}px" aria-label="${n}">${IC[k] || ''}</button>`).join('')}`;
+    const C = glCanvas(); sc.insertBefore(C, $('.h3-p', sc)); let V = null, err = null; try { V = view(C, L, HUI.chOf(GM, i), i + 1); } catch (e) { err = e; console.warn('3D 準備失敗', e); } if (!V) GLC = null;
+    const q0 = Math.min(1.5, (window.devicePixelRatio || 1) * SC), size = q => { x.q = q; C.width = Math.round(W * q); C.height = Math.round(H * q); }, x = X = { S: null, V, C, L, I: {}, key: {}, stick: null, col: 'b', demo: null, busy: false, time: 0, acc: 0, at: 0, ms: [], off: [], frames: 0, slow: false, stay: 0, look: 0, fall: {} };
     const T4 = $$('.h3-top .bt', sc); tap(T4[0], () => { SND.pop(); go('hole3d', -1); }); if (!V) { X = null; $$('.h3-k,.h3-p,.h3-s,.h3-x,.h3-i', sc).forEach(e => e.remove()); T4.slice(1).forEach(b => b.remove()); return sorry(sc, i, !!err); }
-    size(q0); x.size = size; restart();
+    size(q0); x.size = size; restart(); HUI.music(HUI.chOf(GM, i), C);
     KIT.stops.push(() => { x.off.forEach(f => f()); x.dead = true; V.free(); if (X === x) X = null; });
     const lost = e => { e.preventDefault(); if (x.dead) return; x.dead = true; x.stop(); $$('.h3-k,.h3-p', sc).forEach(e => e.remove()); sorry(sc, i, true); }; C.addEventListener('webglcontextlost', lost); x.off.push(() => C.removeEventListener('webglcontextlost', lost));
     tap(T4[1], () => { if (x.busy) return; SND.pop(); hint(sc); }); tap(T4[2], () => { if (x.busy) return; x.demo = null; if (x.S.undo()) { SND.soft(); fade(); mark(); } else SND.no(); }); tap(T4[3], () => { if (x.busy) return; SND.soft(); fade(); restart(); });
-    $$('.h3-k', sc).forEach(b => { const k = b.dataset.k; drag(b, { down() { b.classList.add('on'); if (k === 'j') { x.demo = null; x.I.j = x.I.q = 1; } else press(k); }, up() { b.classList.remove('on'); if (k === 'j') x.I.j = 0; } }); });
+    $$('.h3-k', sc).forEach(b => { const k = b.dataset.k; drag(b, { down() { b.classList.add('on'); if (k === 'j') { x.demo = null; x.I.j = x.I.q = 1; } else press(k); }, up() { if (k !== 's' || !x.slow) b.classList.remove('on'); if (k === 'j') x.I.j = 0; } }); });
     // 左半邊:手指放哪裡,搖桿就從哪裡開始;右半邊:看四周
     const J = $('.h3-s', sc), knob = $('i', J); drag($('.h3-p.l', sc), { down(a, b) { x.demo = null; x.stick = [a, b]; J.style.left = a + 'px'; J.style.top = b + 'px'; J.classList.add('on'); }, move(a, b) { let dx = (a - x.stick[0]) / 62, dy = (b - x.stick[1]) / 62; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } knob.style.transform = `translate(${dx * 46}px,${dy * 46}px)`; const g = Math.min(l, 1) < .16 ? 0 : 1; x.I.x = dx * g; x.I.y = -dy * g; }, up() { x.stick = null; x.I.x = x.I.y = 0; knob.style.transform = ''; J.classList.remove('on'); J.style.left = '140px'; J.style.top = '630px'; } });
-    drag($('.h3-p.r', sc), { down() { x.demo = null; }, move(a, b, dx, dy) { if (!x.busy) x.S.look(dx * .0048, -dy * .0042); } });
+    drag($('.h3-p.r', sc), { down() { x.demo = null; }, move(a, b, dx, dy) { const v = [.65, 1, 1.5][HUI.set().turn]; x.look = .35; if (!x.busy) x.S.look(dx * .0048 * v, -dy * .0042 * v); } });
     // 電腦上測試:WASD 走路、空白鍵跳、Q E 開洞、F 拿放、Tab 換鰻;拖畫面看四周
     const K = { w: 1, a: 1, s: 1, d: 1 }, kd = e => { const k = e.key.toLowerCase(); if ($('.mask')) return; if (K[k]) x.key[k] = 1; else if (k === ' ') { x.I.j = 1; if (!e.repeat) x.I.q = 1; } else if (!e.repeat && { q: 1, e: 1, f: 1, tab: 1 }[k]) press({ q: 'b', e: 'o', f: 't', tab: 'w' }[k]); else return; x.demo = null; e.preventDefault(); }, ku = e => { const k = e.key.toLowerCase(); if (K[k]) x.key[k] = 0; if (k === ' ') x.I.j = 0; };
     addEventListener('keydown', kd); addEventListener('keyup', ku); x.off.push(() => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); });
     const info = $('.h3-i button', sc), n = !T.hole3d.seen.base ? 'base' : L.ring; if (info) tap(info, () => { SND.pop(); tell(L.ring); }); x.stop = loop(tick, C); if (n && !T.hole3d.seen[n]) { tell(n); if (n === 'base' && L.ring && !T.hole3d.seen[L.ring]) { const m = $('.mask'); tap($('.wb .bt', m), () => { m.remove(); tell(L.ring); }); } }
   }
-  function restart() { const x = X; x.S = HOLE3D.make(x.L); x.demo = null; x.busy = false; x.at = 0; x.col = 'b'; x.acc = 0; mark(); }
-  function mark() { const e = $('.h3-k.w'); if (e && e.v !== X.S.cur) { e.v = X.S.cur; e.innerHTML = `<div class="e">${eelPic(X.S.cur === 'a' ? 'b' : 'a', { wear: {} })}</div>`; } }
+  function restart() { const x = X; x.S = HOLE3D.make(x.L); x.demo = null; x.busy = false; x.at = 0; x.col = 'b'; x.acc = 0; x.fall = {}; HUI.quiet(); mark(); }
+  function mark() { const e = $('.h3-k.w'); if (e && e.v !== X.S.cur) { e.v = X.S.cur; e.innerHTML = `<div class="e">${eelPic(X.S.cur === 'a' ? 'b' : 'a')}</div>`; const p = $('.h3-a.p b'); if (p) p.innerHTML = IC[X.S.cur === 'a' ? 'pb' : 'pa'](); } }
   function fade() { const f = $('.h3-f'); if (!f) return; f.style.transition = 'none'; f.style.opacity = 1; f.getBoundingClientRect(); f.style.transition = ''; f.style.opacity = 0; }
   async function press(k) {
     const x = X, S = x.S; if (x.busy) return; x.demo = null;
     if (k === 'w') { x.busy = true; SND.eel(); $('.h3-f').style.opacity = 1; await wait(170); if (X !== x) return; S.swap(); mark(); $('.h3-f').style.opacity = 0; x.busy = false; return; }
+    if (k === 's') { x.slow = !x.slow; $('.h3-k.s').classList.toggle('on', x.slow); SND.pop(); return; }
     if (k === 't') { if (!S.take()) SND.no(); return; }
     const w = S.tap(k); if (!w) { x.col = R.other(k); return; } x.flash = .4; if (w === 'far') { SND.no(); return; } SND.no(); toast({ small: '這面牆太窄，放不下這個洞。', lap: '兩個洞不能疊在一起。' }[w], 1800);
   }
@@ -371,31 +402,45 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
     tap(B[0], () => { SND.pop(); if (!last) return hint(sc, n + 1); e.remove(); fade(); restart(); x.demo = HOLE3D.play(x.S, L.sol.slice(0, L.demo)); }); tap(B[1], () => { SND.pop(); e.remove(); });
   }
   async function done() {
-    const x = X, i = cur; x.busy = true; x.I = {}; T.hole3d.done[x.L.i] = 1; save(); SND.ok(); [360, 664].forEach(a => puff(a, 420, ICN.star, 8, 130)); await wait(900); if (X !== x) return;
-    const n = i + 1 < HOLE3D.LV.length, w = win({ t: '兩隻都出來了！', w: 640, h: 430, x: false, html: `<div class="h3-w"><div class="e"><div>${eelPic('a', { mood: 'happy', wear: {} })}</div><div>${eelPic('b', { mood: 'happy', wear: {} })}</div></div><div class="row c">${btn('選房間', 'w')}${btn('再玩一次', 'w')}${n ? btn('下一間', 'g') : ''}</div></div>` }), B = $$('.bt', w.el);
-    tap(B[0], () => go('hole3d', -1)); tap(B[1], () => { w.close(); fade(); restart(); }); if (n) tap(B[2], () => { SND.ok(); go('hole3d', i + 1); });
+    const x = X, i = cur; x.busy = true; x.I = {}; HUI.layer(5); SND.ok(); [360, 664].forEach(a => puff(a, 420, ICN.star, 8, 130)); await wait(900); if (X === x) HUI.won(GM, i, () => { fade(); restart(); });
   }
+  // 準星很靠近白牆時,輕輕吸過去(只在手指轉動畫面的時候)
+  function nudge(x, dt) {
+    const b = x.S.get(x.S.cur), y = b.yaw, p = b.pit; for (const r of [.035, .07]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, dy = Math.cos(a) * r, dp = Math.sin(a) * r; b.yaw = y + dy; b.pit = cl(p + dp, -1.5, 1.5); const good = x.S.aim(x.col).h; b.yaw = y; b.pit = p; if (good) { x.S.look(dy * Math.min(1, dt * 7), dp * Math.min(1, dt * 7)); return; } }
+  }
+  // 夥伴和出口在畫面外時,用小箭頭指出方向
+  function arrows(x) {
+    const S = x.S, me = S.get(S.cur), e = HOLE3D.eye(me), m = HOLE3D.tr(e.m), ex = x.L.exit.filter(z => !z.who || z.who === me.id).map(z => [(z.r[0] + z.r[3]) / 2, z.r[1] + .9, (z.r[2] + z.r[5]) / 2]).sort((a, b) => len(add(a, me.p, -1)) - len(add(b, me.p, -1)))[0], t = Math.tan(FOVY / 2), on = HUI.set().arrow && !S.won;
+    for (const [q, p] of [['.h3-a.p', S.get(R.other ? (me.id === 'a' ? 'b' : 'a') : 'b').p], ['.h3-a.x', ex]]) { const n = $(q); if (!n) continue; const v = p && mv(m, add(p, e.p, -1)), seen = v && v[2] < -.1 && Math.abs(v[0] / v[2]) < t * W / H * .95 && Math.abs(v[1] / v[2]) < t * .95; if (!on || !v || seen || S.at[me.id] && q === '.h3-a.x') { n.hidden = true; continue; } const w = v[2] > 0 ? [v[0] || .01, v[1] * .3] : [v[0], v[1]], l = Math.hypot(...w) || 1, a = Math.atan2(-w[1] / l, w[0] / l), off = q === '.h3-a.x' ? .16 : 0; n.hidden = false; n.style.left = 512 + Math.cos(a + off) * 330 + 'px'; n.style.top = 400 + Math.sin(a + off) * 205 + 'px'; n.firstChild.style.transform = `rotate(${a}rad)`; }
+  }
+  const flash = c => { const f = $('.h3-w0'); if (!f || !HUI.set().fx) return; f.style.transition = 'none'; f.style.boxShadow = `inset 0 0 90px 30px ${c}`; f.style.opacity = .85; f.getBoundingClientRect(); f.style.transition = ''; f.style.opacity = 0; };
 
   /* ---------- 每一格畫面 ---------- */
   function tick(dt) {
-    const x = X; if (!x || x.dead) return; const S = x.S, k = x.key, stop = $('.mask') || x.busy; if (stop && !S.won) dt = 0; x.time += dt; x.acc = Math.min(x.acc + dt, .1); const kx = (k.d ? 1 : 0) - (k.a ? 1 : 0), ky = (k.w ? 1 : 0) - (k.s ? 1 : 0);
+    const x = X; if (!x || x.dead) return; const S = x.S, k = x.key, stop = $('.mask') || x.busy; if (stop && !S.won) dt = 0; x.time += dt; x.acc = Math.min(x.acc + dt * (x.slow ? .35 : 1), .1); const kx = (k.d ? 1 : 0) - (k.a ? 1 : 0), ky = (k.w ? 1 : 0) - (k.s ? 1 : 0);
     while (x.acc >= HOLE3D.DT) { x.acc -= HOLE3D.DT; if (x.demo) { if (!x.demo.tick()) x.demo = null; } else { S.step(S.won ? {} : { x: x.I.x || kx, y: x.I.y || ky, j: x.I.j || x.I.q }); x.I.q = 0; } }
     for (const e of S.ev.splice(0)) {
-      if (e[0] === 'pass') { noise(.12 + Math.min(.4, e[3] / 60), 0, .04 + Math.min(.08, e[3] / 250), 900); tone(e[2] ? e[2] < 1 ? 700 : e[2] > 1 ? 260 : 420 : 520, .14, 'sine', 0, .09, e[2] ? e[2] < 1 ? 1200 : 140 : 760); } else if (e[0] === 'hole') tone(e[1] === 'b' ? 440 : 587, .18, 'triangle', 0, .12, e[1] === 'b' ? 880 : 1175); else if (e[0] === 'jump') tone(330, .12, 'sine', 0, .06, 520); else if (e[0] === 'back') { SND.soft(); if (e[1] === S.cur) fade(); }
-      else if (e[0] === 'take' || e[0] === 'put') SND.pop(); else if (e[0] === 'no') { SND.no(); toast({ fit: '出口前面太窄，放不下。', min: '已經最小了，不能再縮小。', big: '太大了，塞不進去。' }[e[1]], 2200); } else if (e[0] === 'won') done();
+      if (e[0] === 'pass') { noise(.12 + Math.min(.4, e[3] / 60), 0, .04 + Math.min(.08, e[3] / 250), 900); tone(e[2] ? e[2] < 1 ? 700 : e[2] > 1 ? 260 : 420 : 520, .14, 'sine', 0, .09, e[2] ? e[2] < 1 ? 1200 : 140 : 760); if (e[1] === S.cur) flash(COL[S.get(e[1]).out || 'o'][0]); } else if (e[0] === 'hole') tone(e[1] === 'b' ? 440 : 587, .18, 'triangle', 0, .12, e[1] === 'b' ? 880 : 1175); else if (e[0] === 'jump') tone(330, .12, 'sine', 0, .06, 520); else if (e[0] === 'back') { SND.soft(); if (e[1] === S.cur) fade(); }
+      else if (e[0] === 'take' || e[0] === 'put') SND.pop(); else if (e[0] === 'no') { SND.no(); toast({ fit: '出口前面太窄，放不下。', min: '已經最小了，不能再縮小。', big: '太大了，塞不進去。' }[e[1]], 2200); } else if (e[0] === 'egg' || e[0] === 'feat') HUI.secret(GM, cur, e[0]); else if (e[0] === 'part') HUI.part(GM, cur); else if (e[0] === 'won') done();
     }
-    const on = Object.keys(S.on).join(); if (on !== x.was) { if ((x.was || '').length < on.length) SND.bell(); x.was = on; } if (x.at > 0) x.at -= dt; if (x.flash > 0) x.flash -= dt;
+    const on = Object.keys(S.on).join(); if (on !== x.was) { if ((x.was || '').length < on.length) SND.bell(); x.was = on; }
+    HUI.layer(1 + (S.passN > 0) + (on || S.passN > 1 ? 1 : 0) + (S.at.a || S.at.b ? 1 : 0)); if ((x.stay += dt) > 300) { const h = $$('.h3-top .bt')[1]; if (h) h.classList.add('gl'); }      // 卡超過 5 分鐘,提示輕輕亮一下
+    if (x.look > 0) { x.look -= dt; if (S.aim(x.col).why === 'far') nudge(x, dt); }
+    for (const b of S.B) { const v = x.fall[b.id] || 0; if (b.gnd && v > 7) tone(b.kind === 'eel' ? 110 : 80, .16, 'sine', 0, Math.min(.2, v / 90), 48); x.fall[b.id] = b.gnd || b.held ? 0 : Math.max(0, -b.v[1]); }
+    const sp = len(S.get(S.cur).v), fx = HUI.set().fx, sv2 = $('.h3-v'), op = fx ? cl((sp - 9) / 14, 0, .75) : 0; if (sv2 && op !== x.op) { x.op = op; sv2.style.opacity = op; if (op) sv2.style.transform = `rotate(${x.frames % 4 * 4}deg) scale(1.08)`; } if (fx && sp > 9 && dt && (x.wind = (x.wind || 0) - dt) < 0) { x.wind = .11; noise(.24, 0, Math.min(.09, sp / 300), 300 + sp * 45); }
+    arrows(x); if (x.at > 0) x.at -= dt; if (x.flash > 0) x.flash -= dt;
     const G = $('.h3-k.t'), have = !!S.get(S.cur).hold, off = !have && !S.grabbable(); if (G.have !== have) { G.have = have; G.innerHTML = have ? IC.u : IC.t; } if (G.off !== off) { G.off = off; G.classList.toggle('off', off); }
     // 準星:對到能開洞的牆是亮的實心點,不能開的是暗的叉
     const A = S.aim(x.col), good = !!A.h, key = [good, !!S.holes.b, !!S.holes.o, x.flash > 0].join(); if (key !== x.cross) { x.cross = key; $('.h3-x').innerHTML = good ? `<path d="M30 8 A22 22 0 0 0 30 52" stroke="#fff" stroke-width="10"/><path d="M30 8 A22 22 0 0 1 30 52" stroke="#fff" stroke-width="10"/><path d="M30 8 A22 22 0 0 0 30 52" stroke="${COL.b[0]}" stroke-width="6"/><path d="M30 8 A22 22 0 0 1 30 52" stroke="${COL.o[0]}" stroke-width="6"/><circle cx="30" cy="30" r="5" fill="#57c26d" stroke="#fff" stroke-width="2"/>` : `<circle cx="30" cy="30" r="14" stroke="#fff" stroke-width="6" opacity=".6"/><circle cx="30" cy="30" r="14" stroke="${x.flash > 0 ? '#d6493b' : '#4b5365'}" stroke-width="3"/><path d="M25 25 L35 35 M35 25 L25 35" stroke="${x.flash > 0 ? '#d6493b' : '#4b5365'}" stroke-width="3"/>`; }
-    x.V.draw(S, { late: x.demo ? 0 : x.acc, time: x.time, ghost: A.h, at: x.at > 0 ? x.L.at : null }); x.frames++;
+    x.V.draw(S, { late: x.demo ? 0 : x.acc, time: x.time, ghost: A.h, at: x.at > 0 ? x.L.at : null, hide: { egg: T.hole3d.egg[cur], part: T.hole3d.part[cur] } }); x.frames++;
     // 太慢就降解析度,再慢就少畫一層洞
     const t = performance.now(); if (x.lt) x.ms.push(t - x.lt); x.lt = t; if (x.ms.length >= 45) { const m = x.ms.sort((a, b) => a - b)[22]; x.mid = m; x.ms = []; if (m > 24) { if (x.q > .55) x.size(Math.max(.5, x.q * .8)); else x.V.max = 2; } }
   }
 
   PAGE.hole3d = {
-    t: '異洞雙鰻', back: 'hall', init() { T.hole3d = Object.assign({ done: {}, seen: {} }, T.hole3d); },
-    open(sc, i) { sc.classList.add('gm'); if (i == null && cur != null && lastZy !== null && lastZy !== T.zy) i = cur; lastZy = T.zy; if (i >= 0) room(sc, i); else menu(sc); },      // 換注音時留在原來的房間
-    see: () => X      // 測試用
+    t: '深處的訊號', back: () => go(T.hole3d.from || 'hall'),
+    init() { HUI.init('hole3d'); const s = T.hole3d; if (!s.v) { s.v = 1; const d = {}; [0, 3, 6].forEach((k, i) => { if (s.done[k]) d[i] = 1; }); s.done = d; } },      // 原型照側面版的編號記,改成自己的編號
+    open(sc, i) { sc.classList.add('gm'); if (i == null && cur != null && lastZy !== null && lastZy !== T.zy) i = cur; lastZy = T.zy; if (i >= 0) room(sc, i); else { cur = null; HUI.menu(sc, GM); } },      // 換注音時留在原來的房間
+    G: GM, see: () => X      // 測試用
   };
 })();

@@ -3,7 +3,7 @@
 正式遊戲的「小鎮」先開 3D 小鎮。玩家可按「原有設施」回到舊地圖，繼續使用尚未轉入 3D 的功能及原有進度。3D 小鎮沿用試玩頁的存檔。
 
 - 開法：正式遊戲網址後面加 `?try`，會轉到 `try/`；`try/#ranch`、`#farm`、`#town`、`#clinic` 直接開那一頁。
-- **遊戲廳新作的原型**（給孩子挑，挑中的才做精緻版；企劃看 `docs/game-hall-plan.md`）：`try/#hall` 是選單；`#lab`、`#make`、`#gear` 是鰻鰻實驗室的 3 個，`#hole`、`#hole3d` 是異洞雙鰻的側面版和第一人稱版。
+- **遊戲廳新作的原型**（給孩子挑，挑中的才做精緻版；企劃看 `docs/game-hall-plan.md`）：`try/#hall` 是選單（異洞雙鰻兩款要先在小鎮打開，見下面）；`#lab`、`#make`、`#gear` 是鰻鰻實驗室的 3 個，`#hole`、`#hole3d` 是異洞雙鰻的「機關工廠」和「深處的訊號」。遊戲廳一開始不列出這兩款：在小鎮海邊走進老工廠才出現第一款，全過後碰地下室的門才出現第二款；試玩用網址可以直接開。
 - 單一檔案版：`node tools/try_pack.js` 會產生一個 HTML，可以直接傳給別人打開。
 - 測試：`node tools/try_test.js [頁]`，`link` 測四頁互通。全部跑一次約 25 分鐘，可以拆開同時跑：`ZY=0`、`ZY=1` 只跑關、開注音；`RANCH=`、`TOWN=`、`CLINIC=`、`LAB=rule|lab|make|gear`、`GOO=rule|slime|snow`、`HOLE=rule|1-6|13-18|ui`（房間從幾到幾都可以）、`H3D=rule|play|ui` 只跑某幾段（段名看 `tools/try_test/<頁>.js`）。`HOLE`、`H3D` 的規則和過關只在 `ZY=0` 跑。**不要用 `timeout` 包短時限**：時間到會先砍掉分頁，看起來像 "Target crashed"（實驗室的動手做一次要將近 3 分鐘）。
 - 改了文字：跑 `try_test.js font` 看字型缺不缺字。缺的話用 `tools/font_extra.mjs` 重做，搬成 `try/NoreenTry.ttf`（那支工具會覆蓋 `fonts/NoreenRoundExtra.ttf`，要先還原正式檔），再改 `try/try.css` 的 `unicode-range`。
@@ -42,9 +42,12 @@
 | `hall.js` | 遊戲廳新作的選單 |
 | `lab_rule.js`、`lab.js` | 實驗室：反應規則（純函式，份量連續計算）、實驗台和 18 個實驗 |
 | `goo.js`、`goo_ui.js` | 動手做的史萊姆和人造雪：不是比例表，是真的材料。`goo.js` 是規則（史萊姆用粒子加彈簧，手感數字在 `T`；雪是會吸水脹大的顆粒），`goo_ui.js` 是畫面、手勢、聲音和「發現」的句子 |
-| `hole_lv.js`、`hole.js`、`hole3d.js` | 異洞雙鰻：規則、12 間房間、參考解和錯解；側面版；第一人稱版（原生 WebGL，第 1、4、7 間） |
+| `hole_lv.js`、`hole_rooms.js`、`hole.js` | 異洞雙鰻：機關工廠（側面版）。規則、原型 12 間和新房間、參考解和錯解、章節表 `HOLE.CH`；找捷徑用 `node tools/hole_solve.js <編號>` |
+| `hole3d.js`、`hole3d_rooms.js` | 異洞雙鰻：深處的訊號（第一人稱，原生 WebGL）。章節表 `HOLE3D.CH`；找捷徑用 `node tools/hole3d_solve.js <編號>`。鰻的模型從 `meadow.js` 的 `Meadow.models()` 來 |
+| `hole_ui.js`、`hole_art.js` | 兩款共用：章節選單、故事、收藏冊、設定、音樂、過關視窗；選單和故事的圖 |
+| `gearworks.js`、`gearworks.glb.js` | 小鎮海邊的老工廠：開啟規則、修好幾部分。模型由 `tools/gearworks_model.py` 產生 |
 | `craft.js` | 手作桌，四頁共用 |
-| `NoreenTry.ttf` | 試玩頁才用到的 74 個字 |
+| `NoreenTry.ttf` | 試玩頁才用到的 75 個字 |
 | `clinic_data.js` | 病例資料表（加病例只改這裡） |
 
 ## 底座用法
