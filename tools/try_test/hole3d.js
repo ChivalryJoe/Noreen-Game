@@ -1,4 +1,4 @@
-/* 異洞雙鰻:深處的訊號(第一人稱):座標轉換、每一間的參考解、錯解、祕密、零件,洞裡的畫面、觸控、選單。H3D=rule|play|ui 只跑一段;rule 不用畫面,開注音時不重跑 */
+/* 異洞雙鰻:深處的訊號(第一人稱):座標轉換、每一間的參考解、錯解、祕密、零件,洞裡的畫面、觸控、選單。H3D=rule|play|ui|從-到(編號,每一間的畫面和提示) 只跑一段;rule 不用畫面,開注音時不重跑 */
 const G = require('../../try/hole3d_rooms.js'), { LV, R, add, dot, cross, len, mv } = G, near = (a, b, e = 1e-9) => a.every((v, i) => Math.abs(v - b[i]) < e), N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 function rule(ok) {
@@ -20,8 +20,23 @@ function rule(ok) {
   const S = G.make(LV[1]), p = G.play(S, LV[1].sol); while (p.i < 3) p.tick(); let v0; while (!S.passN) { v0 = len(S.get('a').v); p.tick(); } ok(Math.abs(len(S.get('a').v) - v0) < .4 && v0 > 18, `進去 ${v0.toFixed(1)},出來 ${len(S.get('a').v).toFixed(1)}`); ok(S.get('a').turn, '剛出來時是歪的'); for (let k = 0; k < 40; k++) S.step(); ok(!S.get('a').turn, '站直了');
   // 深洞底下出不來:站著、一直跳、亂走,都要很快送回上面(2026-12-27 孩子一直跳,計時一直歸零,關在白色的洞底)
   for (const [n, I] of [['站著', () => ({})], ['一直跳', t => ({ j: t % 20 < 10 ? 1 : 0 })], ['邊走邊跳', t => ({ x: Math.sin(t / 50), y: 1, j: t % 20 < 10 ? 1 : 0 })]]) { const Q = G.make(LV[1]), b = Q.get('a'); Q.step(); b.p = [4, .45, 6]; let t = 0; while (b.p[1] < 8 && t < 1200) Q.step(I(t++)); ok(t < 180, `深洞底下${n}:${(t / 120).toFixed(1)} 秒才回到上面`); }
+  machine(ok);
   // 退一步
   const U = G.make(LV[0]); U.look(Math.PI, 0); ok(U.tap('b') === '' && U.holes.b, '開洞'); U.undo(); ok(!U.holes.b && !U.hist.length, '退一步'); U.look(Math.PI / 2, 0); ok(U.tap('b') === 'far', '不是白牆不能開');
+}
+
+// 陷阱和機關:在空房間裡各試一次
+function machine(ok) {
+  const E = Math.PI / 2, room = o => G.make(Object.assign({ ring: '', size: [12, 6, 6], solid: [], glass: [], white: [{ n: [1, 0, 0], r: [0, 0, 1, 0, 4, 5] }, { n: [-1, 0, 0], r: [12, 0, 1, 12, 4, 5] }], start: [['a', 3, 0, 3, E], ['b', 9.5, 0, 5.2, E], ['c0', 3, 0, .8, 0]], exit: [{ who: '', r: [0, 5, 0, 1, 6, 1] }] }, o)), go = (S, n, I = {}) => { const ev = []; for (let i = 0; i < n; i++) { S.step(I); ev.push(...S.ev.splice(0).map(e => e[0])); } return ev; }, hole = (S, c, p, n) => { S.holes[c] = { c, w: 2, p, n, u: n[1] ? [0, 0, -1] : [0, 1, 0] }; if (S.holes.b && S.holes.o) S.load(S.snap()); };
+  { const S = room({ jet: [[[6, 0, 3], [0, 1, 0]]] }), ev = go(S, 120, { y: 1 }); ok(ev.includes('trap') && Math.abs(S.get('a').p[0] - 3) < 3 && S.t < 120, '蒸氣:碰到整間重來'); ok(S.undo() && S.get('a').gnd, '退一步:回到碰到之前'); }
+  { const S = room({ jet: [[[6, 0, 3], [0, 1, 0], 1, 1]] }); go(S, 60); ok(S.jets[0].on, '噴'); go(S, 100); ok(!S.jets[0].on, '停'); }
+  { const S = room({ jet: [[[4, 5.5, 3], [-1, 0, 0]]], fan: [['d', [4, 1, 0], [0, 0, 1], 2]], white: [{ n: [1, 0, 0], r: [0, 4, 2, 0, 6, 4] }, { n: [0, 0, -1], r: [3, 0, 6, 5, 2, 6] }] }); go(S, 5); ok(!S.on.d, '風車沒吹到'); hole(S, 'b', [0, 5, 3], [1, 0, 0]); hole(S, 'o', [4, 1, 6], [0, 0, -1]); go(S, 5); ok(S.on.d && S.jets[0].length === 2, '蒸氣穿過洞,吹到風車'); S.holes.b = null; go(S, 200); ok(S.on.d, '停了還在轉'); go(S, 60); ok(!S.on.d, '最後停下來'); }
+  { const S = room({ beam: [[[6, .5, 0], [0, 0, 1]]], eye: [['d', [6, .5, 6], [0, 0, -1]]] }); go(S, 2); ok(S.on.d, '光照到接收器'); const c = S.get('c0'); c.p = [6, .5, 2]; go(S, 2); ok(!S.on.d, '箱子擋住光'); ok(!go(S, 60, { y: 1 }).includes('trap'), '光不燙'); }
+  { const S = room({ hot: [[[6, .5, 0], [0, 0, 1]]], eye: [['d', [6, .5, 6], [0, 0, -1]]] }), c = S.get('c0'), h = c.p[0]; go(S, 2); ok(S.on.d, '熱光束照到接收器'); c.p = [6, .5, 2]; ok(go(S, 2).includes('back') && Math.abs(c.p[0] - h) < .1, '箱子碰到熱光束:回原位'); ok(go(S, 120, { y: 1 }).includes('trap'), '鰻碰到熱光束:重來'); }
+  { const o = { dark: [[6, 0, 0, 12, 6, 6]] }, S = room(o); go(S, 2); ok(S.tap('b') === 'dark', '太暗不能開洞'); const Q = room(Object.assign({ beam: [[[9, 6, 1], [0, -1, 0]]] }, o)); go(Q, 2); ok(Q.tap('b') === '' && Q.lit[0], '亮了就能開洞'); }
+  { const S = room({ curtain: [[6, 0, 0, 6.2, 6, 6]] }); hole(S, 'b', [0, 1, 3], [1, 0, 0]); hole(S, 'o', [12, 1, 3], [-1, 0, 0]); const ev = go(S, 90, { y: 1 }); ok(ev.includes('wipe') && !S.holes.b && !S.holes.o && S.get('a').p[0] > 6, '走過泡泡簾,兩個洞都不見'); }
+  { const o = max => room({ solid: [[0, 0, 0, 5, 3, 6], [8, 0, 0, 12, 3, 6]], weak: [[5, 3, 0, 3, 6, max]], start: [['a', 3, 3, 3, E], ['b', 9.5, 3, 5.2, E]] }), S = o(3), ev = go(S, 150, { y: 1 }); ok(ev.includes('crack') && ev.includes('break') && S.get('a').p[1] < 1, '太重,木板垮掉:' + S.get('a').p); const Q = o(5); ok(!go(Q, 150, { y: 1 }).includes('crack') && Q.get('a').p[1] > 3, '撐得住就走得過去'); S.load(S.first); ok(!S.weak[0].gone, '重來,木板還在'); }
+  { const S = room({ solid: [[6, 0, 0, 7, 6, 6]], pool: [{ r: [0, 0, 0, 6, 5, 6], y: 3 }, { r: [7, 0, 0, 12, 5, 6], y: 0 }] }); go(S, 240); ok(S.get('a').p[1] > 2.4 && S.get('a').p[1] < 3 && S.get('c0').p[1] > 2.4, '鰻和箱子會浮:' + S.get('a').p[1].toFixed(2)); const v = () => S.pool[0].y * 36 + S.pool[1].y * 30, v0 = v(); hole(S, 'b', [0, 1, 3], [1, 0, 0]); hole(S, 'o', [12, 1, 3], [-1, 0, 0]); go(S, 1200); ok(Math.abs(S.pool[0].y - S.pool[1].y) < .03 && Math.abs(v() - v0) < 1e-6, `流到一樣高,水的總量不變:${S.pool.map(q => q.y.toFixed(2))}`); hole(S, 'o', [12, 3, 3], [-1, 0, 0]); go(S, 2400); ok(Math.abs(S.pool[1].y - S.pool[0].y - 2) < .05, '洞開高 2 格,那一邊的水就高 2 格:' + S.pool.map(q => q.y.toFixed(2))); S.pool[0].y = 0; S.holes.b = null; go(S, 200); ok(S.get('a').p[1] < .5, '水退了,站在地上'); }
 }
 
 async function play(page, ok, H) {
@@ -56,16 +71,22 @@ async function play(page, ok, H) {
   await H.ev(() => { const x = PAGE.hole3d.see(), q = HOLE3D.play(x.S, x.L.partSol); while (q.tick()); }); await H.wait(200); ok(await H.ev(() => T.hole3d.part[4] === 1), '零件記下來'); await H.look('拿到零件'); await H.ev(() => { go('hole3d', 4); const x = PAGE.hole3d.see(), q = HOLE3D.play(x.S, x.L.eggSol); while (q.tick()); }); await H.wait(200); ok(await H.ev(() => T.hole3d.egg[4] === 1), '彩蛋記下來');
 }
 
+// 每一間的畫面、說明、提示、示範
+async function rooms(page, ok, H, f, t) {
+  await H.ev(() => { T.hole3d.told.open = 1; T.hole3d.seen = { base: 1 }; });
+  for (let i = f; i <= t; i++) {
+    const L = LV[i], more = L.tell || L.ring; await H.ev(([i, k]) => { if (k) T.hole3d.seen[k] = 0; go('hole3d', i); }, [i, more]); if (more) { await H.look(`編號 ${i} 說明`); await H.wait(150); await H.shot('tell-' + more); await H.tap('.mask .bt'); } ok(!await page.locator('.mask').count(), '說明關掉');
+    await H.wait(300); await H.look(`編號 ${i}`); await H.shot('room' + i); await H.tap('.h3-top .bt', 1);
+    for (let k = 0; k < 3; k++) { await H.look(`編號 ${i} 提示 ${k + 1}`); const o = await H.ev(() => { const h = document.querySelector('.h3-h').getBoundingClientRect(), a = document.querySelector('.h3-i').getBoundingClientRect(); return [h.top >= a.bottom - 2, h.bottom < 540]; }); ok(o[0] && o[1], `編號 ${i} 提示蓋到別的東西 ${o}`); if (!k) await H.wait(500); await H.shot(`hint${i}-${k + 1}`); await H.tap('.h3-h .bt', 0); }
+    ok(await H.ev(() => { const x = PAGE.hole3d.see(); return !!x.demo || !!x.S.holes.b || !!x.S.holes.o; }), '示範第一步'); let done = false; for (let k = 0; k < 200 && !done; k++) { await H.wait(100); done = await H.ev(() => !PAGE.hole3d.see().demo); } ok(done && await H.ev(() => { const x = PAGE.hole3d.see(); return !x.L.sol.slice(0, x.L.demo).some(q => q[0] === 'o') || !!(x.S.holes.b || x.S.holes.o); }), `編號 ${i} 示範會停`);
+    const g = await H.ev(async () => { const x = PAGE.hole3d.see(), g = x.V.gl; x.stop(); let n = 0, e = 0, m = 0; const S = HOLE3D.make(x.L), p = HOLE3D.play(S, x.L.sol); while (p.tick() && !S.won && n++ < 9000) if (n % 90 === 0) { x.V.draw(S, { time: n / 120 }); e = e || g.getError(); m = Math.max(m, x.V.calls); } return [S.won, e, m]; }); ok(g[0] && !g[1], `編號 ${i} 整段參考解畫得出來 ${g}`); ok(g[2] < 2200, `編號 ${i} 一格畫 ${g[2]} 次`);
+  }
+}
+
 async function ui(page, ok, H) {
   await H.ev(() => { window.GLS = []; const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { if (t === 'webgl' && window.NOGL) return null; const g = f.call(this, t, o); if (t === 'webgl' && g && !GLS.includes(g)) GLS.push(g); return g; }; });
   await H.ev(() => { T.hole3d.seen = {}; }); await H.open('hole3d'); for (let i = 0; i < 4; i++) { await H.look('開場故事 ' + (i + 1)); await H.tap('.hu-st .bt.g'); } for (let k = 0; k < 6; k++) { await H.tap('.hu-z', k); await H.look(`選單第 ${k + 1} 章`); ok(await page.locator('.ho-r').count() === G.CH[k].rooms.length + (G.CH[k].secret != null ? 1 : 0), `第 ${k + 1} 章的房間`); } await H.tap('.hu-z', 0); await H.shot('menu'); await H.tap('.hu-s .bt', 0); await H.look('收藏冊'); await H.tap('.win .wx'); await H.tap('.hu-s .bt', 2); await H.look('設定'); await H.tap('.win .wx'); await H.tap('.ho-r', 0); await H.look('說明'); await H.wait(250); await H.shot('tell'); await H.tap('.mask .bt'); ok(!await page.locator('.mask').count(), '說明關掉');
-  await H.ev(() => go('hole3d', 2)); await H.look('大小環說明'); await H.wait(250); await H.shot('tell-size'); await H.tap('.mask .bt');
-  for (let i = 0; i < LV.length; i++) {
-    await H.ev(i => go('hole3d', i), i); await H.wait(300); await H.look(`編號 ${i}`); await H.shot('room' + i); await H.tap('.h3-top .bt', 1);
-    for (let k = 0; k < 3; k++) { await H.look(`編號 ${i} 提示 ${k + 1}`); const o = await H.ev(() => { const h = document.querySelector('.h3-h').getBoundingClientRect(), a = document.querySelector('.h3-i').getBoundingClientRect(); return [h.top >= a.bottom - 2, h.bottom < 540]; }); ok(o[0] && o[1], `提示蓋到別的東西 ${o}`); if (!k) await H.wait(500); await H.shot(`hint${i}-${k + 1}`); await H.tap('.h3-h .bt', 0); }
-    ok(await H.ev(() => { const x = PAGE.hole3d.see(); return !!x.demo || !!x.S.holes.b || !!x.S.holes.o; }), '示範第一步'); let done = false; for (let k = 0; k < 150 && !done; k++) { await H.wait(100); done = await H.ev(() => { const x = PAGE.hole3d.see(); return !x.demo && !!(x.S.holes.b || x.S.holes.o); }); } ok(done, '示範會開好第一個洞再停');
-    if (!i) { await H.tap('.h3-top .bt', 2); ok(await H.ev(() => !PAGE.hole3d.see().S.holes.b), '退一步'); }
-  }
+  await rooms(page, ok, H, 0, 2); await H.ev(() => go('hole3d', 0)); await H.ev(() => { const S = PAGE.hole3d.see().S; S.look(Math.PI, 0); S.tap('b'); }); await H.tap('.h3-top .bt', 2); ok(await H.ev(() => !PAGE.hole3d.see().S.holes.b), '退一步');
   await H.tap('.h3-top .bt', 3); ok(await H.ev(() => { const S = PAGE.hole3d.see().S; return !S.holes.b && !S.holes.o && !S.hist.length; }), '重來');
   // 電腦上的鍵盤、滑鼠
   await H.ev(() => go('hole3d', 0)); let a = await H.ev(() => PAGE.hole3d.see().S.get('a').p); await page.keyboard.down('w'); await H.wait(700); await page.keyboard.up('w'); let b = await H.ev(() => PAGE.hole3d.see().S.get('a').p); ok(b[0] > a[0] + .3, 'W 往前走'); await H.drag([[600, 300], [700, 300]]); ok(await H.ev(() => PAGE.hole3d.see().S.get('a').yaw) > 1.9, '滑鼠拖著看'); await page.keyboard.press('Tab'); await H.wait(500); ok(await H.ev(() => PAGE.hole3d.see().S.cur) === 'b', 'Tab 換鰻');
@@ -82,4 +103,4 @@ async function ui(page, ok, H) {
   // 效能只記錄(電腦用軟體算圖)
   await H.ev(() => { go('hole3d', 0); const x = PAGE.hole3d.see(), p = HOLE3D.play(x.S, x.L.sol); while (p.i < 2) p.tick(); }); for (let i = 0; i < 120 && !await H.ev(() => PAGE.hole3d.see().mid); i++) await H.wait(100); console.log('  效能', await H.ev(() => { const x = PAGE.hole3d.see(); return `每格中位數 ${(x.mid || 0).toFixed(0)} 毫秒,解析度 ${x.q.toFixed(2)},${x.V.calls} 次 draw call`; })); await H.ev(() => go('hall'));
 }
-module.exports = async (page, ok, H) => { const w = process.env.H3D; if (!H.zy && (!w || w === 'rule')) { await page.goto('about:blank'); rule(ok); if (!w) await H.fresh(); } if (!H.zy && (!w || w === 'play')) await play(page, ok, H); if (!w || w === 'ui') await ui(page, ok, H); };
+module.exports = async (page, ok, H) => { const w = process.env.H3D; if (!H.zy && (!w || w === 'rule')) { await page.goto('about:blank'); rule(ok); if (!w) await H.fresh(); } if (!H.zy && (!w || w === 'play')) await play(page, ok, H); if (!w || w === 'ui') await ui(page, ok, H); const r = /^(\d+)-(\d+)$/.exec(w || `3-${LV.length - 1}`); if (r) await rooms(page, ok, H, +r[1], Math.min(LV.length - 1, +r[2])); };
