@@ -7,7 +7,7 @@ const HOLE = (() => {
      k = 大小(1 原本、.5 縮小、2 變大);n = 洞的朝向(從牆指向空的地方);dn = 自己的「下面」。向量 2D、3D 都可以 */
   const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), flip = a => a.map(v => v ? -v : 0);
   const RULE = {
-    EEL: .9, BOX: .9, G: 25, WALK: 5, JUMP: 8.5, VMAX: 24, KMIN: .5, KMAX: 2, KG: { eel: 4, box: 1 },
+    EEL: .9, BOX: .9, G: 25, WALK: 5, JUMP: 8.5, VMAX: 24, KMIN: .5, KMAX: 2, KG: { eel: 4, box: 1, ball: 4 },
     other: c => c === 'b' ? 'o' : 'b',
     wide: (ring, c) => ring === 'size' && c === 'o' ? 1 : 2,      // 洞有幾格寬;大小環的橘洞只有一半
     size: (ring, from, k) => ring === 'size' ? (from === 'b' ? k / 2 : k * 2) : k,      // 從 from 色的洞進去,出來多大
@@ -39,6 +39,7 @@ const HOLE = (() => {
      hint:[看哪裡, 想什麼, 第一步];at:看哪裡要圈起來的地方 [x, y, 半徑];demo:參考解的前幾步拿來示範
      sol 參考解、bad 直覺錯解,寫法看 play()
      jet 噴氣口:[x, y, 方向, 噴幾秒, 停幾秒, 從第幾秒開始](不寫秒數就一直噴);fan 風車:[代號, x, y, 朝向],蒸氣吹到會轉,停了再轉 3 秒,轉著門就開。tell 第一次進來要看的說明(hole.js 的 TELL)
+     belt 傳送帶:[x, y(帶子的面), 寬, 速度(正的往右), 代號, 關著時的速度],沒有代號就一直動;ball 滾球:[x, 底部 y, 速度](沒有速度就停著),重 4
      祕密(不影響過關):egg 彩蛋 [x, y, 哪一種小動物],碰到就拿到;feat 成就 { n 名字, ok(S, m) 每一步問一次做到了沒,m 是可以記東西的地方(退一步會還原) }
      say 第一次過關後給的謎語;eggSol、featSol 拿到祕密的步驟(測試用) */
   const LV = [
@@ -102,7 +103,7 @@ const HOLE = (() => {
 
   /* ===== 3. 物理(planck,固定步長 1/120 秒;同樣的輸入,結果一樣) =====
      東西都是正方形、不會歪。開了洞就真的在牆上挖一格深的凹洞,中心過了洞口就換到另一邊,所以不會卡、不會穿牆 */
-  const DT = 1 / 120, CAT = { ter: 1, eel: 2, box: 4, b: 8, o: 16 };
+  const DT = 1 / 120, CAT = { ter: 1, eel: 2, box: 4, ball: 4, b: 8, o: 16 };
   const hit = (a, b, e = 0) => a[0] < b[2] - e && b[0] < a[2] - e && a[1] < b[3] - e && b[1] < a[3] - e;      // 長方形都是 [左, 上, 右, 下]
   const box4 = r => [r[0], r[1], r[0] + r[2], r[1] + r[3]];
   // 把一格一格的牆合併成大長方形
@@ -137,10 +138,10 @@ const HOLE = (() => {
     const gateR = g => { const q = 1 - g.open, [x, y, w, h] = g.r; return g.dir === 'u' ? [x, y, x + w, y + h * q] : g.dir === 'd' ? [x, y + h * (1 - q), x + w, y + h] : g.dir === 'l' ? [x, y, x + w * q, y + h] : [x + w * (1 - q), y, x + w, y + h]; };
     const shut = () => S.gates.filter(g => g.open < .98).map(gateR), dist = (b, h) => (b.x - h.x) * h.n[0] + (b.y - h.y) * h.n[1], side = (b, h) => h.n[0] ? b.y - h.y : b.x - h.x;
 
-    function mask(b) { let m = 1 | CAT.box; if (b.kind === 'box') m |= CAT.eel; for (const c of ['b', 'o']) if (b.lid[c]) m |= CAT[c]; return m; }
+    function mask(b) { let m = 1 | CAT.box; if (b.kind !== 'eel') m |= CAT.eel; for (const c of ['b', 'o']) if (b.lid[c]) m |= CAT[c]; return m; }
     function fix(b) {      // 重做這個東西的碰撞形狀(大小變了,或哪個洞擋住它變了)
       let f; while (f = b.pb.getFixtureList()) b.pb.destroyFixture(f); const s = sizeOf(b) / 2, c = s * .1, p = [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]];
-      b.pb.createFixture({ shape: new PL.Polygon(p.map(q => V(q[0], q[1]))), density: RULE.kg(b.kind, b.k) * (b.sink ? 60 : 1) / (4 * s * s), friction: b.kind === 'eel' || b.sink ? 0 : b.k > 1 ? 9 : b.grip ? 400 : .4, filterCategoryBits: CAT[b.kind], filterMaskBits: mask(b) });
+      b.pb.createFixture({ shape: new PL.Polygon(p.map(q => V(q[0], q[1]))), density: RULE.kg(b.kind, b.k) * (b.sink ? 60 : 1) / (4 * s * s), friction: b.kind !== 'box' || b.sink ? 0 : b.k > 1 ? 9 : b.grip ? 400 : .4, filterCategoryBits: CAT[b.kind], filterMaskBits: mask(b) });
     }
     function mkBody(b) { b.pb = pw.createBody({ type: 'dynamic', position: V(b.x, b.y), fixedRotation: true, allowSleep: false }); fix(b); b.pb.setLinearVelocity(V(b.vx, b.vy)); if (b.held) b.pb.setActive(false); }
     function wall() {      // 牆:開著的洞挖掉一格深;蓋子只擋「不能穿過去」的東西
@@ -152,7 +153,7 @@ const HOLE = (() => {
     function world() { pw = new PL.World({ gravity: V(0, 0) }); ter = null; S.gates.forEach(g => { g.pb = null; gateFix(g); }); wall(); S.B.forEach(mkBody); }
 
     /* 存一份、放回去(退一步用) */
-    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink'], snap = () => JSON.stringify({ t: S.t, m: S.m, fan: S.fan, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open) });
+    const KEEP = ['id', 'kind', 'x', 'y', 'vx', 'vy', 'k', 'dn', 'f', 'ang', 'out', 'film', 'lid', 'hold', 'held', 'safe', 'home', 'gnd', 'grip', 'sink', 'rest'], snap = () => JSON.stringify({ t: S.t, m: S.m, fan: S.fan, cur: S.cur, holes: S.holes, B: S.B.map(b => Object.fromEntries(KEEP.map(k => [k, b[k]]))), open: S.gates.map(g => g.open) });
     function load(s) { const d = JSON.parse(s); S.t = d.t; S.m = d.m; S.fan = d.fan || {}; S.cur = d.cur; S.holes = d.holes; S.B = d.B; S.gates.forEach((g, i) => { g.open = d.open[i]; }); S.won = false; S.jb = 0; S.keep = null; S.said = -999; world(); sense(); }
     const mark = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); };
     S.undo = () => { if (!S.hist.length) return false; load(S.hist.pop()); return true; };
@@ -210,7 +211,7 @@ const HOLE = (() => {
       if (hard.concat(shut(), S.B.filter(o => o !== b && o.kind === 'box' && o.k > 1 && !o.held).map(o => rect(o))).some(o => hit(r, o, .03))) return 'fit'; return false;
     }
     const foot = b => { const s = sizeOf(b) / 2, d = b.dn; return d[1] ? [b.x - s + .03, b.y + d[1] * s - .05, b.x + s - .03, b.y + d[1] * s + .05] : [b.x + d[0] * s - .05, b.y - s + .03, b.x + d[0] * s + .05, b.y + s - .03]; };
-    const onWall = b => { const r = foot(b); return hard.concat(shut()).some(q => hit(r, q)); }, onBox = b => { const r = foot(b); return S.B.some(c => c !== b && c.kind === 'box' && !c.held && hit(r, rect(c))); }, onLid = b => { const r = foot(b); return open() && ['b', 'o'].some(c => b.lid[c] && hit(r, S.holes[c].lid)); };
+    const onWall = b => { const r = foot(b); return hard.concat(shut()).some(q => hit(r, q)); }, onBox = b => { const r = foot(b); return S.B.some(c => c !== b && c.kind !== 'eel' && !c.held && hit(r, rect(c))); }, onLid = b => { const r = foot(b); return open() && ['b', 'o'].some(c => b.lid[c] && hit(r, S.holes[c].lid)); };
 
     /* 走一步。I = { l, r, j }:目前控制的鰻往左、往右(牆上的鰻是往上、往下)、跳 */
     S.step = (I = {}) => {
@@ -220,11 +221,11 @@ const HOLE = (() => {
         let vt = b.vx * t[0] + b.vy * t[1], vd = b.vx * b.dn[0] + b.vy * b.dn[1]; const float = b.out && RULE.film(ring), oh = b.out && S.holes[b.out];
         if (open()) { const was = b.lid; b.lid = { b: was.b, o: was.o }; for (const c of ['b', 'o']) { const h = S.holes[c], d = dist(b, h); if (Math.abs(side(b, h)) > h.w / 2 + s || d > s / 2 + 1.3 || d < -1.2) b.lid[c] = false; else if (d >= s / 2 - .03) b.lid[c] = lidOf(b, h); if (b.lid[c] && b.lid[c] !== 'film' && d < s / 2 + .06 && Math.abs(side(b, h)) < h.w / 2 && S.t - S.said > 300) { S.said = S.t; S.ev.push(['no', b.lid[c]]); } } if (b.lid.b !== was.b || b.lid.o !== was.o) b.pb.getFixtureList().setFilterData({ groupIndex: 0, categoryBits: CAT[b.kind], maskBits: mask(b) }); }
         const sink = !eel && !!open() && ['b', 'o'].some(c => { const h = S.holes[c], d = dist(b, h); return !b.lid[c] && dot(h.n, b.dn) < -.5 && h.w - s < .4 && h.w > s && Math.abs(side(b, h)) < .3 && d > 0 && d < s / 2 + .1; }); if (sink !== !!b.sink) { b.sink = sink; fix(b); }      // 剛好一樣寬的洞:箱子推到上面就會掉進去
-        const lid = onLid(b); b.gnd = vd > -1 && (onWall(b) || onBox(b) || lid); if (b.gnd) b.cg = 6; else if (b.cg) b.cg--;
-        if (!eel) { const g = (L.btn || []).some(q => q[4][1] === -b.dn[1] && Math.abs(b.y + b.dn[1] * s / 2 - q[2]) < .05 && b.x > q[1] && b.x < q[1] + q[3]); if (g !== !!b.grip) { b.grip = g; fix(b); } }      // 開關有凹槽,箱子放上去就推不走
+        const lid = onLid(b); b.gnd = vd > -1 && (onWall(b) || onBox(b) || lid); const drive = b.gnd ? beltAt(b) : 0; if (!eel && drive) vt += clampN(drive - vt, -30 * DT, 30 * DT); if (b.kind === 'ball') vt = roll(b, vt, drive); if (b.gnd) b.cg = 6; else if (b.cg) b.cg--;
+        if (b.kind === 'box') { const g = (L.btn || []).some(q => q[4][1] === -b.dn[1] && Math.abs(b.y + b.dn[1] * s / 2 - q[2]) < .05 && b.x > q[1] && b.x < q[1] + q[3]); if (g !== !!b.grip) { b.grip = g; fix(b); } }      // 開關有凹槽,箱子放上去就推不走
         if (eel) {
           if (dir) b.f = dir; const w = RULE.WALK * (b.k < 1 ? .75 : 1);
-          if (b.gnd) vt += clampN(dir * w - vt, -60 * DT, 60 * DT); else if (dir && vt * dir < w) vt += dir * Math.min(w - vt * dir, (Math.abs(vt) > 6 ? 4 : 30) * DT); else if (!dir && Math.abs(vt) <= w + .1) vt -= Math.sign(vt) * Math.min(Math.abs(vt), 6 * DT);      // 飛得很快時拐不了彎
+          if (b.gnd) vt += clampN(dir * w + drive - vt, -60 * DT, 60 * DT); else if (dir && vt * dir < w) vt += dir * Math.min(w - vt * dir, (Math.abs(vt) > 6 ? 4 : 30) * DT); else if (!dir && Math.abs(vt) <= w + .1) vt -= Math.sign(vt) * Math.min(Math.abs(vt), 6 * DT);      // 飛得很快時拐不了彎
           if (me && S.jb && b.cg && !float) { vd = -RULE.JUMP * (b.k < 1 ? .72 : 1); S.jb = 0; b.cg = 0; b.gnd = false; S.ev.push(['jump']); }
         }
         if (b.shove) { vt = b.shove * t[0]; b.shove = 0; } if (!float) vd += RULE.G * DT; b.vx = vt * t[0] + vd * b.dn[0]; b.vy = vt * t[1] + vd * b.dn[1];
@@ -233,11 +234,11 @@ const HOLE = (() => {
           const h = S.holes[c], d = dist(b, h), u = side(b, h), v = -(b.vx * h.n[0] + b.vy * h.n[1]), slack = h.w / 2 - s / 2; if (b.lid[c] || slack < 0 || d < 0) continue; const set = q => { if (h.n[0]) b.vy = q; else b.vx = q; }, lat = h.n[0] ? b.vy : b.vx, down = dot(h.n, b.dn) < -.5;
           if (down && b.gnd && slack < .2 && d < s / 2 + .1 && Math.abs(u) < .4) set(-u * 20); else if (down && !dir && v > 1 && d < 7 && Math.abs(u) < h.w / 2 + .3 && Math.abs(lat) < 6) set(clampN(-u * 6, -4, 4)); else if (v > 8 && d < 1.6 + s / 2 && Math.abs(u) > slack - .05 && Math.abs(u) < slack + .45) { const q = -Math.sign(u) * Math.min(.06, Math.abs(u) - slack + .06); if (h.n[0]) b.y += q; else b.x += q; b.pb.setPosition(V(b.x, b.y)); }
         }
-        const sp = Math.hypot(b.vx, b.vy); if (sp > RULE.VMAX) { b.vx *= RULE.VMAX / sp; b.vy *= RULE.VMAX / sp; } b.pb.setLinearVelocity(V(b.vx, b.vy));
+        if (b.kind === 'ball') b.was = b.vx * t[0] + b.vy * t[1]; const sp = Math.hypot(b.vx, b.vy); if (sp > RULE.VMAX) { b.vx *= RULE.VMAX / sp; b.vy *= RULE.VMAX / sp; } b.pb.setLinearVelocity(V(b.vx, b.vy));
       }
       pw.step(DT, 8, 4);
       for (const b of S.B) {
-        if (b.held) continue; const p = b.pb.getPosition(), v = b.pb.getLinearVelocity(); b.x = p.x; b.y = p.y; b.vx = v.x; b.vy = v.y; if (open()) through(b); const cx = Math.floor(b.x), cy = Math.floor(b.y);
+        if (b.held) continue; const p = b.pb.getPosition(), v = b.pb.getLinearVelocity(); if (b.rest) b.pb.setPosition(V(b.x, p.y)); else b.x = p.x; b.y = p.y; b.vx = v.x; b.vy = v.y; if (b.kind === 'ball' && Math.abs(b.was) > 1 && b.vx * b.was < .2 * b.was * b.was && !(b.dn[0])) { b.vx = -b.was; b.pb.setLinearVelocity(V(b.vx, b.vy)); } if (open()) through(b); const cx = Math.floor(b.x), cy = Math.floor(b.y);
         if (P.at(cx, cy) === '^' || b.x < -1 || b.y < -1 || b.x > P.W + 1 || b.y > P.H + 1) back(b); else if (b.kind === 'eel' && b.gnd && !b.out && onWall(b) && !onLid(b) && !S.B.some(c => c.kind === 'box' && hit(rect(b, .1), rect(c)))) b.safe = { x: b.x, y: b.y, k: b.k, dn: b.dn };
       }
       S.B.forEach(e => { if (!e.hold) return; const c = get(e.hold), u = sizeOf(e) / 2 + sizeOf(c) * .28; c.x = e.x - e.dn[0] * u; c.y = e.y - e.dn[1] * u; c.dn = e.dn; });
@@ -247,10 +248,17 @@ const HOLE = (() => {
       if (L.feat && !S.feat && L.feat.ok && L.feat.ok(S, S.m)) { S.feat = true; S.ev.push(['feat']); }
     };
     /* 陷阱:鰻碰到,整間重來(退一步會回到碰到之前最後站穩的時候);箱子碰到,回原位。zones = 現在會傷人的長方形,all = 連停著的時候也算 */
-    const risky = !!L.jet, wideR = ([x, y, X, Y], g) => [Math.min(x, X) - (x === X ? g : 0), Math.min(y, Y) - (y === Y ? g : 0), Math.max(x, X) + (x === X ? g : 0), Math.max(y, Y) + (y === Y ? g : 0)];
-    const zones = all => S.jets.filter(j => all || j.on).flatMap(j => j.map(q => wideR(q.map((v, i) => Math.abs(v - q[(i + 2) % 4]) < 1e-6 ? q[i % 2] : v), .28)));
+    /* 傳送帶:腳下的帶子往哪邊、多快。滾球:一直滾,碰到牆就往回滾;滾到開關的凹槽、或落地時沒有往旁邊的速度就停住,停住的球推不動,不會傷人 */
+    function beltV(q) { return q[4] && !S.on[q[4]] ? q[5] || 0 : q[3]; }
+    function beltAt(b) { if (b.dn[1] !== 1) return 0; const y = b.y + sizeOf(b) / 2, q = (L.belt || []).find(q => Math.abs(y - q[1]) < .08 && b.x > q[0] && b.x < q[0] + q[2]); return q ? beltV(q) : 0; }
+    function roll(b, vt, drive) {
+      const hole = open() && ['b', 'o'].some(c => { const h = S.holes[c]; return !b.lid[c] && dot(h.n, b.dn) < -.5 && Math.abs(side(b, h)) < h.w / 2 && Math.abs(dist(b, h)) < 1; }); if (!b.gnd || drive || hole) { b.rest = false; return vt; }
+      const q = (L.btn || []).some(q => q[4][1] === -b.dn[1] && Math.abs(b.y + b.dn[1] * sizeOf(b) / 2 - q[2]) < .08 && Math.abs(b.x - q[1] - q[3] / 2) < .22); if (b.rest || q || Math.abs(vt) < .5) { if (!b.rest) S.ev.push(['clunk']); b.rest = true; return 0; } return vt;
+    }
+    const rolling = b => b.kind === 'ball' && !b.rest && Math.hypot(b.vx, b.vy) > 1.5, risky = !!(L.jet || L.ball), wideR = ([x, y, X, Y], g) => [Math.min(x, X) - (x === X ? g : 0), Math.min(y, Y) - (y === Y ? g : 0), Math.max(x, X) + (x === X ? g : 0), Math.max(y, Y) + (y === Y ? g : 0)];
+    const zones = all => S.jets.filter(j => all || j.on).flatMap(j => j.map(q => wideR(q.map((v, i) => Math.abs(v - q[(i + 2) % 4]) < 1e-6 ? q[i % 2] : v), .28))).concat(S.B.filter(rolling).map(b => rect(b, all ? .8 : .1)));
     function danger() {
-      const Z = zones(); for (const b of S.B) { if (b.held || !Z.some(r => hit(rect(b, -.06), r))) continue; if (b.kind === 'box') { back(b); continue; } const s = S.good, h = S.hist; load(S.first); S.hist = s ? h.concat(s) : h; S.good = null; S.ev = [['trap', b.id]]; return true; }
+      const Z = zones(); for (const b of S.B) { if (b.held || b.kind === 'ball' || !Z.some(r => hit(rect(b, -.06), r))) continue; if (b.kind === 'box') { back(b); continue; } const s = S.good, h = S.hist; load(S.first); S.hist = s ? h.concat(s) : h; S.good = null; S.ev = [['trap', b.id]]; return true; }
       if (S.t % 12 === 0 && S.B.every(b => b.kind !== 'eel' || b.gnd && !b.out && b.safe && !zones(1).some(r => hit(rect(b, .5), r)))) S.good = snap(); return false;
     }
     function through(b) {
@@ -266,11 +274,11 @@ const HOLE = (() => {
         const vn = b.vx * g.n[0] + b.vy * g.n[1]; S.B.forEach(o => { if (o === b || o.held || o.kind !== 'box' || !hit(rect(o), rect(b, .1))) return; const w = o.vx * g.n[0] + o.vy * g.n[1]; if (w < vn) { o.vx += (vn - w) * g.n[0]; o.vy += (vn - w) * g.n[1]; o.pb.setLinearVelocity(V(o.vx, o.vy)); } }); break;      // 出口前面有箱子就推開
       }
     }
-    function back(b) { const ok = b.kind === 'eel' && b.safe && onWall(Object.assign({}, b, b.safe)); Object.assign(b, ok ? b.safe : b.home, { vx: 0, vy: 0, out: null, film: null, lid: { b: false, o: false } }); fix(b); b.pb.setPosition(V(b.x, b.y)); b.pb.setLinearVelocity(V(0, 0)); S.ev.push(['back', b.id]); }
+    function back(b) { const ok = b.kind === 'eel' && b.safe && onWall(Object.assign({}, b, b.safe)); Object.assign(b, ok ? b.safe : b.home, { vx: 0, vy: 0, out: null, film: null, lid: { b: false, o: false } }); if (b.kind === 'ball') { b.vx = b.home.v; b.rest = !b.vx; } fix(b); b.pb.setPosition(V(b.x, b.y)); b.pb.setLinearVelocity(V(b.vx, 0)); S.ev.push(['back', b.id]); }
 
     S.gates = (L.gate || []).map(([id, x, y, w, h, dir]) => ({ id, r: [x, y, w, h], dir, open: 0 }));
-    S.B = P.start.map(b => Object.assign({ vx: 0, vy: 0, k: 1, dn: [0, 1], f: b.id === 'b' && L.map[0].length / 2 < b.x ? -1 : 1, ang: 0, out: null, film: null, lid: { b: false, o: false }, hold: null, held: null, gnd: false, home: { x: b.x, y: b.y, k: 1, dn: [0, 1] } }, b));
-    S.get = get; S.sees = sees; S.rect = rect; S.size = sizeOf; S.gateR = gateR; world(); sense(); S.first = snap(); return S;
+    S.B = P.start.concat((L.ball || []).map(([x, y, v = 0], i) => ({ id: 'k' + i, kind: 'ball', x, y: y - .455, vx: v, rest: !v }))).map(b => Object.assign({ vx: 0, vy: 0, k: 1, dn: [0, 1], f: b.id === 'b' && L.map[0].length / 2 < b.x ? -1 : 1, ang: 0, out: null, film: null, lid: { b: false, o: false }, hold: null, held: null, gnd: false, home: { x: b.x, y: b.y, k: 1, dn: [0, 1], v: b.vx || 0 } }, b));
+    S.get = get; S.sees = sees; S.rect = rect; S.size = sizeOf; S.gateR = gateR; S.beltV = beltV; world(); sense(); S.first = snap(); return S;
   }
 
   /* ===== 4. 照著步驟自己玩(測試重播、提示示範用) =====
