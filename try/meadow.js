@@ -395,10 +395,10 @@ const Meadow = (() => {
   }
   // 從編輯地圖的角度替每一棟拍一張小圖。沒有 3D 時 pic 是 null，只剩名字。
   const picture=(k,turn,house)=>pictures(null,[siteAt(k,[0,0,turn],house)])[0];
-  const shots=new Map(), FRAME=8;
+  const shots=new Map(), FRAME=9;
   function pictures(m,sites=locations(m).filter(s=>!m.sites[s.k])){
     const mesh=renderer&&!renderer.getContext().isContextLost()&&loadModels();
-    const scene=new G.Scene(), cam=new G.OrthographicCamera(-FRAME/2,FRAME/2,FRAME*.78,-FRAME*.22,.1,60), side=320;      // 畫兩倍大再縮小，邊緣才平滑
+    const scene=new G.Scene(), cam=new G.OrthographicCamera(-FRAME/2,FRAME/2,FRAME*.72,-FRAME*.28,.1,60), side=320;      // 畫兩倍大再縮小，邊緣才平滑
     const sun=new G.DirectionalLight(0xffecc6,1.9);
     sun.position.set(-4,12,12);scene.add(sun,new G.HemisphereLight(0xfff8ea,0xe6d2c5,2));
     const tilt=Math.asin(13/22);

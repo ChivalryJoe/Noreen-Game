@@ -76,7 +76,7 @@
 .editing .vl-site .vl-sign{scale:calc(var(--size)*.5)}.vl-hint{position:absolute;z-index:4;left:50%;bottom:104px;transform:translateX(-50%);white-space:nowrap;padding:8px 20px;border-radius:22px;background:#2f5a43e6;color:#fff;font-size:21px;pointer-events:none}
 .vl-hint.no{background:#b8402c}.vl-hint[hidden]{display:none}
 .vl-other{position:absolute;width:0;height:0;display:none;pointer-events:none}.editing .vl-other{display:block}
-.vl-other canvas{position:absolute;width:var(--span);height:var(--span);transform:translate(-50%,-78%);opacity:.9}
+.vl-other canvas{position:absolute;width:var(--span);height:var(--span);transform:translate(-50%,-72%);opacity:.9}
 .vl-other b{display:none;position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap;padding:2px 9px;border-radius:12px;background:#fff8dfe6;color:#523c31;font-size:18px}.vl-other.named b{display:block}
 /* 整地時按鈕比較多，注音版也要放得下 */
 .editing .vl-dock{gap:7px;padding-inline:10px}.editing .vl-dock .bt{padding-inline:11px;font-size:20px}
