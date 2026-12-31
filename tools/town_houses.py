@@ -1,11 +1,11 @@
 """孩子自己蓋的房子。blender --background --factory-startup --python tools/town_houses.py
-產生 try/houses.glb.js。每種造型兩個網格：house_<名稱> 是本體，house_<名稱>_roof 是屋頂（只有深淺，遊戲再乘上孩子選的顏色）。
-畫法照 tools/town_models.py 的 house()：木框、一片片的瓦、格子窗、花台。
-座標：x 右、y 上、z 朝玩家；y = 0 是地面。寬約 5、深約 4，門朝 +z，門口在 z = 2 附近。"""
+產生 try/houses.glb.js，一種造型一個網格 house_<名稱>。樣子照孩子選的初稿（docs/ui-proposal/houses-10.html）。
+座標：x 右、y 上、z 朝玩家；y = 0 是地面。房子和院子放在 x -3.9～3.6、z -1.9～1.9 裡面，門一律在 x = DOOR、朝 +z。
+畫在 roof() 裡的東西只有深淺，頂點的 alpha 是 0：遊戲（try/meadow.js 的 dyed）再乘上孩子選的屋頂顏色。"""
 import base64
 import random
 from contextlib import contextmanager
-from math import atan2, ceil, cos, hypot, pi, sin
+from math import atan2, cos, pi, sin
 from pathlib import Path
 
 import bpy
@@ -16,66 +16,113 @@ ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / '.scratch'
 WORK.mkdir(exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-CREAM, WOOD, DARK, FRAME, LEAF, GLASS, GOLD, ROSE = 'fff1ce', 'ad663f', '694334', '906044', '609857', '6fb7c6', 'ffbb46', 'ea7363'
-STEP, STEP2, STONE = 'c49975', 'ecd1a1', ('c9c0ab', 'b9b09c', 'd6cdb8')
-TILES = ('ffffff', 'e9e9e9', 'f6f6f6', 'dcdcdc')      # 屋瓦的深淺
+CREAM, PEACH, WHITE, STONE, GLASS, GOLD = 'fff0cf', 'ffc9a8', 'fffaf0', 'efe2cd', 'a9def2', 'ffcf4f'
+CORAL, PINK, ROSE, HEART, LEAF, LEAF2 = 'ff9a7e', 'ff9fae', 'ff8fa3', 'fff3b0', '7cc65e', '69b557'
+MIX = (ROSE, 'ffe27a', 'ffffff', 'c9a2f0')
+TILES = ('ffffff', 'f5f5f5', 'fbfbfb', 'eeeeee')      # 屋瓦的深淺
+DOOR = -1.45
 rng = random.Random(8)
 bm = bmesh.new()
 layer = bm.verts.layers.float_color.new('Col')
+alpha = 1
 
 
 def xyz(x, y, z):
     return Vector((x, -z, y))
 
 
-def finish(vs, c, p, rot=None):
-    col = tuple((int(c[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)) + (1,)
+def finish(vs, c, p=(0, 0, 0), rot=None, smooth=False):
+    col = tuple((int(c[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)) + (alpha,)
     for v in vs:
         if rot is not None:
             v.co = rot @ v.co
         v.co += xyz(*p)
         v[layer] = col
+        if smooth:
+            for f in v.link_faces:
+                f.smooth = True
 
 
-def box(c, x, y, z, w, h, d, bevel=0, tilt=0, rot=None):
-    """圓角（bevel）一個方塊要 44 面，不圓角 12 面。遊戲裡會縮小到一半，只有大塊的才圓角。"""
+@contextmanager
+def roof():
+    """屋頂：遊戲會換顏色的部分。"""
+    global alpha
+    alpha = 0
+    yield
+    alpha = 1
+
+
+@contextmanager
+def moved(x=0, y=0, z=0, turn=0, lean=0, tip=0, k=1):
+    """裡面照原點、正面朝 +z 畫，畫完再擺：tip 往左右倒、lean 往玩家倒、turn 往右轉。"""
+    old = set(bm.verts)
+    yield
+    m = Matrix.Rotation(turn, 3, 'Z') @ Matrix.Rotation(lean, 3, 'X') @ Matrix.Rotation(tip, 3, 'Y') * k
+    for v in set(bm.verts) - old:
+        v.co = m @ v.co + xyz(x, y, z)
+
+
+def solid(points, faces, c, smooth=False):
+    vs = [bm.verts.new(xyz(*p)) for p in points]
+    fs = [bm.faces.new([vs[i] for i in f]) for f in faces]
+    bmesh.ops.recalc_face_normals(bm, faces=fs)
+    finish(vs, c, smooth=smooth)
+
+
+def box(c, x, y, z, w, h, d, bevel=0, soft=1):
+    """圓角（bevel）很費面數，只用在大塊的。soft 是圓角切幾段，2 段以上看起來是鼓鼓的。"""
     vs = bmesh.ops.create_cube(bm, size=1)['verts']
     for v in vs:
         v.co = Vector((v.co.x * w, v.co.y * d, v.co.z * h))
     if bevel:
         edges = list({e for v in vs for e in v.link_edges})
-        made = bmesh.ops.bevel(bm, geom=edges + vs, offset=min(bevel, min(w, h, d) * .44), segments=1, affect='EDGES')
+        made = bmesh.ops.bevel(bm, geom=edges + vs, offset=min(bevel, min(w, h, d) * .45), segments=soft, profile=.5, affect='EDGES')
         vs = set(made['verts'])
         vs.update(v for f in made['faces'] for v in f.verts)
-    finish(vs, c, (x, y, z), rot or (Matrix.Rotation(tilt, 3, 'Y') if tilt else None))
+    finish(vs, c, (x, y, z), smooth=soft > 1)
 
 
 def orb(c, x, y, z, w, h=None, d=None, n=8):
     vs = bmesh.ops.create_uvsphere(bm, u_segments=n, v_segments=max(4, n // 2), radius=1)['verts']
     for v in vs:
         v.co = Vector((v.co.x * w, v.co.y * (d or w), v.co.z * (h or w)))
-        for f in v.link_faces:
-            f.smooth = True
-    finish(vs, c, (x, y, z))
+    finish(vs, c, (x, y, z), smooth=True)
 
 
-def rod(c, a, b, r, s=None, n=9, smooth=False):
-    diff = xyz(*b) - xyz(*a)
-    vs = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=n, radius1=r, radius2=r if s is None else s, depth=diff.length)['verts']
-    if smooth:
-        for f in {f for v in vs for f in v.link_faces if len(f.verts) == 4}:
-            f.smooth = True
-    finish(vs, c, tuple((i + j) / 2 for i, j in zip(a, b)), Vector((0, 0, 1)).rotation_difference(diff).to_matrix())
+def lathe(c, x, y, z, profile, n=16, deep=1):
+    """把 (半徑, 高) 的輪廓轉一圈。deep 是前後壓扁幾倍。"""
+    points = [(x + r * sin(2 * pi * j / n), y + h, z + r * deep * cos(2 * pi * j / n)) for r, h in profile for j in range(n)]
+    faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(profile) - 1) for j in range(n)]
+    solid(points, faces + [tuple(range(n)), tuple(range((len(profile) - 1) * n, len(profile) * n))], c, True)
 
 
-@contextmanager
-def turned(x, z, angle):
-    """裡面照「正面朝 +z」畫，畫完整組繞著 (x, z) 轉 angle（正的往右轉）。"""
-    old = set(bm.verts)
-    yield
-    centre, turn = xyz(x, 0, z), Matrix.Rotation(angle, 3, 'Z')
-    for v in set(bm.verts) - old:
-        v.co = centre + turn @ (v.co - centre)
+def tube(c, path, r, n=6):
+    """沿著路徑的圓管，兩頭封起來。"""
+    path = [Vector(p) for p in path]
+    points = []
+    side = None
+    for i, p in enumerate(path):
+        way = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        if side is None:
+            side = way.cross(Vector((0, 0, 1)) if abs(way.z) < .9 else Vector((1, 0, 0))).normalized()
+        side = (side - way * side.dot(way)).normalized()
+        up = way.cross(side)
+        points += [p + side * r * cos(2 * pi * j / n) + up * r * sin(2 * pi * j / n) for j in range(n)]
+    faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(path) - 1) for j in range(n)]
+    solid(points, faces + [tuple(range(n)), tuple(range((len(path) - 1) * n, len(path) * n))], c, True)
+
+
+def slab(c, outline, back, front):
+    """正面看是 outline（x, y）的一片，從 z = back 到 front。"""
+    n = len(outline)
+    points = [(x, y, z) for z in (back, front) for x, y in outline]
+    solid(points, [tuple(range(n)), tuple(range(n, 2 * n))] + [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)], c)
+
+
+def arch(w, h, n=8):
+    """上面是半圓的門形。"""
+    r = w / 2
+    return [(-r, 0), (r, 0)] + [(r * cos(pi * i / n), h - r + r * sin(pi * i / n)) for i in range(n + 1)]
 
 
 def end(name):
@@ -89,137 +136,160 @@ def end(name):
     layer = bm.verts.layers.float_color.new('Col')
 
 
-def flowers(x, y, z, w):
-    box(WOOD, x, y, z, w, .2, .24)
-    n = max(3, round(w / .22))
+# ---------- 每種造型都用得到的零件 ----------
+def round_window(x, y, z, r=.3):
+    """白框圓窗，z 是牆面。"""
+    ring = lambda q: [(q * cos(2 * pi * i / 16), q * sin(2 * pi * i / 16)) for i in range(16)]
+    with moved(x, y, z):
+        slab(WHITE, ring(r + .1), -.05, .09)
+        slab(GLASS, ring(r), 0, .11)
+        box(WHITE, 0, 0, .12, .055, r * 1.95, .05)
+        box(WHITE, 0, 0, .12, r * 1.95, .055, .05)
+
+
+def door(z, color, y=.22):
+    """圓頂門、愛心、門把和兩階石階。z 是牆面。"""
+    for i, r in ((0, .84), (1, .66)):
+        lathe(STONE, DOOR, i * .1, z + .1, [(r, 0), (r, .07), (r - .05, .11)], 20, .8)
+    with moved(DOOR, y, z):
+        slab(WHITE, arch(1.24, 1.56, 10), -.1, .12)
+        slab(color, arch(.98, 1.42, 10), 0, .19)
+        t = [2 * pi * i / 18 for i in range(18)]
+        slab(HEART, [(.21 * sin(a) ** 3, .98 + .014 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))) for a in t], .15, .23)
+        orb(GOLD, .3, .62, .22, .075, n=6)
+
+
+def awning(y, z, w, color):
+    """門口的條紋雨棚：從牆面 z 往前彎下來，前緣是一格格的圓弧。"""
+    n, steps = round(w / .17), 4
+    line = [(z + .56 * sin(pi / 2 * i / steps), y - .42 * (1 - cos(pi / 2 * i / steps))) for i in range(steps + 1)]
+    line.append((line[-1][0] + .01, line[-1][1] - .12))
     for j in range(n):
-        px = x + (j - (n - 1) / 2) * (w - .14) / (n - 1)
-        orb((ROSE, GOLD, 'fffbee')[j % 3], px, y + .21 + (j % 2) * .05, z + .05, .085, n=5)
-    box(LEAF, x, y + .12, z + .01, w - .04, .12, .2)
+        a, b = (DOOR + (j + s) * w / n - w / 2 for s in (0, 1))
+        points = [(x, h - q, d) for q in (0, .07) for d, h in line for x in (a, b)]
+        k = len(line) * 2
+        faces = [(i, i + 1, i + 3, i + 2) for q in (0, k) for i in range(q, q + k - 2, 2)]
+        faces += [(i + s, i + s + 2, i + s + 2 + k, i + s + k) for s in (0, 1) for i in range(0, k - 2, 2)]
+        solid(points, faces + [(k - 2, k - 1, 2 * k - 1, 2 * k - 2), (0, 1, k + 1, k)], WHITE if j % 2 else color)
 
 
-def window(x, y, z, w, h, box_=True):
-    """格子窗，z 是牆面。"""
-    box(FRAME, x, y, z + .03, w + .2, h + .2, .12)
-    box(GLASS, x, y, z + .08, w, h, .06, 0)
-    box(CREAM, x, y, z + .115, .06, h, .03, 0)
-    box(CREAM, x, y + h * .06, z + .115, w, .06, .03, 0)
-    if box_:
-        flowers(x, y - h / 2 - .14, z + .17, w + .22)
+def picket(*points):
+    """白色矮圍欄，沿著 (x, z) 的折線。"""
+    for (x, z), (u, v) in zip(points, points[1:]):
+        tube(WHITE, [(x, .44, z), (u, .44, v)], .055, 5)
+        n = max(1, round(((u - x) ** 2 + (v - z) ** 2) ** .5 / .3))
+        for i in range(1, n):
+            box(WHITE, x + (u - x) * i / n, .22, z + (v - z) * i / n, .075, .44, .075)
+    for x, z in points:
+        box(WHITE, x, .27, z, .15, .54, .15)
+        orb(WHITE, x, .6, z, .11, n=6)
 
 
-def round_window(x, y, z, r):
-    rod(FRAME, (x, y, z), (x, y, z + .1), r + .1, n=16)
-    rod(GLASS, (x, y, z + .02), (x, y, z + .125), r, n=16)
-    box(CREAM, x, y, z + .13, .055, r * 1.9, .03, 0)
-    box(CREAM, x, y, z + .13, r * 1.9, .055, .03, 0)
+def bloom(x, z, color, h=.5, k=1.7):
+    """一朵有莖的花，花面朝上又朝玩家。"""
+    tube(LEAF2, [(x, 0, z), (x, h, z)], .025, 3)
+    orb(LEAF2, x + .09, h * .45, z, .1, .04, .05, 4)
+    with moved(x, h, z, lean=.6, k=k):
+        petals = [((.1 + .07 * abs(cos(2.5 * a))) * cos(a), (.1 + .07 * abs(cos(2.5 * a))) * sin(a)) for a in (2 * pi * i / 15 for i in range(15))]
+        slab(color, petals, 0, .05)
+        orb(GOLD, 0, 0, .06, .065, .065, .045, 5)
 
 
-def door(x, z, trim):
-    box(STEP, x, .1, z + .42, 1.7, .2, .8, .05)
-    box(STEP2, x, .22, z + .28, 1.4, .18, .56, .04)
-    box(FRAME, x, 1.28, z + .03, 1.2, 2.06, .16, .05)
-    box(trim, x, 1.24, z + .1, .96, 1.86, .12)
-    box(GLASS, x, 1.68, z + .15, .56, .6, .05, 0)
-    box(CREAM, x, 1.68, z + .18, .05, .6, .03, 0)
-    box(CREAM, x, 1.68, z + .18, .56, .05, .03, 0)
-    box('d49a6a', x, .82, z + .16, .6, .6, .03)
-    orb(GOLD, x + .36, 1.18, z + .2, .065)
+def bush(x, z, k=1, colors=MIX):
+    with moved(x, 0, z, k=k):
+        for u, y, v, r in ((0, .3, 0, .42), (.38, .2, -.04, .3), (-.36, .2, -.04, .3)):
+            orb(LEAF2, u, y, v, r, r * .9, n=10)
+        for i in range(6):
+            a = i * 1.05 - .4
+            orb(colors[i % len(colors)], .4 * cos(a), .5 + .16 * (i % 2), .3 * sin(a) + .08, .11, n=5)
 
 
-def gable(x, z, half, top, depth, slope=.6):
-    """人字屋頂，屋脊朝玩家。half 是屋簷到屋脊的寬，top 是屋脊高度。"""
-    angle, rows, cols = atan2(slope, 1), ceil(half / .46), ceil(depth / .49)
-    long, gap = half / cos(angle), half / rows
+def stones(*points, r=.27):
+    for x, z in points:
+        lathe(STONE, x, 0, z, [(r * 1.15, 0), (r * 1.15, .05), (r, .09)], 10, .8)
+
+
+def curved_roof(x, y, half, high, back, front, rows=6):
+    """拱形的屋頂：一片片圓角瓦、屋脊、白色滾邊。y 是屋脊高度。回傳曲線：k 是 -1～1，算出 (x, y)。"""
+    curve = lambda k, up=0: (x + half * k, y - high + high * sin((1 - abs(k)) * pi / 2) ** .85 + up)
+    line = [curve(i / 9) for i in range(-9, 10)]
+    slab(TILES[3], line + [(p, q - .13) for p, q in reversed(line)], back, front)
+    cols = round((front - back) / .5)
+    wide = (front - back) / cols
     for s in (-1, 1):
-        box(TILES[3], x + s * half / 2, top - half * slope / 2 - .12, z, long, .18, depth - .04, 0, s * angle)
         for i in range(rows):
+            (ax, ay), (bx, by) = curve(s * min(1, (i + 1.12) / rows), .02), curve(s * max(.02, (i - .12) / rows), .02)
+            long, angle = ((ax - bx) ** 2 + (ay - by) ** 2) ** .5, atan2(ay - by, ax - bx)
             for j in range(cols):
-                u = (i + .5) * gap
-                box(TILES[(i + j * 7 + j * i) % 4], x + s * u, top - u * slope, z + (j - (cols - 1) / 2) * depth / cols, gap / cos(angle) + .1, .14, depth / cols + .012, 0, s * (angle + .04))
-    rod(TILES[1], (x, top + .06, z - depth / 2 - .04), (x, top + .06, z + depth / 2 + .04), .14)
+                # 瓦片：平躺時長邊沿 +x，尾端是圓弧；下緣翹起來壓住下一排
+                r, e = wide / 2, []
+                for q in range(6):
+                    a = -pi / 2 + pi * q / 5
+                    e.append((long - .16 + .16 * cos(a), r * sin(a)))
+                shape = [(0, -r), *e, (0, r)]
+                n, c, sn, mid = len(shape), cos(angle), sin(angle), back + (j + .5) * wide
+                points = []
+                for t in (0, .1):
+                    for u, v in shape:
+                        up = (t + .05 * u / long) * s
+                        points.append((bx + u * c - up * sn, by + u * sn + up * c, mid + v))
+                solid(points, [tuple(range(n, 2 * n))] + [(q, (q + 1) % n, n + (q + 1) % n, n + q) for q in range(n - 1)], TILES[(i + j * 3) % 4])
+    tube(TILES[0], [(x, y + .1, back - .02), (x, y + .1, front + .02)], .16, 8)
+    return curve
 
 
-def cone_roof(x, y, z, r, h):
-    """圓錐屋頂，一圈圈的瓦，上一圈壓著下一圈。"""
-    rows, long = round(hypot(r, h) / .42), hypot(r, h)
-    rod(TILES[3], (x, y - .02, z), (x, y + h - .1, z), r - .06, .02, 20)
-    lean = atan2(h, r)
-    for i in range(rows):
-        t = (i + .42) / rows
-        q = r * (1 - t)
-        n = max(6, round(2 * pi * r * (1 - i / rows) / .44))
-        wide = 2 * pi * r * (1 - i / rows) / n
-        for j in range(n):
-            a = 2 * pi * (j + (i % 2) / 2) / n
-            rot = Matrix.Rotation(a, 3, 'Z') @ Matrix.Rotation(lean - .05, 3, 'X')
-            box(TILES[(i * 3 + j * 7) % 4], x + sin(a) * q, y + h * t + .03, z + cos(a) * q, wide + .01, .11, long / rows + .12, rot=rot)
+def edge(curve, z, n=8):
+    tube(WHITE, [(*curve(i / 12, .03), z) for i in range(-12, 13)], .13, n)
+    for k in (-1, 1):
+        orb(WHITE, *curve(k, .02), z, .18, n=8)
 
 
-def cottage(x, z, w, d, wall, trim, top):
-    """小屋的牆、木框和山牆。屋頂另外用 gable() 畫。"""
-    eave = top - (w / 2) * .6
-    box(DARK, x, .12, z, w + .24, .34, d + .24, .06)
-    box(wall, x, (eave + .2) / 2, z, w, eave - .2, d, .06)
-    box(trim, x, .42, z, w + .06, .28, d + .06)
-    for i in range(8):
-        box(wall, x, eave + (i + .5) * (top - eave - .12) / 8, z, w * (1 - (i + .7) / 8), (top - eave) / 8, d - .06, 0)
+def ear(x, y, z, tip, k=1):
+    """貓耳朵：外面跟屋頂同色，裡面粉紅色。"""
+    with moved(x, y, z, tip=tip, k=k):
+        with roof():
+            lathe(TILES[0], 0, 0, 0, [(.42, -.25), (.4, .1), (.32, .38), (.2, .64), (.08, .8)], 12, .62)
+        lathe(PINK, 0, .08, .17, [(.24, 0), (.22, .16), (.13, .4), (.03, .54)], 10, .5)
+
+
+# ---------- 造型 ----------
+def cottage():
+    """貓耳花園小屋：拱形瓦屋頂、兩隻貓耳朵，右邊是有花拱門的小花園。"""
+    x, half, high, top = DOOR, 2.3, 2.5, 3.5
+    with roof():
+        curve = curved_roof(x, top, half, high, -1.7, 1.7)
+    for z in (-1.72, 1.72):
+        edge(curve, z, 8 if z > 0 else 5)
+    box(STONE, x, .12, 0, 3.9, .28, 3.2, .1)
+    box(CREAM, x, 1.2, 0, 3.5, 2.1, 2.8, .3, 3)
+    box(PEACH, x, .52, 0, 3.6, .62, 2.9, .26, 3)
+    slab(CREAM, [(x - 1.55, 1.5), (x + 1.55, 1.5)] + [curve(k / 12, -.1) for k in range(8, -9, -1)], -1.36, 1.36)
+    front = 1.4
     for s in (-1, 1):
-        for q in (-1, 1):
-            box(FRAME, x + s * w / 2, eave / 2 + .1, z + q * d / 2, .17, eave - .1, .17)
-    box(FRAME, x, eave - .04, z + d / 2, w + .1, .16, .14)
-    angle = atan2(.6, 1)
-    for s in (-1, 1):      # 山牆的斜木條
-        box(FRAME, x + s * w / 4, (top + eave) / 2 - .14, z + d / 2 + .02, w / 2 / cos(angle), .14, .1, 0, s * angle)
+        round_window(x + s * 1.16, 1.3, front, .29)
+        ear(x + s * 1.08, 3.16, 1.3, s * .36, 1.35)
+    round_window(x, 2.68, front - .03, .24)
+    door(front + .03, CORAL)
+    awning(2.22, front, 1.53, PINK)
+    a, b, back, near = 1.2, 3.5, -1.5, 1.7      # 院子
+    gate, wide = 1.55, .9
+    picket((a, near), (gate, near))
+    picket((gate + wide, near), (b, near), (b, back), (a, back))
+    r = wide / 2
+    bow = [(gate + r - r * cos(pi * i / 8), 1.25 + .5 * sin(pi * i / 8), near) for i in range(9)]
+    tube(WHITE, [(gate, 0, near), *bow, (gate + wide, 0, near)], .075, 6)
+    for i, (u, v, w) in enumerate(bow):
+        orb(LEAF, u, v + .02, w - .02, .15, n=6)
+        orb((ROSE, 'ffffff')[i % 2], u + rng.uniform(-.05, .05), v + rng.uniform(-.03, .1), w + .13, .11, n=5)
+    stones((2.0, 2.1), (2.02, 1.35), (2.1, .65), (2.2, -.05))
+    for i, (u, v) in enumerate(((1.45, 1.15), (1.5, .6), (1.42, .05), (2.7, 1.25), (3.15, 1.05), (2.72, .72), (3.15, .5), (2.75, .15), (3.18, -.05))):
+        bloom(u, v, (ROSE, 'ffe27a', 'c9a2f0', 'ffffff')[(i * 3 + i // 4) % 4], (.42, .54, .48)[i % 3])
+    bush(3.0, -.95, .9)
+    bush(1.65, -1.05, .9)
+    end('house_cottage')
 
 
-def tower():
-    """圓塔屋：小屋旁邊接一座圓塔。"""
-    wall, trim, stone_wall = 'fbe6bd', '7fb0a4', 'f3dcc0'
-    cx, cz, w, d, top = -.78, .12, 3.2, 3.3, 3.75
-    cottage(cx, cz, w, d, wall, trim, top)
-    front = cz + d / 2
-    door(cx - .1, front, trim)
-    window(cx - 1.12, 1.5, front, .5, .72, False)
-    round_window(cx, 3.0, front + .03, .27)
-    for s in (-.8, .8):
-        with turned(cx, cz, -pi / 2):
-            window(cx + s, 1.5, cz + w / 2, .7, .86)
-    box(WOOD, cx - .85, 3.6, cz - .75, .5, 1.2, .5, .05)      # 煙囪
-    for y in (3.55, 3.85):
-        box(CREAM, cx - .85, y, cz - .75, .56, .08, .56)
-    box(DARK, cx - .85, 4.22, cz - .75, .64, .13, .64)
-    tx, tz, r, high = 1.42, .3, 1.08, 4.55
-    rod(DARK, (tx, 0, tz), (tx, .26, tz), r + .2, n=20)
-    for i in range(3):      # 石頭塔腳
-        n = 14
-        for j in range(n):
-            a = 2 * pi * (j + (i % 2) / 2) / n
-            box(STONE[(i + j * 2) % 3], tx + sin(a) * (r + .02), .4 + i * .27, tz + cos(a) * (r + .02), .47, .25, .16, .05, rot=Matrix.Rotation(a, 3, 'Z'))
-    rod(stone_wall, (tx, .2, tz), (tx, high, tz), r, r * .95, 24, True)
-    for y in (1.16, 2.78, high - .1):
-        rod(FRAME, (tx, y, tz), (tx, y + .14, tz), r + .07, n=24)
-    for j in range(8):      # 上層的木框
-        a = 2 * pi * (j + .5) / 8
-        box(FRAME, tx + sin(a) * r * .98, 3.66, tz + cos(a) * r * .98, .13, 1.66, .13, rot=Matrix.Rotation(a, 3, 'Z'))
-    for a in (0, pi / 4, pi / 2, -pi / 4, pi, -pi * 3 / 4, pi * 3 / 4):
-        with turned(tx, tz, a):
-            window(tx, 3.72, tz + r * .93, .42, .8, abs(a) < 2)
-    with turned(tx, tz, .2):
-        round_window(tx, 1.98, tz + r * .97, .33)
-    orb(GOLD, tx, high + 2.34, tz, .15)
-    rod(DARK, (tx, high + 2.1, tz), (tx, high + 2.3, tz), .05, n=6)
-    for x, z in ((-2.5, 2.15), (.42, 2.05), (2.35, 1.6)):      # 牆邊的花叢
-        orb(LEAF, x, .2, z, .3, .24, .24)
-        for j in range(3):
-            orb((ROSE, GOLD, 'fffbee')[j], x + (j - 1) * .17, .4 + (j % 2) * .06, z + .1, .085, n=6)
-    end('house_tower')
-    gable(cx, cz, w / 2 + .34, top + .1, d + .5)
-    cone_roof(tx, high, tz, r + .42, 2.15)
-    end('house_tower_roof')
-
-
-tower()
+cottage()
 target = WORK / 'houses.glb'
 bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', export_vertex_color='ACTIVE', export_materials='NONE', export_all_vertex_colors=True, export_normals=True)
 data = base64.b64encode(target.read_bytes()).decode('ascii')

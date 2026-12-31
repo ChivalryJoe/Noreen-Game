@@ -143,8 +143,18 @@ const Meadow = (() => {
   }
   let models;
   function loadModels(){
-    if(!models)models={...readModels(meadowBytes || MEADOW_GLB),...readModels(WORKSHOP_GLB),...readModels(PUBLIC_GLB),...readModels(GEARWORKS_GLB)};
+    if(!models)models={...readModels(meadowBytes || MEADOW_GLB),...readModels(WORKSHOP_GLB),...readModels(PUBLIC_GLB),...readModels(GEARWORKS_GLB),...readModels(HOUSES_GLB)};
     return models;
+  }
+  // 孩子蓋的房子：屋頂的頂點 alpha 是 0，乘上選的顏色。形狀和原本的模型共用，只多一份頂點顏色。
+  function dyed(name,color){
+    const all=loadModels(), key=name+'/'+color;
+    if(!all[key]){
+      const {index,attributes:{position,normal,color:old}}=all[name], c=old.clone(), tone=new G.Color(color);
+      for(let i=0;i<c.count;i++)if(!c.getW(i))c.setXYZW(i,c.getX(i)*tone.r,c.getY(i)*tone.g,c.getZ(i)*tone.b,1);
+      all[key]=new G.BufferGeometry().setIndex(index).setAttribute('position',position).setAttribute('normal',normal).setAttribute('color',c);
+    }
+    return key;
   }
   function random(seed){
     return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -256,11 +266,14 @@ const Meadow = (() => {
   // 居民小屋、小餐館那種小棟的。孩子自己蓋的房子比較大，不算。
   const tiny=b=>!b.house&&!!(b.resident||b.service);
   // put 裡的一棟。id 是存檔的代號；孩子蓋的房子有人住時，地點代號 k 換成那位居民的家。
+  // 門不在正中間（右邊是院子），門口跟著往旁邊移。
+  const HOUSE=.55, DOOR=-1.45*HOUSE;
   function siteAt(k,[a,b,turn],house){
     const [x,z]=world([a,b]), yaw=turn===3?-Math.PI/2:turn*Math.PI/2;
     if(k==='craft')return {k,id:k,x,z,yaw};
     const own=k.startsWith('house-'), small=own||facilities.includes(k), step=small||k==='eelhome'?2.4:1.5;
-    const at={k:house?.who?'resident-'+house.who:k,id:k,x,z,yaw,entry:[x+Math.sin(yaw)*step,z+Math.cos(yaw)*step]};
+    const side=house?DOOR:0;
+    const at={k:house?.who?'resident-'+house.who:k,id:k,x,z,yaw,entry:[x+Math.sin(yaw)*step+Math.cos(yaw)*side,z+Math.cos(yaw)*step-Math.sin(yaw)*side]};
     if(own)return {...at,small,home:true,house,resident:house.who||null};
     return step===2.4?{...at,small,home:!small,...house&&{house}}:{...at,...traits(k)};
   }
@@ -319,7 +332,7 @@ const Meadow = (() => {
     }
     const soil=(x,z)=>walkable(m,x,z)&&height(m,x,z)>-.32;
     const open=(x,z)=>soil(x,z)&&sites.every(b=>{
-      const gap=b.public||tiny(b) ? .92 : b.small||b.home ? 1.45 : 2.51;
+      const gap=b.public||tiny(b) ? .92 : b.house ? 1.95 : b.small||b.home ? 1.45 : 2.51;
       return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
     });
     const cells=m.cells.flatMap(([h,k],i)=>h>=0&&!k?[world([i%N,Math.floor(i/N)])]:[]).filter(p=>soil(...p));
@@ -370,7 +383,10 @@ const Meadow = (() => {
   const places=m=>Object.fromEntries(locations(m).filter(s=>!m.sites[s.k]).map(s=>[s.id??s.k,[s.z/2,s.x/2,Math.round(s.yaw/(Math.PI/2))&3]]));
   // 一棟房子用哪個模型、多大、染什麼顏色。
   function look({k,small,home,resident,service,house}){
-    if(house)return {...PAGE.home.rules.style(house),scale:.55};
+    if(house){
+      const {model,color}=PAGE.home.rules.style(house);
+      return {model:dyed(model,color),scale:HOUSE,color:0xffffff};
+    }
     return {
       model:k==='craft'?'workshop':k==='eelhome'||resident||service?'shop':isStop(k)?'bus':k,
       scale:resident||service?.33:small||home?.55:1,
@@ -428,7 +444,7 @@ const Meadow = (() => {
     };
     const ok=(x,z)=>walkable(m,x,z)&&surface(m,x,z)>-.32
       &&sites.every(b=>{
-        const gap=b.public||tiny(b)?.91:b.small||b.home?1.45:2.51;
+        const gap=b.public||tiny(b)?.91:b.house?1.95:b.small||b.home?1.45:2.51;
         return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
       })
       &&clearTree(x,z)&&(!hasMill||dist(x,z,...mill)>1);

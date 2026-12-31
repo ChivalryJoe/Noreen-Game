@@ -10,10 +10,9 @@
     deco:['路和裝飾',[['路',['road','stone','wood','bridge','label']],['花草和裝飾',['tree','flower','fence','lamp','seat']],['整理',['clear']]]]
   };
   // 孩子自己蓋的房子，記在 T.village.houses['house-1']：type 造型、roof 顏色、who 住戶、back 住戶原本小屋的位置。
-  // 房子的位置和其他建築一樣記在 put。雙鰻的家換過樣子才有 houses.eelhome。加新造型只要在 types 加一行。
-  // shortcut: 造型還在等孩子選，先借用商店的模型；選好後 model 換成 tools/town_houses.py 做的網格
-  const MOST=12, types={cottage:{name:'小屋',model:'shop'}};
-  const roofs=[['桃色',0xffb9a8],['粉紅色',0xffc4dc],['黃色',0xffe08a],['綠色',0xb9e09a],['藍色',0x9fd4ef],['紫色',0xcdb8f0],['米色',0xfff1d6]];
+  // 房子的位置和其他建築一樣記在 put。雙鰻的家換過樣子才有 houses.eelhome。加新造型只要在 types 加一行：model 是 tools/town_houses.py 做的網格，roof 是一開始的顏色。
+  const MOST=12, types={cottage:{name:'貓耳小屋',model:'house_cottage',roof:7}};
+  const roofs=[['桃色',0xffb9a8],['粉紅色',0xffc4dc],['黃色',0xffe08a],['綠色',0xb9e09a],['藍色',0x9fd4ef],['紫色',0xcdb8f0],['米色',0xfff1d6],['湖水綠',0x6cc7cf]];
   const typeOf=house=>types[house?.type]||types.cottage;
   const style=house=>({model:typeOf(house).model,color:(roofs[house.roof]||roofs[0])[1]});
   const homes=map=>Object.keys(map.houses||{}).filter(k=>k!=='eelhome');
@@ -477,7 +476,7 @@
       return true;
     }
     // 換樣子：挑造型和顏色。done 拿到 {type, roof}。
-    function styler(k,done,now={type:Object.keys(types)[0],roof:0}){
+    function styler(k,done,now={type:Object.keys(types)[0],roof:Object.values(types)[0].roof}){
       const pick={type:types[now.type]?now.type:Object.keys(types)[0],roof:roofs[now.roof]?now.roof:0};
       const w=win({t:k?'換個樣子':'蓋新房子',w:900,h:640,cls:'vl-styler'});
       function draw(){
