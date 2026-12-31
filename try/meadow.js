@@ -1,18 +1,20 @@
 'use strict';
 // 小鎮散步。與編輯地圖共用格子，橫向是 b，縱向是 a，每格兩個世界單位。
 const Meadow = (() => {
-  const G = THREE, N = 24, size = 48, V = G.Vector3;
+  const G = THREE, N = TOWN_N, size = N*2, EDGE = size-2, HALF = size*2, V = G.Vector3;
   const world = ([a,b]) => [2*b,2*a];
-  const index = (x,z) => clamp(Math.round(x/2),0,23)+24*clamp(Math.round(z/2),0,23);
+  const index = (x,z) => clamp(Math.round(z/2),0,N-1)+N*clamp(Math.round(x/2),0,N-1);
   const cell = (m,x,z) => m.cells[index(x,z)];
   const dist = (x,z,u,v) => Math.hypot(x-u,z-v);
-  const walkable = (m,x,z) => x>=0 && z>=0 && x<=46.97 && z<=46.97 &&
+  const walkable = (m,x,z) => x>=0 && z>=0 && x<=EDGE+.97 && z<=EDGE+.97 &&
     (cell(m,x,z)[0]>=0 || cell(m,x,z)[1]==='bridge');
   const mix=(a,b,f)=>a+(b-a)*f;
   const districts=[
-    ['center','鎮中心',[30,18]], ['forest','森林步道',[14,6]], ['shops','商店街',[16,34]],
-    ['coast','漁港',[29,40]], ['park','公園',[24,32]], ['homes','住宅區',[8,36]]
+    ['center','鎮中心',[54,42]], ['forest','森林步道',[10,28]], ['shops','商店街',[52,10]],
+    ['coast','漁港',[53,64]], ['park','公園',[30,10]], ['homes','住宅區',[12,54]]
   ];
+  // 每一區一個公車站牌。鎮中心用原本的公車站。
+  const isStop=k=>k==='bus'||k.startsWith('bus-');
   const periods=[
     [5,'清晨',0xffdec0,0xffe3bb,1.55,1.05],
     [8,'早上',0xfff8ea,0xffecc6,1.94,1.46],
@@ -31,17 +33,22 @@ const Meadow = (() => {
   }
   // 小鎮裡一個地方的名字。門牌、地點抽屜都用這個；還沒發現的老工廠是 null。
   const siteName=k=>k==='homes'?'住宅區':k==='eelhome'?'雙鰻的家':k==='craft'||k==='workshop'?'手作棚':k==='gearworks'?Gearworks.label():
+    k.startsWith('bus-')?districts.find(d=>'bus-'+d[0]===k)[1]+'站':
     k.startsWith('resident-')?TownResidents.title(k):PAGE.home.rules.keys.includes(k)?Places.name(k):TownFacilities.name(k)??TownPublic.name(k);
   function destinations(m,nav){
     const {sites,ok}=nav;
     const entries=sites.map(s=>[
-      s.k, s.resident?TownResidents.title(s.k):s.k==='eelhome'?'雙鰻的家':Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??TownPublic.name(s.k)??'手作棚',
+      s.k, s.resident||isStop(s.k)?siteName(s.k):s.k==='eelhome'?'雙鰻的家':Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??TownPublic.name(s.k)??'手作棚',
       s.entry??[s.x+Math.sin(s.yaw)*3,s.z+Math.cos(s.yaw)*3]
     ]);
-    const start=spawn(m,ok), pass=onGrid(ok);
-    return [...districts,...entries].flatMap(([key,name,point])=>{
-      const reach=route(start,point,pass);
-      return reach.len<=1.6?[{key,name,point:reach.path.at(-1)??start}]:[];
+    const reach=flood(spawn(m,ok),nav.pass);
+    return [...districts,...entries].flatMap(([key,name,[x,z]])=>{
+      let best=null, len=1.6;
+      for(let u=Math.ceil(x*2-4)/2;u<=x+2;u+=.5)for(let v=Math.ceil(z*2-4)/2;v<=z+2;v+=.5){
+        const d=dist(x,z,u,v);
+        if(d<=len&&reach(u,v)){best=[u,v];len=d;}
+      }
+      return best?[{key,name,point:best}]:[];
     });
   }
   function spawn(m,ok){
@@ -70,16 +77,28 @@ const Meadow = (() => {
   }
   // 記住半格上算過的結果，同一張地圖連續找很多條路時用。ok 的條件變了要重新包一次。
   function onGrid(ok){
-    const seen=new Int8Array(96*96);
-    return (x,z)=>{
-      if(x<0||z<0||x>47.5||z>47.5||x*2%1||z*2%1)return ok(x,z);
-      const i=x*2+z*192;
-      return (seen[i]||=ok(x,z)?1:2)===1;
-    };
+    const seen=new Int8Array(HALF*HALF);
+    const at=i=>(seen[i]||=ok(i%HALF/2,Math.floor(i/HALF)/2)?1:2)===1;
+    const pass=(x,z)=>x<0||z<0||x>size-.5||z>size-.5||x*2%1||z*2%1?ok(x,z):at(x*2+z*2*HALF);
+    pass.at=at;
+    pass.block=(x,z)=>{seen[x*2+z*2*HALF]=2;};
+    return pass;
+  }
+  // 從 start 走得到的所有半格。一次算完，不用替每個目的地各找一次路。
+  function flood(start,pass){
+    const all=HALF*HALF, seen=new Uint8Array(all), queue=new Int32Array(all);
+    let n=1;
+    queue[0]=Math.round(start[0]*2)+Math.round(start[1]*2)*HALF;seen[queue[0]]=1;
+    // 最右邊半格一定在地圖外，走不到，所以左右不會跨到別列。
+    for(let q=0;q<n;q++)for(const step of [1,-1,HALF,-HALF]){
+      const i=queue[q]+step;
+      if(i>=0&&i<all&&!seen[i]&&pass.at(i)){seen[i]=1;queue[n++]=i;}
+    }
+    return (x,z)=>x>=0&&z>=0&&x<size&&z<size&&seen[x*2+z*2*HALF]===1;
   }
   // 半格尋路，禁止從水邊斜穿。目的地被整地封住時選最近可到的位置。
   function route(start,end,ok) {
-    const stride=96, key=(x,z)=>Math.round(x*2)+Math.round(z*2)*stride;
+    const stride=HALF, key=(x,z)=>Math.round(x*2)+Math.round(z*2)*stride;
     const from=key(...start), prev=new Int32Array(stride*stride).fill(-1), queue=[from];
     let best=from, len=Infinity;
     prev[from]=from;
@@ -141,51 +160,62 @@ const Meadow = (() => {
     const t=new G.CanvasTexture(drawn[name].image); t.colorSpace=G.SRGBColorSpace;
     return t;
   }
-  function paper(m,sites,season){
-    return reuse('paper',JSON.stringify([m.cells,sites,season]),()=>fabric(1536,(c,w)=>{
-      const r=random(41), scale=w/size;
-      c.scale(scale,scale); c.translate(1,1);
+  // 地面切成 BLOCKS×BLOCKS 塊，一塊畫一張圖。記號都用整張地圖的座標和同一串亂數，接縫才對得起來。
+  const BLOCKS=N/12, BLOCK=size/BLOCKS, grass=['#b8df8c','#a4d881','#eaca83','#e4edda'];
+  const middle=i=>[(i%BLOCKS+.5)*BLOCK-1,(Math.floor(i/BLOCKS)+.5)*BLOCK-1];
+  function paper(m,sites,season,block,key){
+    return reuse('paper'+block,key,()=>fabric(768,(c,w)=>{
+      const r=random(41), scale=w/BLOCK, [mx,mz]=middle(block);
+      const near=(x,z,by)=>Math.abs(x-mx)<BLOCK/2+by&&Math.abs(z-mz)<BLOCK/2+by;
+      c.scale(scale,scale); c.translate(BLOCK/2-mx,BLOCK/2-mz);
       const oval=(x,z,a,b,color,turn=0)=>{
+        if(!near(x,z,Math.max(a,b)))return;
         c.fillStyle=color;c.beginPath();c.ellipse(x,z,a,b,turn,0,2*Math.PI);c.fill();
       };
-      c.fillStyle=['#b8df8c','#a4d881','#eaca83','#e4edda'][season];
-      c.fillRect(-1,-1,48,48);
+      c.fillStyle=grass[season];
+      c.fillRect(-1,-1,size,size);
       for(let a=0;a<N;a++)for(let b=0;b<N;b++){
         const elevation=m.cells[a+b*N][0];
         if(elevation>0)oval(b*2,a*2,1.7,1.6,elevation===2?'#56804c28':'#5b93631a');
       }
-      for(let i=0;i<2400;i++)oval(r()*48,r()*48,.3+r()*2,.6+r(),r()<.5?'#fff28819':'#4e963913',r()*6);
+      for(let i=0;i<N*N*4;i++)oval(r()*size,r()*size,.3+r()*2,.6+r(),r()<.5?'#fff28819':'#4e963913',r()*6);
       const shore=(x,z)=>height(m,x,z)<-.09;
-      for(let x=-1;x<47;x+=.18)for(let z=-1;z<47;z+=.18)if(shore(x,z))oval(x,z,.32+r()*.16,.34,'#f6d999');
+      const from=v=>Math.ceil((v-BLOCK/2-.5)/.18), to=v=>(v+BLOCK/2+.5)/.18;
+      for(let i=from(mx);i<to(mx);i++)for(let j=from(mz);j<to(mz);j++){
+        const x=i*.18,z=j*.18;
+        if(shore(x,z))oval(x,z,.4+.08*Math.sin(i*57+j*91),.34,'#f6d999');
+      }
       const path=['road','stone','wood','bridge'];
       c.lineCap='round';c.lineJoin='round';
       const join=(x,z,u,v,color,d)=>{
         c.strokeStyle=color;c.lineWidth=d;c.beginPath();c.moveTo(x,z);c.lineTo(u,v);c.stroke();
       };
-      for(let i=0;i<576;i++){
+      for(let i=0;i<N*N;i++){
         const [x,z]=world([i%N,Math.floor(i/N)]),k=m.cells[i][1];
-        if(!path.includes(k))continue;
+        if(!path.includes(k)||!near(x,z,4))continue;
         const col=k==='stone'?'#d5c8af':k==='wood'?'#c99966':'#f0cc8c';
         oval(x,z,1.15,1.15,col);
         for(const [dx,dz] of [[2,0],[0,2]])if(path.includes(cell(m,x+dx,z+dz)[1]))join(x,z,x+dx,z+dz,col,2.27);
       }
       for(const {x,z,yaw,small,public:publicSite} of sites){
+        if(!near(x,z,14))continue;
         const scale=publicSite?.42:small?.55:1;
         const a=x+Math.sin(yaw)*2.35*scale,b=z+Math.cos(yaw)*2.35*scale;
-        let near=publicSite?4.5:9,pt;
-        for(let i=0;i<576;i++)if(path.includes(m.cells[i][1])){
-          const p=world([i%24,Math.floor(i/24)]),d=dist(a,b,...p);
-          if(d<near){near=d;pt=p;}
+        let far=publicSite?4.5:9,pt;
+        for(let i=0;i<N*N;i++)if(path.includes(m.cells[i][1])){
+          const p=world([i%N,Math.floor(i/N)]),d=dist(a,b,...p);
+          if(d<far){far=d;pt=p;}
         }
         if(pt)join(a,b,...pt,'#f0cc8c',1.63*scale);
         oval(a,b,1.45*scale,.93*scale,'#f4d396',-yaw);
         oval(x+.25*scale,z+.29*scale,3.22*scale,2.64*scale,'#60532b40',-yaw);
       }
-      for(let i=0;i<19000;i++){
-        const x=r()*48-1,z=r()*48-1,road=path.includes(cell(m,x,z)[1]);
-        if(road)oval(x,z,.045+r()*.076,.046,r()<.5?'#fbeac388':'#b580482b',r()*3);
+      for(let i=0;i<N*N*33;i++){
+        const x=r()*size-1,z=r()*size-1,a=r(),b=r(),turn=r();
+        if(!near(x,z,.2))continue;
+        if(path.includes(cell(m,x,z)[1]))oval(x,z,.045+a*.076,.046,b<.5?'#fbeac388':'#b580482b',turn*3);
         else if(!shore(x,z)){
-          const col=r()<.48?'#47732740':'#ffffa65e';
+          const col=a<.48?'#47732740':'#ffffa65e';
           oval(x,z,.022,.085,col,-.59);
           oval(x+.06,z,.02,.054,col,.51);
         }
@@ -220,7 +250,7 @@ const Meadow = (() => {
     const [x,z]=world(m.sites.farm);
     // 手作棚靠近農場往小鎮中央的一側，為田地和動物留出空間。
     const candidates=[];
-    for(let a=1;a<23;a++)for(let b=1;b<23;b++){
+    for(let a=1;a<N-1;a++)for(let b=1;b<N-1;b++){
       const u=b*2,v=a*2,d=dist(u,v,x,z);
       if(d<7||d>=13||!PAGE.home.rules.allowed(m,a,b,'craft'))continue;
       const angles=[0,Math.PI/2,Math.PI,-Math.PI/2].map(yaw=>{
@@ -230,16 +260,16 @@ const Meadow = (() => {
       angles.sort((p,q)=>dist(...p.door,x,z)-dist(...q.door,x,z));
       if(angles.length)candidates.push({k:'craft',x:u,z:v,yaw:angles[0].yaw});
     }
-    const towardTown=[mix(x,23,.55),mix(z,23,.55)];
+    const towardTown=[mix(x,47,.55),mix(z,47,.55)];
     candidates.sort((p,q)=>dist(p.x,p.z,...towardTown)-dist(q.x,q.z,...towardTown));
     if(candidates.length)sites.push(candidates[0]);
     // New buildings are derived from the map, never written into an old save.
     // Respect existing features, level changes and buildings when choosing a site.
     if(typeof TownFacilities!=='undefined'){
-      const desired=[['shop',8,15],['port',19,16],['bank',7,18],['factory',17,8],['bay',17,15],['eelhome',18,4]];
+      const desired=[['shop',7,26],['port',31,28],['bank',7,22],['factory',29,20],['bay',29,27],['eelhome',24,9]];
       for(const [k,da,db] of desired){
         const choices=[];
-        for(let a=2;a<22;a++)for(let b=2;b<22;b++){
+        for(let a=2;a<N-2;a++)for(let b=2;b<N-2;b++){
           const [u,v]=world([a,b]),h=m.cells[a+b*N][0];
           if(h<0||cell(m,u,v)[1]||sites.some(s=>dist(u,v,s.x,s.z)<(s.small?4.6:5.4)))continue;
           let good=true;
@@ -267,41 +297,45 @@ const Meadow = (() => {
       const gap=b.public||b.resident||b.service ? .92 : b.small||b.home ? 1.45 : 2.51;
       return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
     });
-    const cells=m.cells.flatMap(([h,k],i)=>h>=0&&!k?[world([i%N,Math.floor(i/N)])]:[]);
-    const origin=[[30,18],...cells].find(p=>open(...p));
+    const cells=m.cells.flatMap(([h,k],i)=>h>=0&&!k?[world([i%N,Math.floor(i/N)])]:[]).filter(p=>soil(...p));
+    const origin=[districts[0][2],...cells].find(p=>open(...p));
     if(!origin)return sites;
+    const pass=onGrid(open);
+    let reach=flood(origin,pass);
+    // 新房子只擋住自己那幾格。
+    const settle=site=>{
+      sites.push(site);
+      for(let i=-.5;i<=.5;i+=.5)for(let j=-.5;j<=.5;j+=.5)pass.block(site.x+i,site.z+j);
+      reach=flood(origin,pass);
+    };
+    // 離希望位置最近、放得下、門口走得到的一格。
+    const nearest=(wantX,wantZ,fits)=>{
+      let spot=null,len=Infinity;
+      for(const [x,z] of cells){
+        const d=dist(x,z,wantX,wantZ);
+        if(d>=len||!fits(x,z))continue;
+        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>reach(...p));
+        if(entry){len=d;spot={x,z,yaw:Math.atan2(entry[0]-x,entry[1]-z),entry};}
+      }
+      return spot;
+    };
     for(const [k,[,wantX,wantZ]] of Object.entries(TownPublic.sites)){
-      const pass=onGrid(open);
-      const available=cells.filter(([x,z])=>x>1&&z>1&&x<45&&z<45&&soil(x,z)&&dist(x,z,...origin)>1.6&&sites.every(b=>
+      const spot=nearest(wantX,wantZ,(x,z)=>x>1&&z>1&&x<EDGE-1&&z<EDGE-1&&dist(x,z,...origin)>1.6&&sites.every(b=>
         (Math.abs(x-b.x)>(b.public?2.1:3.4)||Math.abs(z-b.z)>(b.public?2.1:3.4))&&
         (!b.entry||dist(x,z,...b.entry)>1.65)));
-      available.sort((a,b)=>dist(...a,wantX,wantZ)-dist(...b,wantX,wantZ));
-      for(const [x,z] of available){
-        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>open(...p)&&route(origin,p,pass).len<.3);
-        if(!entry)continue;
-        const yaw=Math.atan2(entry[0]-x,entry[1]-z);
-        sites.push({k,x,z,yaw,public:true,entry});
-        break;
-      }
+      if(spot)settle({k,...spot,public:true});
     }
     const additions=[
-      ['cafe',29,33],['museum',20,15],
-      ...TownResidents.ids.map((id,i)=>[TownResidents.homeKey(id),4+3*(i%4),31+4*Math.floor(i/4)])
+      ...districts.slice(1).map(([key,,[x,z]])=>['bus-'+key,x+2,z+2]),
+      ['cafe',40,14],['museum',36,16],
+      ...TownResidents.ids.map((id,i)=>[TownResidents.homeKey(id),10+4*(i%4),46+5*Math.floor(i/4)])
     ];
     for(const [k,wantX,wantZ] of additions){
-      const pass=onGrid(open);
-      const home=k.startsWith('resident-');
-      const available=cells.filter(([x,z])=>x>=2&&z>=2&&x<=44&&z<=44&&soil(x,z)&&dist(x,z,...origin)>2&&
+      const home=k.startsWith('resident-'), stop=isStop(k);
+      const spot=nearest(wantX,wantZ,(x,z)=>x>=2&&z>=2&&x<=EDGE-2&&z<=EDGE-2&&dist(x,z,...origin)>2&&
         sites.every(b=>dist(x,z,b.x,b.z)>(b.resident||b.service?2.1:b.public?2.65:4.1)&&
           (!b.entry||dist(x,z,...b.entry)>1.22)));
-      available.sort((a,b)=>dist(...a,wantX,wantZ)-dist(...b,wantX,wantZ));
-      for(const [x,z] of available){
-        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>open(...p)&&route(origin,p,pass).len<.3);
-        if(!entry)continue;
-        const yaw=Math.atan2(entry[0]-x,entry[1]-z);
-        sites.push({k,x,z,yaw,entry,home,resident:home?k.slice(9):null,service:!home});
-        break;
-      }
+      if(spot)settle(stop?{k,...spot,public:true}:{k,...spot,home,resident:home?k.slice(9):null,service:!home});
     }
     return sites;
   }
@@ -327,14 +361,14 @@ const Meadow = (() => {
         return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
       })
       &&clearTree(x,z)&&(!hasMill||dist(x,z,...mill)>1);
-    return {sites,clear,ok,hasMill,mill};
+    return {sites,clear,ok,pass:onGrid(ok),hasMill,mill};
   }
   function fieldSlots(m, fx, fz, clear) {
     const flat = (x,z) => walkable(m,x,z) && clear(x,z) && !cell(m,x,z)[1] &&
       [-.72,.72].every(u => [-.72,.72].every(v =>
         walkable(m,x+u,z+v) && Math.abs(height(m,x+u,z+v)-height(m,x,z))<.12));
     const grids = [];
-    for(let x=2;x<=44;x+=.5)for(let z=2;z<=44;z+=.5){
+    for(let x=2;x<=EDGE-2;x+=.5)for(let z=2;z<=EDGE-2;z+=.5){
       const score=dist(x,z,fx-5.2,fz);
       if(score<13)grids.push({x,z,score});
     }
@@ -354,7 +388,7 @@ const Meadow = (() => {
   }
   function build(m,season) {
     const scene=new G.Scene(), mesh=loadModels(), rand=random(211);
-    const {sites,clear,ok,hasMill,mill}=navigation(m);
+    const {sites,clear,ok,pass,hasMill,mill}=navigation(m);
     const targets=[], fade=[], moving=[], wavePoints=[], rotors=[];
     const fieldWork=Workshop.placement('field');
     const sheepWork=Workshop.placement('sheep');
@@ -484,21 +518,49 @@ const Meadow = (() => {
         scene.add(a);
       }
     }
-    const ground=new G.PlaneGeometry(size,size,96,96).rotateX(-Math.PI/2).translate(23,0,23);
+    const ground=new G.PlaneGeometry(size,size,HALF,HALF).rotateX(-Math.PI/2).translate(N-1,0,N-1);
     const pos=ground.attributes.position;
     for(let i=0;i<pos.count;i++)pos.setY(i,height(m,pos.getX(i),pos.getZ(i)));
     ground.computeVertexNormals();
-    const land=new G.Mesh(ground,new G.MeshLambertMaterial({map:paper(m,sites,season)}));scene.add(land);
+    // 每塊地共用頂點，各自一張圖。先鋪素色，再由近到遠一塊一塊畫（paint）。
+    const plain=fabric(2,c=>{c.fillStyle=grass[season];c.fillRect(0,0,2,2);}), key=JSON.stringify([m.cells,sites,season]);
+    const span=HALF/BLOCKS, faces=ground.index.array, land=[];
+    for(let i=0;i<BLOCKS*BLOCKS;i++){
+      const [x,z]=middle(i), list=[], part=new G.BufferGeometry();
+      for(let row=0;row<span;row++){
+        const at=((Math.floor(i/BLOCKS)*span+row)*HALF+i%BLOCKS*span)*6;
+        list.push(...faces.subarray(at,at+span*6));
+      }
+      for(const name of ['position','normal','uv'])part.setAttribute(name,ground.attributes[name]);
+      part.setIndex(list);part.boundingSphere=new G.Sphere(new V(x,0,z),BLOCK*.75);
+      land.push(new G.Mesh(part,new G.MeshLambertMaterial({map:plain})));scene.add(land[i]);
+    }
+    const blank=new Set(land.keys());
+    // 畫最近的一塊還沒畫的地。都畫好了，或最近的一塊比 reach 還遠，就回 false。
+    function paint(x,z,reach=Infinity){
+      let next=-1,len=reach;
+      for(const i of blank){
+        const [u,v]=middle(i),d=Math.max(Math.abs(u-x),Math.abs(v-z))-BLOCK/2;
+        if(d<len){len=d;next=i;}
+      }
+      if(next<0)return false;
+      const map=paper(m,sites,season,next,key);
+      map.repeat.set(BLOCKS,BLOCKS);map.offset.set(-(next%BLOCKS),Math.floor(next/BLOCKS)-BLOCKS+1);
+      land[next].material.map=map;
+      blank.delete(next);
+      if(!blank.size)plain.dispose();
+      return true;
+    }
     const ocean=new G.Mesh(square,new G.MeshBasicMaterial({color:0x67c7d5}));
-    ocean.scale.set(180,1,180);ocean.position.set(23,-.36,23);scene.add(ocean);
+    ocean.scale.set(size+132,1,size+132);ocean.position.set(N-1,-.36,N-1);scene.add(ocean);
     const water=new G.Mesh(square,new G.MeshBasicMaterial({map:watercolour(m)}));
-    water.scale.set(size,1,size);water.position.set(23,-.34,23);scene.add(water);
+    water.scale.set(size,1,size);water.position.set(N-1,-.34,N-1);scene.add(water);
     const light=new G.HemisphereLight(0xfff8ea,0xe6d2c5,1.94);scene.add(light);
     const sun=new G.DirectionalLight(0xffecc6,1.63);sun.position.set(-10,17,9);scene.add(sun);
     for(const b of sites){
       const {x,z,yaw,k}=b;
       const scale=b.resident||b.service?.33:b.small||b.home?.55:1;
-      const model=k==='craft'?'workshop':k==='eelhome'||b.resident||b.service?'shop':k;
+      const model=k==='craft'?'workshop':k==='eelhome'||b.resident||b.service?'shop':isStop(k)?'bus':k;
       const a=place(model,x,z,scale,yaw,true);
       if(k==='eelhome'){
         a.name=k;
@@ -527,10 +589,10 @@ const Meadow = (() => {
       }
     }
     // 海邊的老工廠不在地圖和 sites 裡,自己找位置(gearworks.js)
-    Gearworks.add({G,scene,mesh,m,nav:{sites,ok},spawn:spawn(m,ok),route,targets,tile,y:(x,z)=>surface(m,x,z)});
+    Gearworks.add({G,scene,mesh,m,nav:{sites,ok,pass},spawn:spawn(m,ok),route,targets,tile,y:(x,z)=>surface(m,x,z)});
     const flowers=[],reeds=[],rocks=[],fences=[],benches=[],lampPosts=[],boards=[];
-    for(let i=0;i<576;i++){
-      const [x,z]=world([i%24,Math.floor(i/24)]),[l,k]=m.cells[i];
+    for(let i=0;i<N*N;i++){
+      const [x,z]=world([i%N,Math.floor(i/N)]),[l,k]=m.cells[i];
       if(k==='bridge'){
         const angle=cell(m,x+2,z)[1]==='bridge'?Math.PI/2:0;
         for(let j=-2;j<=2;j++)boards.push(tile(j%2?0xbd8053:0xe0a568,x+Math.sin(angle)*j*.4,.03,z+Math.cos(angle)*j*.4,2.18,.16,.379,angle));
@@ -559,8 +621,8 @@ const Meadow = (() => {
         for(let j=-1;j<2;j++)boards.push(tile(k==='wood'?0xb98957:0xb5b2a2,x,l*.76+.02,z+j*.65,1.94,.042,.59));
       }
     }
-    for(let i=0;i<175;i++){
-      const x=rand()*46,z=rand()*46;
+    for(let i=0;i<N*N*.3;i++){
+      const x=rand()*EDGE,z=rand()*EDGE;
       if(clear(x,z)&&walkable(m,x,z)&&!cell(m,x,z)[1])flowers.push([x,z,.47+rand()*.41]);
     }
     for(const [kind,points] of [['daisy',flowers],['reed',reeds],['rock',rocks]]){
@@ -576,7 +638,7 @@ const Meadow = (() => {
     waves.computeBoundingSphere();
     waves.instanceMatrix.setUsage(G.DynamicDrawUsage);
     scene.add(waves);
-    for(const [x,z,k] of [[31.5,17.5,'lamp'],[16.9,33,'lamp'],[27,39,'lamp'],[8.8,36,'lamp'],[23,32,'bench'],[15.5,6.5,'bench']]){
+    for(const [x,z,k] of [[55.5,41.5,'lamp'],[50.5,12.5,'lamp'],[51,63,'lamp'],[12.8,52,'lamp'],[29,12.5,'bench'],[11.5,30.5,'bench']]){
       if(clear(x,z)&&walkable(m,x,z)){
         if(k==='lamp')streetLamp(x,z);
         else place(k,x,z,.84);
@@ -723,11 +785,12 @@ const Meadow = (() => {
       shade.visible=false;
       return {a,x,z,shade,yaw:0};
     }
-    return {scene,land,boards,targets,ok,actor,animal,resident,rotors,fade,waves,wavePoints,moving,sun,light,water,ocean,lamps,
-      fields,art,pasture,habitats,stops:destinations(m,{sites,ok})};
+    return {scene,land,paint,boards,targets,ok,pass,actor,animal,resident,rotors,fade,waves,wavePoints,moving,sun,light,water,ocean,lamps,
+      fields,art,pasture,habitats,stops:destinations(m,{sites,ok,pass})};
   }
 
 
+  const BUS='<svg viewBox="0 0 200 120" width="200" height="120" aria-hidden="true"><g stroke="#4b3a2f" stroke-width="5" stroke-linejoin="round"><rect x="12" y="16" width="176" height="78" rx="18" fill="#ffd35c"/><path d="M28 32h30v26H28zM68 32h30v26H68zM108 32h30v26h-30z" fill="#d9f3ff"/><path d="M148 32h26v46h-26z" fill="#fff6d8"/><circle cx="52" cy="96" r="15" fill="#5b5550"/><circle cx="146" cy="96" r="15" fill="#5b5550"/></g></svg>';
   const renderWidths=[768,1024,1280];
   let live=null;      // 目前的 3D 小鎮，測試用 Meadow.see() 讀
   let renderer, last, preview=null, weather=null, slow=false, quality;
@@ -736,7 +799,7 @@ const Meadow = (() => {
     const width=renderWidths[level];
     renderer.setSize(width,width*.75,false);
   }
-  function attach(sc,m,season,landmarks,decorate){
+  function attach(sc,m,season,landmarks,decorate,choosePlace){
     if(!renderer){
       const canvas=document.createElement('canvas');
       const context=canvas.getContext('webgl2',{antialias:true,alpha:false});
@@ -749,13 +812,14 @@ const Meadow = (() => {
     const canvas=renderer.domElement;
     if(renderer.getContext().isContextLost())return null;
     canvas.className='meadow';sc.appendChild(canvas);
-    const w=build(m,season),{scene,ok,actor,targets}=w;
+    const w=build(m,season),{scene,ok,pass,actor,targets}=w;
     const cam=new G.OrthographicCamera(-12,12,9,-9,.2,180);
     const ray=new G.Raycaster(),center=new V(),markers=new G.Vector2();
     const pickable=targets.map(q=>q.a),targetByObject=new Map(targets.map(q=>[q.a,q]));
     const labelPositions=new Map();
     const saved=last?.m===m&&ok(last.x,last.z)?last:null;
     const [x,z]=saved?[saved.x,saved.z]:spawn(m,ok);
+    while(w.paint(x,z,6));
     const start=[[x-1.85,z],[x+1.85,z],[x,z+1.85],[x,z-1.85]].find(p=>ok(...p))||[x,z];
     const leader=actor(T.eel,x,z), buddy=actor(T.eel==='a'?'b':'a',...start);
     sc.dataset.activeEel=T.eel;
@@ -849,9 +913,9 @@ const Meadow = (() => {
     let idle=0,path=[],visit=null,stick=null,gesture=null,active=true,viewWidth=width,harvesting=null;
     const yards=w.stops.filter(s=>s.key==='farm'||s.key==='ranch').map(s=>s.point);
     center.set(x,0,z-2);
-    const point=new V(),screenPoint=new V(),overview=new V(23,0,23);
+    const point=new V(),screenPoint=new V(),overview=new V(N-1,0,N-1);
     let eventResidents=[];
-    const context={find,hour,wet,decorate,refreshFields(){
+    const context={find,hour,wet,decorate,bus:()=>choosePlace(ride),refreshFields(){
       for(const {field,target} of w.fields)field.sync(T.farm.plots[target.index]);
       dirty=true;
     }};
@@ -947,12 +1011,13 @@ const Meadow = (() => {
       return [p.x,p.z];
     }
     function approach(item,goal=item?.entry){
-      const r=route([leader.x,leader.z],goal,ok);
+      const r=route([leader.x,leader.z],goal,pass);
       if(item&&r.len>1.6)return false;
       actions.hidden=true;
       path=r.path;panorama=false;dirty=true;
       visit=item?()=>{
         if(item.event)TownPublic.meet(item.event);
+        else if(item.k.startsWith('bus-'))context.bus();
         else if(item.public)TownPublic.open(item.k,context);
         else if(item.k==='plot')plotActions(item.index);
         else if(item.k==='animal'){
@@ -977,23 +1042,43 @@ const Meadow = (() => {
       else if(TownFacilities.name(destination))TownFacilities.enter(destination);
       else TownPublic.open(destination,context);
     }
-    // 淡出、把小鰻放到門口、淡入。門要自己點才進去。
-    async function arrive(k){
-      const item=targets.find(q=>q.k===(k==='craft'?'workshop':k)), goal=item?.entry??w.stops.find(s=>s.key===k)?.point;
-      if(!goal||harvesting||sc.querySelector('.mw-fade'))return false;
-      const r=route([leader.x,leader.z],goal,ok);
-      if(r.len>1.6){toast('路沒有接起來，可以從下方進去。');return false;}
-      const fade=el('<div class="mw-fade"></div>',sc);
+    function doorway(k){
+      const item=targets.find(q=>q.k===(k==='craft'?'workshop':k));
+      return {item,goal:item?.entry??w.stops.find(s=>s.key===k)?.point};
+    }
+    // 淡出、移到新地方、淡入。scene 是中間要給孩子看的畫面。
+    async function curtain([x,z],item,scene='',hold=260){
+      const fade=el('<div class="mw-fade'+(scene?' ride':'')+'">'+scene+'</div>',sc);
       SND.soft();actions.hidden=tip.hidden=true;
-      await wait(260);
+      await wait(hold);
       if(!active)return false;
-      const [x,z]=r.path.at(-1)??[leader.x,leader.z];
       panorama=false;jump(x,z);
       if(item)leader.yaw=Math.atan2(item.a.position.x-x,item.a.position.z-z);
       last={m,x,z,width,yaw};
       await wait(300);
       fade.remove();
+      return active;
+    }
+    // 坐公車：到離目的地最近的站下車，再自己走到門口。孩子一拖曳，beginWalk 會清掉 path，就換孩子走。
+    async function ride(k){
+      const {goal}=doorway(k);
+      if(!goal||harvesting||sc.querySelector('.mw-fade'))return false;
+      const stops=targets.filter(q=>isStop(q.k)), here=stops.find(q=>dist(leader.x,leader.z,...q.entry)<3);
+      const trips=stops.map(stop=>({stop,...route(stop.entry,goal,pass)})).filter(r=>r.len<=1.6).sort((a,b)=>a.path.length-b.path.length);
+      if(!trips.length){toast('路沒有接起來，可以從下方進去。');return false;}
+      const {stop}=trips[0];
+      if(stop===here)toast('就在這附近，走過去吧。');
+      else if(!await curtain(stop.entry,null,'<div class="mw-ride">'+BUS+'<p>'+zh('下一站，'+siteName(stop.k)+'。')+'</p></div>',1500))return false;
+      plan(goal);
       return true;
+    }
+    // 門要自己點才進去。
+    async function arrive(k){
+      const {item,goal}=doorway(k);
+      if(!goal||harvesting||sc.querySelector('.mw-fade'))return false;
+      const r=route([leader.x,leader.z],goal,pass);
+      if(r.len>1.6){toast('路沒有接起來，可以從下方進去。');return false;}
+      return curtain(r.path.at(-1)??[leader.x,leader.z],item);
     }
     function camera(dt){
       const nearby=yards.reduce((d,p)=>Math.min(d,dist(leader.x,leader.z,...p)),Infinity);
@@ -1002,9 +1087,9 @@ const Meadow = (() => {
       const pitch=panorama?1.04:clamp(.39+viewWidth*.011,.48,.72);
       const wanted=panorama?overview:point.set(leader.x-2*Math.sin(yaw),height(m,leader.x,leader.z),leader.z-2*Math.cos(yaw));
       center.lerp(wanted,dt?1-Math.exp(-dt*7):1);
-      const span=panorama?79:viewWidth;
+      const span=panorama?size*1.65:viewWidth;
       cam.left=-span/2;cam.right=span/2;cam.top=span*.375;cam.bottom=-span*.375;
-      cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(62).add(center);
+      cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(panorama?52:62).add(center);
       cam.lookAt(center);cam.updateProjectionMatrix();cam.updateMatrixWorld();
     }
     function zoom(by){
@@ -1013,7 +1098,7 @@ const Meadow = (() => {
       camera(0);dirty=true;
     }
     function plan(goal,onArrival=null){
-      const r=route([leader.x,leader.z],goal,ok);
+      const r=route([leader.x,leader.z],goal,pass);
       if(r.len>1.6&&onArrival){toast('路沒有接起來，可以從下方進去。');return;}
       path=r.path;visit=r.len<=1.6?onArrival:null;panorama=false;dirty=true;
     }
@@ -1032,7 +1117,7 @@ const Meadow = (() => {
         item=targetByObject.get(object);
         object=object.parent;
       }
-      const hit=item?null:ray.intersectObjects([w.land,...w.boards],false)[0];
+      const hit=item?null:ray.intersectObjects([...w.land,...w.boards],false)[0];
       if(!item&&!hit)return;
       const goal=item?(item.animal?animalEntry(item.animal):item.entry):[hit.point.x,hit.point.z];
       if(!approach(item,goal))toast('路沒有接起來，可以從下方進去。');
@@ -1285,6 +1370,20 @@ const Meadow = (() => {
         q.node.style.left=left+'px';q.node.style.top=top+'px';
       }
     }
+    // 全景的地名。地圖大了會擠在一起，前面的（六區）先放，疊到的先不顯示。
+    function showPins(){
+      const shown=[];
+      for(const q of pins){
+        q.b.hidden=!panorama;
+        if(!panorama)continue;
+        const [u,v]=q.point,p=screenPoint.set(u,height(m,u,v)+.15,v).project(cam),left=512+512*p.x,top=384-384*p.y;
+        if(!q.w){q.w=q.b.offsetWidth;q.h=q.b.offsetHeight;}
+        q.b.hidden=shown.some(o=>Math.abs(o.left-left)<(o.w+q.w)/2+4&&Math.abs(o.top-top)<(o.h+q.h)/2+4);
+        if(q.b.hidden)continue;
+        shown.push({left,top,w:q.w,h:q.h});
+        q.b.style.left=left+'px';q.b.style.top=top+'px';
+      }
+    }
     function render(dt){
       t+=dt;
       move(dt);
@@ -1298,12 +1397,7 @@ const Meadow = (() => {
         if(!active)return;
       }
       light();camera(dt);
-      for(const {b,point:[u,v]} of pins){
-        const p=screenPoint.set(u,height(m,u,v)+.15,v).project(cam);
-        b.hidden=!panorama;
-        b.style.left=(512+512*p.x)+'px';
-        b.style.top=(384-384*p.y)+'px';
-      }
+      showPins();
       for(const resident of residents)showResident(resident,dt);
       showPlates();
       for(const {node,x,z,up} of eventResidents){
@@ -1353,7 +1447,7 @@ const Meadow = (() => {
       }
       if(!p.event&&!p.path.length&&t>=p.due){
         const [u,v]=p.point, step=[[1.5,0],[0,1.5],[-1.5,0],[0,-1.5],[0,0]][p.turn++%5];
-        p.path=route([p.x,p.z],[u+step[0],v+step[1]],ok).path;
+        p.path=route([p.x,p.z],[u+step[0],v+step[1]],pass).path;
         p.due=t+4+(p.turn%3);
       }
       if(p.path.length){
@@ -1393,6 +1487,8 @@ const Meadow = (() => {
       nextFrame=dirty||moving!==wasMoving||now-nextFrame>=interval?now+interval:nextFrame+interval;
       lastFrame=now;wasMoving=moving;dirty=false;
       render(Math.min(moving?.08:.18,elapsed/1000));
+      // 走路時只補快走到的地，其餘等停下來再畫。
+      if(active&&w.paint(leader.x,leader.z,moving?viewWidth*.6:Infinity))dirty=true;
     },sc);
     function dispose(){
       if(!active)return;
@@ -1420,8 +1516,8 @@ const Meadow = (() => {
       sc.dataset.activeEel=T.eel;
       dirty=true;
     }
-    live={leader,targets,plates,find,arrive,approach,animalEntry};
-    return {zoom,dispose,find,arrive,hour,wet,swap};
+    live={leader,targets,plates,pins,ok,w,find,arrive,ride,approach,animalEntry};
+    return {zoom,dispose,find,arrive,ride,hour,wet,swap};
   }
-  return {siteName,see:()=>live,attach,route,locations,navigation,destinations,lifeAt,models:loadModels};
+  return {siteName,flood,walkable,see:()=>live,attach,route,locations,navigation,destinations,lifeAt,models:loadModels};
 })();

@@ -2,10 +2,10 @@
 // 公共設施、留言板及建設共用試玩存檔。舊街景仍使用原本的工作規則。
 const TownPublic = (() => {
   const sites = {
-    park: ['中央公園', 28, 20], council: ['小鎮公所', 32, 22], post: ['郵局', 18, 26],
-    school: ['學校', 9, 22], library: ['圖書館', 12, 26], firehouse: ['消防隊', 22, 12],
-    station: ['派出所', 24, 16], bus: ['公車站', 32, 15], recycle: ['回收站', 32, 30],
-    tower: ['水塔', 35, 25], energy: ['風力與太陽能設施', 20, 31], market: ['市集', 23, 22]
+    park: ['中央公園', 30, 14], council: ['小鎮公所', 56, 46], post: ['郵局', 58, 14],
+    school: ['學校', 24, 6], library: ['圖書館', 32, 6], firehouse: ['消防隊', 46, 36],
+    station: ['派出所', 48, 40], bus: ['公車站', 56, 39], recycle: ['回收站', 56, 54],
+    tower: ['水塔', 59, 49], energy: ['風力與太陽能設施', 44, 55], market: ['市集', 48, 14]
   };
   const eventSite = {
     move:'council', plate:'market', gas:'bus', party:'park', store:'market', lost:'station',
@@ -362,6 +362,10 @@ const TownPublic = (() => {
     else if (id==='school') {
       button(w.el,'實驗教室',()=>{w.close();go('hall');},'g tp-lab');      // 遊戲廳先借用學校，之後可能搬出去
       button(w.el,'做戶外觀察卡',()=>sequence(w,id),'w tp-card');
+    }
+    else if (id==='bus'&&context?.bus) {
+      button(w.el,'坐公車',()=>{w.close();context.bus();},'g tp-ride');
+      button(w.el,'安排停靠順序',()=>sequence(w,id),'w tp-order');
     }
     else if (routes[id]) sequence(w,id);
     else classify(w,id);

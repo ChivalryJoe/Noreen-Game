@@ -5,7 +5,7 @@ module.exports = async (page, ok, H) => {
     const {sites,ok:pass}=Meadow.navigation(T.village);
     const homes=sites.filter(s=>s.resident);
     const services=sites.filter(s=>s.service);
-    const routes=[...homes,...services].filter(s=>Meadow.route([30,18],s.entry,pass).len>.3).map(s=>s.k);
+    const routes=[...homes,...services].filter(s=>Meadow.route([54,42],s.entry,pass).len>.3).map(s=>s.k);
     const date=new Date(2026,11,30);
     const schedule=[2,6,9,14,17,21].every(hour=>[false,true].every(wet=>{
       const places=TownResidents.at(hour,date,wet);
@@ -109,6 +109,7 @@ module.exports = async (page, ok, H) => {
   ok(await page.locator('.tk').count()===1 && !await page.locator('.ch').count(),'空背包仍可回應');
   await H.talk();
   await H.tap('.wx');
+  await H.place('homes');
   for(const id of ids){
     const sign=page.locator('[data-destination="resident-'+id+'"]');
     await sign.evaluate(button=>button.click());

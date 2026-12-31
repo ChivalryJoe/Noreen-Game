@@ -11,9 +11,9 @@ const Gearworks = (() => {
 
   // 找位置:四周都是水的海格,離走得到的岸 3～5 個單位;優先靠近預設地圖的南邊海岸
   function spot(m, nav, spawn, route) {
-    const N = 24, sea = [], wet = (a, b) => a < 0 || b < 0 || a >= N || b >= N || m.cells[a + b * N][0] < 0 && m.cells[a + b * N][1] !== 'bridge', want = [30, 44], all = [];
+    const N = TOWN_N, end = N * 2 - 1.5, sea = [], wet = (a, b) => a < 0 || b < 0 || a >= N || b >= N || m.cells[a + b * N][0] < 0 && m.cells[a + b * N][1] !== 'bridge', want = [54, 68], all = [];
     for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (m.cells[a + b * N][1] === 'sea') { let dry = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (!wet(a + i, b + j)) dry++; sea.push([b * 2, a * 2, dry]); }
-    if (!sea.length) return null; const shore = []; for (let x = 1; x < 46.5; x++) for (let z = 1; z < 46.5; z++) if (sea.some(s => D(s[0] - x, s[1] - z) < 5) && nav.ok(x, z)) shore.push([x, z]);
+    if (!sea.length) return null; const shore = []; for (let x = 1; x < end; x++) for (let z = 1; z < end; z++) if (sea.some(s => D(s[0] - x, s[1] - z) < 5) && nav.ok(x, z)) shore.push([x, z]);
     for (const [x, z, dry] of sea) { const far = Math.min(9, ...nav.sites.map(s => D(s.x - x, s.z - z))); for (const p of shore) { const d = D(p[0] - x, p[1] - z); if (d > 2.4 && d < 5) all.push([x, z, p, dry * 9 + Math.max(0, 5 - far) * 9 + Math.abs(d - 3.3) * 3 + (p[0] === x || p[1] === z ? 0 : 2) + D(x - want[0], z - want[1]) * .45]); } }
     all.sort((p, q) => p[3] - q[3]); for (const [x, z, e] of all.slice(0, 24)) if (route(spawn, e, nav.ok).len < .3) return { x, z, entry: e };
     const s = all[0] || sea[0], r = route(spawn, [s[0], s[1]], nav.ok).path; return { x: s[0], z: s[1], entry: r[r.length - 1] || spawn };      // 岸邊都走不到:走到最近的地方就算

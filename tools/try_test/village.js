@@ -3,7 +3,7 @@ module.exports = async (page,ok,H)=>{
   const E=H.ev, tap=H.tap;
   await H.open('home');
   await E(()=>{
-    T.village.sites.town=[19,11,0];
+    T.village.sites.town=[31,23,0];
     T.signs={...T.signs,town:{name:'我的花園'}};
     T.town.done.move=2;
     saveNow();
@@ -30,14 +30,14 @@ module.exports = async (page,ok,H)=>{
   }
   ok(await E(()=>{
     const {initial,allowed,change}=PAGE.home.rules,m=initial();
-    return m.cells.length===576&&Object.keys(m.sites).sort().join(',')==='clinic,farm,ranch'
+    return m.cells.length===TOWN_N**2&&Object.keys(m.sites).sort().join(',')==='clinic,farm,ranch'
       && Object.entries(m.sites).every(([id,[x,y]])=>allowed(m,x,y,id)&&!change(m,x,y,'water'))
-      && !change(m,0,0,'farm')&&!change(m,13,5,'farm');
+      && !change(m,0,0,'farm')&&!change(m,25,17,'farm');
   }),'初始地形和建築保護');
   ok(await E(()=>{
-    const {initial,allowed,change}=PAGE.home.rules,m=initial(),[x,y]=[19,11];
+    const {initial,allowed,change}=PAGE.home.rules,m=initial(),[x,y]=[31,23];
     m.sites.town=[x,y,0];
-    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)m.cells[j*24+i]=[0,''];
+    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)m.cells[j*TOWN_N+i]=[0,''];
     return !change(m,x,y,'town')&&allowed(m,x,y,'ranch')
       && change(m,x,y,'water')&&m.sites.town[0]===x&&m.sites.town[1]===y;
   }),'舊的幫忙建築位置可以搬入其他建築或整地');
@@ -62,22 +62,22 @@ module.exports = async (page,ok,H)=>{
   await tap('.vl-row .edit',1);await tap('.dice');await tap('.cancel');await tap('.wx');
   ok(await E(()=>['ranch','farm','clinic'].every(k=>Places.name(k)==='我的花園')),'重名和取消');
   await tap('.vl-find');await tap('.move',0);
-  const dest=await E(()=>{for(let y=7;y<=15;y++)for(let x=7;x<=15;x++)if(PAGE.home.rules.allowed(T.village,x,y,'ranch'))return [x,y];});
+  const dest=await E(()=>{for(let y=19;y<=27;y++)for(let x=19;x<=27;x++)if(PAGE.home.rules.allowed(T.village,x,y,'ranch'))return [x,y];});
   ok(!!dest,'可找到另一個牧場位置');
   if(dest){
     const [x,y]=dest;
-    await page.mouse.click(512+(x-y)*22*1.55,336+((x+y-22)*13-Math.max(0,await E(([x,y])=>T.village.cells[y*24+x][0],dest))*8)*1.55);
+    await page.mouse.click(512+(x-y)*22*1.55,336+((x+y-34)*13-Math.max(0,await E(([x,y])=>T.village.cells[y*TOWN_N+x][0],dest))*8)*1.55);
     await tap('.confirm');
     ok(await E(([x,y])=>T.village.sites.ranch[0]===x&&T.village.sites.ranch[1]===y&&T.signs.ranch.name==='我的花園',dest),'真實按鈕搬遷後保留招牌');
-    await tap('.undo');ok(await E(()=>T.village.sites.ranch[0]===5),'復原搬遷');
+    await tap('.undo');ok(await E(()=>T.village.sites.ranch[0]===17),'復原搬遷');
   }
   await tap('.tools');await H.look('工具');await tap('.pick-road');
-  await H.drag([[512+22*5*1.55,336+13*3*1.55],[512+22*6*1.55,336+13*4*1.55]]);
+  await H.drag([[512+22*5*1.55,336+13*5*1.55],[512+22*6*1.55,336+13*6*1.55]]);
   const cells=()=>E(()=>JSON.stringify(T.village.cells));
   const after=await cells();await tap('.undo');ok(await cells()!==after,'復原道路');await tap('.redo');ok(await cells()===after,'重做道路');
-  await tap('.tools');await tap('.pick-label');await page.mouse.click(512+22*5*1.55,336+13*3*1.55);
+  await tap('.tools');await tap('.pick-label');await page.mouse.click(512+22*5*1.55,336+13*5*1.55);
   await page.locator('.vl-edit input').fill('草莓路');await tap('.apply');
-  ok(await E(()=>!!$('.vl-marker')&&T.signs['road-255']?.name==='草莓路'),'路牌');
+  ok(await E(()=>!!$('.vl-marker')&&T.signs['road-634']?.name==='草莓路'),'路牌');
   await tap('.fit');
   await page.reload();await page.waitForSelector('.vl-name');
   await E(z=>{T.zy=z;ZY_ON=!!z;KIT.fast=20;go('home');},H.zy);
@@ -121,6 +121,6 @@ module.exports = async (page,ok,H)=>{
   await E(()=>history.replaceState(null,'','#town'));
   await page.reload();
   ok(await E(()=>KIT.page==='town'&&!!$('.tst')&& $('.tbt').title==='我的花園'
-    && T.village.sites.town.join(',')==='19,11,0'&&T.town.done.move===2),'從 #town 開啟幫忙並保留舊位置、招牌名稱和完成紀錄');
-  ok(await E(()=>{const d=T.day;delete T.village;delete T.signs;saveNow();loadT();return T.day===d&&T.village.cells.length===576&&Places.name('town')==='一起來幫忙';}),'舊存檔補預設值');
+    && T.village.sites.town.join(',')==='31,23,0'&&T.town.done.move===2),'從 #town 開啟幫忙並保留舊位置、招牌名稱和完成紀錄');
+  ok(await E(()=>{const d=T.day;delete T.village;delete T.signs;saveNow();loadT();return T.day===d&&T.village.cells.length===TOWN_N**2&&Places.name('town')==='一起來幫忙';}),'舊存檔補預設值');
 };

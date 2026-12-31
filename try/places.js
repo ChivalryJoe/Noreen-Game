@@ -1,4 +1,6 @@
 'use strict';
+// 小鎮地圖每邊幾格。要再放大：改這裡，並在 home.js 補一次舊存檔搬家。
+const TOWN_N = 36;
 // 場所代號固定，名稱與招牌屬於玩家。
 const Places = (() => {
   const defs = {

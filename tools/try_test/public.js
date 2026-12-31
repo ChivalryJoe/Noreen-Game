@@ -10,7 +10,7 @@ module.exports = async (page, ok, H) => {
     count:Object.keys(TownPublic.sites).length, version:T.v
   }));
   ok(initial.scene, '3D 小鎮可渲染');
-  ok(initial.sites.length===initial.count&&initial.count===12,'預設地圖有 12 處公共設施');
+  ok(initial.count===12&&initial.sites.length===17,'預設地圖有 12 處公共設施和 5 個公車站牌');
   ok(initial.version===1,'試玩存檔版號相容');
 
   for (const [id,steps] of Object.entries({

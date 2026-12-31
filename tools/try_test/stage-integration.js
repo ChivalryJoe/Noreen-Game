@@ -13,13 +13,13 @@ module.exports = async (page, ok, H) => {
       fields: !!PAGE.farm.meadow && !!PAGE.ranch.meadow,
     };
   });
-  ok(coverage.publicSites === 12 && coverage.commerce === 5 && coverage.routes && coverage.fields, JSON.stringify(coverage));
+  ok(coverage.publicSites === 17 && coverage.commerce === 5 && coverage.routes && coverage.fields, JSON.stringify(coverage));
   ok(await E(() => {
     const live = T.village;
     try {
-      const legacy = PAGE.home.rules.initial(true);
-      legacy.cells[255] = [0, 'road', 'road-255'];
-      legacy.sites.town = [19, 11, 0];
+      const legacy = PAGE.home.rules.initial();
+      legacy.cells[634] = [0, 'road', 'road-634'];
+      legacy.sites.town = [31, 23, 0];
       const before = JSON.stringify(legacy);
       T.village = legacy;
       PAGE.home.init();

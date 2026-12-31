@@ -4,7 +4,7 @@ module.exports = async (page, ok, H) => {
     const port = sites.find(s => s.k === 'port'), home = sites.find(s => s.k === 'eelhome');
     const connected = point => Meadow.route([30, 18], point, pass).len < .3;
     const coastWalk = m.cells.flatMap(([_, k], i) => {
-      const p = [2 * Math.floor(i / 24), 2 * (i % 24)];
+      const p = [2 * Math.floor(i / TOWN_N), 2 * (i % TOWN_N)];
       return port && ['stone', 'bridge'].includes(k) && Math.hypot(p[0] - port.x, p[1] - port.z) < 8 ? [p] : [];
     });
     return { home: !!home && connected(home.entry), port: !!port && connected(port.entry),

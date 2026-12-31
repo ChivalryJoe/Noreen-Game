@@ -2,48 +2,88 @@
 // 試玩小鎮。畫面位置由格子投影，搬家只改建築座標。
 (() => {
   // 舊存檔的 town 招牌與座標留著，地圖和搬家只認現有建築。
-  const N=24, keys=Places.ids.slice(1).filter(k=>k!=='town'), idx=(a,b)=>a+b*N;
+  // 地圖是 N×N 格。2026-12-31 以前是 24 格：舊地圖原樣放在右下角（靠海），新土地長在另外兩邊。
+  const N=TOWN_N, OLD=24, GROW=N-OLD, keys=Places.ids.slice(1).filter(k=>k!=='town'), idx=(a,b)=>a+b*N;
   const tools={label:'立路牌',pan:'看地圖',up:'升高',down:'降低',flat:'平地',water:'挖水池',road:'泥土路',stone:'石板路',wood:'木棧道',bridge:'小橋',tree:'樹木',flower:'花圃',fence:'圍欄',lamp:'路燈',seat:'長椅',clear:'收起'};
   const season=()=>Math.floor((T.day-1)/28)%4;
   const clone=v=>JSON.parse(JSON.stringify(v));
-  function initial(legacy=false){
+  const river=(a,b)=>Math.abs(a-b-Math.round(1.7*Math.sin((a+b)/4)))<=1;
+  function initial24(legacy=false){
     const sites={ranch:[5,13,0],farm:[11,19,0],clinic:[13,5,0]}, cells=[];
-    for(let b=0;b<N;b++) for(let a=0;a<N;a++){
-      const n=a+b,d=a-b,sea=n>37+Math.sin(d/2)*1.6,river=Math.abs(d-Math.round(1.7*Math.sin(n/4)))<=1;
+    for(let b=0;b<OLD;b++) for(let a=0;a<OLD;a++){
+      const n=a+b,d=a-b,sea=n>37+Math.sin(d/2)*1.6,wet=river(a,b);
       const rd=(Math.abs(n-24)<=1&&Math.abs(d)<=9)||(Math.abs(Math.abs(d)-8)<=1&&n>=18&&n<=31);
-      const h=sea||river?-1:n<9?2:n<14?1:0;
-      const k=sea?'sea':rd?(river?'bridge':'road'):river?'':((a*71+b*17)%11<(n<14?6:1)?'tree':(a*37+b*19)%13===1?'flower':'');
+      const h=sea||wet?-1:n<9?2:n<14?1:0;
+      const k=sea?'sea':rd?(wet?'bridge':'road'):wet?'':((a*71+b*17)%11<(n<14?6:1)?'tree':(a*37+b*19)%13===1?'flower':'');
       cells.push([h,k]);
     }
-    for(const [x,y] of [...Object.values(sites),[19,11]])for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)cells[idx(i,j)]=[0,''];
+    for(const [x,y] of [...Object.values(sites),[19,11]])for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)cells[i+j*OLD]=[0,''];
     const map={sites,cells};
-    if(!legacy)extendRoads(map);
+    if(!legacy)pave(map,OLD,streets24);
     return map;
   }
-  function extendRoads(map){
-    const streets=[
-      ['wood',[9,17],[3,17],[3,6]],
-      ['road',[7,15],[7,12]],
-      ['road',[10,17],[13,17],[13,21],[12,21]],
-      ['stone',[13,17],[20,17],[20,12],[19,12],[19,8],[15,8]],
-      ['stone',[15,8],[15,5],[18,5],[18,4]]
-    ];
+  const streets24=[
+    ['wood',[9,17],[3,17],[3,6]],
+    ['road',[7,15],[7,12]],
+    ['road',[10,17],[13,17],[13,21],[12,21]],
+    ['stone',[13,17],[20,17],[20,12],[19,12],[19,8],[15,8]],
+    ['stone',[15,8],[15,5],[18,5],[18,4]]
+  ];
+  // 新土地的路：上面一條通商店街和公園，左邊一條通森林和住宅區，再各接回舊鎮。
+  const streets=[
+    ['stone',[14,29],[5,29],[5,3]],
+    ['wood',[14,18],[5,18]],
+    ['road',[6,3],[31,3]],
+    ['road',[27,4],[27,16]]
+  ];
+  // mine：這一格可不可以動。舊存檔裡孩子排過的格子都不動。
+  function pave(map,M,streets,mine=()=>true){
     for(const [type,...points] of streets)for(let i=1;i<points.length;i++){
       const [x,y]=points[i-1], [u,v]=points[i], length=Math.abs(u-x)+Math.abs(v-y);
       for(let step=0;step<=length;step++){
         const a=x+Math.sign(u-x)*step,b=y+Math.sign(v-y)*step;
-        const entry=map.cells[idx(a,b)];
-        if(entry[1]==='sea'||keys.some(k=>Math.abs(map.sites[k][0]-a)<=1&&Math.abs(map.sites[k][1]-b)<=1))continue;
+        const entry=map.cells[a+b*M];
+        if(!mine(a,b)||entry[1]==='sea'||keys.some(k=>Math.abs(map.sites[k][0]-a)<=1&&Math.abs(map.sites[k][1]-b)<=1))continue;
         entry[1]=entry[0]<0?'bridge':type;
       }
     }
   }
+  function enlarge(old,fresh=false){
+    const cells=[], sites={}, mine=(a,b)=>fresh||a<GROW||b<GROW;
+    for(let b=0;b<N;b++)for(let a=0;a<N;a++){
+      const u=a-GROW,v=b-GROW;
+      if(u>=0&&v>=0){cells.push([...old.cells[u+v*OLD]]);continue;}
+      // 從舊地圖的邊緣慢慢降成平地，河往上游延伸。
+      const edge=clamp(old.cells[Math.max(u,0)+Math.max(v,0)*OLD][0],0,2), far=Math.max(-u,-v), wet=river(u,v);
+      // 森林多種樹；街道和住宅區留空，房子才放得下、看得到。
+      const forest=Math.hypot(a-13,b-5)<6, street=a<10&&b>10||b<13&&a>20, seed=(a*71+b*17)%11;
+      cells.push([wet?-1:far<3?edge:far<5?Math.min(edge,1):0, wet||street?'':seed<(forest?4:1)?'tree':(a*37+b*19)%13===1?'flower':'']);
+    }
+    for(const k in old.sites)sites[k]=[old.sites[k][0]+GROW,old.sites[k][1]+GROW,...old.sites[k].slice(2)];
+    const map={...old,sites,cells};
+    pave(map,N,streets,mine);
+    return map;
+  }
+  const initial=()=>enlarge(initial24(),true);
+  // 舊存檔搬到大地圖：路牌的編號、招牌、傳送洞跟著平移。搬之前的樣子留在 T.village24。
+  function moveIn(){
+    const old=T.village, signs=T.signs||{}, moved={}, spot=/^(road|stone|wood|bridge|flower|tree|seat)-(\d+)$/;
+    const rename=k=>k.replace(spot,(_,kind,i)=>kind+'-'+idx(i%OLD+GROW,Math.floor(i/OLD)+GROW));
+    T.village24=clone({village:old,signs:T.signs,holes:T.gw?.holes});
+    T.village=enlarge(old);
+    for(const cell of T.village.cells)if(cell[2])cell[2]=rename(cell[2]);
+    for(const k in signs)moved[rename(k)]=signs[k];
+    if(T.signs)T.signs=moved;
+    if(T.gw?.holes)for(const c in T.gw.holes)T.gw.holes[c]=T.gw.holes[c].map(v=>v+GROW*2);
+  }
   function init(){
     if(!T.village){T.village=initial();return;}
-    const old=initial(true), {cells,sites}=T.village;
+    if(T.village.cells.length!==OLD*OLD)return;
+    const old=initial24(true), {cells,sites}=T.village;
     // 只有原始地圖可以直接加路，已搬家、整地或設路牌的地圖照原存檔載入。
-    if(cells.length===old.cells.length&&cells.every(([h,k,sign],i)=>!sign&&h===old.cells[i][0]&&k===old.cells[i][1])
-      &&keys.every(k=>sites[k]?.join()===old.sites[k].join()))extendRoads(T.village);
+    if(cells.every(([h,k,sign],i)=>!sign&&h===old.cells[i][0]&&k===old.cells[i][1])
+      &&keys.every(k=>sites[k]?.join()===old.sites[k].join()))pave(T.village,OLD,streets24);
+    moveIn();
   }
   function allowed(map,x,y,moving){
     if(x<1||x>=N-1||y<1||y>=N-1)return false;
@@ -120,8 +160,8 @@
     ['商店和海邊',['shop','factory','bank','cafe','museum','port','bay','gearworks']],
     ['公共設施',Object.keys(TownPublic.sites)]
   ].map(([t,ids])=>[t,ids.filter(k=>Meadow.siteName(k))]);
-  function drawer(sc,trigger,pick){
-    const box=el('<div class="vl-drawer"><aside aria-label="選地點"><button class="bt w shut" type="button" aria-label="收起">'+ICN.x+'</button>'+places().map(([t,ids])=>'<h3>'+zh(t)+'</h3>'+
+  function drawer(sc,trigger,pick,title='選地點'){
+    const box=el('<div class="vl-drawer"><aside aria-label="'+title+'"><button class="bt w shut" type="button" aria-label="收起">'+ICN.x+'</button>'+(title==='選地點'?'':'<h2>'+zh(title)+'</h2>')+places().map(([t,ids])=>'<h3>'+zh(t)+'</h3>'+
       ids.map(k=>'<button class="bt w" type="button" data-place="'+k+'">'+zh(Meadow.siteName(k))+'</button>').join('')).join('')+'</aside></div>',sc);
     trigger.setAttribute('aria-expanded','true');SND.pop();
     box.addEventListener('click',e=>{
@@ -139,7 +179,8 @@
     function explore(on){
       if(!on&&meadow){meadow.dispose();meadow=null;}
       if(on&&!meadow&&typeof Meadow!=='undefined'){
-        meadow=Meadow.attach(sc,map,season(),landmarks,select);
+        meadow=Meadow.attach(sc,map,season(),landmarks,select,
+          ride=>drawer(sc,$v('.vl-menu'),ride,'要坐公車去哪裡？'));
         if(!meadow)Meadow.lifeAt(new Date());
       }
       sc.classList.toggle('roaming',!!meadow);sc.classList.toggle('editing',!on);
@@ -171,8 +212,9 @@
       });
       for(const [id,b] of landmarks)if(!active.has(id)){landmarks.delete(id);b.remove();}
     }
-    let map=T.village, z=1, cx=512,cy=382, tool='',pending=null,history=null,last=null;
-    const pos=(x,y)=>[cx+(x-y)*22*z,cy+((x+y-22)*13-Math.max(0,map.cells[idx(x,y)][0])*8)*z];
+    const FIT=OLD/N;      // 全景的縮放：整張地圖剛好放得下
+    let map=T.village, z=FIT, cx=512,cy=382, tool='',pending=null,history=null,last=null;
+    const pos=(x,y)=>[cx+(x-y)*22*z,cy+((x+y-N+2)*13-Math.max(0,map.cells[idx(x,y)][0])*8)*z];
     function find(x,y) {
       for(let j=N-1;j>=0;j--)for(let i=N-1;i>=0;i--){
         const [a,b]=pos(i,j);
@@ -252,7 +294,7 @@
     function action(label,key,fn,style='w'){
       const b=el(btn(label,style+' '+key),dock);tap(b,fn);return b;
     }
-    function select(k){tool=k;pending=null;explore(!tool);if(tool&&z===1){z=1.55;cy=336;}controls();paint();}
+    function select(k){tool=k;pending=null;explore(!tool);if(tool&&z===FIT){z=1.55;cy=336;}controls();paint();}
     function controls(){
       dock.innerHTML='';
       if(!tool){
@@ -280,8 +322,8 @@
       const b=sites[k]=el('<button class="hm-b vl-site" data-p="'+k+'"></button>',$v('.vl-sites'));
       tap(b,()=>{if(!tool){SND.ok();Places.visit(k);}});
     }
-    const zoom=q=>{z=clamp(q,1,3);if(z===1){cx=512;cy=382;}paint();};
-    tap($v('.more'),()=>meadow?meadow.zoom(.8):zoom(z+.5));tap($v('.less'),()=>meadow?meadow.zoom(1.25):zoom(z-.5));tap($v('.fit'),()=>meadow?meadow.zoom(0):zoom(1));
+    const zoom=q=>{z=clamp(q,FIT,3);if(z===FIT){cx=512;cy=382;}paint();};
+    tap($v('.more'),()=>meadow?meadow.zoom(.8):zoom(z+.5));tap($v('.less'),()=>meadow?meadow.zoom(1.25):zoom(z-.5));tap($v('.fit'),()=>meadow?meadow.zoom(0):zoom(FIT));
     tap($v('.vl-name'),()=>Places.edit('home',labels));
     tap($v('.vl-find'),()=>directory(labels,select));
     const eelSwitch = $v('.vl-eel');
@@ -323,7 +365,7 @@
     }
     drag(canvas,{
       down(x,y){last=null;history={old:clone(map),seen:new Set()};if(tool&&tool!=='pan')stroke(x,y);},
-      move(x,y,dx,dy){if(!tool||tool==='pan'){cx=clamp(cx+dx,512-480*z,512+480*z);cy=clamp(cy+dy,382-300*z,382+300*z);paint();}else stroke(x,y);},
+      move(x,y,dx,dy){if(!tool||tool==='pan'){cx=clamp(cx+dx,512-20*N*z,512+20*N*z);cy=clamp(cy+dy,382-12.5*N*z,382+12.5*N*z);paint();}else stroke(x,y);},
       up(x,y,mv,e){
         if(e.type==='pointercancel'){map=T.village=history.old;pending=null;controls();paint();}
         else if(tool==='label'&&mv<10&&find(x,y))editMarker(find(x,y));
@@ -334,5 +376,5 @@
     });
     explore(true);labels();
   }
-  PAGE.home={day:Estate.day,t:'小鎮試玩',init(){init();TownPublic.init();TownResidents.init();},open,rules:{keys,initial,allowed,change,season,walk}};
+  PAGE.home={day:Estate.day,t:'小鎮試玩',init(){init();TownPublic.init();TownResidents.init();},open,rules:{keys,initial,initial24,allowed,change,season,walk}};
 })();
