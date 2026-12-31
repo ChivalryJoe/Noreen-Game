@@ -11,7 +11,7 @@ const HB_AT = { 虱目魚: 'fish', 蚵仔: 'oyster', 蝦: 'shrimp', 海帶: 'kel
 const HB_DO = {
   cold: { kind: 'gate', ic: '🚰', lab: '加深水', title: '🥶 寒流來了', say: '寒流來了!虱目魚怕冷,要把魚塭的水加深。把水閘往上拉,放水進來' },
   hot: { kind: 'spin', ic: '🌀', lab: '開水車', title: '🥵 悶熱的下午', say: '夏天下午悶熱,水裡的氧氣不夠。用手指畫圈圈轉水車,把空氣打進水裡' },
-  ty: { kind: 'pull', ic: '🪢', lab: '收海帶繩', title: '🌀 颱風要來了', say: '颱風要來了,先把海帶繩收起來,不然會被大浪打壞。把繩子一把一把往下拉' },
+  ty: { kind: 'pull', ic: '🪢', lab: '固定繩子', title: '🌀 颱風要來了', say: '颱風要來了,先把海上的繩子固定好,減少大浪的衝擊。把繩子一把一把往下拉緊' },
   water: { kind: 'gate', ic: '💧', lab: '看水色', title: '💧 水色不對' },
   bar: { kind: 'rub', ic: '🧹', lab: '清藤壺', title: '🧹 清藤壺', say: '蚵殼外面長[ㄓㄤˇ]了藤壺。拿刷子來回刷,把藤壺清掉,蚵仔才長得好' },
   rope: { kind: 'plant', ic: '🧵', lab: '分苗上繩', title: '🧵 分苗上繩', say: '把小小的海帶苗,一株一株拖到繩子上夾好' },
