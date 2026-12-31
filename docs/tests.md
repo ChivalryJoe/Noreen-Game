@@ -42,6 +42,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 | `node tools/emo_art.js [代號或檔名]` | 重畫全遊戲 Emoji 換的圖（`img/emo/`）並重做 `emolist.js`（`--list` 只重做對照表，`--sheet x.png` 排總表），要有 playwright 和 Pillow。圖的程式在 `tools/emo_art/` |
 | `node tools/web.mjs <網址> [關鍵字]` | 查網頁的工具（第 13 節「查資料、開網頁」）。改了它就跑 `node tools/web.mjs selftest`，不連網路 |
 | `node tools/zy_dict.mjs 字或詞` | 查讀音：教育部辭典加 3 份公開資料，和遊戲現在標的注音。`--missing` 列出全遊戲沒有注音的字。資料在 `.scratch/`，第一次會下載 |
+| `node tools/sfx_test.js` | 真實音效(`audio/sfx/`)放得出來、關聲音會停、載不到改放合成音。改了 `uikit.js` 的 `sfx` 或換音檔就跑,要有 playwright。剪音檔用 `node tools/mp3_cut.js` |
 | `node tools/emo_test.js` | 遊戲檔裡的 Emoji 都有圖、對照表指到的圖都在、沒有多的圖。用了新的 Emoji 或改了 `img/emo/` 就跑（`-v` 列出不換的） |
 
 - 改了關卡、塔、害蟲的數值：跑整章實戰驗證 `gd_campaign.js`，再用 `gd_bal.js` 看數值有沒有偏掉。

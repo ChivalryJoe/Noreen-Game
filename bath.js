@@ -38,7 +38,7 @@ FURN.bath = [['toilet_closed', ...BATH_POS.toilet], ['towel_a_fold', ...BATH_POS
 const BATH_W = 150, BATH_CLIP = 100, BATH_NEED = 600;   // 鰻的寬度(高 270)、在浴缸裡切掉的下半截、每一面要搓的距離
 
 function bathRoom(from) {
-  const sc = screen('bg-home', bathHTML(), bathBg()), H = habitOf(), $ = id => sc.querySelector('#' + id);
+  sfxLoad('flush'); const sc = screen('bg-home', bathHTML(), bathBg()), H = habitOf(), $ = id => sc.querySelector('#' + id);
   placeDecor(sc, 'bath', false);
   const st = { mode: 'room', side: { a: -1, b: 1 }, rub: null, wrapped: {}, pend: null };   // mode:room、tub、rinse、towel、toilet、hand;side:1 頭朝右,-1 朝左
   const E = k => $('e' + k), F = k => E(k).querySelector('.flip'), name = k => S.eels[k].name, eelKey = k => k === 'a' ? 'eelA' : 'eelB';

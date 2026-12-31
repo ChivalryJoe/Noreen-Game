@@ -132,6 +132,21 @@ function explainSkip() { stopVoice(); explainEnd(); }
 // 開場、按提示都用這個:先鎖住,fn 裡念說明,念完 + 0.5 秒再開始
 function explainRun(fn) { FRZ.est = 0; explainBegin(); try { return fn(); } finally { explainWait(); } }
 addEventListener('keydown', e => { if (FRZ.on && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+/* 真實錄音(audio/sfx/,出處在那裡的 README)。env = [[第幾秒, 音量], …],最後一點淡出;載不到或慢了 0.6 秒就改放合成音 alt */
+const SFX_GET = {}, SFX_BUF = {}, SFX_ON = new Set();
+const sfxLoad = k => SFX_GET[k] = SFX_GET[k] || fetch(`audio/sfx/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => { delete SFX_GET[k]; return null; });
+const sfxBuf = k => SFX_BUF[k] = SFX_BUF[k] || sfxLoad(k).then(b => b ? new Promise(ok => AC.decodeAudioData(b, ok, () => ok(null))) : delete SFX_BUF[k] && null);
+function sfx(k, env, alt) {
+  if (MUTE) return; tone(1, .01, 'sine', 0, 1e-4); let done = !AC; if (done) return;
+  const go = b => {
+    if (done) return; done = true; if (MUTE) return; if (!b) return alt && alt();
+    const t = AC.currentTime, s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.setValueAtTime(env[0][1], t);
+    env.forEach(([at, v]) => g.gain.linearRampToValueAtTime(v, t + at)); s.connect(g); g.connect(TONE_OUT); s.start(t); s.stop(t + env[env.length - 1][0]);
+    SFX_ON.add(s); s.onended = () => SFX_ON.delete(s);
+  };
+  setTimeout(go, 600); sfxBuf(k).then(go);
+}
+const sfxStop = () => { SFX_ON.forEach(s => s.stop()); SFX_ON.clear(); };
 const SND = {
   eel: () => { tone(300, .12, 'sine', 0); tone(450, .12, 'sine', .12); tone(380, .15, 'sine', .24); },
   crab: () => [0, .1, .2].forEach(a => tone(1200, .05, 'square', a, .06)),
@@ -143,7 +158,7 @@ const SND = {
   soft: () => { tone(330, .2, 'sine'); tone(262, .25, 'sine', .15); },
   pop: () => tone(800, .07, 'sine'),
   shy: () => { tone(900, .06, 'sine', 0); tone(1250, .08, 'sine', .07); tone(1000, .09, 'sine', .15); tone(1500, .12, 'sine', .62); tone(1800, .1, 'sine', .72); },   // 縮進去「咻」,探出頭「噗啾」
-  flush: () => { hiss(1.1, 0, .11, 1300, 480, .8, .1); for (let i = 0; i < 8; i++) { const f = 270 - i * 20; tone(f, .13, 'sine', .45 + i * .15, .16, f * 1.9); } },   // 沖馬桶:咕嚕咕嚕
+  flush: () => sfx('flush', [[0, .9], [2.6, .9], [3.9, 0]], () => { hiss(1.1, 0, .11, 1300, 480, .8, .1); for (let i = 0; i < 8; i++) { const f = 270 - i * 20; tone(f, .13, 'sine', .45 + i * .15, .16, f * 1.9); } }),   // 沖馬桶:真的沖水聲;備援是咕嚕咕嚕
   bad: () => { tone(500, .15, 'triangle'); tone(420, .2, 'triangle', .12); }
 };
 

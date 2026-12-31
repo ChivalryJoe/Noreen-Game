@@ -154,7 +154,7 @@ async function downloadVoices(onProgress) {
     n = Math.min(idx.length, i + 6); onProgress && onProgress(n, idx.length);
   }
 }
-function setMute(on) { MUTE = !!on; if (MUTE) stopVoice(); }
+function setMute(on) { MUTE = !!on; if (MUTE) { stopVoice(); if (typeof sfxStop === 'function') sfxStop(); } }
 // 對話中的說話者 → 聲音代號(鰻的名字由玩家取,依目前存檔判斷)
 function voiceKeyFor(name) {
   const n = cleanSpeech(name);

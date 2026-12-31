@@ -20,6 +20,14 @@ run('diary', async ({ open, ok, wait }) => {
     t.add = [{ src: 'wallet', n: 10, c: 'twd' }, { src: 'bank', n: 20, c: 'twd' }, { src: 'wallet', n: 5, c: 'twd' }]; t.help = [{ k: 'bed', n: 50, free: 0 }, { k: 'bank', n: 30, free: 0 }];
     const p = diaryMake(t), J = JSON.stringify, bad = [J(p.route) === '["sanxia","daxi"]', J(p.met) === '["mochi","dot"]', J(p.cards) === '["mine_sanxia"]', J(p.ate) === '["金牛角"]', J(p.buy) === '["背包","藍染手帕","盆栽"]', J(p.plant) === '["bulbul"]', J(p.spent.car) === '[7,0]', J(p.spent.buy) === '[35,0]', J(p.spent.plant) === '[0,30]', J(p.add) === '{"wallet":[15,0],"bank":[20,0]}', p.fam[0].k === 'bed' && p.bank === 30, p.want.length === 1 && p.want[0].need === 0, p.fx > 0, diaryMake(t) === p && S.trips.length === 1, diaryMake(mk([])) === null].map((v, i) => v ? 0 : i + 1).filter(Boolean); delete S.cards.mine_sanxia; return bad.length ? bad : true;
   });
+  await test('日記:景點成就只寫在第一次拿到的那趟;同一天兩趟、跨日、沒有日期的舊存檔都對', () => {
+    wipe(); S.feat = { sanxia: '2026-03-05', npm: '2026-03-06', daxi: '2026-04-01' }; S.trips = [];
+    const tr = (id, d0, d1, route) => { const p = diaryMake(mk(route)); Object.assign(p, { id, d0, d1 }); return p; };
+    const a = tr('F1', '2026-03-05', '2026-03-05', ['npm', 'daxi']), b = tr('F2', '2026-03-05', '2026-03-06', ['sanxia', 'npm']), c = tr('F3', '2026-03-05', '2026-03-06', ['sanxia', 'yingge']), J = JSON.stringify;
+    const r = [dyFeats(a), dyFeats(b), dyFeats(c)]; if (J(r) !== '[[],["sanxia","npm"],[]]') return r;
+    diaryShow('F2'); if (!txt().includes('拿到的景點成就') || !txt().includes(FEATS.sanxia.t)) return 'F2 沒寫'; diaryShow('F3'); if (txt().includes('拿到的景點成就')) return 'F3 多寫了';
+    S.feat = null; return !dyFeats(b).length;
+  });
   await test('評分:平均、次數、改分數不重複算、短評最多 3 個、清掉、亂填不收', () => {
     wipe(); const a = diaryMake(mk(['sanxia', 'daxi'])).id, b = diaryMake(mk(['sanxia'])).id; if (rateOf('sanxia') || rateTxt('sanxia')) return 1;
     rateSet(a, 'sanxia', 5, [0, 1, 2, 3]); rateSet(b, 'sanxia', 4, [0]); if (rateTxt('sanxia') !== '我的評分 ★ 4.5(2 次)' || S.rate.sanxia.tag[0] !== 2 || S.rate.sanxia.tag[3]) return S.rate;

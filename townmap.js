@@ -295,11 +295,15 @@ function tmLvShow(lv, next) {
   say('小鎮升到' + lv + '級了!', 'guide');
 }
 function tmFestShow(F, next) {
-  const m = document.getElementById('tmap'); if (m) m.classList.add('fest'); tmFireworks();
+  const m = document.getElementById('tmap'); if (m) m.classList.add('fest'); tmFireworks(true);
   setTimeout(() => { overlay('🎆 ' + F.n, `<div style="text-align:center">${tmResidents(townData()).map(r => face(r, 70)).join(' ')}</div><div class="row">${zh(F.say)}</div><div class="row">${zh(`得到 ${F.net} 元和 5 份建材!今天整天,小鎮都會掛著彩帶。`)}</div>`, next, '好開心'); say(F.say, 'guide'); }, 1500);
 }
-function tmFireworks() {
-  for (let i = 0; i < 7; i++) setTimeout(() => { if (!document.getElementById('tmap')) return; tone(300 + i * 90, .25, 'triangle', 0, .08); burst(180 + Math.random() * 660, 200 + Math.random() * 160, ['🎉', '✨', '⭐', '🎊']); }, i * 220);
+// big = 慶典:壓軸煙火加遠遠的煙火,說話時變小聲,最後是遠處的掌聲;不給 = 落成,只放一小段
+function tmFireworks(big) {
+  const alt = () => { for (let i = 0; i < 7; i++) tone(300 + i * 90, .25, 'triangle', i * .22, .08); };
+  if (big) { sfx('fireworks', [[0, .9], [1.5, .9], [2.3, .4], [4.8, .4], [6.5, 3], [10, 3], [11.4, 0]], alt); sfx('fireworks-far', [[0, .35], [1.5, .35], [2.3, .15], [5.8, 0]]); }
+  else sfx('fireworks', [[0, .8], [1.8, .8], [2.8, 0]], alt);
+  for (let i = 0; i < 7; i++) setTimeout(() => { if (!document.getElementById('tmap')) return; burst(180 + Math.random() * 660, 200 + Math.random() * 160, ['🎉', '✨', '⭐', '🎊']); }, i * 220);
 }
 const TM_HELP = '到各個房子收集材料,交給佈告欄上的居民,就會得到錢、建材和小鎮發展點數。用它們升級房子、擺放裝飾,小鎮會一天比一天熱鬧。訂單不喜歡可以免費換,沒做完也沒關係。';
 
@@ -465,7 +469,7 @@ function townMap(z, opt = {}) {
   backBtn(sc, () => home());
   if (X) put(sc, btn('回到 3D 小鎮', 12, 84, () => town(), 'bk'));
   const ib = put(sc, btn('❓ 說明', 0, 64, () => { const x = sc.appendChild(Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;z-index:20', onclick: () => x.remove() })); x.appendChild(Object.assign(document.createElement('div'), { className: 'say tinfo', innerHTML: zh(TM_HELP) })); }, 'bk')); ib.style.left = 'auto'; ib.style.right = '14px';
-  cleanup = () => { clearInterval(walk); TMQ = []; };
+  cleanup = () => { clearInterval(walk); TMQ = []; sfxStop(); }; ['fireworks', 'fireworks-far'].forEach(sfxLoad);
   refresh(); sup();
   if (busy) {      // 當場落成:2 秒施工,再放煙火
     for (let i = 0; i < 5; i++) setTimeout(() => { if (sc.isConnected) tone(i % 2 ? 420 : 300, .08, 'square', 0, .05); }, 150 + i * 360);

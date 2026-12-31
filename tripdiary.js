@@ -55,6 +55,9 @@ const dyTrip = p => { const v = Object.values(p.star).map(x => x[0]); return v.l
 /** 最喜歡的一站:自己選的;沒選時,最高分只有一站就先幫忙選 */
 function dyFav(p) { if (p.fav) return p.fav; const m = Math.max(0, ...Object.values(p.star).map(x => x[0])), t = Object.keys(p.star).filter(i => p.star[i][0] === m); return t.length === 1 ? t[0] : null; }
 
+/** 這一趟第一次拿到的景點成就 → [景點 id]。只有 S.feat 記得日期;同一天兩趟都去過就算比較早的那趟 */
+const dyFeats = p => p.route.filter(id => FEATS[id] && (S.trips || []).find(q => q.route.includes(id) && (S.feat || {})[id] >= q.d0 && S.feat[id] <= q.d1) === p);
+
 /* ---------- 護照 ---------- */
 const PP_TW = '基隆市 台北市 新北市 桃園市 新竹市 新竹縣 苗栗縣 台中市 彰化縣 南投縣 雲林縣 嘉義市 嘉義縣 台南市 高雄市 屏東縣 宜蘭縣 花蓮縣 台東縣 澎湖縣 金門縣 連江縣'.split(' ');
 const PP_JP = { 北海道: '北海道', 東北地方: '青森縣 岩手縣 宮城縣 秋田縣 山形縣 福島縣', 關東地方: '茨城縣 栃木縣 群馬縣 埼玉縣 千葉縣 東京都 神奈川縣', 中部地方: '新潟縣 富山縣 石川縣 福井縣 山梨縣 長野縣 岐阜縣 靜岡縣 愛知縣', 近畿地方: '三重縣 滋賀縣 京都府 大阪府 兵庫縣 奈良縣 和歌山縣', 中國地方: '鳥取縣 島根縣 岡山縣 廣島縣 山口縣', 四國地方: '德島縣 香川縣 愛媛縣 高知縣', 九州地方: '福岡縣 佐賀縣 長崎縣 熊本縣 大分縣 宮崎縣 鹿兒島縣', 沖繩: '沖繩縣' };
@@ -121,7 +124,7 @@ function dyBody(p, avg) {
   return `${avg || mood || fav ? `<div class="dy-top">${avg ? `<span>${zh('我的評分')} <b>★ ${avg.toFixed(1)}</b></span>` : ''}${mood ? `<span>${mood[0]} ${zh(mood[1])}</span>` : ''}${fav ? `<span>❤️ ${zh('最喜歡' + locBy(fav).n)}</span>` : ''}</div>` : ''}
     ${dyWords(p)}
     ${T ? row(`跟著${guName(T.g)}去玩。` + (T.n ? `這是第 ${T.n} 次走完${guName(T.g)}的團。` : '') + (T.gift ? `得到「${guName(T.g)}的導遊旗」,可以放在家裡。` : '') + (T.pal ? `你們變成朋友了!` : '')) : ''}
-    ${dySec('遇到的朋友', dyF(p.met))}${dySec('明信片', dyPics(p.cards.filter(k => S.cards[k] && S.cards[k].svg).slice(0, 12).map(k => dyPic(`<svg viewBox="0 0 600 400" width="150" height="100" class="frame" data-sa="0">${S.cards[k].svg}</svg>`, S.cards[k].t))))}
+    ${dySec('拿到的景點成就', dyFeats(p).map(id => row(`🏆 ${FEATS[id].t}(${locBy(id).n})`)).join(''))}${dySec('遇到的朋友', dyF(p.met))}${dySec('明信片', dyPics(p.cards.filter(k => S.cards[k] && S.cards[k].svg).slice(0, 12).map(k => dyPic(`<svg viewBox="0 0 600 400" width="150" height="100" class="frame" data-sa="0">${S.cards[k].svg}</svg>`, S.cards[k].t))))}
     ${dySec('植物卡', dyF(p.plant))}${dySec('吃了什麼', dyPics(p.ate.map(n => dyPic(`<i class="dy-ic">${ico(n)}</i>`, n))))}${dySec('買了什麼', p.buy.length ? row(p.buy.join('、')) : '')}
     ${dySec('預算和花費', `<div class="row tr-r tr-kv"><span>${zh('原本的預算')}</span><b>${zh(dyFmt(p.plan))}</b></div><div class="row tr-r tr-kv"><span>${zh('實際花了')}</span><b>${zh(dyFmt(tot))}</b></div>` + (cats.length ? `<div class="dy-bars">${cats.map(k => `<div><span>${zh(DY_CAT[k])}</span><u><i style="width:${Math.max(3, dyTwd(p.spent[k], p) / max * 100)}%"></i></u><b>${zh(dyFmt(p.spent[k]))}</b></div>`).join('')}</div>` + row(`${DY_CAT[top]}花最多。`) : ''))}
     ${p.add.wallet ? row(`路上從錢包多加了 ${dyFmt(p.add.wallet)}。`) : ''}${p.add.bank ? row(`路上從提款機領了 ${dyFmt(p.add.bank)}。`) : ''}

@@ -11,7 +11,11 @@ label{display:flex;align-items:center;gap:6px;min-height:52px;cursor:pointer}inp
 #out{width:100%;min-height:96px;font:inherit;padding:10px;border:2px solid #e2d6b8;border-radius:12px;margin:8px 0}
 </style>
 <h1>互動音效試聽（第二輪）</h1><p>煙火和拍手都重做了。按「播放」聽，每一種選一個。都不喜歡就選「都不要」，在下面寫想要的感覺。iPad 要先關靜音，用耳機聽低音會比較清楚。</p><p>沖馬桶選好了「咕嚕咕嚕」，已經放進遊戲的浴室。</p>
-<main id="list"></main>
+<h2>真實錄音（已接進遊戲）</h2>
+<div class="v"><span><b>沖馬桶</b><small>只留前面真的在沖的 4 秒，水箱進水剪掉了。</small><audio controls preload="none" src="../../audio/sfx/flush.mp3"></audio></span></div>
+<div class="v"><span><b>煙火 2：壓軸和遠處的掌聲</b><small>小鎮慶典放整段，掌聲在遊戲裡會放大一點；房子落成只放開頭 3 秒。</small><audio controls preload="none" src="../../audio/sfx/fireworks.mp3"></audio></span></div>
+<div class="v"><span><b>遠遠的煙火</b><small>慶典時小聲墊在後面。</small><audio controls preload="none" src="../../audio/sfx/fireworks-far.mp3"></audio></span></div>
+<h2>程式合成（沒有選用，留著比較）</h2><main id="list"></main>
 <h2>我的選擇</h2><textarea id="out" aria-label="我的選擇"></textarea><button id="copy">複製</button> <output id="msg"></output>
 <script>
 /* 全部是程式合成。輸出接法和遊戲 uikit.js 一樣(放大 2 倍、壓縮器);雜音共用一段,ROOM 是回音。選好的才搬進 SND,靜音沿用 MUTE。 */

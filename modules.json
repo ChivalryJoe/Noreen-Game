@@ -2,7 +2,7 @@
   "kit": {
     "zh": "共用底座:注音、語音、伴讀、Emoji 圖、求解器",
     "files": ["zhuyin.js","zhuyin2.js","zhuyin3.js","zhuyin4.js","uikit.js","voice.js","read.js","kidui.js","emolist.js","emoart.js","solverw.js"],
-    "tests": ["tools/emo_test.js"],
+    "tests": ["tools/emo_test.js","tools/sfx_test.js"],
     "also": ["tools/emo_art/","fonts/","img/emo/"],
     "uses": ["adv","data","games","hall","home","port","town"]
   },
