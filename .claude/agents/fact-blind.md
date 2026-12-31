@@ -2,6 +2,7 @@
 name: fact-blind
 description: 盲審一份知識句:只看句子和引文,判斷引文撐不撐得起整句。只有主線程指定份號時才用。
 tools: Bash, Read
+model: opus
 effort: medium
 omitClaudeMd: true
 ---
