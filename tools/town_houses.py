@@ -528,7 +528,152 @@ def burrow():
     end('house_burrow')
 
 
-for make in (cottage, roofgarden, burrow):
+def swirl(x, y, z, big, high, fat, turns, deep, n=9, each=22):
+    """擠奶油：一圈圈往上繞、越上面越小的螺旋。big、fat 是最下面那圈的半徑和粗細。回傳 at(t, up)：第 t 段（0～1）表面上仰角 up 的點。"""
+    def at(t, up, out=1):
+        a, r = pi + 2 * pi * turns * t, fat * (1 - .42 * t) * min(1, .25 + 14 * t) * out
+        q = big * (1 - t) + .2 * t + r * cos(up)
+        return x + q * sin(a), y + high * t + r * sin(up), z + q * cos(a) * deep
+    steps = round(each * turns)
+    points = [at(i / steps, 2 * pi * j / n) for i in range(steps + 1) for j in range(n)]
+    faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(steps) for j in range(n)]
+    solid(points, faces + [tuple(range(n)), tuple(range(steps * n, steps * n + n))], TILES[0], True)
+    return at
+
+
+def lollipop(x, z, color, h=.95):
+    tube(WHITE, [(x, 0, z), (x, h, z)], .045, 6)
+    for c, r, d in ((color, .34, .07), (WHITE, .22, .09), (color, .11, .11)):
+        slab(c, [(x + r * cos(pi * i / 8), h + .2 + r * sin(pi * i / 8)) for i in range(16)], z - d, z + d)
+
+
+def cupcake():
+    """杯子蛋糕屋：摺紋紙杯、一大圈奶油霜、頂上一顆草莓，右邊是陽傘和棒棒糖。"""
+    x, deep, low, top, high = DOOR, .82, 1.62, 1.98, 2.2
+    lathe(STONE, x, 0, 0, [(2.2, 0), (2.2, .1), (2.08, .18)], 32, deep)
+    n = 56      # 一凸一凹的摺紋
+    cup = [(r + (.07 if j % 2 else 0), h, j) for r, h in ((low, .14), (top, high)) for j in range(n)]
+    solid([(x + r * sin(2 * pi * j / n), h, r * deep * cos(2 * pi * j / n)) for r, h, j in cup],
+          [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)] + [tuple(range(n)), tuple(range(n, 2 * n))], 'ffd9a8')
+    with roof():
+        lathe(TILES[3], x, 2.1, 0, [(1.95, 0), (1.95, .3), (1.3, 1.1), (.55, 1.8)], 24, deep)
+        cream = swirl(x, 2.55, 0, 1.78, 1.62, .5, 3.6, deep)
+    for i in range(38):      # 彩色糖粒，插在奶油霜朝外朝上的那一面
+        t, up, way = .03 + .9 * (i + rng.random()) / 38, rng.uniform(.25, 1.15), rng.uniform(-1, 1)
+        a, b = (Vector(cream(t + s * .006 * way, up + s * .17 * (1 - abs(way)), 1.03)) for s in (-1, 1))
+        mid, d = (a + b) / 2, (b - a).normalized() * .1
+        tube((GOLD, 'ffffff', '8fdcec', 'c9a2f0')[i % 4], [mid - d, mid + d], .045, 4)
+    berry = [(.3, 0), (.46, .14), (.5, .33), (.42, .59), (.25, .83), (.08, .97)]
+    for i in range(7):
+        a = 2 * pi * i / 7
+        orb(LEAF, x + .44 * sin(a), 4.2, .44 * cos(a), .18, .06, .13, 6)
+    lathe('f4556a', x, 4.18, 0, berry, 16)
+    for h, r, m, s in ((.2, .475, 8, 0), (.43, .47, 8, .4), (.65, .37, 6, 0)):
+        for i in range(m):
+            a = 2 * pi * (i + s) / m
+            orb('fff3b0', x + r * sin(a), 4.18 + h, r * cos(a), .042, .066, n=4)
+
+    front = 1.55
+    with moved(DOOR, .22, front):
+        slab(WHITE, arch(1.24, 1.56, 10), -.5, -.08)
+    door(front, '6cc7cf')
+    box('ffd9a8', DOOR, 2.0, front - .2, 1.5, .3, .4)
+    awning(2.36, front, 1.53, 'ffdc6e')
+    for a in (-.86, .84, 1.6):
+        r = low + (top - low) * .52 + .05
+        with moved(x + r * sin(a), 1.2, r * deep * cos(a), turn=atan2(deep * sin(a), cos(a)), lean=.17):
+            round_window(0, 0, .03, .32)
+
+    parasol(2.3, 0, -.15)
+    lollipop(1.2, .75, ROSE)
+    lollipop(3.22, .35, '6cc7cf', 1.05)
+    stones((.1, 2.0), (.75, 1.8), (1.4, 1.5))
+    bush(3.05, -1.3, .9)
+    for i, (u, v) in enumerate(((1.35, -1.2), (1.85, -1.5), (2.0, 1.45), (2.5, 1.2), (3.0, 1.45), (3.3, 1.1))):
+        bloom(u, v, MIX[i % 4], (.46, .56, .5)[i % 3], 1.5)
+    end('house_cupcake')
+
+
+def scallop(x, y, z, w, h, ribs=11, steps=5):
+    """立起來的大扇貝：一條條往前鼓的稜，屋頂顏色；外緣一圈白色波浪滾邊。"""
+    per = 6      # 一條稜橫著切幾段
+    def at(j, t, back=0):
+        a, s = (-14 + 208 * j / (ribs * per)) * pi / 180, abs(sin(pi * j / per))
+        q = t * (1 + .07 * s * t)
+        up = h * (.12 * min(1, t * 6) + q * (.88 * sin(a) + .06))
+        return x + w * q * cos(a), y + up, z + .5 * t * t + .17 * s * t - .1 * up - back
+    n = (per + 1) * 2
+    for k in range(ribs):
+        with roof():
+            points = [at(k * per + j, max(.04, i / steps), b) for i in range(steps + 1) for b, js in ((0, range(per + 1)), (.15, range(per, -1, -1))) for j in js]
+            faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(steps) for j in range(n)]
+            solid(points, faces + [tuple(range(n)), tuple(range(steps * n, steps * n + n))], ('ffffff', 'ececec')[k % 2], True)
+    rim = [Vector(at(j, 1, .07)) for j in range(ribs * per + 1)]
+    tube(WHITE, rim, .115, 6)
+    for p in (rim[0], rim[-1]):
+        orb(WHITE, *p, .16, n=8)
+
+
+def coral(x, z, h, color):
+    tube(color, [(x, 0, z), (x, h, z)], .1, 6)
+    orb(color, x, h, z, .115, n=6)
+    for s, q in ((-1, .4), (1, .58)):
+        tube(color, [(x, h * q, z), (x + s * .2, h * q + .05, z), (x + s * .27, h * q + .2, z), (x + s * .27, h * q + .42, z)], .08, 5)
+        orb(color, x + s * .27, h * q + .42, z, .09, n=6)
+
+
+def starfish(x, y, z, r, color, turn=0, flat=True):
+    with moved(x, y, z, turn=turn, lean=-pi / 2 if flat else 0):
+        slab(color, [((r if i % 2 == 0 else r * .5) * sin(pi * i / 5), (r if i % 2 == 0 else r * .5) * cos(pi * i / 5)) for i in range(10)], -.07, .07)
+
+
+def shell():
+    """貝殼屋：打開的扇貝裡一顆珍珠當家，右邊是有海星和珊瑚的小水池。"""
+    x, back = DOOR, -.12      # 珍珠的中心
+    wide, tall, thick, mid = 1.6, 1.52, 1.3, 1.62
+    # 底下的貝殼：波浪邊，門口那一段壓低，才看得到石階
+    n, rings = 88, ((1.5, 0, 0), (2.2, .16, .04), (2.29, .34, .06), (2.14, .32, .04), (1.3, .12, 0))
+    points = []
+    for r, h, k in rings:
+        for j in range(n):
+            a = 2 * pi * j / n
+            q = r * (1 + k * abs(sin(pi * j / 4)))
+            points.append((x + q * sin(a), h * (1 - .62 * max(0, cos(a)) ** 6), q * .74 * cos(a)))
+    faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(rings) - 1) for j in range(n)]
+    solid(points, faces + [tuple(range(n)), tuple(range(len(points) - n, len(points)))], 'ffd9dc', True)
+    scallop(x, .3, -1.42, 2.17, 4.15)
+    orb('fff6ea', x, mid, back, wide, tall, thick, 28)
+
+    front = 1.3
+    with moved(DOOR, .22, front):
+        slab(WHITE, arch(1.24, 1.56, 10), -1, -.08)
+    door(front, 'a996e2')
+    box('fff6ea', DOOR, 2.2, front - .3, 1.5, .26, .6)
+    awning(2.36, front, 1.53, '6cc7cf')
+    for a in (-.88, .86, 1.6):
+        with moved(x + wide * sin(a), mid + .1, back + thick * cos(a), turn=atan2(thick * sin(a), wide * cos(a))):
+            round_window(0, 0, .02, .32)
+    for i in range(12):
+        a, q = -1.9 + 3.8 * i / 11, (1 - (.86 / tall) ** 2) ** .5
+        orb('8fdcec', x + wide * q * sin(a), mid + .86, back + thick * q * cos(a), .1, n=8)
+    starfish(x, mid + tall + .3, back, .4, GOLD, flat=False)
+
+    u, v = 2.32, .1
+    lathe('ffe8b8', u, 0, v, [(1.26, 0), (1.26, .07), (1.16, .12)], 28, 1.2)
+    lathe('8fdcec', u + .05, .1, v - .15, [(.78, 0), (.78, .07)], 20, .85)
+    for i in range(14):
+        a = 2 * pi * i / 14
+        orb(STONE, u + .05 + .84 * sin(a), .17, v - .15 + .72 * cos(a), .19, .13, .16, 7)
+    starfish(1.55, .2, 1.0, .3, CORAL, .3)
+    starfish(2.75, .2, 1.1, .25, GOLD, -.3)
+    coral(3.1, -1.15, 1.15, 'a996e2')
+    coral(3.2, -.35, .85, ROSE)
+    coral(1.4, -1.0, .85, 'ffb066')
+    stones((.35, 1.95), (1.0, 1.75))
+    end('house_shell')
+
+
+for make in (cottage, roofgarden, burrow, cupcake, shell):
     make()
 target = WORK / 'houses.glb'
 bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', export_vertex_color='ACTIVE', export_materials='NONE', export_all_vertex_colors=True, export_normals=True)
