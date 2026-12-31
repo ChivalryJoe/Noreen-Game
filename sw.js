@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v269';
+const VERSION = 'eel-v270';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'emolist.js', 'emoart.js', 'growth.js', 'uikit.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'bath.js', 'sleep.js',
@@ -19,15 +19,15 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'img/games/stars.svg', 'img/games/parking.svg', 'img/games/veg.svg',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   // 3D 小鎮離線資源，網址與試玩入口相同。
-  'try/', 'try/NoreenTry.ttf', 'try/try.css?v=5', 'try/village.css?v=12',
+  'try/', 'try/NoreenTry.ttf', 'try/try.css?v=5', 'try/village.css?v=14',
   'try/ranch.css?v=3', 'try/farm.css?v=1', 'try/town.css?v=1', 'try/clinic.css?v=4',
   'try/hall.css?v=1', 'try/lab.css?v=1', 'try/hole.css?v=3', 'try/gearplay.css?v=1', 'try/workshop.css?v=4',
   'try/workshop_finish.css?v=2', 'try/clinic3d.css?v=2', 'try/facilities.css?v=2', 'try/coast.css?v=2',
   'try/public.css?v=2', 'try/try-safe.js?v=1', 'try/kit.js?v=4', 'try/art.js?v=1',
   'try/art_ranch.js?v=1', 'try/art_farm.js?v=1', 'try/art_town.js?v=1', 'try/art_clinic.js?v=1',
   'try/art_village.js?v=3', 'try/places.js?v=4', 'try/estate.js?v=1', 'try/facilities.js?v=3',
-  'try/coast.js?v=3', 'try/residents.js?v=2', 'vendor/three.min.js?v=160', (self.DecompressionStream ? 'try/meadow.bin?v=4' : 'try/meadow.glb.js?v=4'), 'try/public.glb.js?v=2',
-  'try/workshop.glb.js?v=2', 'try/public.js?v=6', 'try/meadow-life.js?v=2', 'try/meadow.js?v=15', 'try/gearworks.glb.js?v=1', 'try/gearplay.js?v=1', 'try/gearroom.js?v=1', 'try/gearchain.js?v=1', 'try/gearworks.js?v=4',
+  'try/coast.js?v=3', 'try/residents.js?v=3', 'vendor/three.min.js?v=160', (self.DecompressionStream ? 'try/meadow.bin?v=4' : 'try/meadow.glb.js?v=4'), 'try/public.glb.js?v=2',
+  'try/workshop.glb.js?v=2', 'try/public.js?v=7', 'try/meadow-life.js?v=2', 'try/meadow.js?v=18', 'try/gearworks.glb.js?v=1', 'try/gearplay.js?v=1', 'try/gearroom.js?v=1', 'try/gearchain.js?v=1', 'try/gearworks.js?v=4',
   'try/home.js?v=11', 'try/ranch.js?v=3', 'try/farm.js?v=3', 'try/craft.js?v=1',
   'try/workshop_finish.js?v=2', 'try/workshop.js?v=5', 'try/town.js?v=3', 'try/clinic_data.js?v=1',
   'try/clinic.js?v=3', 'try/clinic3d.js?v=2',

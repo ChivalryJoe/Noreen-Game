@@ -35,7 +35,7 @@ const TownResidents = (() => {
     ids.forEach((id,i) => {
       if (next.has(id)) return;
       const job = profiles[id][3];
-      if (slot===4 || slot===0 && i%2===0) next.set(id,{site:homeKey(id),inside:true});
+      if (T.weather==='typhoon' || slot===4 || slot===0 && i%2===0) next.set(id,{site:homeKey(id),inside:true});
       else if (slot===1 || wet) next.set(id,{site:job,inside:true});
       else if (slot===2 && i%2===0) next.set(id,{site:extraStops[(i+T.day)%extraStops.length],inside:true});
       else next.set(id,{site:outside[(i+slot)%outside.length],inside:false});
@@ -258,7 +258,7 @@ const TownResidents = (() => {
       w.el.replaceChildren();
       const scene=el('<section class="rh-room"></section>',w.el);
       scene.style.setProperty('--room-color',tone(id));
-      if (current.get(id)?.site===key) {
+      if (current.get(id)?.site===key && current.get(id).inside) {
         tap(el(`<button class="rh-host" data-resident="${id}">${portrait(id)}<b>${zh(name(id))}</b></button>`,scene),()=>{
           const gift=gifts.at(-1);
           const greeting=Object.keys(data.items||{}).length?'你送我的禮物就擺在這裡。看到它就想到你！':

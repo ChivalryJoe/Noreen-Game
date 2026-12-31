@@ -120,7 +120,11 @@
 .mw-facility{position:absolute;z-index:2;transform:translate(-50%,-100%);border:2px solid #ae8b67;border-radius:18px;background:#fff8df;color:#624735;min-height:44px;padding:5px 10px;font:inherit;font-size:18px;white-space:nowrap;touch-action:manipulation}
 .mw-facility[hidden]{display:none}
 .mw-clock{position:absolute;z-index:3;top:100px;left:32px;font-size:18px}
-.mw-weather{margin-top:14px}
+.mw-clock::after{content:'';display:inline-block;margin:0 0 3px 10px;border:6px solid transparent;border-bottom:0;border-top-color:currentColor}
+.mw-weather{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:22px 0}
+.mw-weather:last-child{grid-template-columns:repeat(4,1fr)}
+.mw-weather .bt{padding-inline:4px;min-height:64px}
+.mw-weather .bt[aria-pressed=true]{background:#d8f3c9;border-color:#56804c;color:#31552c;box-shadow:0 4px #56804c}
 .mw-pin{position:absolute;z-index:3;transform:translate(-50%,-50%);min-height:44px;padding:3px 11px;border:2px solid #a98254;border-radius:15px;background:#fff6d9;color:#61482d;font-size:18px;font-weight:bold;white-space:nowrap;box-shadow:0 3px 0 #78593755}
 .mw-resident{position:absolute;z-index:3;transform:translate(-50%,-50%);border:2px solid #a98254;border-radius:18px;min-height:44px;padding:4px 10px;background:#fff8df;color:#57432e;font:inherit;font-size:18px;white-space:nowrap}
 .mw-resident[hidden]{display:none}
@@ -140,7 +144,25 @@
 .mw-rain{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .mw-rain::before{content:'';position:absolute;inset:-88px -42px;background:linear-gradient(111deg,transparent 46%,#e8f6fa99 48%,#e8f6fa99 50%,transparent 52%) 0 0/46px 72px,linear-gradient(111deg,transparent 24%,#e8f6fa65 25%,transparent 27%) 17px 20px/53px 108px;animation:mw-rainfall .44s linear infinite}
 @keyframes mw-rainfall{to{transform:translate(-26px,72px)}}
-@media(prefers-reduced-motion:reduce){.mw-rain::before{animation:none}}
+.mw-rain[data-weather=heavy]::before,.mw-rain[data-weather=typhoon]::before{
+  inset:-120px -180px;animation:mw-downpour .32s linear infinite;
+  background:linear-gradient(110deg,transparent 45%,#e5f6ffab 48%,transparent 51%) 0 0/36px 48px,
+    linear-gradient(110deg,transparent 22%,#d6e9ff8c 25%,transparent 28%) 0 0/36px 96px}
+.mw-rain[data-weather=typhoon]::before{animation-duration:.24s;--slant:-39deg}
+.mw-rain[data-weather=typhoon]::after{content:'';position:absolute;inset:-30% -60%;
+  background:linear-gradient(150deg,transparent 34%,#e6f4ff30 43%,transparent 46%,#d0ecff26 50%,transparent 56%);
+  animation:mw-gust 3.6s ease-in-out infinite}
+@keyframes mw-downpour{from{transform:skewX(var(--slant,0deg))}to{transform:skewX(var(--slant,0deg)) translate(-36px,96px)}}
+@keyframes mw-gust{from{transform:translate(40%,-30%)}to{transform:translate(-40%,30%)}}
+.mw-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.mw-snow::before,.mw-snow::after{content:'';position:absolute;inset:-216px -120px;
+  background:radial-gradient(circle at 22% 30%,white 2px,transparent 3px),
+    radial-gradient(circle at 77% 52%,#fffd 3px,transparent 4px),
+    radial-gradient(circle at 40% 84%,#fffe 1px,transparent 2px);
+  background-size:172px 208px;animation:mw-snowfall 4s linear infinite}
+.mw-snow::after{background-size:119px 138px;opacity:.68;animation-duration:6s;animation-delay:-2s;--fall:138px;--drift:-22px}
+@keyframes mw-snowfall{50%{transform:translate(var(--drift,25px),calc(var(--fall,208px) / 2))}to{transform:translateY(var(--fall,208px))}}
+@media(prefers-reduced-motion:reduce){.mw-rain::before,.mw-rain::after,.mw-snow::before,.mw-snow::after{animation:none!important}}
 .mw-tip{position:absolute;z-index:2;bottom:98px;left:50%;transform:translateX(-50%);color:white;text-shadow:0 1px 3px #385936;background:#284e3bad;padding:10px 24px;border-radius:28px;white-space:nowrap;font-size:19px;pointer-events:none;animation:mw-away 1s 6s both}
 @keyframes mw-away{from{opacity:1}to{opacity:0}}
 .mw-stick,.mw-stick i{position:absolute;border-radius:50%;pointer-events:none;z-index:3;background:#fff6da4d;border:3px solid #fff9}

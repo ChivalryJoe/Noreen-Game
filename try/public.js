@@ -60,6 +60,7 @@ const TownPublic = (() => {
     return JOB[ORDER[eventOffset(ORDER.length)]].whos[0];
   }
   function events(hour, date = new Date(), wet, reserved=PAGE.clinic.residents()) {
+    if (T.weather === 'typhoon') return [];
     const {ORDER,JOB} = PAGE.town.rules;
     const offset = eventOffset(ORDER.length);
     const period = hour < 9 ? 0 : hour < 16 ? 1 : hour < 19 ? 2 : 3;
@@ -109,6 +110,7 @@ const TownPublic = (() => {
   }
   function board(find, hour, wet) {
     const w = panel('公園告示牌');
+    if (T.weather === 'typhoon') paragraph(w.el,'颱風來了，大家先回家。等風小了再來找朋友吧！');
     for (const event of events(hour, undefined, wet)) {
       const row = el('<div class="tp-row"></div>',w.el);
       const resident = TownResidents.name(event.who);

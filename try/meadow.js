@@ -846,7 +846,9 @@ const Meadow = (() => {
   const BUS='<svg viewBox="0 0 200 120" width="200" height="120" aria-hidden="true"><g stroke="#4b3a2f" stroke-width="5" stroke-linejoin="round"><rect x="12" y="16" width="176" height="78" rx="18" fill="#ffd35c"/><path d="M28 32h30v26H28zM68 32h30v26H68zM108 32h30v26h-30z" fill="#d9f3ff"/><path d="M148 32h26v46h-26z" fill="#fff6d8"/><circle cx="52" cy="96" r="15" fill="#5b5550"/><circle cx="146" cy="96" r="15" fill="#5b5550"/></g></svg>';
   const renderWidths=[768,1024,1280];
   let live=null;      // 目前的 3D 小鎮，測試用 Meadow.see() 讀
-  let renderer, last, preview=null, weather=null, slow=false, quality;
+  const skies={auto:'今日天氣',clear:'晴天',cloud:'多雲',mist:'有霧',rain:'下雨',heavy:'大雨',typhoon:'颱風',snow:'下雪'};
+  const weatherChoice=()=>Object.keys(skies).includes(T.weather)?T.weather:'auto';
+  let renderer, last, preview=null, slow=false, quality;
   function resize(level){
     quality=level;
     const width=renderWidths[level];
@@ -894,6 +896,7 @@ const Meadow = (() => {
       return {node,x,z,y:y+(item.public?1.65:item.resident?1.7:2.7),reach:item.resident?8.5:10};
     });
     const rain=el('<div class="mw-rain" aria-hidden="true" hidden></div>',sc);
+    const snow=el('<div class="mw-snow" aria-hidden="true" hidden></div>',sc);
     const pins=w.stops.map(stop=>{
       const b=el('<button class="mw-pin" hidden>'+zh(stop.name)+'</button>',sc);
       b.dataset.stop=stop.key;
@@ -909,41 +912,66 @@ const Meadow = (() => {
     });
     TownResidents.preparePortraits(renderer,residents);
     const hour=()=>preview??new Date().getHours();
-    let raining=false;
+    let raining=false,storm=false;
     const wet=()=>raining;
     let clockKey='';
     function light(){
       const d=new Date(), h=hour();
       const slot=timeSlot(h),day=calendarDay(d);
-      const wet=weather??(day*37%13<4);
+      const choice=weatherChoice();
+      const weather=choice==='auto'?(day*37%13<4?'rain':slot===0?'mist':'clear'):choice;
+      const typhoon=weather==='typhoon',heavy=weather==='heavy'||typhoon;
+      const wet=weather==='rain'||heavy,mist=weather==='mist',snowy=weather==='snow',cloudy=weather==='cloud';
       const [,name,sky,tint,ambient,sunlight]=periods[slot];
-      const key=[day,T.day,h,wet,preview,weather].join();
+      const key=[day,T.day,h,weather].join();
       if(clockKey===key)return;
       clockKey=key;
       raining=wet;
-      const night=slot===4, mist=slot===0&&!wet;
-      clock.innerHTML=zh((d.getMonth()+1)+' 月 '+d.getDate()+' 日　'+name+'　'+(wet?'下雨':mist?'有霧':'晴天'));
-      const horizon=night?0x344963:wet?0xa1b8bc:slot===3?0xf3c49d:0xdaf3d9;
-      w.light.color.set(wet?0xc5d6dd:sky);
-      w.light.intensity=ambient*(wet?.85:1);
+      if(typhoon&&!storm){
+        toast('颱風來了！大家趕快回家。按住拖動可以逆風走，放手就停下。',4200);
+        path=[];visit=null;
+      }
+      storm=typhoon;
+      const night=slot===4;
+      clock.dataset.weather=weather;
+      clock.innerHTML=zh((d.getMonth()+1)+' 月 '+d.getDate()+' 日　'+name+'　天氣：'+skies[weather]);
+      const horizon=typhoon?(night?0x233449:0x728995):night?0x344963:heavy?0x90a6b2:mist?0xe1ebe6:snowy?0xe0efff:cloudy?0xbecbd3:wet?0xa1b8bc:slot===3?0xf3c49d:0xdaf3d9;
+      w.light.color.set(night?sky:snowy?0xddeeff:cloudy||wet?0xc5d6dd:sky);
+      w.light.intensity=ambient*(typhoon?.66:heavy?.76:wet?.85:cloudy?.93:snowy?1.12:1);
       w.sun.color.set(tint);
-      w.sun.intensity=sunlight*(wet?.42:1);
+      w.sun.intensity=sunlight*(typhoon?.14:heavy?.26:wet?.42:cloudy?.55:mist?.65:snowy?.75:1);
       w.sun.position.x=slot<2?-12:12;
       w.sun.position.y=slot===3?6:17;
       scene.background=new G.Color(horizon);
-      scene.fog=new G.Fog(horizon,wet||mist?52:69,wet||mist?92:112);
+      scene.fog=new G.Fog(horizon,typhoon?45:heavy?49:mist?43:wet||snowy?52:69,typhoon?87:heavy?90:mist?85:wet||snowy?92:112);
       w.water.material.color.set(night?0x63718d:wet?0xaabcc2:0xffffff);
       w.ocean.material.color.set(night?0x335b7b:wet?0x79afb8:0x67c7d5);
       for(const bulb of w.lamps)bulb.material.emissive.set(night||slot===3?0xfac96a:0x000000);
-      rain.hidden=!wet;dirty=true;
+      rain.dataset.weather=weather;
+      rain.hidden=!wet;snow.hidden=!snowy;dirty=true;
       const schedule=TownResidents.at(h,d,wet);
       refreshEventResidents(schedule);
       for(const [i,resident] of residents.entries()){
         const entry=schedule.get(resident.id);
         const event=eventResidents.find(({event})=>event.who===resident.id);
         const destination=w.stops.find(s=>s.key===entry?.site);
+        const previous=resident.zone;
         resident.zone=entry?.site;
         resident.event=event;
+        if(typhoon&&destination&&entry.site===TownResidents.homeKey(resident.id)){
+          // 戶外的人從原地跑，在工作的人從門口出發。重新開啟小鎮時已在家。
+          const from=resident.point?[resident.x,resident.z]:
+            previous&&previous!==entry.site&&w.stops.find(s=>s.key===previous)?.point;
+          if(from){
+            [resident.x,resident.z]=from;
+            resident.point=destination.point;
+            resident.returning=entry;
+            entry.inside=false;
+            resident.path=route(from,resident.point,pass).path;
+            continue;
+          }
+        }
+        resident.returning=null;
         resident.path=[];
         resident.point=entry?.inside?null:event?.entry||destination?.point;
         if(!resident.point)continue;
@@ -952,15 +980,17 @@ const Meadow = (() => {
       }
     }
     tap(clock,()=>{
-      const menu=win({t:'想在什麼時候散步？',w:900,h:330});
-      const row=el('<div class="row c"></div>',menu.el);
-      for(const [hour,name] of [[null,'現在'],...periods]){
-        tap(el(btn(name,'w s'),row),()=>{preview=hour;if(hour===null)weather=null;light();menu.close();});
+      const menu=win({t:'小鎮的時間和天氣',w:880,h:438});
+      function choices(items,current,select){
+        const row=el('<div class="mw-weather"></div>',menu.el);
+        for(const [value,label] of items){
+          const b=el(btn(label,'w s'),row);
+          b.setAttribute('aria-pressed',String(current===value));
+          tap(b,()=>{select(value);light();menu.close();});
+        }
       }
-      const options=el('<div class="row c mw-weather"></div>',menu.el);
-      for(const [value,name] of [[null,'今日天氣'],[false,'晴天'],[true,'下雨']]){
-        tap(el(btn(name,'w s'),options),()=>{weather=value;light();menu.close();});
-      }
+      choices([[null,'現在'],...periods],preview,h=>{preview=h;});
+      choices(Object.entries(skies),weatherChoice(),value=>{T.weather=value;saveNow();});
     });
     let yaw=saved?.yaw??-.13,width=saved?.width??19,panorama=false,t=0,dirty=true;
     let idle=0,path=[],visit=null,stick=null,gesture=null,active=true,viewWidth=width,harvesting=null;
@@ -1158,7 +1188,7 @@ const Meadow = (() => {
     function steer(px,py){
       ray.setFromCamera(markers.set(px/512-1,1-py/384),cam);
       const found=ray.intersectObjects(pickable,true)[0];
-      const hitResident=ray.intersectObjects(residents.filter(p=>p.point).map(p=>p.a),false)[0];
+      const hitResident=ray.intersectObjects(residents.filter(p=>p.point&&!p.returning).map(p=>p.a),false)[0];
       if(hitResident&&(!found||hitResident.distance<found.distance)){
         const p=residents.find(p=>p.a===hitResident.object);
         if(p.event)find(p.event.event);
@@ -1253,11 +1283,18 @@ const Meadow = (() => {
     function move(dt){
       const a=leader, b=buddy, oldX=a.x,oldZ=a.z;
       if(stick?.moved){
-        const {dx,dy}=stick,c=Math.cos(yaw),s=Math.sin(yaw);
+        let {dx,dy}=stick;
+        const c=Math.cos(yaw),s=Math.sin(yaw);
+        if(storm){
+          // 風跟畫面上的斜雨同向。滿推仍能逆風，放手就站穩。
+          const gust=.36+.15*Math.sin(t*2.3)+.1*Math.sin(t*5.1);
+          dx=dx*.78-gust;
+          dy=dy*.78+gust*.34+.13*Math.sin(t*3.5);
+        }
         travel(a,c*dx+s*dy,c*dy-s*dx,dt*6*Math.hypot(dx,dy));
       }else if(path.length){
         const [u,v]=path[0];
-        if(travel(a,u-a.x,v-a.z,dt*7.4))path.shift();
+        if(travel(a,u-a.x,v-a.z,dt*(storm?4.2+Math.sin(t*2.3):7.4)))path.shift();
       }else if(visit){
         last={m,x:a.x,z:a.z,width,yaw};
         const arrive=visit; visit=null; arrive();return;
@@ -1498,21 +1535,28 @@ const Meadow = (() => {
         p.node.hidden=true;
         return;
       }
-      if(!p.event&&!p.path.length&&t>=p.due){
+      if(!p.returning&&!p.event&&!p.path.length&&t>=p.due){
         const [u,v]=p.point, step=[[1.5,0],[0,1.5],[-1.5,0],[0,-1.5],[0,0]][p.turn++%5];
         p.path=route([p.x,p.z],[u+step[0],v+step[1]],pass).path;
         p.due=t+4+(p.turn%3);
       }
       if(p.path.length){
         const [x,z]=p.path[0];
-        if(travel(p,x-p.x,z-p.z,dt*1.35))p.path.shift();
+        if(travel(p,x-p.x,z-p.z,dt*(p.returning?5.8:1.35)))p.path.shift();
+      }
+      if(p.returning&&!p.path.length){
+        p.returning.inside=true;
+        p.returning=p.point=null;
+        p.a.visible=p.shade.visible=false;
+        p.node.hidden=true;
+        return;
       }
       const y=surface(m,p.x,p.z);
-      p.a.position.set(p.x,y+(p.path.length?Math.abs(Math.sin(t*9+p.turn))*.065:0),p.z);
+      p.a.position.set(p.x,y+(p.path.length?Math.abs(Math.sin(t*(p.returning?17:9)+p.turn))*.065:0),p.z);
       p.shade.position.set(p.x,y+.03,p.z);
       p.a.rotation.y=p.event?yaw:p.yaw;
       const v=screenPoint.set(p.x,y+1.9,p.z).project(cam);
-      p.node.hidden=!!p.event||panorama||dist(leader.x,leader.z,p.x,p.z)>8||Math.abs(v.x)>.98||v.y<-.79||v.y>.74;
+      p.node.hidden=!!p.returning||!!p.event||panorama||dist(leader.x,leader.z,p.x,p.z)>8||Math.abs(v.x)>.98||v.y<-.79||v.y>.74;
       p.node.style.left=(512+512*v.x)+'px';
       p.node.style.top=(384-384*v.y)+'px';
     }
@@ -1553,7 +1597,7 @@ const Meadow = (() => {
       window.removeEventListener('blur',resetInput);
       for(const name of touchEvents)sc.removeEventListener(name,touch);
       canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
-      for(const a of [canvas,joystick,tip,clock,rain,actions,...eventResidents.map(p=>p.node),...plates.map(p=>p.node),...pins.map(p=>p.b),...residents.map(p=>p.node)])a.remove();
+      for(const a of [canvas,joystick,tip,clock,rain,snow,actions,...eventResidents.map(p=>p.node),...plates.map(p=>p.node),...pins.map(p=>p.b),...residents.map(p=>p.node)])a.remove();
       const objects=new Set(w.art.resources());
       scene.traverse(a=>{
         if(a.isInstancedMesh)objects.add(a);
@@ -1569,7 +1613,7 @@ const Meadow = (() => {
       sc.dataset.activeEel=T.eel;
       dirty=true;
     }
-    live={leader,targets,plates,pins,ok,w,find,arrive,ride,approach,animalEntry};
+    live={leader,residents,targets,plates,pins,ok,w,find,arrive,ride,approach,animalEntry};
     return {zoom,dispose,find,arrive,ride,hour,wet,swap};
   }
   return {siteName,flood,walkable,see:()=>live,attach,route,locations,places,pictures,navigation,destinations,lifeAt,models:loadModels};

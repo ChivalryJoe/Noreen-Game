@@ -30,6 +30,47 @@ module.exports = async (page, ok, H) => {
   }), '整地、路牌與萬事屋舊座標保留');
   const day = await E(() => T.day);
   await H.tap('.mw-clock');
+  await H.look('時間和天氣');
+  await H.tap('.mw-weather:first-child button', 1);
+  for (const [i, kind] of ['clear', 'cloud', 'mist', 'rain', 'heavy', 'typhoon', 'snow', 'auto'].entries()) {
+    await H.tap('.mw-clock');
+    await H.tap('.mw-weather:last-child button', (i + 1) % 8);
+    ok(await E(kind => {
+      const actual = $('.mw-clock').dataset.weather;
+      return JSON.parse(localStorage.getItem(SAVE_KEY)).weather === kind &&
+        (kind === 'auto' ? ['mist', 'rain'].includes(actual) : actual === kind) &&
+        $('.mw-rain').dataset.weather === actual &&
+        $('.mw-rain').hidden === !['rain','heavy','typhoon'].includes(actual) && $('.mw-snow').hidden === (actual !== 'snow');
+    }, kind), '清晨切換並記住天氣 ' + kind);
+    if (kind === 'typhoon') {
+      ok(await E(() => !$('.tp-resident') && !TownPublic.events(6).length &&
+        Meadow.see().residents.some(p => p.returning && p.path.length && p.zone === TownResidents.homeKey(p.id))),
+      '颱風暫停戶外事件，居民沿路跑回自己的家');
+      const start = await E(() => {
+        const canvas = $('canvas.meadow'), {leader} = Meadow.see();
+        for (const [type,clientY] of [['pointerdown',380],['pointermove',450]]) {
+          canvas.dispatchEvent(new PointerEvent(type,{pointerId:55,pointerType:'mouse',clientX:512,clientY}));
+        }
+        return [leader.x,leader.z];
+      });
+      await page.waitForFunction(([x,z]) => {
+        const {leader} = Meadow.see();
+        return Math.hypot(leader.x-x,leader.z-z) > .1;
+      }, start);
+      const stopped = await E(() => {
+        $('canvas.meadow').dispatchEvent(new PointerEvent('pointerup',{pointerId:55,clientX:512,clientY:450}));
+        const {leader} = Meadow.see();
+        return [leader.x,leader.z,leader.yaw];
+      });
+      ok(stopped[2] < -.13, '往下拖曳時被陣風吹向左側');
+      await page.waitForFunction(() => Meadow.see().residents.every(p => !p.point && !p.a.visible), null, {timeout:60000});
+      ok(await E(([x,z]) => {
+        const {leader,ok} = Meadow.see();
+        return leader.x===x && leader.z===z && ok(x,z);
+      }, stopped), '放手後站穩，居民全部進屋');
+    }
+  }
+  await H.tap('.mw-clock');
   await page.locator('.mask').getByRole('button').filter({ hasText: /黃.*昏/ }).click();
   await H.tap('.mw-clock');
   await page.locator('.mask').getByRole('button').filter({ hasText: /下.*雨/ }).click();
