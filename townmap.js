@@ -524,7 +524,8 @@ town = function (tab, animalRoom = false) {
     town(key);
   }
   if (!animalRoom) put(sc, btn('原有設施', 14, 8, () => townMap(), 'bk'));
-  backBtn(sc, () => animalRoom ? myHome() : home()).style.top = '8px';
+  const back = backBtn(sc, () => animalRoom ? myHome() : home());
+  back.style.top = '8px';
   function failed() {
     clearTimeout(deadline);
     frame.remove();
@@ -543,6 +544,7 @@ town = function (tab, animalRoom = false) {
         frame.title = '3D 小鎮';
         frame.style.visibility = 'hidden';
         frame.townGame = {
+          setLabPlaying(playing) { back.hidden = playing; },
           get active() { return S.active === 'b' ? 'b' : 'a'; },
           set active(key) {
             if (!frame?.isConnected || !['a', 'b'].includes(key) || S.active === key) return;

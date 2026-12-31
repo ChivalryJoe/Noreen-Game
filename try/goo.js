@@ -16,11 +16,30 @@
      a 決定粒子之間的彈簧:沒有 = 膠水在流;剛好 = 拉得長;太多 = 硬、一拉就斷。1 = 剛好 */
   const TRAY = { a: 262, b: 762, h: 62 };      // 淺盤:膠水不會流得到處都是,拿高一點就能搬出去
   const H = 27, MAXG = 620, T = { flow: .25, lim: 3, k: .14, pull: 1.2, stick: .985, thin: .15, rate: 10, thread: 5, hard: .5 };      // 手感
+  const INK = [
+    [.94, .22, .35], [1, .79, .12], [.18, .50, .91],
+    [1, .45, .14], [.22, .68, .32], [.58, .32, .77], [.46, .30, .24], [1, 1, 1]
+  ]; // 紅、黃、藍、橘、綠、紫、咖啡、白
+  function tint(p) {
+    let [r, y, b, white] = p.ink;
+    const chroma = r + y + b, total = chroma + white;
+    if (!total) return false;
+    const brown = Math.min(r, y, b);
+    r -= brown; y -= brown; b -= brown;
+    const orange = Math.min(r, y), green = Math.min(y, b), purple = Math.min(r, b);
+    const weights = [r - orange - purple, y - orange - green, b - green - purple, orange * 2, green * 2, purple * 2, brown * 3, white];
+    const strength = Math.min(1, Math.sqrt(total));
+    for (let i = 0; i < 3; i++) {
+      const color = INK.reduce((sum, rgb, k) => sum + rgb[i] * weights[k], 0) / total;
+      p.c[i] = p.base[i] + (color - p.base[i]) * strength;
+    }
+    return orange + green + purple + brown + Math.min(white, chroma) > total * .14 && total > .06;
+  }
 
   class Slime {
     constructor() { this.P = []; this.S = new Map(); this.drops = []; this.F = new Map(); this.ev = []; this.t = 0; }
-    add(x, y, c = [.96, .97, .93]) { if (this.P.length >= MAXG) return false; const j = () => Math.random() - .5; this.P.push({ x: x + j() * 14, y: y + j() * 10, vx: j(), vy: 2, c: c.slice(), a: 0, deco: 0, n: 0 }); return true; }
-    drop(k, x, y, c) { this.drops.push({ k, x: x + (Math.random() - .5) * 8, y, vy: 3, c }); }
+    add(x, y, c = [.96, .97, .93]) { if (this.P.length >= MAXG) return false; const j = () => Math.random() - .5; this.P.push({ x: x + j() * 14, y: y + j() * 10, vx: j(), vy: 2, c: c.slice(), base: c.slice(), ink: [0, 0, 0, 0], a: 0, deco: 0, n: 0 }); return true; }
+    drop(k, x, y, c, pigment) { this.drops.push({ k, x: x + (Math.random() - .5) * 8, y, vy: 3, c, pigment }); }
     /** 手指 id 放在 (x,y):抓住附近的粒子 */
     down(id, x, y) { const g = []; this.P.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < 50 && !p.g) { p.g = id; g.push({ p, dx: (p.x - x) * .8, dy: (p.y - y) * .8 }); } }); this.F.set(id, { x, y, x0: x, y0: y, vx: 0, vy: 0, g }); return g.length; }
     move(id, x, y) { const f = this.F.get(id); if (f) { f.x = x; f.y = y; } }
@@ -29,7 +48,7 @@
     step() {
       const P = this.P, S = this.S; this.t++;
       for (const p of P) { p.vy += p.a > .3 && p.n < 11 && p.vy > 0 && this.F.size ? .32 * T.thin : .32;      // 拉成細絲的地方掉得慢,才不會自己流斷
-         const v = p.a > .3 ? 11 : 16; p.vx = clamp(p.vx * .995, -v, v); p.vy = clamp(p.vy, -v * .7, 22); p.n = 0; p.sat = Math.max(p.c[0], p.c[1], p.c[2]) - Math.min(p.c[0], p.c[1], p.c[2]); }      // 甩太快也不會飛得到處都是
+         const v = p.a > .3 ? 11 : 16; p.vx = clamp(p.vx * .995, -v, v); p.vy = clamp(p.vy, -v * .7, 22); p.n = 0; }      // 甩太快也不會飛得到處都是
       const each = grid(P, H), pairs = [];
       for (let i = 0; i < P.length; i++) each(i, j => { const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy; if (d2 >= H * H) return; const d = Math.sqrt(d2) || .01; pairs.push([a, b, i * 4096 + j, dx / d, dy / d, 1 - d / H]); a.n++; b.n++; });
       for (const [a, b, , nx, ny, q] of pairs) {
@@ -38,7 +57,14 @@
         if (u > 0) { const I = Math.min(u * .5, q * (.12 + m * .3) * u) * .5; a.vx -= I * nx; a.vy -= I * ny; b.vx += I * nx; b.vy += I * ny; }
         const s = q * (.035 + m * .13), sx = (b.vx - a.vx) * s, sy = (b.vy - a.vy) * s; a.vx += sx; a.vy += sy; b.vx -= sx; b.vy -= sy;
         // 混:揉得越用力混得越快
-        const k = q * Math.min(.12, .0015 + rel * .012); let d = (b.a - a.a) * Math.min(.2, k * 1.6); a.a += d; b.a -= d; const wa = b.sat > a.sat ? 1.7 : .5, wb = 2.2 - wa; for (let i = 0; i < 3; i++) { d = (b.c[i] - a.c[i]) * k; a.c[i] += d * wa; b.c[i] -= d * wb; }      // 有顏色的比較會染人,揉勻了才不會變淡
+        const k = q * Math.min(.12, .0015 + rel * .012), d = (b.a - a.a) * Math.min(.2, k * 1.6);
+        a.a += d; b.a -= d;
+        if (!this.pigmented) continue;
+        const mix = q * Math.min(.23, .0008 + rel * (a.g || b.g ? .023 : .005));
+        for (let i = 0; i < a.ink.length; i++) {
+          const share = (b.ink[i] - a.ink[i]) * mix;
+          a.ink[i] += share; b.ink[i] -= share;
+        }
       }
       for (const p of P) { p.ox = p.x; p.oy = p.y; p.x += p.vx; p.y += p.vy; }
       // 彈簧:慢慢拉,長度跟著變(流動);拉太快,來不及變就斷
@@ -70,10 +96,18 @@
         d.vy += .4; d.y += d.vy; const hit = P.map(p => [Math.hypot(p.x - d.x, p.y - d.y), p]).filter(e => e[0] < 34).sort((a, b) => a[0] - b[0]);
         if (!hit.length) return d.y < FLOOR;
         if (d.k === 'act') { const n = P.filter(p => Math.hypot(p.x - d.x, p.y - d.y) < 60).map(p => [p.a, p]).sort((a, b) => a[0] - b[0]).slice(0, 12); n.forEach(e => { e[1].a = Math.min(4, e[1].a + 8 / n.length); }); }
-        else if (d.k === 'ink') hit.slice(0, 12).forEach(e => { for (let i = 0; i < 3; i++) e[1].c[i] += (d.c[i] - e[1].c[i]) * .85; });
+        else if (d.k === 'ink') {
+          this.pigmented = true;
+          hit.slice(0, 12).forEach(([, p]) => { p.ink[d.pigment] += .48; });
+        }
         else { const e = hit.find(e => !e[1].deco); if (e) { e[1].deco = d.k === 'glit' ? 1 : 2; e[1].dc = d.c; } }
         return false;
       });
+      if (this.pigmented) {
+        let mixed = 0;
+        for (const p of P) if (tint(p)) mixed++;
+        if (mixed >= 10 && slide > 5) this.ev.push('mix');
+      }
       if (cut > 5) this.ev.push('snap'); if (slide > 5 && [...this.F.values()].some(f => f.g.length)) this.ev.push('squish');
       if (this.t % 6 === 0) this.measure();
     }
@@ -101,7 +135,7 @@
     get vol() { return this.P.reduce((s, p) => s + p.r * p.r, 0) / 30; }
     ballAt(x, y, pad = 6) { return [...this.B].reverse().find(b => Math.hypot(b.x - x, b.y - y) < b.R + pad); }
     down(id, x, y) {
-      let b = this.ballAt(x, y); if (b) { this.unweld(b); b.held = id; this.F.set(id, { x, y, b, dx: b.x - x, dy: b.y - y }); return 'ball'; }
+      let b = this.ballAt(x, y); if (b) { if (b.held) return ''; this.unweld(b); b.held = id; this.F.set(id, { x, y, b, dx: b.x - x, dy: b.y - y }); return 'ball'; }
       const g = this.P.filter(p => Math.hypot(p.x - x, p.y - y) < 54); if (!g.length) { this.F.set(id, { x, y }); return ''; }
       const ok = g.filter(p => p.w > .3 && !p.s); if (ok.length < 6) { g.forEach(p => { p.ox = p.x - (Math.random() - .5) * 8; p.oy = p.y + Math.random() * 6; }); this.F.set(id, { x, y }); return 'dry'; }
       b = { x, y, ox: x, oy: y, n: 0, R: 6, held: id, a: 0, deco: [], z: Math.random() }; this.B.push(b); this.F.set(id, { x, y, b, dx: 0, dy: 0 }); this.eat(b, ok); return 'scoop';
@@ -110,9 +144,29 @@
     move(id, x, y) { const f = this.F.get(id); if (f) { f.x = x; f.y = y; } }
     up(id) { const f = this.F.get(id); this.F.delete(id); if (f && f.b) f.b.held = 0; }
     unweld(b) { b.on = null; }
-    burst(b, v = 6) { this.B = this.B.filter(o => o !== b); this.B.forEach(o => { if (o.on === b) o.on = null; }); b.deco.forEach(d => { this.D.push({ k: d.k, x: b.x + d.dx, y: b.y + d.dy, vy: -4 }); }); for (let i = 0; i < b.n; i++) { const a = Math.random() * 7, d = Math.sqrt(Math.random()) * b.R, p = { x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, w: 1, r: r1 * .8, s: 0, z: Math.random() }; p.ox = p.x - Math.cos(a) * v * Math.random() - (b.x - b.ox) * .3; p.oy = p.y - Math.sin(a) * v * Math.random() + v * .7; this.P.push(p); } this.ev.push('burst'); }
+    burst(b, v = 6) { this.B = this.B.filter(o => o !== b); this.B.forEach(o => { if (o.on === b) o.on = null; }); b.deco.forEach(d => { this.D.push({ k: d.k, x: b.x + d.dx, y: b.y + (d.k === 'hat' ? -b.R : d.dy), vy: -4 }); }); for (let i = 0; i < b.n; i++) { const a = Math.random() * 7, d = Math.sqrt(Math.random()) * b.R, p = { x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, w: 1, r: r1 * .8, s: 0, z: Math.random() }; p.ox = p.x - Math.cos(a) * v * Math.random() - (b.x - b.ox) * .3; p.oy = p.y - Math.sin(a) * v * Math.random() + v * .7; this.P.push(p); } this.ev.push('burst'); }
+    hatAt(x, y) {
+      let head = null, distance = Infinity;
+      for (const b of this.B) {
+        if (this.B.some(o => o.on === b && o.y < b.y)) continue;
+        const dx = Math.abs(x - b.x), dy = y - (b.y - b.R);
+        const d = Math.hypot(dx, dy);
+        if (dx <= Math.max(40, b.R * .75) && dy >= -55 && dy <= Math.max(35, b.R) && d < distance) {
+          head = b; distance = d;
+        }
+      }
+      return head;
+    }
     /** 裝飾:放在雪球上就黏住,不然掉到桌上 */
-    deco(k, x, y) { const b = this.ballAt(x, y, 26); if (b) { b.deco.push({ k, dx: x - b.x, dy: y - b.y }); this.ev.push('stick'); } else this.D.push({ k, x, y, vy: 0 }); return !!b; }
+    deco(k, x, y) {
+      const b = k === 'hat' ? this.hatAt(x, y) : this.ballAt(x, y, 26);
+      if (b) {
+        if (k === 'hat') b.deco = b.deco.filter(d => d.k !== 'hat');
+        b.deco.push({ k, dx: k === 'hat' ? 0 : x - b.x, dy: k === 'hat' ? -b.R : y - b.y });
+        this.ev.push('stick');
+      } else this.D.push({ k, x, y, vy: 0 });
+      return !!b;
+    }
     walls(p, r) {
       if (this.cup) { const a = CUP.x - CUP.w / 2, b = CUP.x + CUP.w / 2, inn = p.ox > a && p.ox < b, low = p.y > CUP.y; if (low && inn) { if (p.x < a + r + 5) p.x = a + r + 5; if (p.x > b - r - 5) p.x = b - r - 5; if (p.y > FLOOR - 8 - r) p.y = FLOOR - 8 - r; } else if (low) { if (p.ox <= a && p.x > a - r - 3) p.x = a - r - 3; if (p.ox >= b && p.x < b + r + 3) p.x = b + r + 3; } }
       if (p.x < L0 - 10 + r) p.x = L0 - 10 + r; if (p.x > R0 + 10 - r) p.x = R0 + 10 - r; if (p.y > FLOOR - r) { p.y = FLOOR - r; p.x = p.ox + (p.x - p.ox) * .4; }

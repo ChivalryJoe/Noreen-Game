@@ -451,6 +451,7 @@ c*=li;c=mix(c,vec3(.82,.9,.95),clamp((Z-7.)/70.,0.,.3));gl_FragColor=vec4(c,a);}
   }
 
   function room(sc, i) {
+    if (!T.hole3d.from || T.hole3d.from === 'hall') sc.classList.add('hall-room');
     if (!T.hole3d.told.open) { T.hole3d.told.open = 1; save(); }      // 從網址直接進房間,就不再放開場故事
     cur = i; const L = HOLE3D.LV[i];
     sc.innerHTML = `<style>${CSS}</style><div class="h3-p l" style="left:0"></div><div class="h3-p r" style="left:512px"></div><div class="h3-s" style="left:140px;top:630px"><i></i></div><svg class="h3-x" viewBox="0 0 60 60" fill="none" stroke-linecap="round"></svg><svg class="h3-v" viewBox="0 0 1024 704">${Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283 + i % 3 * .07, r = 330 + i % 4 * 34; return `<path d="M${512 + Math.cos(a) * r * 1.3} ${352 + Math.sin(a) * r} L${512 + Math.cos(a) * (r + 190) * 1.3} ${352 + Math.sin(a) * (r + 190)}"/>`; }).join('')}</svg><div class="h3-w0"></div><div class="h3-a p" hidden><i></i><b></b></div><div class="h3-a x" hidden><i></i>${IC.door}</div><div class="h3-f"></div>
