@@ -1,5 +1,5 @@
 // 離線快取:先連網取最新檔案,沒網路時用快取。遊戲更新時,把 VERSION 數字加一。
-const VERSION = 'eel-v278';
+const VERSION = 'eel-v279';
 const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuyin4.js', 'voice.js', 'art.js', 'mapdata.js', 'regdata.js',
   'twdata.js', 'species2.js', 'scenes2.js', 'friends2.js', 'places2.js', 'savedb.js', 'emolist.js', 'emoart.js', 'growth.js', 'uikit.js', 'game.js', 'rooms.js', 'zhuyin2.js',
   'places.js', 'map.js', 'scenes.js', 'minigames.js', 'species.js', 'extras.js', 'life.js', 'tales.js', 'life2.js', 'bath.js', 'sleep.js',
@@ -27,8 +27,8 @@ const FILES = ['./', 'index.html', 'style.css', 'zhuyin.js', 'zhuyin3.js', 'zhuy
   'try/art_ranch.js?v=1', 'try/art_farm.js?v=1', 'try/art_town.js?v=1', 'try/art_clinic.js?v=1',
   'try/art_village.js?v=3', 'try/places.js?v=4', 'try/estate.js?v=1', 'try/facilities.js?v=3',
   'try/coast.js?v=3', 'try/residents.js?v=4', 'vendor/three.min.js?v=160', (self.DecompressionStream ? 'try/meadow.bin?v=4' : 'try/meadow.glb.js?v=4'), 'try/public.glb.js?v=2',
-  'try/workshop.glb.js?v=2', 'try/public.js?v=7', 'try/meadow-life.js?v=2', 'try/meadow.js?v=21', 'try/gearworks.glb.js?v=1', 'try/houses.glb.js?v=2', 'try/gearplay.js?v=1', 'try/gearroom.js?v=1', 'try/gearchain.js?v=1', 'try/gearworks.js?v=4',
-  'try/home.js?v=14', 'try/ranch.js?v=3', 'try/farm.js?v=3', 'try/craft.js?v=1',
+  'try/workshop.glb.js?v=2', 'try/public.js?v=7', 'try/meadow-life.js?v=2', 'try/meadow.js?v=21', 'try/gearworks.glb.js?v=1', 'try/houses.glb.js?v=3', 'try/gearplay.js?v=1', 'try/gearroom.js?v=1', 'try/gearchain.js?v=1', 'try/gearworks.js?v=4',
+  'try/home.js?v=15', 'try/ranch.js?v=3', 'try/farm.js?v=3', 'try/craft.js?v=1',
   'try/workshop_finish.js?v=2', 'try/workshop.js?v=5', 'try/town.js?v=3', 'try/clinic_data.js?v=1',
   'try/clinic.js?v=3', 'try/clinic3d.js?v=2',
   'try/hall.js?v=1', 'try/lab_rule.js?v=1', 'try/lab.js?v=1', 'try/goo.js?v=1',

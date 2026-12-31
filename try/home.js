@@ -13,7 +13,8 @@
   // 房子的位置和其他建築一樣記在 put。雙鰻的家換過樣子才有 houses.eelhome。加新造型只要在 types 加一行：model 是 tools/town_houses.py 做的網格，roof 是一開始的顏色。
   const MOST=12, types={
     cottage:{name:'貓耳小屋',model:'house_cottage',roof:7},
-    roofgarden:{name:'露台花園屋',model:'house_roofgarden',roof:7}
+    roofgarden:{name:'露台花園屋',model:'house_roofgarden',roof:7},
+    burrow:{name:'山坡屋',model:'house_burrow',roof:3}
   };
   const roofs=[['桃色',0xffb9a8],['粉紅色',0xffc4dc],['黃色',0xffe08a],['綠色',0xb9e09a],['藍色',0x9fd4ef],['紫色',0xcdb8f0],['米色',0xfff1d6],['湖水綠',0x6cc7cf]];
   const typeOf=house=>types[house?.type]||types.cottage;

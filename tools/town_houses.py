@@ -189,7 +189,7 @@ def bloom(x, z, color, h=.5, k=1.7):
     """一朵有莖的花，花面朝上又朝玩家。"""
     tube(LEAF2, [(x, 0, z), (x, h, z)], .025, 3)
     orb(LEAF2, x + .09, h * .45, z, .1, .04, .05, 4)
-    with moved(x, h, z, lean=.6, k=k):
+    with moved(x, h, z, lean=-.6, k=k):
         petals = [((.1 + .07 * abs(cos(2.5 * a))) * cos(a), (.1 + .07 * abs(cos(2.5 * a))) * sin(a)) for a in (2 * pi * i / 15 for i in range(15))]
         slab(color, petals, 0, .05)
         orb(GOLD, 0, 0, .06, .065, .065, .045, 5)
@@ -388,7 +388,147 @@ def roofgarden():
     end('house_roofgarden')
 
 
-for make in (cottage, roofgarden):
+HILL = (-.72, -.265, 2.82, 1.63, 3.25, 2.3)
+
+
+def burrow_mound():
+    """封底的半顆圓蛋，靠近地面的坡腳收一點圓角。"""
+    x, z, wide, deep, high, power = HILL
+    sides, rings = 40, 23
+    points = []
+    for i in range(rings):
+        a = pi / 2 * i / rings
+        for j in range(sides):
+            b = 2 * pi * j / sides
+            u, h, v = cos(a) * sin(b), sin(a), cos(a) * cos(b)
+            r = (abs(u) ** power + h ** power + abs(v) ** power) ** (-1 / power)
+            foot = .987 if i == 0 else 1
+            points.append((x + wide * u * r * foot, high * h * r, z + deep * v * r * foot))
+    top = len(points)
+    points.append((x, high, z))
+    faces = [tuple(range(sides))]
+    for i in range(0, top - sides, sides):
+        for j in range(sides):
+            k = (j + 1) % sides
+            faces.append((i + j, i + k, i + sides + k, i + sides + j))
+    faces.extend((top - sides + j, top - sides + (j + 1) % sides, top) for j in range(sides))
+    with roof():
+        solid(points, faces, TILES[0], True)
+
+
+def burrow_front(x, y):
+    center, z, wide, deep, high, power = HILL
+    return z + deep * max(0, 1 - abs((x - center) / wide) ** power
+                         - (y / high) ** power) ** (1 / power)
+
+
+def burrow_face():
+    front, half, spring, rise = 1.38, 1.63, 1.04, 1.64
+    bow = [(DOOR - half * cos(pi * i / 24), spring + rise * sin(pi * i / 24))
+           for i in range(25)]
+    left, right = DOOR - half, DOOR + half
+    slab(CREAM, [(left, .01), (right, .01), *reversed(bow)], -.12, front)
+    # 桃色裙邊帶著圓肩，兩端收進白色滾邊。
+    with moved(DOOR, .235, 1.04):
+        box(PEACH, 0, 0, 0, 3.23, .47, .78, .105, 2)
+    tube(WHITE, [(left, .16, front), *((x, y, front) for x, y in bow),
+                 (right, .16, front)], .135, 8)
+    for x in (left, right):
+        orb(WHITE, x, .17, front + .014, .177, .17, .167, 9)
+    for side in (-1, 1):
+        round_window(DOOR + side * 1.10, 1.19, front, .252)
+    door(front + .008, 'ffbd56')
+    awning(2.35, 1.325, 1.58, PINK)
+
+
+def burrow_tree():
+    lathe(WHITE, -2.02, 2.78, -.60,
+          [(.23, 0), (.23, .89), (.21, .94)], 16)
+    lathe(PINK, -2.02, 3.63, -.60,
+          [(.25, 0), (.30, .035), (.30, .15), (.25, .19)], 16)
+    tube('b78154', [(-.14, 3.05, -.45), (-.10, 3.65, -.43), (.01, 3.93, -.43)], .135, 8)
+    for x, y, z, w, h, d, n in (
+        (-.10, 3.93, -.43, .60, .63, .51, 16),
+        (-.52, 3.72, -.43, .41, .41, .39, 12),
+        (.33, 3.69, -.43, .43, .40, .38, 12),
+    ):
+        orb(LEAF, x, y, z, w, h, d, n)
+    for i, (x, y, z, r) in enumerate((
+        (-.49, 4.33, -.25, .128), (-.51, 3.53, -.10, .118),
+        (-.09, 3.95, .066, .133), (.32, 3.43, -.174, .122),
+        (.62, 3.84, -.19, .127), (.10, 4.02, -.89, .119),
+    )):
+        orb(('ff735f', 'fa6656')[i % 2], x, y, z, r, n=7)
+
+
+def burrow_slide():
+    # 入口貼山頂，連續彎到沙坑，槽底在末段放平。
+    anchors = [Vector(p) for p in ((.62, 3.09, .26), (1.27, 2.79, .49), (1.85, 2.14, .75),
+                                  (2.26, 1.15, .94), (2.55, .45, 1.08), (2.96, .235, 1.18))]
+    guides = [2 * anchors[0] - anchors[1], *anchors, 2 * anchors[-1] - anchors[-2]]
+    path = []
+    for i in range(len(anchors) - 1):
+        a, b, c, d = guides[i:i + 4]
+        for j in range(4):
+            t = j / 4
+            path.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2
+                              + (3 * b - a - 3 * c + d) * t ** 3))
+    path.append(anchors[-1])
+    profile = [(-.37, .04), (-.30, -.028), (-.15, -.068), (0, -.076),
+               (.15, -.068), (.30, -.028), (.37, .04), (.33, -.124),
+               (0, -.163), (-.33, -.124)]
+    n = len(profile)
+    points, rails = [], ([], [])
+    for i, p in enumerate(path):
+        direction = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]
+        side = Vector((-direction.z, 0, direction.x)).normalized()
+        for w, h in profile:
+            points.append(p + side * w + Vector((0, h, 0)))
+        for sign, rail in zip((-1, 1), rails):
+            rail.append(p + side * (sign * .36) + Vector((0, .096, 0)))
+    faces = [(i + j, i + (j + 1) % n, i + n + (j + 1) % n, i + n + j)
+             for i in range(0, len(points) - n, n) for j in range(n)]
+    solid(points, faces + [tuple(range(n)), tuple(range(len(points) - n, len(points)))],
+          'ffb54d', True)
+    for rail in rails:
+        tube(PINK, rail, .093, 8)
+        for p in (rail[0], rail[-1]):
+            orb(PINK, *p, .093, n=7)
+    lathe('f5d48c', 2.88, 0, 1.17,
+          [(.60, 0), (.70, .028), (.71, .082), (.66, .12), (.60, .123),
+           (.55, .081)], 24, .91)
+    lathe('da8651', 2.87, .065, 1.16, [(.105, 0), (.105, .067)], 8)
+    p = path[5] - Vector((0, .14, 0))
+    tube('da8651', [p - Vector((.22, .30, .10)), p], .085, 8)
+
+
+def burrow():
+    """圓拱門的草坡小屋，右邊是從山頂滑進沙坑的溜滑梯。"""
+    burrow_mound()
+    burrow_face()
+    x, y = .93, 1.36
+    with moved(x, y, burrow_front(x, y) + .018, turn=.38, lean=-.20):
+        with moved(lean=pi / 2):
+            lathe(WHITE, 0, 0, 0, [(.485, -.22), (.51, -.09), (.493, .025)], 20)
+        round_window(0, 0, 0, .39)
+    burrow_tree()
+    burrow_slide()
+    for i, (x, y, r) in enumerate((
+        (-2.85, 2.13, .096), (-1.97, 2.82, .092), (-.97, 2.94, .092),
+        (-.26, 2.53, .104), (.43, 2.22, .122), (.38, .56, .098),
+        (1.35, .79, .112), (1.64, .40, .102), (-3.26, 1.13, .089),
+    )):
+        colors = ('ffe27a', WHITE, ROSE, WHITE, 'c9a2f0', 'ffe27a', CORAL, ROSE, 'ffe27a')
+        orb(colors[i], x, y, burrow_front(x, y) + .006, r, n=7)
+    with moved(y=.075):
+        bush(2.74, -.64, .95)
+    for i, (x, z, h) in enumerate(((2.36, .18, .50), (2.87, .23, .62),
+                                    (3.30, -.15, .76), (3.05, -.97, .59))):
+        bloom(x, z, MIX[i], h, 1.48)
+    end('house_burrow')
+
+
+for make in (cottage, roofgarden, burrow):
     make()
 target = WORK / 'houses.glb'
 bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', export_vertex_color='ACTIVE', export_materials='NONE', export_all_vertex_colors=True, export_normals=True)
