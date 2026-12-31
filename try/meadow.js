@@ -32,13 +32,13 @@ const Meadow = (() => {
     return {slot,wet,day,residents};
   }
   // 小鎮裡一個地方的名字。門牌、地點抽屜都用這個；還沒發現的老工廠是 null。
-  const siteName=k=>k==='homes'?'住宅區':k==='eelhome'?'雙鰻的家':k==='craft'||k==='workshop'?'手作棚':k==='gearworks'?Gearworks.label():
+  const siteName=k=>k==='homes'?'住宅區':k==='eelhome'||k.startsWith('house-')?PAGE.home.rules.houseName(k):k==='craft'||k==='workshop'?'手作棚':k==='gearworks'?Gearworks.label():
     k.startsWith('bus-')?districts.find(d=>'bus-'+d[0]===k)[1]+'站':
     k.startsWith('resident-')?TownResidents.title(k):PAGE.home.rules.keys.includes(k)?Places.name(k):TownFacilities.name(k)??TownPublic.name(k);
   function destinations(m,nav){
     const {sites,ok}=nav;
     const entries=sites.map(s=>[
-      s.k, s.resident||isStop(s.k)?siteName(s.k):s.k==='eelhome'?'雙鰻的家':Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??TownPublic.name(s.k)??'手作棚',
+      s.k, s.resident||s.house||s.k==='eelhome'||isStop(s.k)?siteName(s.k):Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??TownPublic.name(s.k)??'手作棚',
       s.entry??[s.x+Math.sin(s.yaw)*3,s.z+Math.cos(s.yaw)*3]
     ]);
     const reach=flood(spawn(m,ok),nav.pass);
@@ -253,17 +253,24 @@ const Meadow = (() => {
   }
   const facilities=['shop','port','bank','factory','bay'];
   const traits=k=>k.startsWith('resident-')?{home:true,resident:k.slice(9),service:false}:isStop(k)||TownPublic.sites[k]?{public:true}:{home:false,resident:null,service:true};
+  // 居民小屋、小餐館那種小棟的。孩子自己蓋的房子比較大，不算。
+  const tiny=b=>!b.house&&!!(b.resident||b.service);
+  // put 裡的一棟。id 是存檔的代號；孩子蓋的房子有人住時，地點代號 k 換成那位居民的家。
+  function siteAt(k,[a,b,turn],house){
+    const [x,z]=world([a,b]), yaw=turn===3?-Math.PI/2:turn*Math.PI/2;
+    if(k==='craft')return {k,id:k,x,z,yaw};
+    const own=k.startsWith('house-'), small=own||facilities.includes(k), step=small||k==='eelhome'?2.4:1.5;
+    const at={k:house?.who?'resident-'+house.who:k,id:k,x,z,yaw,entry:[x+Math.sin(yaw)*step,z+Math.cos(yaw)*step]};
+    if(own)return {...at,small,home:true,house,resident:house.who||null};
+    return step===2.4?{...at,small,home:!small,...house&&{house}}:{...at,...traits(k)};
+  }
   function locations(m) {
     const sites=PAGE.home.rules.keys.map(k=>{
       const [x,z]=world(m.sites[k]);
       return {k,x,z,yaw:m.sites[k][2]?Math.PI/2:0};
     });
     const put=m.put||{};
-    for(const k in put){
-      const [a,b,turn]=put[k], [x,z]=world([a,b]), yaw=turn===3?-Math.PI/2:turn*Math.PI/2;
-      const small=facilities.includes(k), step=small||k==='eelhome'?2.4:1.5, entry=[x+Math.sin(yaw)*step,z+Math.cos(yaw)*step];
-      sites.push(k==='craft'?{k,x,z,yaw}:step===2.4?{k,x,z,yaw,small,home:!small,entry}:{k,x,z,yaw,entry,...traits(k)});
-    }
+    for(const k in put)sites.push(siteAt(k,put[k],m.houses?.[k]));
     const [x,z]=world(m.sites.farm);
     // 手作棚靠近農場往小鎮中央的一側，為田地和動物留出空間。
     const candidates=[];
@@ -312,7 +319,7 @@ const Meadow = (() => {
     }
     const soil=(x,z)=>walkable(m,x,z)&&height(m,x,z)>-.32;
     const open=(x,z)=>soil(x,z)&&sites.every(b=>{
-      const gap=b.public||b.resident||b.service ? .92 : b.small||b.home ? 1.45 : 2.51;
+      const gap=b.public||tiny(b) ? .92 : b.small||b.home ? 1.45 : 2.51;
       return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
     });
     const cells=m.cells.flatMap(([h,k],i)=>h>=0&&!k?[world([i%N,Math.floor(i/N)])]:[]).filter(p=>soil(...p));
@@ -348,20 +355,22 @@ const Meadow = (() => {
       ...districts.slice(1).map(([key,,[x,z]])=>['bus-'+key,x+2,z+2]),
       ['cafe',40,14],['museum',36,16],
       ...TownResidents.ids.map((id,i)=>[TownResidents.homeKey(id),10+4*(i%4),46+5*Math.floor(i/4)])
+        .filter(([k])=>!sites.some(b=>b.house&&b.k===k))      // 搬進孩子蓋的房子了
     ];
     for(const [k,wantX,wantZ] of additions){
       if(put[k])continue;
       const spot=nearest(wantX,wantZ,(x,z)=>x>=2&&z>=2&&x<=EDGE-2&&z<=EDGE-2&&dist(x,z,...origin)>2&&
-        sites.every(b=>dist(x,z,b.x,b.z)>(b.resident||b.service?2.1:b.public?2.65:4.1)&&
+        sites.every(b=>dist(x,z,b.x,b.z)>(tiny(b)?2.1:b.public?2.65:4.1)&&
           (!b.entry||dist(x,z,...b.entry)>1.22)));
       if(spot)settle({k,...spot,...traits(k)});
     }
     return sites;
   }
   // 牧場、農場、診所以外每一棟的 [a,b,朝向]，給整地時固定位置用。
-  const places=m=>Object.fromEntries(locations(m).filter(s=>!m.sites[s.k]).map(s=>[s.k,[s.z/2,s.x/2,Math.round(s.yaw/(Math.PI/2))&3]]));
+  const places=m=>Object.fromEntries(locations(m).filter(s=>!m.sites[s.k]).map(s=>[s.id??s.k,[s.z/2,s.x/2,Math.round(s.yaw/(Math.PI/2))&3]]));
   // 一棟房子用哪個模型、多大、染什麼顏色。
-  function look({k,small,home,resident,service,public:open}){
+  function look({k,small,home,resident,service,house}){
+    if(house)return {...PAGE.home.rules.style(house),scale:.55};
     return {
       model:k==='craft'?'workshop':k==='eelhome'||resident||service?'shop':isStop(k)?'bus':k,
       scale:resident||service?.33:small||home?.55:1,
@@ -369,8 +378,9 @@ const Meadow = (() => {
     };
   }
   // 從編輯地圖的角度替每一棟拍一張小圖。沒有 3D 時 pic 是 null，只剩名字。
+  const picture=(k,turn,house)=>pictures(null,[siteAt(k,[0,0,turn],house)])[0];
   const shots=new Map(), FRAME=8;
-  function pictures(m){
+  function pictures(m,sites=locations(m).filter(s=>!m.sites[s.k])){
     const mesh=renderer&&!renderer.getContext().isContextLost()&&loadModels();
     const scene=new G.Scene(), cam=new G.OrthographicCamera(-FRAME/2,FRAME/2,FRAME*.78,-FRAME*.22,.1,60), side=320;      // 畫兩倍大再縮小，邊緣才平滑
     const sun=new G.DirectionalLight(0xffecc6,1.9);
@@ -380,7 +390,7 @@ const Meadow = (() => {
     const material=new G.MeshLambertMaterial({vertexColors:true}), pixels=new Uint8Array(side*side*4);
     const target=mesh&&new G.WebGLRenderTarget(side,side), alpha=mesh&&renderer.getClearAlpha();
     if(mesh){target.texture.colorSpace=G.SRGBColorSpace;renderer.setRenderTarget(target);renderer.setClearAlpha(0);}
-    const list=locations(m).filter(s=>!m.sites[s.k]).map(s=>{
+    const list=sites.map(s=>{
       const {model,scale,color}=look(s), key=[model,color,s.yaw].join();
       if(mesh&&!shots.has(key)){
         const a=new G.Mesh(mesh[model],material), canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
@@ -394,7 +404,7 @@ const Meadow = (() => {
       }
       let pic=null;
       if(shots.has(key)){pic=document.createElement('canvas');pic.width=pic.height=side/2;pic.getContext('2d').drawImage(shots.get(key),0,0,side/2,side/2);}
-      return {k:s.k,pic,span:FRAME*scale};
+      return {k:s.id??s.k,pic,span:FRAME*scale};
     });
     if(mesh){renderer.setRenderTarget(null);renderer.setClearAlpha(alpha);target.dispose();}
     material.dispose();
@@ -403,7 +413,7 @@ const Meadow = (() => {
   function navigation(m) {
     const sites=locations(m);
     const clear=(x,z)=>sites.every(b=>{
-      if(b.resident||b.service)return Math.abs(x-b.x)>1.1||Math.abs(z-b.z)>1.1;
+      if(tiny(b))return Math.abs(x-b.x)>1.1||Math.abs(z-b.z)>1.1;
       return Math.abs(x-b.x)>(b.public?1.3:3.2)||Math.abs(z-b.z)>(b.public?1.3:2.9);
     });
     const [fx,fz]=world(m.sites.farm), mill=[fx+4,fz-4];
@@ -418,7 +428,7 @@ const Meadow = (() => {
     };
     const ok=(x,z)=>walkable(m,x,z)&&surface(m,x,z)>-.32
       &&sites.every(b=>{
-        const gap=b.public||b.resident||b.service?.91:b.small||b.home?1.45:2.51;
+        const gap=b.public||tiny(b)?.91:b.small||b.home?1.45:2.51;
         return Math.abs(x-b.x)>gap||Math.abs(z-b.z)>gap;
       })
       &&clearTree(x,z)&&(!hasMill||dist(x,z,...mill)>1);
@@ -622,7 +632,7 @@ const Meadow = (() => {
       const {x,z,yaw,k}=b;
       const {model,scale,color}=look(b);
       const a=place(model,x,z,scale,yaw,true);
-      if(b.resident||b.service||k==='eelhome'){a.name=k;a.material.color.set(color);}
+      if(b.resident||b.service||b.house||k==='eelhome'){a.name=k;a.material.color.set(color);}
       const entry=b.entry||[x+Math.sin(yaw)*(b.small?2.4:3),z+Math.cos(yaw)*(b.small?2.4:3)];
       if(b.public){
         targets.push({k,a,entry,public:true});shadow(x,z,2.42,2.18);
@@ -632,7 +642,7 @@ const Meadow = (() => {
         if(project?.day>T.day)place('fence',x,z-.94,.73,yaw);
         continue;
       }
-      targets.push({k:k==='craft'?'workshop':k,a,entry,resident:b.resident});shadow(x+.5*scale,z-.3*scale,7.7*scale,6.6*scale);
+      targets.push({k:k==='craft'?'workshop':k,a,entry,resident:b.resident,tiny:tiny(b)});shadow(x+.5*scale,z-.3*scale,7.7*scale,6.6*scale);
       if(k==='craft'&&displayWork)displayWorkAt(a);
       if(b.small||b.home||b.service)continue;
       for(const side of [-1,1]){
@@ -891,9 +901,9 @@ const Meadow = (() => {
     // 門牌：走近才出現，疊在一起時只留比較近的那一個。
     const plates=targets.filter(q=>!['plot','animal'].includes(q.k)&&siteName(q.k)).map(item=>{
       const {x,y,z}=item.a.position;
-      const node=el('<button class="'+(item.public?'tp-target':'mw-facility'+(item.resident?' mw-house':''))+'" data-destination="'+item.k+'" hidden>'+zh(siteName(item.k))+'</button>',sc);
+      const node=el('<button class="'+(item.public?'tp-target':'mw-facility'+(item.tiny&&item.resident?' mw-house':''))+'" data-destination="'+item.k+'" hidden>'+zh(siteName(item.k))+'</button>',sc);
       tap(node,()=>approach(item));
-      return {node,x,z,y:y+(item.public?1.65:item.resident?1.7:2.7),reach:item.resident?8.5:10};
+      return {node,x,z,y:y+(item.public?1.65:item.resident&&item.tiny?1.7:2.7),reach:item.resident&&item.tiny?8.5:10};
     });
     const rain=el('<div class="mw-rain" aria-hidden="true" hidden></div>',sc);
     const snow=el('<div class="mw-snow" aria-hidden="true" hidden></div>',sc);
@@ -1108,6 +1118,7 @@ const Meadow = (() => {
           else toast('路沒有接起來，可以從下方進去。');
         }else if(item.k==='resident')TownResidents.sayHello(item.residentId,residents.find(p=>p.id===item.residentId)?.zone);
         else if(item.resident)TownResidents.openHome(item.resident);
+        else if(item.k.startsWith('house-'))decorate(item.k);
         else if(item.k==='eelhome')openEelHome();
         else if(Gearworks.has(item.k))Gearworks.visit(item.k);
         else if(TownFacilities.name(item.k))TownFacilities.enter(item.k);
@@ -1616,5 +1627,5 @@ const Meadow = (() => {
     live={leader,residents,targets,plates,pins,ok,w,find,arrive,ride,approach,animalEntry};
     return {zoom,dispose,find,arrive,ride,hour,wet,swap};
   }
-  return {siteName,flood,walkable,see:()=>live,attach,route,locations,places,pictures,navigation,destinations,lifeAt,models:loadModels};
+  return {siteName,flood,walkable,see:()=>live,attach,route,locations,places,picture,pictures,navigation,destinations,lifeAt,models:loadModels};
 })();

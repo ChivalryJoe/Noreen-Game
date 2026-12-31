@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const root = path.join(__dirname, '..'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json', '.txt': 'text/plain' };
 const A = process.argv.slice(2), fi = A.indexOf('--fixture'), fixture = fi >= 0;
 if (fixture) A.splice(fi, 1);
-const si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'village', 'places', 'bigtown', 'terrain', 'stage3', 'stage6', 'public', 'stage-integration', 'ranch', 'farm', 'craft', 'workshop', 'pack', 'town', 'clinic', 'clinic3d', 'link', 'hall', 'gearworks', 'gearplay', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
+const si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'village', 'places', 'bigtown', 'terrain', 'houses', 'stage3', 'stage6', 'public', 'stage-integration', 'ranch', 'farm', 'craft', 'workshop', 'pack', 'town', 'clinic', 'clinic3d', 'link', 'hall', 'gearworks', 'gearplay', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
 const OVER = {}, LONE = ['safe', 'entry', 'font', 'pack'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
 async function asset(pathname) {
   // 入口測試會開純文字頁讀取儲存空間，Chrome 在沒有 HTML 圖示設定時會請求預設圖示。

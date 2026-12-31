@@ -78,6 +78,20 @@
 .vl-other{position:absolute;width:0;height:0;display:none;pointer-events:none}.editing .vl-other{display:block}
 .vl-other canvas{position:absolute;width:var(--span);height:var(--span);transform:translate(-50%,-78%);opacity:.9}
 .vl-other b{display:none;position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap;padding:2px 9px;border-radius:12px;background:#fff8dfe6;color:#523c31;font-size:18px}.vl-other.named b{display:block}
+/* 整地時按鈕比較多，注音版也要放得下 */
+.editing .vl-dock{gap:7px;padding-inline:10px}.editing .vl-dock .bt{padding-inline:11px;font-size:20px}
+/* 蓋房子 */
+.vl-ghost .vl-other{left:50%;top:76%}.vl-ghost .vl-other canvas{opacity:1}
+.vl-styler h3,.vl-houses h3{margin:10px 0 8px;font-size:21px}
+.vl-types{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.vl-type{border:4px solid #e6d6aa;border-radius:20px;background:#eef7dc;padding:6px;font:inherit;font-size:20px;color:inherit}
+.vl-type canvas{display:block;width:140px;height:140px;margin:auto}
+.vl-roofs{display:flex;gap:12px;margin-bottom:22px}
+.vl-roof{width:76px;height:60px;border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 2px #ad8a68}
+:is(.vl-type,.vl-roof)[aria-pressed=true]{outline:5px solid #3c7660;outline-offset:2px}
+.vl-houses .wb{overflow-y:auto}.vl-houses .vl-tools{grid-template-columns:repeat(4,1fr)}
+.vl-houses .vl-tools .bt{white-space:normal;overflow-wrap:anywhere;line-height:1.15;font-size:20px}
+.vl-card .wb{text-align:center}.vl-card .wb .bt{margin:8px}.vl-card p{margin:0 0 10px;font-size:22px}
 .vl-row{display:flex;gap:12px;align-items:center;height:90px}
 .vl-row>svg{width:44px}.vl-row>b{width:95px}.vl-row>div{width:302px}.vl-row .bt{padding:6px 12px}
 .vl-destinations{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}.vl-destinations .bt{padding:5px 9px;font-size:19px}

@@ -195,7 +195,12 @@ const TownResidents = (() => {
     }
   }
   const speaker = id => ({ n:name(id), pic:portrait(id) });
-  const title = key => key.startsWith('resident-') ? name(key.slice(9))+'的小屋' : null;
+  // 住進孩子蓋的房子時，用孩子取的名字；還沒取名就叫「某某的家」。
+  function title(key) {
+    if (!key.startsWith('resident-')) return null;
+    const id=key.slice(9), house=PAGE.home.rules.homeOf(T.village,id);
+    return house ? T.signs?.[house] ? Places.name(house) : name(id)+'的家' : name(id)+'的小屋';
+  }
   const chats=new Map();
   async function givePresent(id,onGift) {
     const bag=Object.keys(T.bag).filter(k=>Object.hasOwn(ITEM,k)&&has(k)>0);
