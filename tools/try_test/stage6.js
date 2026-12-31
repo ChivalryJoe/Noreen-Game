@@ -93,7 +93,8 @@ module.exports = async (page, ok, H) => {
   async function visit(key, mode = 'official') {
     const townFrame = page.frameLocator('.town3d-frame');
     await townFrame.locator('.vl-name').waitFor();
-    await townFrame.locator('.vl-find').click();
+    await townFrame.locator('.vl-menu').click();
+    await townFrame.locator('.vl-options .vl-find').click();
     await townFrame.locator('.vl-destinations button').nth(['shop','port','bank','factory','bay'].indexOf(key)).click();
     await townFrame.locator('.tf-' + mode).click();
     return townFrame;

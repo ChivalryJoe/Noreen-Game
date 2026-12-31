@@ -7,8 +7,32 @@
 <meta name="robots" content="noindex">
 <title>小鎮試玩</title>
 <link rel="icon" href="../icon-192.png">
+<!-- TRY_PACK_MODEL -->
+<script>
+// 和其他腳本並行下載。單檔版已內嵌模型，舊版瀏覽器和本機檔案沿用原始腳本。
+let meadowBytes;
+const meadowReady = (async () => {
+  if (typeof MEADOW_GLB !== 'undefined') return true;
+  if (location.protocol !== 'file:' && window.DecompressionStream) {
+    try {
+      const response = await fetch('meadow.bin?v=4');
+      if (!response.ok) throw Error(response.status);
+      const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+      meadowBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      return true;
+    } catch (_) { /* 改用原始模型 */ }
+  }
+  return new Promise(resolve => {
+    const script = document.createElement('script');
+    script.src = 'meadow.glb.js?v=4';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.head.append(script);
+  });
+})();
+</script>
 <link rel="stylesheet" href="try.css?v=5">
-<link rel="stylesheet" href="village.css?v=7">
+<link rel="stylesheet" href="village.css?v=9">
 <link rel="stylesheet" href="ranch.css?v=3">
 <link rel="stylesheet" href="farm.css?v=1">
 <link rel="stylesheet" href="town.css?v=1">
@@ -42,18 +66,18 @@
 <script src="art_village.js?v=2"></script>
 <script src="places.js?v=3"></script>
 <script src="estate.js?v=1"></script>
-<script src="residents.js?v=1"></script>
+<script src="residents.js?v=2"></script>
 <script src="facilities.js?v=3"></script>
 <script src="coast.js?v=3"></script>
 <script src="../vendor/three.min.js?v=160"></script>
-<script src="meadow.glb.js?v=4"></script>
+
 <script src="public.glb.js?v=2"></script>
 <script src="workshop.glb.js?v=2"></script>
 <script src="gearworks.glb.js?v=1"></script>
-<script src="public.js?v=3"></script>
+<script src="public.js?v=4"></script>
 <script src="meadow-life.js?v=2"></script>
-<script src="meadow.js?v=10"></script>
-<script src="home.js?v=6"></script>
+<script src="meadow.js?v=12"></script>
+<script src="home.js?v=8"></script>
 <script src="ranch.js?v=3"></script>
 <script src="farm.js?v=3"></script>
 <script src="craft.js?v=1"></script>
@@ -82,13 +106,15 @@
 <script src="gearworks.js?v=2"></script>
 <script>
 /* TRY_PACK_IMAGES */
-(() => {
+(async () => {
   const animalRoom = location.hash === '#town3d-animals';
   const embedded = parent !== window && (animalRoom || location.hash === '#town3d');
+  const ready = await meadowReady;
   if (!embedded) { boot(); return; }
   const report = ready => parent.postMessage(ready ? 'town3d:ready' : 'town3d:failed', location.origin === 'null' ? '*' : location.origin);
   document.documentElement.classList.add('town-embedded');
   try {
+    if (!ready) throw Error('meadow');
     boot(animalRoom ? 'eelhome' : 'home');
     report(!!document.querySelector(animalRoom ? '.eel-home' : '.roaming canvas.meadow'));
   } catch (error) {

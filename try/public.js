@@ -122,11 +122,12 @@ const TownPublic = (() => {
     const {id,who} = event, job = PAGE.town.rules.JOB[id];
     if (state().events[id] === T.day) {
       const memory = (T.town.rel[who] || []).find(row=>row.j===id);
-      talk(TownResidents.speaker(who),job.ends[memory?.e]?.m || '謝謝你今天來幫忙！');
+      TownResidents.sayHello(who,event.site,job.ends[memory?.e]?.m || '謝謝你今天來幫忙！');
       return;
     }
     talk(NPC[who] ? TownResidents.speaker(who) : {n:EEL_N[T.eel],pic:eelPic(T.eel)},
-      job.asks[0],['一起幫忙','晚一點再來']).then(choice => {
+      job.asks[0],['一起幫忙','晚一點再來','聊聊天或送禮']).then(choice => {
+      if (choice === 2 && TownResidents.profile(who))return TownResidents.sayHello(who,event.site);
       if (choice === 0 && KIT.page === 'home') go('town',{job:id,who,from:'ask',publicEvent:true});
     });
   }

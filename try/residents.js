@@ -44,26 +44,185 @@ const TownResidents = (() => {
     return next;
   }
 
+  // 同一組橢球由後往前排，供街上的模型與對話立繪共用。正面朝 +Z。
+  function parts(id) {
+    const {fur,in:cream,cl}=NPC[id], ink='#39271f', white='#fffdf1', pink='#f49588';
+    const list=[], pair=fn=>[-1,1].forEach(fn);
+    const dot=(color,x,y,z,w,h=w,d=w,angle=0)=>list.push({color,x,y,z,w,h,d,angle});
+    const rabbit=id==='rabbit'||id==='bun', owl=id==='owl', frog=id==='frog';
+    if(id==='squirrel'){
+      dot(fur,.45,.74,-.4,.33,.62,.27,-.36);
+      dot(fur,.56,1.19,-.4,.32,.31,.26);
+      dot(cream,.7,1.13,-.22,.13,.23,.09,.25);
+    }
+    if(['otter','cat','dog','pangolin'].includes(id)){
+      const length=id==='pangolin'?.68:.48;
+      dot(fur,.28,.36,-.48,.16,.15,length,-.32);
+      if(id==='cat')dot(ink,.28,.36,-.89,.14,.14,.15);
+    }
+    pair(s=>dot(fur,s*.19,.13,.06,frog?.22:.155,.13,.22));
+    dot(fur,0,.56,0,.395,.47,.34);
+    dot(cream,0,.5,.196,.29,.345,.17);
+    if(id==='pangolin'){
+      for(let j=0;j<3;j++)for(let i=-2;i<=2;i++){
+        const a=i*.72;
+        dot(j%2?fur:'#9a693f',.32*Math.sin(a),.41+j*.17,-.27*Math.cos(a),.14,.16,.13);
+      }
+    }
+    if(['squirrel','frog','pigchef'].includes(id)){
+      dot(cl,0,.47,.3,.26,.3,.09);
+      dot(white,0,.43,.38,.14,.085,.025);
+    }
+    pair(s=>{
+      dot(fur,s*.363,.57,.075,owl?.16:.115,owl?.31:.24,.13,s*.32);
+      if(id==='bear')dot(white,s*.109,.61,.35,.15,.04,.03,s*.55);
+    });
+    if(['granny','pangolin','rabbit','bun','otter','dog','cat'].includes(id))
+      dot(cl,0,.82,0,.43,.103,.37);
+    pair(s=>{
+      if(rabbit){
+        const h=id==='bun'?.277:.36;
+        dot(fur,s*.23,1.63,-.04,.124,h,.105,-s*.22);
+        dot(pink,s*.235,1.66,.04,.064,h*.72,.038,-s*.22);
+      }else if(['otter','bear'].includes(id)){
+        const r=id==='bear'?.175:.112;
+        dot(fur,s*.386,1.46,-.04,r);
+        dot(cream,s*.39,1.47,.063,r*.58,r*.58,r*.32);
+      }else if(id==='dog')dot('#975a37',s*.465,1.16,.04,.155,.33,.175,s*.19);
+      else if(id==='granny'){
+        dot('#aa8059',s*.205,1.6,-.08,.078,.23,.075,-s*.23);
+        dot(fur,s*.49,1.33,0,.205,.09,.11,-s*.34);
+        dot(pink,s*.51,1.32,.08,.13,.047,.035,-s*.34);
+      }else if(['cat','squirrel','pigchef','owl'].includes(id)){
+        dot(fur,s*.325,1.48,-.025,.137,.22,.117,-s*.43);
+        if(!owl)dot(pink,s*.334,1.52,.068,.071,.118,.046,-s*.43);
+      }
+    });
+    dot(fur,0,1.18,0,.515,frog?.335:.437,.436);
+    if(id==='granny')dot(white,0,.884,.31,.103,.178,.077);
+    if(id==='cat')for(let i=-1;i<=1;i++)dot('#714129',i*.123,1.49,.285,.037,.096,.045,i*.24);
+    if(id==='pangolin')for(let i=-2;i<=2;i++)dot('#996539',i*.144,1.54-i*i*.021,.145,.101,.082,.111);
+    if(id==='pigchef'){
+      dot(white,0,1.59,0,.277,.14,.26);
+      for(let i=-1;i<=1;i++)dot(white,i*.17,1.74-i*i*.054,0,.171,.15,.19);
+    }
+    if(['dog','otter','cat'].includes(id)){
+      dot(cl,0,1.54,0,.35,.141,.34);
+      dot(cl,0,1.49,.27,.36,.042,.258);
+    }
+    if(!owl&&!frog)dot(cream,0,1.051,.349,id==='pangolin'?.172:.248,.15,id==='pangolin'?.32:.126);
+    pair(s=>{
+      if(owl)dot(cream,s*.194,1.21,.318,.224,.25,.116);
+      if(frog)dot(fur,s*.26,1.416,.106,.185,.19,.175);
+      if(id==='cat')for(let i=0;i<2;i++)dot('#72472c',s*(.38+i*.052),1.25-i*.105,.274-i*.057,.049,.044,.026);
+      const x=s*(frog?.26:owl?.193:.202), y=frog?1.425:1.225, z=frog?.263:owl?.422:.405;
+      if(id==='bear'){
+        dot('#c99249',x,y,z-.014,.148,.146,.036);
+        dot(cream,x,y,z,.131,.129,.038);
+      }
+      const r=owl?.108:.059;
+      dot(ink,x,y,z+.037,r,r*1.16,.046);
+      dot(white,x-.017,y+.028,z+.08,r*.36,r*.36,.012);
+      dot(pink,s*.309,1.087,.35,.066,.035,.025);
+    });
+    if(id==='pigchef'){
+      dot(pink,0,1.074,.454,.162,.108,.073);
+      pair(s=>dot('#9c5550',s*.059,1.078,.522,.022,.036,.014));
+    }else if(owl)dot('#efa83f',0,1.083,.441,.072,.103,.097);
+    else {
+      const z=id==='pangolin'?.67:frog?.439:.48;
+      if(!frog)dot(ink,0,1.104,z,.06,.04,.034);
+      pair(s=>dot(ink,s*.032,1.024,z-.005,.04,.011,.012,s*.31));
+    }
+    return list;
+  }
+
+  // 把身體、五官和配件合成一個網格，每位居民只需畫一次。
+  function model(id) {
+    const unit=new THREE.SphereGeometry(1,16,10), positions=[], normals=[], colors=[], indices=[];
+    for(const {color,x,y,z,w,h,d,angle} of parts(id)){
+      const piece=unit.clone().scale(w,h,d).rotateZ(angle).translate(x,y,z);
+      const offset=positions.length/3, tint=new THREE.Color(color);
+      positions.push(...piece.attributes.position.array);
+      normals.push(...piece.attributes.normal.array);
+      for(let i=0;i<piece.attributes.position.count;i++)colors.push(tint.r,tint.g,tint.b);
+      for(const i of piece.index.array)indices.push(offset+i);
+    }
+    return new THREE.BufferGeometry().setIndex(indices)
+      .setAttribute('position',new THREE.BufferAttribute(new Float32Array(positions),3))
+      .setAttribute('normal',new THREE.BufferAttribute(new Float32Array(normals),3))
+      .setAttribute('color',new THREE.BufferAttribute(new Float32Array(colors),3));
+  }
+  const portraits=new Map();
   function portrait(id) {
-    const [,body,wear] = profile(id) || ['','#afd5b9','cap'];
-    const trim = tone(id);
-    const extra = {
-      hat:`<path d="M23 34 Q20 7 44 10 Q66 8 64 34Z" fill="${trim}"/><path d="M14 34H72" stroke="${trim}" stroke-width="8"/>`,
-      cap:`<path d="M24 34Q31 12 61 20L66 39 80 39 80 45 62 45Z" fill="${trim}"/>`,
-      glasses:'<path d="M29 46h16v15H29zM52 46h16v15H52zM45 52h7" fill="none" stroke-width="3"/>',
-      scarf:`<path d="M29 69Q48 79 64 67L65 83 57 85 62 107H49L45 83 29 80Z" fill="${trim}"/>`,
-      apron:`<path d="M30 86H60L64 131H28Z" fill="${trim}"/><path d="M36 106H54V118H36Z" fill="#fff6dc"/>`
-    }[wear];
-    return svg(92,156,`<path d="M33 147Q44 110 27 79Q17 58 26 40Q34 25 55 29Q77 32 75 52Q75 65 64 72Q57 78 62 96Q72 127 52 147Z" fill="${body}"/>
-      <path d="M41 84l3 4m6 9 4 5m-8 14 3 6m4 12-4 3" fill="none" stroke="#785f51" stroke-width="5" stroke-linecap="round"/>
-      <circle cx="37" cy="53" r="5" fill="#3f3028"/><circle cx="60" cy="53" r="5" fill="#3f3028"/><path d="M45 64q5 4 9 0" fill="none"/>${extra}`,3);
+    return portraits.get(id) || (profile(id)?npc(id,{mood:'happy'}):eelPic(T.eel));
+  }
+  // 用街上的網格一次繪製整張頭像圖集，後續對話不需要額外的 WebGL 畫布。
+  function preparePortraits(renderer,residents){
+    if(portraits.size===ids.length)return;
+    const G=THREE, scene=new G.Scene(), cam=new G.OrthographicCamera(0,8.8,6.6,0,.1,20);
+    cam.position.z=8;
+    const sun=new G.DirectionalLight(0xfff4dd,2);
+    sun.position.set(-3,5,4);
+    scene.add(sun,new G.HemisphereLight(0xfffaff,0xffdeb8,2));
+    residents.forEach(({a},i)=>{
+      const mesh=new G.Mesh(a.geometry,a.material);
+      mesh.rotation.set(.12,-.21,0);
+      mesh.position.set(1.1+2.2*(i%4),.11+2.2*Math.floor(i/4),0);
+      scene.add(mesh);
+    });
+    const size=192, target=new G.WebGLRenderTarget(size*4,size*3);
+    target.texture.colorSpace=G.SRGBColorSpace;
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d'), frame=ctx.createImageData(size,size);
+    const pixels=new Uint8Array(size*size*4);
+    const previous=renderer.getRenderTarget(), alpha=renderer.getClearAlpha();
+    try{
+      renderer.setRenderTarget(target);
+      renderer.setClearAlpha(0);
+      renderer.render(scene,cam);
+      residents.forEach(({id},i)=>{
+        renderer.readRenderTargetPixels(target,size*(i%4),size*Math.floor(i/4),size,size,pixels);
+        for(let y=0;y<size;y++)frame.data.set(pixels.subarray(y*size*4,(y+1)*size*4),(size-1-y)*size*4);
+        ctx.putImageData(frame,0,0);
+        portraits.set(id,svg(size,size,`<image width="${size}" height="${size}" href="${canvas.toDataURL()}"/>`,0));
+      });
+    }finally{
+      renderer.setRenderTarget(previous);
+      renderer.setClearAlpha(alpha);
+      target.dispose();
+    }
   }
   const speaker = id => ({ n:name(id), pic:portrait(id) });
   const title = key => key.startsWith('resident-') ? name(key.slice(9))+'的小屋' : null;
-  function sayHello(id, site) {
-    const statement = current.get(id)?.site===site && site===profile(id)?.[3] ? profile(id)[4] :
-      ['今天也很適合慢慢散步。','見到你真好，等一會兒要去哪裡逛呢？','我正在留意今天的小鎮有什麼新變化。'][(T.day+id.length)%3];
-    return talk(speaker(id),statement);
+  const chats=new Map();
+  async function givePresent(id,onGift) {
+    const bag=Object.keys(T.bag).filter(k=>Object.hasOwn(ITEM,k)&&has(k)>0);
+    if(!bag.length)return talk(speaker(id),'背包空空的也沒關係，來找我聊天就很開心了！');
+    const index=await choose('想送給'+name(id)+'什麼？',bag.map(k=>({
+      pic:'<span class="rh-choice">'+ITEM[k].ic+'</span>',t:ITEM[k].n,sub:'× '+has(k)
+    })),{w:900});
+    if(index<0)return;
+    const item=bag[index], label=plain(ITEM[item].n);
+    if(await talk(null,'把「'+label+'」送給'+name(id)+'嗎？',['送出去','先不要']))return;
+    if(!take(item))return toast('背包裡已經沒有這件禮物。');
+    receive(id,item);
+    saveNow();
+    onGift?.(item);
+    SND.ok();
+    return talk(speaker(id),'哇，是「'+label+'」！謝謝你，我要把它放在家裡的架子上。');
+  }
+  async function sayHello(id,site,opening,onGift) {
+    const lines=PAGE.town.rules.FOLK[id].p;
+    const greeting=opening || (site===profile(id)[3]?profile(id)[4]:'見到你真好，今天想聊什麼？');
+    const choice=await talk(speaker(id),greeting,['聊聊天','送禮物','下次再聊']);
+    if(choice===1)return givePresent(id,onGift);
+    if(choice===0){
+      const i=chats.get(id)??(T.day+ids.indexOf(id))%lines.length;
+      chats.set(id,(i+1)%lines.length);
+      return talk(speaker(id),lines[i]);
+    }
   }
   function greet(host, site) {
     const here = [...current].filter(([id,p])=>profile(id)&&p.site===site&&p.inside);
@@ -102,16 +261,15 @@ const TownResidents = (() => {
       if (current.get(id)?.site===key) {
         tap(el(`<button class="rh-host" data-resident="${id}">${portrait(id)}<b>${zh(name(id))}</b></button>`,scene),()=>{
           const gift=gifts.at(-1);
-          if (gift) return talk(speaker(id),'你送我的「'+gift.n+'」，我放在架上了。看到它就想到你！');
-          if (items.length) return talk(speaker(id),'你寄來的禮物我收到了，就擺在這裡。');
-          sayHello(id,key);
+          const greeting=Object.keys(data.items||{}).length?'你送我的禮物就擺在這裡。看到它就想到你！':
+            gift?'你送我的「'+gift.n+'」，我放在架上了。看到它就想到你！':null;
+          sayHello(id,key,greeting,refreshItems);
         });
       } else el('<p class="rh-note">'+zh('主人出門了，仍可以看看小屋。')+'</p>',scene);
       const cabinet=el('<div class="rh-cabinet"></div>',scene);
       const gifts=(T.workshop?.gifts||[]).filter(g=>g?.to===id && g.item && typeof g.n==='string');
-      const items=Object.entries(data.items||{}).filter(([key,n])=>Object.hasOwn(ITEM,key)&&Number.isSafeInteger(n)&&n>0);
-      const inspect=(pic,label,detail)=>{
-        const button=el(btn(label,'w rh-object',pic),cabinet);
+      const inspect=(pic,label,detail,parent=cabinet)=>{
+        const button=el(btn(label,'w rh-object',pic),parent);
         tap(button,()=>{SND.soft();button.animate([{opacity:.6},{opacity:1}],240);toast(detail);});
       };
       for (const [i,[symbol,label]] of shelf.entries()) {
@@ -122,7 +280,15 @@ const TownResidents = (() => {
         try { pic=Workshop.picture(gift.item)||pic; } catch {}
         inspect(pic,gift.n,'這是你送給'+name(id)+'的禮物。');
       }
-      for (const [item,count] of items) inspect(ITEM[item].ic,plain(ITEM[item].n)+' × '+count,'這是你寄來的禮物。');
+      const presents=el('<div style="display:contents"></div>',cabinet);
+      function refreshItems(){
+        presents.replaceChildren();
+        for(const [item,count] of Object.entries(data.items||{})){
+          if(!Object.hasOwn(ITEM,item)||!Number.isSafeInteger(count)||count<=0)continue;
+          inspect(ITEM[item].ic,plain(ITEM[item].n)+' × '+count,'這是你送給'+name(id)+'的禮物。',presents);
+        }
+      }
+      refreshItems();
       tap(el(btn('整理小屋','g rh-tidy'),w.el),tidy);
     }
     function tidy() {
@@ -152,5 +318,5 @@ const TownResidents = (() => {
     }
     draw();
   }
-  return { ids, profile, name, tone, title, homeKey, at, greet, speaker, sayHello, portrait, openHome, init, receive };
+  return { ids, profile, name, tone, title, homeKey, at, greet, speaker, sayHello, model, preparePortraits, portrait, openHome, init, receive };
 })();

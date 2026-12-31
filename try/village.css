@@ -127,6 +127,9 @@
 .mw-resident{position:absolute;z-index:3;transform:translate(-50%,-50%);border:2px solid #a98254;border-radius:18px;min-height:44px;padding:4px 10px;background:#fff8df;color:#57432e;font:inherit;font-size:18px;white-space:nowrap}
 .mw-resident[hidden]{display:none}
 .mw-house{font-size:16px}
+.rh-contact {margin-bottom:10px}
+.chs:has(.rh-choice) {align-content:flex-start}
+.rh-choice {display:contents}
 .rh-directory,.rh-cabinet {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rh-directory .bt {min-height:73px;white-space:normal}
 .rh-directory .bt svg,.rh-object svg,.rh-greet svg {width:37px;height:44px;flex:none}
@@ -153,3 +156,17 @@
 .mw-actions .bt{min-height:44px;margin:0 3px;padding:2px 12px;font-size:18px}
 .mw-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:360px;gap:12px;padding:8px;touch-action:pan-y}
 .mw-destinations .bt{font-size:19px;min-height:58px;white-space:normal;overflow-wrap:anywhere}
+
+/* 散步時只保留一個地點入口，編輯地圖時仍用原本的工具列。 */
+.vl-menu.bt{display:none}
+.roaming.vl-compact .vl-sites,.roaming.vl-compact .mw-shortcuts,
+.roaming.vl-compact .vl-hud .bt:not(.vl-menu,.vl-eel){display:none}
+.pg-home.roaming.vl-compact .vl-hud .vl-menu{display:flex;min-width:196px;min-height:78px;font-size:26px}
+.pg-home.roaming.vl-compact .vl-hud .vl-eel{position:static;min-height:68px;font-size:22px}
+.vl-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:8px}
+.vl-options button,.vl-options .hm-b.vl-site,.vl-options .hm-b.vl-site:active{
+  position:static;transform:none;width:100%;height:86px;display:flex;align-items:center;justify-content:center;
+  font-size:24px;white-space:nowrap;pointer-events:auto}
+.vl-options .vl-site>:not(.vl-sign){display:none}
+.vl-options .vl-site .vl-sign{margin:0;width:100%;height:80px}
+.roaming :is(.mw-resident,.mw-facility,.tp-target,.mw-pin,.vl-marker){touch-action:none}

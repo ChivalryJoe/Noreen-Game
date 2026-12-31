@@ -22,6 +22,20 @@ module.exports = async (page, ok, H) => {
   await town.locator('canvas.meadow').waitFor();
   ok(await page.locator('#tmap').count() === 0, '正式遊戲的小鎮入口預設開 3D 頁');
   const townFrame = page.frames().find(f => f.parentFrame() === page.mainFrame() && new URL(f.url()).pathname.endsWith('/try/'));
+  ok(await townFrame.evaluate(() => meadowBytes instanceof Uint8Array && typeof MEADOW_GLB === 'undefined'), '小鎮直接使用壓縮模型，不重複下載原始腳本');
+  ok(await town.locator('.vl-site').first().isHidden() && await town.locator('.vl-public').isHidden(), '散步時收起快捷鍵');
+  await town.locator('.vl-menu').tap();
+  ok(await town.locator('.vl-options button').count() === 13, '地點選單包含原本的快捷鍵');
+  await town.locator('.vl-places .wx').tap();
+  const label = await town.locator('.tp-target:visible,.mw-facility:visible').first().boundingBox();
+  const session = await page.context().newCDPSession(page);
+  const x = label.x + label.width / 2, y = label.y + label.height / 2;
+  await session.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x,y}]});
+  await session.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:x+65,y}]});
+  ok(await town.locator('.mw-stick').isVisible(), '從地標拖曳也能操控小鰻');
+  await session.send('Input.dispatchTouchEvent', {type:'touchCancel', touchPoints:[]});
+  ok(await town.locator('.mw-stick').isHidden(), '手勢中斷後放開搖桿');
+  await session.detach();
   const protectedSave = await townFrame.evaluate(() => {
     const original = localStorage.getItem('eel_小鰻');
     localStorage.setItem('eel_小鰻', '{}');

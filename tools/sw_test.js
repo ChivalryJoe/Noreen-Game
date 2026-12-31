@@ -67,6 +67,11 @@ const T = {
     });
     assert.deepEqual([...bad], []); assert.equal(new Set(F).size, F.length, '有重複');
   },
+  async '小鎮壓縮模型與原始 GLB 逐位元組相同'() {
+    const source = fs.readFileSync(path.join(root, 'try/meadow.glb.js'), 'ascii').split("'")[1];
+    const compressed = fs.readFileSync(path.join(root, 'try/meadow.bin'));
+    assert.ok(require('zlib').gunzipSync(compressed).equals(Buffer.from(source, 'base64')));
+  },
   async '離線小鎮預載所有樣式及腳本，包含原本的查詢字串'() {
     const html = fs.readFileSync(path.join(root, 'try/index.html'), 'utf8');
     const files = new Set(boot(() => {}).FILES);

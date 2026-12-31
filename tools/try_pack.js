@@ -5,7 +5,8 @@ const args = process.argv.slice(2);
 const workshop = args.includes('--workshop');
 const out = args.find(arg => arg !== '--workshop') || path.join(root, 'try-pack.html');
 const rd = f => fs.readFileSync(f), b64 = f => rd(f).toString('base64'), TYPE = { '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.webp': 'image/webp', '.png': 'image/png' }, uri = f => `data:${TYPE[path.extname(f)]};base64,${b64(f)}`;
-let html = rd(path.join(dir, 'index.html')).toString();
+let html = rd(path.join(dir, 'index.html')).toString()
+  .replace('<!-- TRY_PACK_MODEL -->', '<script src="meadow.glb.js"></script>');
 html = html.replace(/<link rel="icon"[^>]*>\n?/, '').replace(/<link rel="stylesheet" href="([^"?]+)[^"]*">/g, (m, f) => `<style>\n${rd(path.join(dir, f)).toString().replace(/url\("([^")]+)"\)/g, (m, u) => u.startsWith('data:') ? m : `url("${uri(path.join(dir, u))}")`)}\n</style>`);
 html = html.replace(/<script src="([^"?]+)[^"]*"><\/script>/g, (m, f) => `<script>\n${rd(path.join(dir, f)).toString().replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}\n</script>`);
 const img = Object.fromEntries(fs.readdirSync(path.join(dir, 'img')).filter(f => /\.(webp|png)$/.test(f)).map(f => [f.replace(/\.\w+$/, ''), uri(path.join(dir, 'img', f))]));

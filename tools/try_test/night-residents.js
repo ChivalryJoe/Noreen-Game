@@ -39,6 +39,13 @@ module.exports = async (page, ok, H) => {
   }), '依正常換日清空診所隊列後，13 件舊工作都會出現在告示牌');
   await H.tap('.vl-houses');
   ok(await page.locator('[data-house]').count()===12,'住宅區目錄列出 12 位居民');
+  ok(await page.locator('[data-house] svg image').count()===12,'居民目錄使用 12 張模型立繪');
+  await H.tap('.rh-contact');
+  await H.tap('.ch');
+  await H.look('居民聊天選單');
+  await H.tap('.tko .bt');
+  ok(await page.locator('.tk').count()===1,'能從名冊找居民閒聊');
+  await H.talk();
   await H.tap('.wx');
   await H.ev(()=>{
     delete T.residentHomes;
@@ -83,6 +90,27 @@ module.exports = async (page, ok, H) => {
     schedule.set('pigchef',{site:'cafe',inside:true});
     schedule.set('bear',{site:'museum',inside:true});
   });
+  await H.ev(()=>{
+    T.bag={shell:1};
+    TownResidents.openHome('rabbit');
+  });
+  const gift=async confirm=>{
+    await H.tap('.rh-host');
+    await H.tap('.tko .bt',1);
+    await H.tap('.ch');
+    await H.tap('.tko .bt',confirm?0:1);
+  };
+  await gift(false);
+  ok(await H.ev(()=>has('shell')===1 && T.residentHomes.rabbit.items.shell===2),'取消當面送禮不扣物品');
+  await gift(true);
+  await H.talk();
+  ok(await H.ev(()=>!has('shell') && T.residentHomes.rabbit.items.shell===3 &&
+    [...document.querySelectorAll('.rh-object')].some(b=>b.textContent.includes('× 3'))),'無任務送禮扣一件並立即更新架子');
+  await H.tap('.rh-host');
+  await H.tap('.tko .bt',1);
+  ok(await page.locator('.tk').count()===1 && !await page.locator('.ch').count(),'空背包仍可回應');
+  await H.talk();
+  await H.tap('.wx');
   for(const id of ids){
     const sign=page.locator('[data-destination="resident-'+id+'"]');
     await sign.evaluate(button=>button.click());

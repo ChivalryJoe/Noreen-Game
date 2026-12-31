@@ -30,9 +30,9 @@ module.exports = async (page, ok, H) => {
   }), '整地、路牌與萬事屋舊座標保留');
   const day = await E(() => T.day);
   await H.tap('.mw-clock');
-  await page.getByRole('button').filter({ hasText: /黃.*昏/ }).click();
+  await page.locator('.mask').getByRole('button').filter({ hasText: /黃.*昏/ }).click();
   await H.tap('.mw-clock');
-  await page.getByRole('button').filter({ hasText: /下.*雨/ }).click();
+  await page.locator('.mask').getByRole('button').filter({ hasText: /下.*雨/ }).click();
   ok(await E(day => T.day === day && !$('.mw-rain').hidden && !!$('.tp-resident'), day), '預覽時段與天氣同時保留居民事件及遊戲日期');
   await E(() => {
     const plot = T.farm.plots[0];

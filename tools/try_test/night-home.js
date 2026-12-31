@@ -33,7 +33,8 @@ module.exports = async (page, ok, H) => {
   await town.locator('.roaming[data-active-eel="b"]').waitFor();
   await town.locator('.vl-eel').click();
   ok(await H.ev(() => S.active === 'a'), '正式主角選擇由小鎮寫回首頁');
-  await town.locator('.rhome').click();
+  await town.locator('.vl-menu').click();
+  await town.locator('.vl-options .rhome').click();
   await page.locator('.bg-home .card').first().waitFor();
   ok(await H.ev(() => {
     const rooms = document.querySelectorAll('.bg-home .card');

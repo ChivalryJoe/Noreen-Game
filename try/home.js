@@ -115,7 +115,7 @@
   }
   function open(sc){
     sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('公共設施','w vl-public')+btn('告示牌','w vl-events')+btn('蓋小鎮','g vl-build')+btn('遊戲廳','w hm-w')+btn('雙鰻的家','w rhome')+btn('居民小屋','w vl-houses')+'<button class="bt w vl-eel" type="button"></button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
-    const $v=q=>$(q,sc), canvas=$v('canvas'), c=canvas.getContext('2d'), dock=$v('.vl-dock');
+    const $v=q=>$(q,sc), canvas=$v('canvas'), dock=$v('.vl-dock');
     const undo=[],redo=[],sites={},landmarks=new Map();
     let meadow=null;
     function explore(on){
@@ -180,9 +180,10 @@
         a.node.style.zIndex=Math.max(0,Math.round(y)+1);
       }
     },sc);
-    function paint(){
+    // 散步時看不到 2D 地圖，等進入編輯或 WebGL 無法啟用再畫。
+    function paintLand(valid){
+      const c=canvas.getContext('2d');
       c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1024,768);
-      const moving=keys.includes(tool), valid=pending&&allowed(map,...pending,tool);
       for(let j=0;j<N;j++)for(let i=0;i<N;i++){
         const [x,y]=pos(i,j);if(x<-100||x>1124||y<-80||y>950)continue;
         const region=pending&&Math.abs(i-pending[0])<2&&Math.abs(j-pending[1])<2;
@@ -190,6 +191,10 @@
         const [height,kind]=map.cells[idx(i,j)];
         VILLAGE_ART.tile(c,0,0,height,kind,!!tool,region?(valid?'#7cf5ab':'#ff866c'):null,season());
       }
+    }
+    function paint(){
+      const moving=keys.includes(tool), valid=pending&&allowed(map,...pending,tool);
+      if(!meadow)paintLand(valid);
       for(const k of keys){
         const [x,y]=pos(...map.sites[k]),b=sites[k];
         b.style.left=x+'px';b.style.top=y+'px';b.style.zIndex=Math.max(0,Math.round(y));b.style.opacity=tool?(tool===k ? .28 : .6):1;
@@ -264,6 +269,12 @@
     tap($v('.rhome'),()=>openEelHome());
     tap($v('.vl-houses'),()=>{
       const w=win({t:'居民小屋',w:840,h:570});
+      const contact=el(btn('找居民聊天或送禮','g rh-contact',ICN.gift),w.el);
+      tap(contact,async()=>{
+        const {ids,name,portrait}=TownResidents;
+        const i=await choose('想找誰？',ids.map(id=>({pic:'<span class="rh-choice">'+portrait(id)+'</span>',t:name(id)})));
+        if(i>=0)TownResidents.sayHello(ids[i]);
+      });
       const list=el('<div class="rh-directory"></div>',w.el);
       for(const id of TownResidents.ids) {
         const key=TownResidents.homeKey(id);
@@ -284,6 +295,26 @@
       showEel();
     });
     showEel();
+    // 正式小鎮和手機試玩頁共用同一組按鈕，關閉選單時放回原位。
+    if(document.documentElement.classList.contains('town-embedded')||matchMedia('(max-width: 900px) and (pointer: coarse)').matches){
+      sc.classList.add('vl-compact');
+      const trigger=el(btn('選地點','g vl-menu'),$v('.vl-hud'));
+      tap(trigger,()=>{
+        const slots=[];
+        const menu=win({t:'選地點',w:880,h:620,cls:'vl-places',onClose(){
+          for(const [slot,button] of slots)slot.replaceWith(button);
+        }});
+        const grid=el('<div class="vl-options"></div>',menu.el);
+        const choices=sc.querySelectorAll('.vl-site,.mw-craft,.mw-shortcuts button,.vl-hud .bt:not(.vl-eel,.vl-menu)');
+        for(const button of choices){
+          const slot=document.createComment('');
+          slots.push([slot,button]);
+          button.replaceWith(slot);
+          grid.append(button);
+        }
+        grid.addEventListener('click',e=>{if(e.target.closest('button'))menu.close();},true);
+      });
+    }
     const hour=()=>meadow?.hour()??new Date().getHours();
     const wet=()=>meadow?.wet()??Meadow.lifeAt(new Date(),null,null).wet;
     const findPublic=target=>{
@@ -318,7 +349,7 @@
         history=null;
       }
     });
-    labels();explore(true);
+    explore(true);labels();
   }
   PAGE.home={day:Estate.day,t:'小鎮試玩',init(){init();TownPublic.init();TownResidents.init();},open,rules:{keys,initial,allowed,change,season,walk}};
 })();

@@ -10,6 +10,8 @@ if (fixture) A.splice(fi, 1);
 const si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'village', 'stage3', 'stage6', 'public', 'stage-integration', 'ranch', 'farm', 'craft', 'workshop', 'pack', 'town', 'clinic', 'clinic3d', 'link', 'hall', 'gearworks', 'gearplay', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
 const OVER = {}, LONE = ['safe', 'entry', 'font', 'pack'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
 async function asset(pathname) {
+  // 入口測試會開純文字頁讀取儲存空間，Chrome 在沒有 HTML 圖示設定時會請求預設圖示。
+  if (pathname === '/favicon.ico') pathname = '/icon-192.png';
   const f = path.join(root, decodeURIComponent(pathname));
   const relative = path.relative(root, f);
   if (relative.startsWith('..') || path.isAbsolute(relative)) return { status: 403 };

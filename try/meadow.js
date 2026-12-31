@@ -35,9 +35,9 @@ const Meadow = (() => {
       s.k, s.resident?TownResidents.title(s.k):s.k==='eelhome'?'雙鰻的家':Places.defs[s.k]?.[0]??TownFacilities.name(s.k)??TownPublic.name(s.k)??'手作棚',
       s.entry??[s.x+Math.sin(s.yaw)*3,s.z+Math.cos(s.yaw)*3]
     ]);
-    const start=spawn(m,ok);
+    const start=spawn(m,ok), pass=onGrid(ok);
     return [...districts,...entries].flatMap(([key,name,point])=>{
-      const reach=route(start,point,ok);
+      const reach=route(start,point,pass);
       return reach.len<=1.6?[{key,name,point:reach.path.at(-1)??start}]:[];
     });
   }
@@ -53,8 +53,10 @@ const Meadow = (() => {
       const [l,k]=cell(m,i,j);
       return k==='bridge' ? -.04 : l<0 ? -1 : l*.76;
     }
+    const a=h(u,v),b=h(u+2,v),c=h(u,v+2),d=h(u+2,v+2);
+    if(a===b&&a===c&&a===d)return a;
     const f=t=>t*t*(3-2*t), tx=f((x-u)*.5),tz=f((z-v)*.5);
-    return mix(mix(h(u,v),h(u+2,v),tx),mix(h(u,v+2),h(u+2,v+2),tx),tz);
+    return mix(mix(a,b,tx),mix(c,d,tx),tz);
   }
   function surface(m,x,z){
     const [level,kind]=cell(m,x,z);
@@ -62,6 +64,15 @@ const Meadow = (() => {
     if(kind==='bridge')return .11;
     if(level>=0&&(kind==='wood'||kind==='stone'))return level*.76+.041;
     return height(m,x,z);
+  }
+  // 記住半格上算過的結果，同一張地圖連續找很多條路時用。ok 的條件變了要重新包一次。
+  function onGrid(ok){
+    const seen=new Int8Array(96*96);
+    return (x,z)=>{
+      if(x<0||z<0||x>47.5||z>47.5||x*2%1||z*2%1)return ok(x,z);
+      const i=x*2+z*192;
+      return (seen[i]||=ok(x,z)?1:2)===1;
+    };
   }
   // 半格尋路，禁止從水邊斜穿。目的地被整地封住時選最近可到的位置。
   function route(start,end,ok) {
@@ -84,8 +95,12 @@ const Meadow = (() => {
   }
   // 讀取 Blender 匯出的靜態單網格 GLB。不透過 fetch，file:// 也可玩。
   function readModels(data){
-    const raw=atob(data), bytes=new Uint8Array(raw.length);
-    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    let bytes=data;
+    if(typeof data==='string'){
+      const raw=atob(data);
+      bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    }
     const n=new DataView(bytes.buffer).getUint32(12,true);
     const doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+n)));
     const attr=i=>{
@@ -104,7 +119,7 @@ const Meadow = (() => {
   }
   let models;
   function loadModels(){
-    if(!models)models={...readModels(MEADOW_GLB),...readModels(WORKSHOP_GLB),...readModels(PUBLIC_GLB),...readModels(GEARWORKS_GLB)};
+    if(!models)models={...readModels(meadowBytes || MEADOW_GLB),...readModels(WORKSHOP_GLB),...readModels(PUBLIC_GLB),...readModels(GEARWORKS_GLB)};
     return models;
   }
   function random(seed){
@@ -116,8 +131,15 @@ const Meadow = (() => {
     const t=new G.CanvasTexture(c); t.colorSpace=G.SRGBColorSpace;
     return t;
   }
+  // 亂數種子固定，同一張地圖每次畫出來都一樣。留著上一張，從店裡回小鎮時不用重畫。
+  const drawn={};
+  function reuse(name,key,make){
+    if(drawn[name]?.key!==key)drawn[name]={key,image:make().image};
+    const t=new G.CanvasTexture(drawn[name].image); t.colorSpace=G.SRGBColorSpace;
+    return t;
+  }
   function paper(m,sites,season){
-    return fabric(1536,(c,w)=>{
+    return reuse('paper',JSON.stringify([m.cells,sites,season]),()=>fabric(1536,(c,w)=>{
       const r=random(41), scale=w/size;
       c.scale(scale,scale); c.translate(1,1);
       const oval=(x,z,a,b,color,turn=0)=>{
@@ -168,10 +190,10 @@ const Meadow = (() => {
       const pixels=c.getImageData(0,0,w,w),p=pixels.data;
       for(let i=0;i<p.length;i+=4){const delta=(r()-.5)*13;p[i]+=delta;p[i+1]+=delta;p[i+2]+=delta;}
       c.putImageData(pixels,0,0);
-    });
+    }));
   }
   function watercolour(m){
-    return fabric(384,(c,w)=>{
+    return reuse('water',JSON.stringify(m.cells),()=>fabric(384,(c,w)=>{
       const pixels=c.createImageData(w,w),rgba=pixels.data,r=random(83);
       for(let j=0;j<w;j++)for(let i=0;i<w;i++){
         const x=i*size/w-1,z=j*size/w-1;
@@ -185,7 +207,7 @@ const Meadow = (() => {
         rgba[index+3]=255;
       }
       c.putImageData(pixels,0,0);
-    });
+    }));
   }
   function locations(m) {
     const sites=PAGE.home.rules.keys.map(k=>{
@@ -246,12 +268,13 @@ const Meadow = (() => {
     const origin=[[30,18],...cells].find(p=>open(...p));
     if(!origin)return sites;
     for(const [k,[,wantX,wantZ]] of Object.entries(TownPublic.sites)){
+      const pass=onGrid(open);
       const available=cells.filter(([x,z])=>x>1&&z>1&&x<45&&z<45&&soil(x,z)&&dist(x,z,...origin)>1.6&&sites.every(b=>
         (Math.abs(x-b.x)>(b.public?2.1:3.4)||Math.abs(z-b.z)>(b.public?2.1:3.4))&&
         (!b.entry||dist(x,z,...b.entry)>1.65)));
       available.sort((a,b)=>dist(...a,wantX,wantZ)-dist(...b,wantX,wantZ));
       for(const [x,z] of available){
-        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>open(...p)&&route(origin,p,open).len<.3);
+        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>open(...p)&&route(origin,p,pass).len<.3);
         if(!entry)continue;
         const yaw=Math.atan2(entry[0]-x,entry[1]-z);
         sites.push({k,x,z,yaw,public:true,entry});
@@ -263,13 +286,14 @@ const Meadow = (() => {
       ...TownResidents.ids.map((id,i)=>[TownResidents.homeKey(id),4+3*(i%4),31+4*Math.floor(i/4)])
     ];
     for(const [k,wantX,wantZ] of additions){
+      const pass=onGrid(open);
       const home=k.startsWith('resident-');
       const available=cells.filter(([x,z])=>x>=2&&z>=2&&x<=44&&z<=44&&soil(x,z)&&dist(x,z,...origin)>2&&
         sites.every(b=>dist(x,z,b.x,b.z)>(b.resident||b.service?2.1:b.public?2.65:4.1)&&
           (!b.entry||dist(x,z,...b.entry)>1.22)));
       available.sort((a,b)=>dist(...a,wantX,wantZ)-dist(...b,wantX,wantZ));
       for(const [x,z] of available){
-        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>open(...p)&&route(origin,p,open).len<.3);
+        const entry=[[x,z+1.5],[x+1.5,z],[x,z-1.5],[x-1.5,z]].find(p=>open(...p)&&route(origin,p,pass).len<.3);
         if(!entry)continue;
         const yaw=Math.atan2(entry[0]-x,entry[1]-z);
         sites.push({k,x,z,yaw,entry,home,resident:home?k.slice(9):null,service:!home});
@@ -686,29 +710,15 @@ const Meadow = (() => {
       a.material.emissive.set(0x261509);
       return {a,x,z,shade:shadow(x,z,1.31,.93),yaw:0};
     }
-    const cap=new G.CylinderGeometry(.27,.34,.18,10), brim=new G.CylinderGeometry(.34,.34,.055,10);
-    const jewel=new G.SphereGeometry(.16,8,5);
     function resident(id,x,z){
-      const p=actor('b',x,z), [,color,wear]=TownResidents.profile(id);
-      const a=p.a;
+      const a=new G.Mesh(TownResidents.model(id),base);
       a.name='resident-'+id;
-      a.material.color.set(color);
-      a.geometry.computeBoundingBox();
-      const top=a.geometry.boundingBox.max.y;
-      const trim=new G.MeshLambertMaterial({color:TownResidents.tone(id)});
-      const part=(geometry,x,y,z,sx=1,sy=1,sz=1)=>{
-        const child=new G.Mesh(geometry,trim);
-        child.position.set(x,y,z);child.scale.set(sx,sy,sz);a.add(child);
-      };
-      if(wear==='hat'||wear==='cap'){
-        part(cap,0,top-.01,0,1,wear==='hat'?1.5:.75,1);
-        part(brim,0,top-.12,wear==='cap'?.14:0,1,1,wear==='cap'?1.26:1);
-      }else if(wear==='glasses'){
-        for(const x of [-.16,.16])part(brim,x,top-.48,.29,.51,.65,.51);
-      }else if(wear==='scarf')part(brim,0,top-.79,0,1.25,2,1.12);
-      else part(jewel,0,top-1.12,.28,1.63,2.15,.3);
-      a.scale.set(.79,.94,.79);a.visible=false;p.shade.visible=false;
-      return p;
+      a.scale.setScalar(NPC[id].kid?.79:.94);
+      a.visible=false;
+      scene.add(a);
+      const shade=shadow(x,z,1.15,.82);
+      shade.visible=false;
+      return {a,x,z,shade,yaw:0};
     }
     return {scene,land,boards,targets,ok,actor,animal,resident,rotors,fade,waves,wavePoints,moving,sun,light,water,ocean,lamps,
       fields,art,pasture,habitats,stops:destinations(m,{sites,ok})};
@@ -730,7 +740,7 @@ const Meadow = (() => {
       const device=context.getExtension('WEBGL_debug_renderer_info');
       slow=!!device&&/swiftshader|llvmpipe|software|basic render/i.test(context.getParameter(device.UNMASKED_RENDERER_WEBGL));
       renderer=new G.WebGLRenderer({canvas,context,antialias:true});
-      resize(slow?0:2);
+      resize(slow||matchMedia("(pointer: coarse)").matches?0:2);
     }
     const canvas=renderer.domElement;
     if(renderer.getContext().isContextLost())return null;
@@ -782,6 +792,7 @@ const Meadow = (() => {
       tap(node,()=>approach({k:'resident',entry:[p.x,p.z],residentId:id},[p.x,p.z]));
       return p;
     });
+    TownResidents.preparePortraits(renderer,residents);
     const hour=()=>preview??new Date().getHours();
     let raining=false;
     const wet=()=>raining;
@@ -1020,6 +1031,13 @@ const Meadow = (() => {
     function steer(px,py){
       ray.setFromCamera(markers.set(px/512-1,1-py/384),cam);
       const found=ray.intersectObjects(pickable,true)[0];
+      const hitResident=ray.intersectObjects(residents.filter(p=>p.point).map(p=>p.a),false)[0];
+      if(hitResident&&(!found||hitResident.distance<found.distance)){
+        const p=residents.find(p=>p.a===hitResident.object);
+        if(p.event)find(p.event.event);
+        else approach({k:'resident',residentId:p.id},[p.x,p.z]);
+        return;
+      }
       let item,object=found?.object;
       while(object&&!item){
         item=targetByObject.get(object);
@@ -1034,21 +1052,20 @@ const Meadow = (() => {
       const [[u,v],[a,b]]=Array.from(pointer.values());
       return {len:Math.max(5,dist(u,v,a,b)),angle:Math.atan2(b-v,a-u)};
     }
-    canvas.onpointerdown=e=>{
+    function beginWalk(e,id,label){
       if(!active||harvesting||pointer.size>=2)return;
-      const [u,v]=xy(e);pointer.set(e.pointerId,[u,v]);
-      canvas.setPointerCapture(e.pointerId);
+      const [u,v]=xy(e);pointer.set(id,[u,v]);
       path=[];visit=null;tip.hidden=true;actions.hidden=true;
       if(pointer.size===1){
-        stick={u,v,dx:0,dy:0,moved:false};gesture=null;
+        stick={u,v,dx:0,dy:0,moved:false,label};gesture=null;
         joystick.style.left=u+'px';joystick.style.top=v+'px';
       }else{
         stick=null;joystick.style.display='none';gesture=pair();
       }
-    };
-    canvas.onpointermove=e=>{
-      if(!pointer.has(e.pointerId))return;
-      const [u,v]=xy(e);pointer.set(e.pointerId,[u,v]);
+    }
+    function drag(e,id){
+      if(!pointer.has(id))return;
+      const [u,v]=xy(e);pointer.set(id,[u,v]);
       if(pointer.size===2){
         const p=pair();yaw+=p.angle-gesture.angle;zoom(gesture.len/p.len);gesture=p;
       }else if(stick){
@@ -1058,12 +1075,44 @@ const Meadow = (() => {
         panorama=false;stick.dx=dx/Math.max(l,48);stick.dy=dy/Math.max(l,48);
         joystick.style.display='block';joystick.firstChild.style.transform='translate('+stick.dx*33+'px,'+stick.dy*33+'px)';
       }
-    };
-    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
-      if(!pointer.delete(e.pointerId))return;
-      if(stick&&!stick.moved&&e.type==='pointerup')steer(...xy(e));
+    }
+    function end(e,id,tapped){
+      if(!pointer.delete(id))return;
+      const last=stick;
       stick=null;joystick.style.display='none';
+      if(last&&!last.moved&&tapped){
+        if(last.label)last.label.click();
+        else steer(...xy(e));
+      }
+    }
+    // iOS 上直接追蹤每根手指，起點是地標時也能拖曳。只在地圖上攔截原生手勢。
+    const nativeTouch='ontouchstart' in window;
+    function touch(e){
+      const label=e.target.closest('.mw-resident,.mw-facility,.tp-target,.mw-pin,.vl-marker');
+      if(e.target!==canvas&&!label)return;
+      if(e.cancelable)e.preventDefault();
+      for(const finger of e.changedTouches){
+        const id='t'+finger.identifier;
+        if(e.type==='touchstart')beginWalk(finger,id,label);
+        else if(e.type==='touchmove')drag(finger,id);
+        else end(finger,id,e.type==='touchend');
+      }
+    }
+    const touchEvents=['touchstart','touchmove','touchend','touchcancel'];
+    if(nativeTouch)for(const name of touchEvents)sc.addEventListener(name,touch,{passive:false});
+    canvas.onpointerdown=e=>{
+      if(nativeTouch&&e.pointerType==='touch')return;
+      beginWalk(e,e.pointerId);
+      if(pointer.has(e.pointerId)){
+        try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+      }
     };
+    canvas.onpointermove=e=>drag(e,e.pointerId);
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>end(e,e.pointerId,e.type==='pointerup');
+    function resetInput(){
+      pointer.clear();stick=gesture=null;joystick.style.display='none';
+    }
+    window.addEventListener('blur',resetInput);
     function travel(a,dx,dz,step){
       const d=Math.hypot(dx,dz);
       if(d<.001)return true;
@@ -1353,6 +1402,8 @@ const Meadow = (() => {
         const i=KIT.stops.indexOf(fn);
         if(i>=0)KIT.stops.splice(i,1);
       }
+      window.removeEventListener('blur',resetInput);
+      for(const name of touchEvents)sc.removeEventListener(name,touch);
       canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
       for(const a of [canvas,joystick,tip,clock,craft,rain,shortcuts,actions,...labels.map(p=>p.node),...eventResidents.map(p=>p.node),...facilityLabels.map(p=>p.node),...pins.map(p=>p.b),...residents.map(p=>p.node)])a.remove();
       const objects=new Set(w.art.resources());
