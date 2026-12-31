@@ -27,7 +27,8 @@ module.exports = async (page, ok, H) => {
   const finger = async (list, steps = 1) => { const P = []; for (const p of list) P.push(await pt(...p)); await H.drag(P, steps); };
   const look = async () => { await page.waitForTimeout(250); return H.ev(() => ({ cv: document.querySelector('.lb-cv').innerHTML, info: document.querySelector('.lb-info').textContent })); };
   const stir = async () => {const L = []; for (let i = 0; i <= 90; i++) L.push([250 + 90 * Math.cos(i / 4), 420 + 80 * Math.sin(i / 4)]); await finger(L); };
-  const fill = async o => { for (const [k, v] of Object.entries(o)) await pour(k, v); };
+  // 電腦忙時手放得慢會倒太多,就重來,最多 3 次
+  const fill = async o => { for (let i = 0; i < 3; i++) { if (i) await again(); for (const [k, v] of Object.entries(o)) await pour(k, v); const s = await st(); if (Object.entries(o).every(([k, v]) => !(s[k] > v * 1.25 + 1))) return; } };
 
   if (run('rule')) {
     const R = await H.ev(() => { const L = LAB, s = g => L.soda(100, g); return { a: s(2), b: s(7), c: s(15), small: L.soda(400, 30, 500).over, bad: [], p: [L.pH(0, 0), L.pH(100, 0, 0), L.pH(0, 100, 100)] , ice: [L.ice(0).t, L.ice(60).t] }; });

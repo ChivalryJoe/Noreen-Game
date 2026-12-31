@@ -17,7 +17,7 @@ module.exports = async (page, ok, H) => {
     await H.cx.setOffline(true);
     await page.route('**/*', route => {
       const source = route.request().url();
-      if (source.split('#')[0] === url || source.startsWith('data:')) return route.continue();
+      if (source.split('#')[0].toLowerCase() === url.toLowerCase() || source.startsWith('data:')) return route.continue();
       external.push(source);
       return route.abort();
     });

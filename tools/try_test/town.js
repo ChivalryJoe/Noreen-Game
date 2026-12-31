@@ -8,7 +8,7 @@ module.exports = async (page, ok, H) => {
   const start = async (job, o = {}) => { await H.open('town', { job, from: 'book', ...o }); await H.wait(120); };
   // 做完:結果卡 → 三選一 → 回到街上。回傳結局
   let first = 1; const end = async (job, want) => {
-    const y = await has('.rs .rsb', 25000); ok(y, `${job}:有做到最後${want ? `(${want})` : ''}`); if (!y) { await H.shot('stuck-' + job); return ''; } const L = await ev(() => T.town.last); ok(L.j === job, `${job}:記下剛做完的事`); const e = L.e; if (want) ok(want.split('|').includes(e), `${job}:結局應該是 ${want},結果 ${e}`); await look(`${job}-結果-${e}`);
+    const y = await has('.rs .rsb', 25000); ok(y, `${job}:有做到最後${want ? `(${want})` : ''}`); if (!y) { await H.shot('stuck-' + job); return ''; } const L = await ev(() => T.town.last); ok(L.j === job && await ev(j => T.town.done[j] > 0, job), `${job}:記下剛做完的事`); const e = L.e; if (want) ok(want.split('|').includes(e), `${job}:結局應該是 ${want},結果 ${e}`); await look(`${job}-結果-${e}`);
     await H.tap('.rs .rsb .bt'); await H.wait(150); const n = await page.locator('.mask .ch').count(); ok(n === 3, `${job}:謝禮有三份 ${n}`); if (first) await look('謝禮'); const k = first++ % 3, b0 = await ev(() => [T.money, JSON.stringify(T.bag)]); await H.tap('.mask .ch', k); await H.wait(160); const b1 = await ev(() => [T.money, JSON.stringify(T.bag)]); ok((b1[0] !== b0[0]) !== (b1[1] !== b0[1]), `${job}:只拿到一份謝禮`); ok(await has('.tst .tw,.scr .tw', 3000), `${job}:做完回到街上`); return e;
   };
 
@@ -128,12 +128,13 @@ module.exports = async (page, ok, H) => {
   }
 
   /* ---------- 12 加油、洗車 ---------- */
-  if (on('gas')) {
+  {
   const gas = async (wash, want) => {
     await start('gas', { who: 'frog', car: 'small', oil: '95' }); if (want === 'shine') await look('加油站'); await H.tap('.gph'); await H.drag([[800, 280], [790, 240], [800, 200], [845, 170], [890, 200], [910, 240], [900, 280], [860, 312]], 6); await has('.tk', 4000); await H.talk(); ok(await has('.gnz', 3000), '熄火、收手機以後可以選油槍'); if (want === 'shine') { await look('選油槍'); const w = await mid('.gn1[data-o=ds] .gn2'), t0 = await mid('.gtk'); await H.drag([w, t0]); await H.wait(150); ok(await page.locator('.gnz').count() === 1, '拿錯油槍不會加油'); } await H.drag([await mid('.gn1[data-o="95"] .gn2'), await mid('.gtk')]); ok(await has('.ghd', 3000), '選對油槍'); const b = await mid('.ghd'); await m.move(...b); await m.down(); await H.wait(600); await m.up(); await H.wait(100); ok(+await txt('.gmt b') > 1, '按住就會加油'); if (want === 'shine') await look('加油'); await H.tap('.jgo'); ok(await has('.wcr', 8000), '接著洗車'); await H.wait(150);
     const c = await box('.wcr'), z = (n = 9) => zig(c[0] + 6, c[1] + 40, c[0] + c[2] - 6, c[1] + 236, n), top = zig(c[0] + 150, c[1] + 46, c[0] + 470, c[1] + 120, 4), tl = k => H.tap(`.gtl [data-k=${k}]`), all = async k => { await tl(k); await rub(z(), 40); await rub(top, 30); }; await wash(c, all, tl); if (want === 'shine') await look('洗車亮晶晶'); else await H.shot('洗車' + want); await H.tap('.jgo'); await end('gas', want); ok(await ev(() => !!T.town.works.car), '車子停在加油站');
   };
-  await gas(async (c, all, tl) => { await rub([[c[0] + 200, c[1] + 180], [c[0] + 300, c[1] + 100], [c[0] + 400, c[1] + 180]]); await look('灰塵畫畫'); await all('foam'); await look('洗車泡泡'); await all('brush'); await all('brush'); await all('rinse'); await look('洗車沖水'); await all('wipe'); }, 'shine'); await gas(async c => { await rub(zig(c[0] + 170, c[1] + 70, c[0] + 440, c[1] + 210, 4)); }, 'art'); await gas(async (c, all) => { await all('foam'); }, 'foam'); await gas(async (c, all) => { await all('foam'); await all('brush'); await all('brush'); await all('rinse'); }, 'drip');
+  if (on('gas')) { await gas(async (c, all, tl) => { await rub([[c[0] + 200, c[1] + 180], [c[0] + 300, c[1] + 100], [c[0] + 400, c[1] + 180]]); await look('灰塵畫畫'); await all('foam'); await look('洗車泡泡'); await all('brush'); await all('brush'); await all('rinse'); await look('洗車沖水'); await all('wipe'); }, 'shine'); await gas(async c => { await rub(zig(c[0] + 170, c[1] + 70, c[0] + 440, c[1] + 210, 4)); }, 'art'); }
+  if (on('gas2')) { await gas(async (c, all) => { await all('foam'); }, 'foam'); await gas(async (c, all) => { await all('foam'); await all('brush'); await all('brush'); await all('rinse'); }, 'drip'); }      // 洗車要擦很久,分成兩段
   }
 
   /* ---------- 13 果醬 ---------- */
@@ -147,6 +148,7 @@ module.exports = async (page, ok, H) => {
 
   /* ---------- 做完以後的街道:成果都在 ---------- */
   if (on('done')) {
+  if (ONLY.length) await ev(o => { Object.assign(T.town, o); }, require('./town_done.json'));      // 拆開跑時前面的工作沒做,用各段真的做完的存檔(合成一份)
   const D = await ev(() => T.town.done); ok(ID.every(i => D[i] > 0), '13 件都做過 ' + ID.filter(i => !D[i])); await H.open('town'); await H.wait(400); await look('成果街道左'); await H.drag([[900, 660], [350, 660]]); await H.wait(400); await look('成果街道中'); await H.drag([[900, 660], [100, 660]]); await H.drag([[900, 660], [100, 660]]); await H.wait(500); await look('成果街道右'); await tapAt(await see('[data-b=work]')); await H.wait(150); await look('加工坊的架子');
   const sz = await ev(() => JSON.stringify(T.town).length); ok(sz < 60000, '存檔不會太大 ' + sz);
   await H.open('town'); await ev(() => { T.day++; Object.values(PAGE).forEach(p => p.day && p.day()); go('town'); }); await H.wait(200); ok(await ev(() => PAGE.town.rules.street().s.board === null || PAGE.town.rules.street().s.board.d === T.day && !PAGE.town.rules.street().s.board.ok.length), '換日以後告示換新的');

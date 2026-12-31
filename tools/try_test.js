@@ -32,7 +32,7 @@ const serve = () => new Promise(res => {
   }).listen(0, () => res(s));
 });
 (async () => {
-  const s = fixture ? null : await serve(), url = `http://localhost:${fixture ? 8123 : s.address().port}/`, b = await chromium.launch(); let bad = 0, n = 0;
+  const s = fixture ? null : await serve(), url = `http://localhost:${fixture ? 8123 : s.address().port}/`, b = await chromium.launch(require('./browser.js')); let bad = 0, n = 0;
   for (const name of want) {
     if (fixture && name === 'entry') { console.log('- entry:測試 service worker 需要 HTTP'); continue; }
     const file = path.join(__dirname, 'try_test', name + '.js'); if (!fs.existsSync(file)) { console.log(`- ${name}:還沒有測試檔`); continue; }

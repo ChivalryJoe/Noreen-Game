@@ -19,12 +19,14 @@ module.exports = async (page, ok, H) => {
   ok(!town.miss.length && !town.want.length && !town.cut.length && town.works, '每個地方都蓋得出來、走得到:' + JSON.stringify(town));
   // 公車
   const far = () => H.ev(() => { const { leader, targets } = Meadow.see(), at = k => { const e = targets.find(t => t.k === k).entry; return Math.hypot(leader.x - e[0], leader.z - e[1]); }; return { door: at('cafe'), stop: at('bus-shops'), page: KIT.page, win: !!$('.mask') }; });
+  // 過場加速後只有 0.08 秒,按完才等會錯過:先開始等再按,而且照真的速度演
+  const ride = async k => { await H.ev(() => { KIT.fast = 1; }); const seen = page.locator('.mw-ride').waitFor(); await H.tap(`[data-place=${k}]`); await seen; };
   await H.enter('bus'); await H.tap('.tp-ride'); await H.look('公車選地點');
-  ok(!await page.locator('[data-place=gearworks]').count(), '還沒發現的工廠不在公車清單'); await H.tap('[data-place=cafe]'); await page.locator('.mw-ride').waitFor(); await H.look('公車過場'); await page.waitForFunction(() => !$('.mw-fade'));
+  ok(!await page.locator('[data-place=gearworks]').count(), '還沒發現的工廠不在公車清單'); await ride('cafe'); await H.look('公車過場'); await H.ev(() => { KIT.fast = 20; }); await page.waitForFunction(() => !$('.mw-fade'));
   await page.waitForFunction(() => { const { leader, targets } = Meadow.see(), e = targets.find(t => t.k === 'cafe').entry; return Math.hypot(leader.x - e[0], leader.z - e[1]) < .8; }, null, { timeout: 20000 }); const door = await far();
   ok(door.page === 'home' && !door.win, '走到咖啡店門口,沒有自己進門');
   // 途中拖曳就換孩子走
-  await H.place('post'); await H.ev(() => { Meadow.see().find('bus-shops'); }); await page.locator('[data-place=post]').waitFor({ timeout: 20000 }); await H.tap('[data-place=ranch]'); await page.locator('.mw-ride').waitFor(); await page.waitForFunction(() => !$('.mw-fade')); await H.drag([[400, 420], [430, 420]]); await H.wait(300);
+  await H.place('post'); await H.ev(() => { Meadow.see().find('bus-shops'); }); await page.locator('[data-place=post]').waitFor({ timeout: 20000 }); await ride('ranch'); await H.ev(() => { KIT.fast = 20; }); await page.waitForFunction(() => !$('.mw-fade')); await H.drag([[400, 420], [430, 420]]); await H.wait(300);
   const p1 = await H.ev(() => [Meadow.see().leader.x, Meadow.see().leader.z]); await H.wait(900); const p2 = await H.ev(() => [Meadow.see().leader.x, Meadow.see().leader.z]); ok(Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) < .2, '拖曳後不再自動走');
   // 地面一塊一塊畫,最後要全部畫好;全景的地名不互相蓋住
   await page.waitForFunction(() => !Meadow.see().w.paint(0, 0, -99) && new Set(Meadow.see().w.land.map(l => l.material.map.uuid)).size === 9, null, { timeout: 20000 }); ok(true, '九塊地都畫好了');

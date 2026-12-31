@@ -10,7 +10,7 @@ const OVER = sel => {
   return [...new Set(out)].slice(0, 6);
 };
 (async () => {
-  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, br = await pw.chromium.launch();
+  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, br = await pw.chromium.launch(require('./browser.js'));
   const open = async (url, vp) => {
     const pg = await (await br.newContext({ viewport: vp || { width: 1024, height: 768 }, serviceWorkers: 'block' })).newPage(), er = []; pg.on('pageerror', e => er.push('pageerror ' + e.message + ' ' + String(e.stack).split('\n')[1])); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::/.test(m.text())) er.push(m.text()); });
     await pg.goto(base + url, { waitUntil: 'load' }); await pg.waitForTimeout(400); return [pg, er];
