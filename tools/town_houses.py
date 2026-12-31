@@ -252,6 +252,55 @@ def ear(x, y, z, tip, k=1):
         lathe(PINK, 0, .08, .17, [(.24, 0), (.22, .16), (.13, .4), (.03, .54)], 10, .5)
 
 
+def planter(x, y, z, width, turn=0):
+    """窗下或露台上的花箱。"""
+    with moved(x, y, z, turn=turn):
+        points = [(s * (width / 2 - inset), h, t * d)
+                  for inset, h, d in ((.04, 0, .097), (0, .24, .13))
+                  for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        solid(points, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4),
+                       (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'cb9059')
+        orb(LEAF, 0, .23, .01, width * .49, .13, .14, n=6)
+        count = round(width / .2)
+        for i in range(count):
+            u = width * ((i + .5) / count - .5)
+            orb(MIX[i % len(MIX)], u, .33 + .024 * (i % 2), .055, .087, n=5)
+
+
+def arch_window(x, y, z, w, h, turn=0):
+    """上面是半圓的窗，y 是窗底。"""
+    with moved(x, y, z, turn=turn):
+        slab(WHITE, arch(w, h), -.07, .085)
+        slab(GLASS, [(u, v + .065) for u, v in arch(w - .13, h - .13)], 0, .105)
+        box(WHITE, 0, h / 2, .11, .042, h - .15, .032)
+        box(WHITE, 0, h * .47, .11, w - .14, .043, .032)
+
+
+def parasol(x, y, z):
+    """粉紅陽傘和小圓桌。"""
+    with moved(x, y, z):
+        tube(WHITE, [(0, -.018, 0), (0, 1.33, 0)], .04, 8)
+        lathe(WHITE, 0, .42, 0, [(.31, 0), (.34, .025), (.34, .06), (.30, .078)], 12)
+        canopy = ((.68, .98), (.56, 1.13), (.31, 1.27), (.04, 1.34))
+        points = [(r * sin(i * pi / 6), h, r * cos(i * pi / 6))
+                  for r, h in canopy for i in range(12)]
+        for i in range(12):
+            j = (i + 1) % 12
+            wedge = [(0, .992, 0), *(points[k + a] for k in (0, 12, 24, 36) for a in (i, j))]
+            solid(wedge, [(0, 1, 2), (1, 3, 4, 2), (3, 5, 6, 4),
+                          (5, 7, 8, 6), (0, 7, 8)], (ROSE, 'ffabbc')[i % 2])
+        orb(WHITE, 0, 1.36, 0, .061, n=6)
+        for u, v in ((-.47, .19), (.40, .31)):
+            lathe('f5c275', u, -.01, v, [(.115, 0), (.148, .22), (.124, .26)], 8)
+
+
+def roofgarden_shrub(x, z):
+    orb(LEAF, x, .28, z, .48, .28, .37, n=10)
+    orb(LEAF2, x - .25, .19, z + .12, .29, .19, .26, n=6)
+    for i, (u, h, v) in enumerate(((-.23, .422, .23), (.04, .537, .14), (.28, .478, -.01))):
+        orb(MIX[i], x + u, h, z + v, .095, n=5)
+
+
 # ---------- 造型 ----------
 def cottage():
     """貓耳花園小屋：拱形瓦屋頂、兩隻貓耳朵，右邊是有花拱門的小花園。"""
@@ -289,7 +338,58 @@ def cottage():
     end('house_cottage')
 
 
-cottage()
+def roofgarden():
+    """露台花園屋：粉紅小屋、陽傘和白圍欄花園。"""
+    center, deck = -.78, 2.32
+    box(STONE, center, .13, -.04, 5.14, .26, 3.28, .09)
+    box(CREAM, center, 1.205, -.04, 4.88, 1.99, 2.96, .36, 3)
+    box(PEACH, center, .46, -.04, 4.96, .56, 3.015, .245, 3)
+    box(WHITE, center, 2.17, -.04, 5.05, .22, 3.15, .10, 2)
+    box('dfae79', center, 2.285, -.04, 4.86, .07, 2.96, .029, 2)
+
+    door(1.46, CORAL)
+    awning(2.22, 1.28, 1.53, PINK)
+    stones((DOOR + .08, 2.14), r=.205)
+    for x in (-.13, 1.02):
+        round_window(x, 1.245, 1.44, .285)
+        planter(x, .615, 1.505, .78)
+    for z in (-.79, .64):
+        arch_window(1.65, .81, z, .73, .88, pi / 2)
+        planter(1.72, .59, z, .78, pi / 2)
+
+    # 瓦、屋脊和底板一起換色，白色滾邊留在換色區外。
+    with moved(-1.6, deck - .018, -.24, k=.79):
+        with roof():
+            curve = curved_roof(0, 3.14, 2.29, 2.13, -1.55, 1.66, rows=4)
+        edge(curve, -1.58, 4)
+        edge(curve, 1.69, 6)
+        wall = [(-1.68, 0), (1.68, 0)]
+        wall += [curve(i / 15, -.075) for i in range(11, -12, -1)]
+        slab('ffd2d8', wall, -1.34, 1.33)
+        box('ffe6a6', 0, .21, -.005, 3.47, .42, 2.75, .17, 3)
+        for x in (-1.09, 1.09):
+            round_window(x, 1.16, 1.33, .265)
+        round_window(0, 2.49, 1.33, .195)
+        arch_window(0, .38, 1.33, .74, 1.04)
+        planter(0, .33, 1.405, .78)
+
+    with moved(y=deck - .016):
+        picket((.02, 1.29), (1.51, 1.29), (1.51, -1.35))
+    planter(.76, deck - .01, 1.105, 1.19)
+    planter(1.34, deck - .01, -.91, .75, pi / 2)
+    parasol(.91, deck, -.02)
+
+    picket((1.81, 1.6), (3.47, 1.6), (3.47, -1.64))
+    roofgarden_shrub(2.33, .89)
+    roofgarden_shrub(2.34, -.67)
+    for i, (x, z) in enumerate(((2.93, 1.24), (3.21, .72),
+                                (3.21, -.06), (3.13, -.66), (2.98, -1.25))):
+        bloom(x, z, MIX[i % 4], (.49, .61, .53)[i % 3], 1.24)
+    end('house_roofgarden')
+
+
+for make in (cottage, roofgarden):
+    make()
 target = WORK / 'houses.glb'
 bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', export_vertex_color='ACTIVE', export_materials='NONE', export_all_vertex_colors=True, export_normals=True)
 data = base64.b64encode(target.read_bytes()).decode('ascii')
