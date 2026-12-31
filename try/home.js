@@ -11,7 +11,11 @@
   };
   // 孩子自己蓋的房子，記在 T.village.houses['house-1']：type 造型、roof 顏色、who 住戶、back 住戶原本小屋的位置。
   // 房子的位置和其他建築一樣記在 put。雙鰻的家換過樣子才有 houses.eelhome。加新造型只要在 types 加一行：model 是 tools/town_houses.py 做的網格，roof 是一開始的顏色。
-  const MOST=12, types={cottage:{name:'貓耳小屋',model:'house_cottage',roof:7}};
+  const MOST=12, types={
+    cottage:{name:'貓耳小屋',model:'house_cottage',roof:7},
+    roofgarden:{name:'露台花園屋',model:'house_roofgarden',roof:7},
+    burrow:{name:'山坡屋',model:'house_burrow',roof:3}
+  };
   const roofs=[['桃色',0xffb9a8],['粉紅色',0xffc4dc],['黃色',0xffe08a],['綠色',0xb9e09a],['藍色',0x9fd4ef],['紫色',0xcdb8f0],['米色',0xfff1d6],['湖水綠',0x6cc7cf]];
   const typeOf=house=>types[house?.type]||types.cottage;
   const style=house=>({model:typeOf(house).model,color:(roofs[house.roof]||roofs[0])[1]});
@@ -478,19 +482,20 @@
     // 換樣子：挑造型和顏色。done 拿到 {type, roof}。
     function styler(k,done,now={type:Object.keys(types)[0],roof:Object.values(types)[0].roof}){
       const pick={type:types[now.type]?now.type:Object.keys(types)[0],roof:roofs[now.roof]?now.roof:0};
+      let mine=!!k;      // 還沒挑過顏色時，每種造型用自己一開始的顏色
       const w=win({t:k?'換個樣子':'蓋新房子',w:900,h:640,cls:'vl-styler'});
       function draw(){
         w.el.innerHTML='<h3>'+zh('造型')+'</h3><div class="vl-types"></div><h3>'+zh('顏色')+'</h3><div class="vl-roofs"></div><div class="row c">'+btn(k?'換好了':'放到地圖上','g done')+'</div>';
         for(const type in types){
           const b=el('<button class="vl-type" type="button" aria-pressed="'+(type===pick.type)+'"><b>'+zh(types[type].name)+'</b></button>',$('.vl-types',w.el));
-          const {pic}=Meadow.picture('house-0',0,{...pick,type});
+          const {pic}=Meadow.picture('house-0',0,{type,roof:mine?pick.roof:types[type].roof});
           if(pic)b.prepend(pic);
-          tap(b,()=>{pick.type=type;draw();});
+          tap(b,()=>{pick.type=type;if(!mine)pick.roof=types[type].roof;draw();});
         }
         roofs.forEach(([name,color],i)=>{
           const b=el('<button class="vl-roof" type="button" aria-label="'+name+'" aria-pressed="'+(i===pick.roof)+'"></button>',$('.vl-roofs',w.el));
           b.style.background='#'+color.toString(16).padStart(6,'0');
-          tap(b,()=>{pick.roof=i;draw();});
+          tap(b,()=>{pick.roof=i;mine=true;draw();});
         });
         tap($('.done',w.el),()=>{w.close();done(pick);});
       }

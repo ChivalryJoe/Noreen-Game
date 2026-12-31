@@ -189,7 +189,7 @@ def bloom(x, z, color, h=.5, k=1.7):
     """一朵有莖的花，花面朝上又朝玩家。"""
     tube(LEAF2, [(x, 0, z), (x, h, z)], .025, 3)
     orb(LEAF2, x + .09, h * .45, z, .1, .04, .05, 4)
-    with moved(x, h, z, lean=.6, k=k):
+    with moved(x, h, z, lean=-.6, k=k):
         petals = [((.1 + .07 * abs(cos(2.5 * a))) * cos(a), (.1 + .07 * abs(cos(2.5 * a))) * sin(a)) for a in (2 * pi * i / 15 for i in range(15))]
         slab(color, petals, 0, .05)
         orb(GOLD, 0, 0, .06, .065, .065, .045, 5)
@@ -252,6 +252,55 @@ def ear(x, y, z, tip, k=1):
         lathe(PINK, 0, .08, .17, [(.24, 0), (.22, .16), (.13, .4), (.03, .54)], 10, .5)
 
 
+def planter(x, y, z, width, turn=0):
+    """窗下或露台上的花箱。"""
+    with moved(x, y, z, turn=turn):
+        points = [(s * (width / 2 - inset), h, t * d)
+                  for inset, h, d in ((.04, 0, .097), (0, .24, .13))
+                  for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        solid(points, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4),
+                       (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'cb9059')
+        orb(LEAF, 0, .23, .01, width * .49, .13, .14, n=6)
+        count = round(width / .2)
+        for i in range(count):
+            u = width * ((i + .5) / count - .5)
+            orb(MIX[i % len(MIX)], u, .33 + .024 * (i % 2), .055, .087, n=5)
+
+
+def arch_window(x, y, z, w, h, turn=0):
+    """上面是半圓的窗，y 是窗底。"""
+    with moved(x, y, z, turn=turn):
+        slab(WHITE, arch(w, h), -.07, .085)
+        slab(GLASS, [(u, v + .065) for u, v in arch(w - .13, h - .13)], 0, .105)
+        box(WHITE, 0, h / 2, .11, .042, h - .15, .032)
+        box(WHITE, 0, h * .47, .11, w - .14, .043, .032)
+
+
+def parasol(x, y, z):
+    """粉紅陽傘和小圓桌。"""
+    with moved(x, y, z):
+        tube(WHITE, [(0, -.018, 0), (0, 1.33, 0)], .04, 8)
+        lathe(WHITE, 0, .42, 0, [(.31, 0), (.34, .025), (.34, .06), (.30, .078)], 12)
+        canopy = ((.68, .98), (.56, 1.13), (.31, 1.27), (.04, 1.34))
+        points = [(r * sin(i * pi / 6), h, r * cos(i * pi / 6))
+                  for r, h in canopy for i in range(12)]
+        for i in range(12):
+            j = (i + 1) % 12
+            wedge = [(0, .992, 0), *(points[k + a] for k in (0, 12, 24, 36) for a in (i, j))]
+            solid(wedge, [(0, 1, 2), (1, 3, 4, 2), (3, 5, 6, 4),
+                          (5, 7, 8, 6), (0, 7, 8)], (ROSE, 'ffabbc')[i % 2])
+        orb(WHITE, 0, 1.36, 0, .061, n=6)
+        for u, v in ((-.47, .19), (.40, .31)):
+            lathe('f5c275', u, -.01, v, [(.115, 0), (.148, .22), (.124, .26)], 8)
+
+
+def roofgarden_shrub(x, z):
+    orb(LEAF, x, .28, z, .48, .28, .37, n=10)
+    orb(LEAF2, x - .25, .19, z + .12, .29, .19, .26, n=6)
+    for i, (u, h, v) in enumerate(((-.23, .422, .23), (.04, .537, .14), (.28, .478, -.01))):
+        orb(MIX[i], x + u, h, z + v, .095, n=5)
+
+
 # ---------- 造型 ----------
 def cottage():
     """貓耳花園小屋：拱形瓦屋頂、兩隻貓耳朵，右邊是有花拱門的小花園。"""
@@ -289,7 +338,198 @@ def cottage():
     end('house_cottage')
 
 
-cottage()
+def roofgarden():
+    """露台花園屋：粉紅小屋、陽傘和白圍欄花園。"""
+    center, deck = -.78, 2.32
+    box(STONE, center, .13, -.04, 5.14, .26, 3.28, .09)
+    box(CREAM, center, 1.205, -.04, 4.88, 1.99, 2.96, .36, 3)
+    box(PEACH, center, .46, -.04, 4.96, .56, 3.015, .245, 3)
+    box(WHITE, center, 2.17, -.04, 5.05, .22, 3.15, .10, 2)
+    box('dfae79', center, 2.285, -.04, 4.86, .07, 2.96, .029, 2)
+
+    door(1.46, CORAL)
+    awning(2.22, 1.28, 1.53, PINK)
+    stones((DOOR + .08, 2.14), r=.205)
+    for x in (-.13, 1.02):
+        round_window(x, 1.245, 1.44, .285)
+        planter(x, .615, 1.505, .78)
+    for z in (-.79, .64):
+        arch_window(1.65, .81, z, .73, .88, pi / 2)
+        planter(1.72, .59, z, .78, pi / 2)
+
+    # 瓦、屋脊和底板一起換色，白色滾邊留在換色區外。
+    with moved(-1.6, deck - .018, -.24, k=.79):
+        with roof():
+            curve = curved_roof(0, 3.14, 2.29, 2.13, -1.55, 1.66, rows=4)
+        edge(curve, -1.58, 4)
+        edge(curve, 1.69, 6)
+        wall = [(-1.68, 0), (1.68, 0)]
+        wall += [curve(i / 15, -.075) for i in range(11, -12, -1)]
+        slab('ffd2d8', wall, -1.34, 1.33)
+        box('ffe6a6', 0, .21, -.005, 3.47, .42, 2.75, .17, 3)
+        for x in (-1.09, 1.09):
+            round_window(x, 1.16, 1.33, .265)
+        round_window(0, 2.49, 1.33, .195)
+        arch_window(0, .38, 1.33, .74, 1.04)
+        planter(0, .33, 1.405, .78)
+
+    with moved(y=deck - .016):
+        picket((.02, 1.29), (1.51, 1.29), (1.51, -1.35))
+    planter(.76, deck - .01, 1.105, 1.19)
+    planter(1.34, deck - .01, -.91, .75, pi / 2)
+    parasol(.91, deck, -.02)
+
+    picket((1.81, 1.6), (3.47, 1.6), (3.47, -1.64))
+    roofgarden_shrub(2.33, .89)
+    roofgarden_shrub(2.34, -.67)
+    for i, (x, z) in enumerate(((2.93, 1.24), (3.21, .72),
+                                (3.21, -.06), (3.13, -.66), (2.98, -1.25))):
+        bloom(x, z, MIX[i % 4], (.49, .61, .53)[i % 3], 1.24)
+    end('house_roofgarden')
+
+
+HILL = (-.72, -.265, 2.82, 1.63, 3.25, 2.3)
+
+
+def burrow_mound():
+    """封底的半顆圓蛋，靠近地面的坡腳收一點圓角。"""
+    x, z, wide, deep, high, power = HILL
+    sides, rings = 40, 23
+    points = []
+    for i in range(rings):
+        a = pi / 2 * i / rings
+        for j in range(sides):
+            b = 2 * pi * j / sides
+            u, h, v = cos(a) * sin(b), sin(a), cos(a) * cos(b)
+            r = (abs(u) ** power + h ** power + abs(v) ** power) ** (-1 / power)
+            foot = .987 if i == 0 else 1
+            points.append((x + wide * u * r * foot, high * h * r, z + deep * v * r * foot))
+    top = len(points)
+    points.append((x, high, z))
+    faces = [tuple(range(sides))]
+    for i in range(0, top - sides, sides):
+        for j in range(sides):
+            k = (j + 1) % sides
+            faces.append((i + j, i + k, i + sides + k, i + sides + j))
+    faces.extend((top - sides + j, top - sides + (j + 1) % sides, top) for j in range(sides))
+    with roof():
+        solid(points, faces, TILES[0], True)
+
+
+def burrow_front(x, y):
+    center, z, wide, deep, high, power = HILL
+    return z + deep * max(0, 1 - abs((x - center) / wide) ** power
+                         - (y / high) ** power) ** (1 / power)
+
+
+def burrow_face():
+    front, half, spring, rise = 1.38, 1.63, 1.04, 1.64
+    bow = [(DOOR - half * cos(pi * i / 24), spring + rise * sin(pi * i / 24))
+           for i in range(25)]
+    left, right = DOOR - half, DOOR + half
+    slab(CREAM, [(left, .01), (right, .01), *reversed(bow)], -.12, front)
+    # 桃色裙邊帶著圓肩，兩端收進白色滾邊。
+    with moved(DOOR, .235, 1.04):
+        box(PEACH, 0, 0, 0, 3.23, .47, .78, .105, 2)
+    tube(WHITE, [(left, .16, front), *((x, y, front) for x, y in bow),
+                 (right, .16, front)], .135, 8)
+    for x in (left, right):
+        orb(WHITE, x, .17, front + .014, .177, .17, .167, 9)
+    for side in (-1, 1):
+        round_window(DOOR + side * 1.10, 1.19, front, .252)
+    door(front + .008, 'ffbd56')
+    awning(2.35, 1.325, 1.58, PINK)
+
+
+def burrow_tree():
+    lathe(WHITE, -2.02, 2.78, -.60,
+          [(.23, 0), (.23, .89), (.21, .94)], 16)
+    lathe(PINK, -2.02, 3.63, -.60,
+          [(.25, 0), (.30, .035), (.30, .15), (.25, .19)], 16)
+    tube('b78154', [(-.14, 3.05, -.45), (-.10, 3.65, -.43), (.01, 3.93, -.43)], .135, 8)
+    for x, y, z, w, h, d, n in (
+        (-.10, 3.93, -.43, .60, .63, .51, 16),
+        (-.52, 3.72, -.43, .41, .41, .39, 12),
+        (.33, 3.69, -.43, .43, .40, .38, 12),
+    ):
+        orb(LEAF, x, y, z, w, h, d, n)
+    for i, (x, y, z, r) in enumerate((
+        (-.49, 4.33, -.25, .128), (-.51, 3.53, -.10, .118),
+        (-.09, 3.95, .066, .133), (.32, 3.43, -.174, .122),
+        (.62, 3.84, -.19, .127), (.10, 4.02, -.89, .119),
+    )):
+        orb(('ff735f', 'fa6656')[i % 2], x, y, z, r, n=7)
+
+
+def burrow_slide():
+    # 入口貼山頂，連續彎到沙坑，槽底在末段放平。
+    anchors = [Vector(p) for p in ((.62, 3.09, .26), (1.27, 2.79, .49), (1.85, 2.14, .75),
+                                  (2.26, 1.15, .94), (2.55, .45, 1.08), (2.96, .235, 1.18))]
+    guides = [2 * anchors[0] - anchors[1], *anchors, 2 * anchors[-1] - anchors[-2]]
+    path = []
+    for i in range(len(anchors) - 1):
+        a, b, c, d = guides[i:i + 4]
+        for j in range(4):
+            t = j / 4
+            path.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2
+                              + (3 * b - a - 3 * c + d) * t ** 3))
+    path.append(anchors[-1])
+    profile = [(-.37, .04), (-.30, -.028), (-.15, -.068), (0, -.076),
+               (.15, -.068), (.30, -.028), (.37, .04), (.33, -.124),
+               (0, -.163), (-.33, -.124)]
+    n = len(profile)
+    points, rails = [], ([], [])
+    for i, p in enumerate(path):
+        direction = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]
+        side = Vector((-direction.z, 0, direction.x)).normalized()
+        for w, h in profile:
+            points.append(p + side * w + Vector((0, h, 0)))
+        for sign, rail in zip((-1, 1), rails):
+            rail.append(p + side * (sign * .36) + Vector((0, .096, 0)))
+    faces = [(i + j, i + (j + 1) % n, i + n + (j + 1) % n, i + n + j)
+             for i in range(0, len(points) - n, n) for j in range(n)]
+    solid(points, faces + [tuple(range(n)), tuple(range(len(points) - n, len(points)))],
+          'ffb54d', True)
+    for rail in rails:
+        tube(PINK, rail, .093, 8)
+        for p in (rail[0], rail[-1]):
+            orb(PINK, *p, .093, n=7)
+    lathe('f5d48c', 2.88, 0, 1.17,
+          [(.60, 0), (.70, .028), (.71, .082), (.66, .12), (.60, .123),
+           (.55, .081)], 24, .91)
+    lathe('da8651', 2.87, .065, 1.16, [(.105, 0), (.105, .067)], 8)
+    p = path[5] - Vector((0, .14, 0))
+    tube('da8651', [p - Vector((.22, .30, .10)), p], .085, 8)
+
+
+def burrow():
+    """圓拱門的草坡小屋，右邊是從山頂滑進沙坑的溜滑梯。"""
+    burrow_mound()
+    burrow_face()
+    x, y = .93, 1.36
+    with moved(x, y, burrow_front(x, y) + .018, turn=.38, lean=-.20):
+        with moved(lean=pi / 2):
+            lathe(WHITE, 0, 0, 0, [(.485, -.22), (.51, -.09), (.493, .025)], 20)
+        round_window(0, 0, 0, .39)
+    burrow_tree()
+    burrow_slide()
+    for i, (x, y, r) in enumerate((
+        (-2.85, 2.13, .096), (-1.97, 2.82, .092), (-.97, 2.94, .092),
+        (-.26, 2.53, .104), (.43, 2.22, .122), (.38, .56, .098),
+        (1.35, .79, .112), (1.64, .40, .102), (-3.26, 1.13, .089),
+    )):
+        colors = ('ffe27a', WHITE, ROSE, WHITE, 'c9a2f0', 'ffe27a', CORAL, ROSE, 'ffe27a')
+        orb(colors[i], x, y, burrow_front(x, y) + .006, r, n=7)
+    with moved(y=.075):
+        bush(2.74, -.64, .95)
+    for i, (x, z, h) in enumerate(((2.36, .18, .50), (2.87, .23, .62),
+                                    (3.30, -.15, .76), (3.05, -.97, .59))):
+        bloom(x, z, MIX[i], h, 1.48)
+    end('house_burrow')
+
+
+for make in (cottage, roofgarden, burrow):
+    make()
 target = WORK / 'houses.glb'
 bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', export_vertex_color='ACTIVE', export_materials='NONE', export_all_vertex_colors=True, export_normals=True)
 data = base64.b64encode(target.read_bytes()).decode('ascii')
