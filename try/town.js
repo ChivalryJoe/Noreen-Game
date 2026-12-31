@@ -6,7 +6,7 @@
   const A = TOWNART, { R, C, E, P, G, NS, DO, JIC } = A;
   const NK = {      // 知識句:原句照抄,來源在 docs/小鎮知識句清單.md
     fire119: '先到安全的地方再打119，說清楚地址、發生什麼事。', smokeLow: '有煙就放低姿勢；門外都是濃煙就別出去，關門打119。', fireOil: '油鍋起火不能潑水！小朋友快離開，讓大人蓋鍋蓋、關火。', fireExit: '火災時不搭電梯，停電會被困住，要走安全梯。',
-    gasStation: '到加油站要先熄火，不抽菸[ㄧㄢ]，也不用手機。', shopDate: '店員會把先到期的放前面先賣，還要常檢查有效日期。', coldFood: '冷藏食品要放在攝氏7度以下，才不容易壞。', liftHeavy: '搬重物時靠近身體、彎膝[ㄒㄧ]蓋，用腿的力氣站起來。',
+    gasStation: '到加油站要先熄火，不抽菸[ㄧㄢ]，也不用手機。', shopDate: '店員會把先到期的放前面先賣，還要檢查有效日期。', coldFood: '冷藏食品要放在攝氏7度以下，才不容易壞。', liftHeavy: '搬重物時靠近身體、彎膝[ㄒㄧ]蓋，用腿的力氣站起來。',
     lostKid: '走失了先站在原地等爸媽，再找店員或警察幫忙。', packHeavy: '裝箱時重的放下面，輕的放上面。', juice: '水果加糖煮成果醬，糖會抓住水分，可以放比較久。'
   };
   const ORDER = ['move', 'plate', 'gas', 'party', 'store', 'lost', 'craft', 'pack', 'granny', 'window', 'juice', 'groom', 'fire'];

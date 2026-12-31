@@ -71,7 +71,7 @@ const HISTORY = {
   kagoshima: '櫻島是還在活動的火山,一百多年前噴發後,和旁邊的陸地連在一起。', yakushima: '屋久島有一千年以上的老杉樹,叫做屋久杉。',
   churaumi: '美麗海水族館的大水槽是世界上很大的水槽之一,可以看到鯨鯊。', iriomote: '西表島有原始的紅樹林,是西表山貓的家,牠們只住在這座島上。',
   amami: '奄美大島有很多只住在這裡的動物,像奄美黑兔。', biwako: '琵琶湖是日本最大的湖,已經有四百萬年,是世界上很古老的湖之一。',
-  shimonoseki: '下關的關門海峽連接本州和九州,以前船要經過這裡才能出海。'
+  shimonoseki: '下關的關門海峽在本州和九州之間,也是日本海和瀨戶內海之間船隻往來的要道。'
 };
 // 這些是自然景觀:旁白標成「地形小故事」,其餘是「歷史小故事」
 const NATURE = new Set(['mangrove', 'yangming', 'yehliu', 'fulong', 'lalashan', 'gaomei', 'guguan', 'sunmoonlake', 'hehuan', 'yushan', 'sicao', 'guanziling', 'cijin', 'kenting', 'xiaoliuqiu', 'jiaoxi', 'guishan', 'suao', 'taroko', 'qixingtan', 'liyu', 'qingshui', 'yuli', 'hualienport', 'chishang', 'sanxiantai', 'ludao', 'jibei', 'wangan', 'qigu', 'maolin', 'shiretoko', 'kushiro', 'noboribetsu', 'aomori', 'zao', 'fuji', 'jigokudani', 'tottori', 'kagoshima', 'yakushima', 'iriomote', 'amami', 'biwako', 'shimonoseki']);

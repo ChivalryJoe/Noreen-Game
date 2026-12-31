@@ -73,7 +73,7 @@ GD.SPEC.water = {
   '3C': { n: '人工引潮海嘯發生器', d: '模仿月亮拉起潮水,一道大浪淹過來', lv: 9, req: ['2B', '2C'], reqMode: 'any', aoe: 70, fx: { surge: 61, slip: 0.9, zPuddle: 4.4 }, k: '海水每天漲潮、退潮,主要是月球的引力在拉。海嘯不一樣,大多是海底地震推動海水造成的。', dm: 0.7, cm: 0.95 },
   '3D': { n: '酸雨氣象干擾發射塔', d: '下一場酸雨,地上變毒沼,硬殼慢慢溶掉', lv: 9, req: ['2D'], reqMode: 'any', aoe: 75, mType: 'bio', sh: [0.2, 0.8, 0], fx: { acidP: 36, zSwamp: 3 }, k: '工廠和汽車排出的廢氣溶進雨水,雨就會變酸。酸雨會慢慢腐蝕石頭雕像,也會傷害樹木。', dm: 0.75, cm: 0.95 },
   '3E': { n: '地熱發電廠高壓噴泉', d: '地底的熱水一次噴發,範圍裡全部燙到', lv: 9, req: ['2D', '2E'], reqMode: 'any', aoe: 60, fx: { nova: 140, burnP: 24 }, tech: 'evo.phys', k: '地底下很熱,雨水流進去會被加熱,從地面噴出來就是間歇泉。地熱發電就是用這種熱氣推動發電機。', dm: 0.75, cm: 1.05 },
-  'X1': { n: '超臨界水氧化反應爐', d: '又熱又高壓的水,像氣體又像液體,什麼都能分解', lv: 9, fus: 1, field: [['water', '2A'], ['water', '2D'], ['water', '2E']], req: ['2A', '2D', '2E'], reqMode: 'any', sh: [0.2, 0.4, 0.4], tags: ['water', 'fire', 'poison'], fx: { acidP: 40, burnP: 30, pure: 25 }, tech: 'fuse.phys', cm: 1.35, replace: 1, k: '水加熱超過攝氏 374 度、壓力又很大的時候,會變成分不清是水還是氣的「超臨界水」,可以分解很難處理的髒東西。', dm: 1.35 },
+  'X1': { n: '超臨界水氧化反應爐', d: '又熱又高壓的水,像氣體又像液體,什麼都能分解', lv: 9, fus: 1, field: [['water', '2A'], ['water', '2D'], ['water', '2E']], req: ['2A', '2D', '2E'], reqMode: 'any', sh: [0.2, 0.4, 0.4], tags: ['water', 'fire', 'poison'], fx: { acidP: 40, burnP: 30, pure: 25 }, tech: 'fuse.phys', cm: 1.35, replace: 1, k: '水加熱超過攝氏 374 度、壓力又很大的時候,會變成分不清是水還是氣的「超臨界水」;再加上氧氣,就能分解很難處理的髒東西。', dm: 1.35 },
   'X2': { n: '過冷水瞬間結晶炸彈', d: '過冷的水一碰就結冰,旁邊一起凍住', lv: 9, fus: 1, field: [['water', '2C'], ['cold', '2A']], req: ['2C'], reqMode: 'any', aoe: 80, el2: 'cold', tags: ['water', 'ice'], fx: { ice: 1.4, zIce: 4 }, tech: 'fuse.phys', cm: 1.35, replace: 1, k: '很乾淨的水慢慢降溫,可以比 0 度還冷卻沒有結冰,叫做「過冷水」。輕輕一碰,就會一下子結冰,變得像冰沙一樣,還會放出熱。', dm: 0.8 }
 };
 GD.SPEC.cold = {
@@ -81,7 +81,7 @@ GD.SPEC.cold = {
   '1B': { n: '滑雪場人工造雪機', d: '把水霧吹進冷空氣,變成一片雪', lv: 3, req: [], aoe: 50, fx: { slow: 21 }, dm: 0.8, cm: 1.1 },
   '1C': { n: '乾冰昇華噴射器', d: '乾冰直接變成氣體,噴出冷冷的白霧', lv: 3, req: [], fan: 2, fx: { back: 18 }, dm: 0.7 },
   '2A': { n: '實驗室液態氮噴槍', d: '零下 196 度,乾乾的害蟲也會凍住', lv: 6, req: ['1A'], reqMode: 'any', fx: { flash: 1, ice: 0.6 }, k: '液態氮是很冷的液體,大約攝氏零下 196 度。碰到皮膚會凍傷,只有受過訓練的人才能用。', dm: 1.5 },
-  '2B': { n: '高空碘化銀播雲砲', d: '把碘化銀打上雲,下起冰雹', lv: 6, req: ['1A', '1B'], reqMode: 'any', aoe: 60, pType: 'impact', sh: [0.6, 0.4, 0], fx: { burst: 2 }, k: '要讓雲下雨,可以把碘化銀的小顆粒撒進雲裡,讓水滴黏上去結成冰、變重掉下來。這叫做種雲。', dm: 0.8 },
+  '2B': { n: '高空碘化銀播雲砲', d: '把碘化銀打上雲,下起冰雹', lv: 6, req: ['1A', '1B'], reqMode: 'any', aoe: 60, pType: 'impact', sh: [0.6, 0.4, 0], fx: { burst: 2 }, k: '要幫雲下雨,可以把碘化銀的小顆粒撒進很冷的雲裡,讓雲裡還沒結冰的冷水滴結成冰晶;冰晶長大變重就掉下來,遇到暖空氣會融化成雨。這叫做種雲。', dm: 0.8 },
   '2C': { n: '極端凍雨黑冰裝置', d: '地上結一層看不見的黑冰,走過就滑倒', lv: 6, req: ['1B'], reqMode: 'any', zone: ['frost', 60, 4], fx: { slip: 0.8 }, k: '黑冰是路面上一層透明的薄冰,看起來像濕濕的柏油路,車子開過去很容易打滑。', dm: 1.05 },
   '2D': { n: '冷鏈物流急凍風道', d: '像冷凍倉庫的冷風,一路冷到後面', lv: 6, req: ['1B', '1C'], reqMode: 'any', pierce: 3, fx: { chill: 3, slow: 30 }, dm: 0.75 },
   '2E': { n: '工業乾冰噴砂清洗機', d: '乾冰小顆粒高速撞擊,打裂外殼', lv: 6, req: ['1C'], reqMode: 'any', pType: 'abrade', sh: [0.8, 0.2, 0], fx: { breakP: 24, burst: 2 }, dm: 0.95 },
@@ -136,7 +136,7 @@ GD.SPEC.wind = {
   '2E': { n: '渦流環砲', d: '圓圓的空氣圈,一路打到底', lv: 6, req: ['1C'], reqMode: 'any', tags: ['wind', 'sonic'], mType: 'sonic', pierce: 3, fx: { back: 26 }, k: '用紙箱挖一個圓洞,拍一下就會噴出一圈空氣,叫做渦流環。海豚吐的泡泡圈也是。', dm: 0.85 },
   '3A': { n: '噴射引擎渦輪', d: '強力氣流像刀子,切過整條路', lv: 9, req: ['2A'], reqMode: 'any', pierce: 4, pType: 'slash', sh: [0.75, 0, 0.25], fx: { breakP: 24, crit: 5 }, k: '噴射機的引擎把空氣吸進去、壓縮、燃燒,再用力往後噴,飛機就往前飛。', dm: 1.05 },
   '3B': { n: '藤原效應雙颱風', d: '兩個颱風互相繞圈,全部拉到中間', lv: 9, req: ['2B'], reqMode: 'any', aoe: 80, fx: { gather: 60, nova: 110 }, k: '兩個颱風靠得很近時,會互相繞著轉,叫做藤原效應,是日本的氣象學家藤原咲平提出來的。' },
-  '3C': { n: '高空噴流引導塔', d: '高空最快的風,會飛的都被吹走', lv: 9, req: ['2B', '2C'], reqMode: 'any', rg: 1.2, vs: { fly: 1.8 }, fx: { shove: 70, slow: 30 }, k: '高空有一條很快的風叫噴流。飛機順著它飛比較快,所以從台灣飛日本常常比回程快。', dm: 0.95 },
+  '3C': { n: '高空噴流引導塔', d: '高空最快的風,會飛的都被吹走', lv: 9, req: ['2B', '2C'], reqMode: 'any', rg: 1.2, vs: { fly: 1.8 }, fx: { shove: 70, slow: 30 }, k: '高空有一條很快的風叫噴流。噴射氣流從西往東吹,飛機順著它飛比較快,所以往東飛常常比回程快。', dm: 0.95 },
   '3D': { n: '撒哈拉沙塵暴', d: '大片黃沙蓋過來,又磨又迷路', lv: 9, req: ['2D'], reqMode: 'any', aoe: 85, pType: 'abrade', tags: ['wind', 'earth'], fx: { breakP: 30, dazed: 1.2, zMud: 3 }, k: '撒哈拉沙漠的沙塵會被風吹過整個大西洋,落在南美洲的雨林,變成樹木的養分。', dm: 1.1 },
   '3E': { n: '離岸風力發電場', d: '風車發電,旁邊的塔全部打得更快', lv: 9, req: ['2D', '2E'], reqMode: 'any', aura: 0.82, rg: 1.2, fx: { haste: 15, back: 26 }, tech: 'evo.phys', k: '台灣海峽的風很強,海上蓋了很多大風車,風推動葉片轉動,就能發電。', dm: 0.9 },
   'X1': { n: '土星六角風暴', d: '六個角的巨大風暴,一直轉不停', lv: 9, fus: 1, field: [['wind', '2B'], ['wind', '2C'], ['cold', '2D']], req: ['2B', '2C'], reqMode: 'any', aoe: 95, tags: ['wind', 'ice', 'sonic'], fx: { gather: 60, ice: 1, shove: 50 }, tech: 'fuse.phys', cm: 1.35, replace: 1, k: '土星的北極有一個六角形的大風暴,比地球還寬,已經轉了好幾十年。', dm: 1.85 }
@@ -162,7 +162,7 @@ GD.SPEC.quake = {
   '1B': { n: '碎石機', d: '石頭打碎,一次砸到好幾隻', lv: 3, req: [], aoe: 45, pType: 'abrade', fx: { breakP: 12 }, dm: 1.1 },
   '1C': { n: '陶土窯', d: '黏黏的陶土,乾了就硬', lv: 3, req: [], tags: ['earth', 'fire'], fx: { slow: 28 }, dm: 1.2 },
   '2A': { n: '花崗岩巨石砲', d: '又大又硬的石頭,把害蟲撞離道路', lv: 6, req: ['1A'], reqMode: 'any', pType: 'impact', fx: { shove: 36, vsBig: 40 }, dm: 1.05 },
-  '2B': { n: '玄武岩柱陣', d: '六角形的石柱從地上冒出來,打裂外殼', lv: 6, req: ['1A', '1B'], reqMode: 'any', aoe: 50, pType: 'impact', fx: { breakP: 22 }, k: '澎湖的玄武岩一根根像石柱,是熔岩慢慢變冷、收縮裂開,才變成六角形的。', dm: 1.2 },
+  '2B': { n: '玄武岩柱陣', d: '六角形的石柱從地上冒出來,打裂外殼', lv: 6, req: ['1A', '1B'], reqMode: 'any', aoe: 50, pType: 'impact', fx: { breakP: 22 }, k: '澎湖的玄武岩一根根像石柱,是熔岩冷卻收縮裂開,常變成五角形或六角形的。', dm: 1.2 },
   '2C': { n: '流沙坑', d: '腳陷進沙子裡,越動越深', lv: 6, req: ['1B'], reqMode: 'any', zone: ['mud', 55, 4], pType: 'abrade', fx: { root: 0.9 }, dm: 1.05 },
   '2D': { n: '泥石流閘門', d: '泥巴和石頭一起衝下來', lv: 6, req: ['1B', '1C'], reqMode: 'any', aoe: 55, tags: ['earth', 'water'], fx: { back: 30, wet: 2 }, k: '下大雨時,山上的泥土和石頭會跟著水一起衝下來,叫做土石流。颱風天不要靠近溪邊和山坡。' },
   '2E': { n: '火山灰噴口', d: '細細的火山灰,又燙又看不清楚', lv: 6, req: ['1C'], reqMode: 'any', tags: ['earth', 'fire'], mType: 'thermal', sh: [0.5, 0.5, 0], aoe: 55, fx: { dazed: 0.8, burnP: 14 }, dm: 0.95 },
@@ -216,7 +216,7 @@ GD.SPEC.light = {
   '2E': { n: '聚光雷射筆', d: '一條細細的光,一直照同一隻', lv: 6, req: ['1C'], reqMode: 'any', sh: [0, 0.75, 0.25], fx: { ramp: 4 }, pierce: 2, dm: 0.7, cm: 1.05 },
   '3A': { n: '菲涅耳燈塔', d: '海邊的大燈塔,轉一圈照到全部', lv: 9, req: ['2A'], reqMode: 'any', rg: 1.4, fx: { blind: 1, nova: 110 }, k: '燈塔用一圈圈的菲涅耳透鏡把光集中,讓很遠的船也看得到。', dm: 0.85 },
   '3B': { n: '極光舞台', d: '極光在天上飄,害蟲看呆了', lv: 9, req: ['2B'], reqMode: 'any', aoe: 75, tags: ['light', 'mag'], dur: 1.6, fx: { dazed: 1.2, breakM: 26 }, k: '太陽吹來的帶電小顆粒,被地球的磁場帶到南北極,撞到空氣發光,就是極光。', dm: 0.7, cm: 0.9 },
-  '3C': { n: '螢火蟲森林', d: '幾千隻螢火蟲一起閃,地上長出螢光苔', lv: 9, req: ['2B', '2C'], reqMode: 'any', aoe: 70, tags: ['light', 'plant'], dur: 1.6, fx: { slow: 35, haste: 12 }, k: '螢火蟲用一閃一閃的光找同伴。每年四、五月,台灣很多山上都看得到。', dm: 0.8, cm: 1.05 },
+  '3C': { n: '螢火蟲森林', d: '幾千隻螢火蟲一起閃,地上長出螢光苔', lv: 9, req: ['2B', '2C'], reqMode: 'any', aoe: 70, tags: ['light', 'plant'], dur: 1.6, fx: { slow: 35, haste: 12 }, k: '很多螢火蟲用一閃一閃的光找另一半。每年四、五月,台灣很多山上都看得到。', dm: 0.8, cm: 1.05 },
   '3D': { n: '雙彩虹光牆', d: '兩道彩虹,一次照滿一整群', lv: 9, req: ['2D'], reqMode: 'any', tg: 5, fx: { breakM: 30, vuln: 15 }, k: '雨後太陽在背後,前面的水滴會把光折射、反射,就看得到彩虹。第二道彩虹的顏色順序是反過來的。', dm: 0.8 },
   '3E': { n: '國家級雷射光束', d: '光集中到一點,任何防禦都擋不住', lv: 9, req: ['2D', '2E'], reqMode: 'any', sh: [0, 0.6, 0.4], pierce: 4, fx: { ramp: 9, pure: 11 }, tech: 'evo.eco', k: '雷射的光全部朝同一個方向走,幾乎不會散開,可以用來量月球離地球有多遠。', dm: 0.75 },
   'X1': { n: '伽瑪射線天文臺', d: '宇宙裡最亮的光,一下子照過來', lv: 9, fus: 1, field: [['light', '2A'], ['light', '2E'], ['monitor', '2B']], req: ['2A', '2E'], reqMode: 'any', rg: 1.4, sh: [0, 0.55, 0.45], tags: ['light', 'holy', 'mag'], fx: { crit: 3, vuln: 25 }, tech: 'fuse.eco', cm: 1.35, replace: 1, k: '很大的星星死掉時,有時會放出一道伽瑪射線,幾秒鐘的能量比太陽一輩子還多。', dm: 1.65 }
@@ -255,7 +255,7 @@ GD.SPEC.thorn = {
 };
 GD.SPEC.bat = {
   '1A': { n: '摺翅蝠', d: '飛得快,專抓飛的蟲', lv: 3, req: [], rt: 0.85, vs: { fly: 1.25 }, k: '一隻小蝙蝠一個晚上可以吃掉好幾百隻小蟲,是農夫的好朋友。', dm: 0.95, cm: 0.9 },
-  '1B': { n: '回聲定位', d: '叫聲碰到東西彈回來,找出弱點', lv: 3, req: [], fx: { vuln: 12 }, k: '蝙蝠發出人聽不到的超音波,聽回音就知道蟲在哪裡,在很黑的地方也不會撞到東西。', dm: 1.1, cm: 1.05 },
+  '1B': { n: '回聲定位', d: '叫聲碰到東西彈回來,找出弱點', lv: 3, req: [], fx: { vuln: 12 }, k: '蝙蝠發出人聽不到的超音波,聽回音就知道蟲在哪裡,在很黑的地方也能靠回音避開東西。', dm: 1.1, cm: 1.05 },
   '1C': { n: '果蝠種子隊', d: '吃水果、到處撒種子,種子發芽纏住腳', lv: 3, req: [], tags: ['sonic', 'plant'], fx: { root: 0.7 }, dm: 1.2, cm: 1.15 },
   '2A': { n: '俯衝編隊', d: '一次衝向好幾隻', lv: 6, req: ['1A'], reqMode: 'any', tg: 3, vs: { fly: 1.2 }, dm: 0.7, cm: 1.45 },
   '2B': { n: '超音波切割', d: '很尖的聲音,像刀子一樣', lv: 6, req: ['1A', '1B'], reqMode: 'any', mType: 'sonic', sh: [0.2, 0.55, 0.25], pierce: 2, fx: { breakM: 14 }, dm: 0.7, cm: 1.1 },
@@ -309,7 +309,7 @@ GD.SPEC.poison = {
   '2B': { n: '沾毒花粉', d: '中毒的害蟲把毒傳給旁邊', lv: 6, req: ['1A', '1B'], reqMode: 'any', fx: { carry: 1, toxic: 3 }, dm: 1.35 },
   '2C': { n: '醋酸噴槍', d: '酸酸的,慢慢溶掉硬殼', lv: 6, req: ['1B'], reqMode: 'any', aoe: 50, fx: { acidP: 26 }, k: '蛋殼泡在醋裡會冒泡泡、慢慢變軟,因為醋會把蛋殼裡的碳酸鈣溶掉。蝸牛殼也是碳酸鈣。', dm: 1.45 },
   '2D': { n: '雙管毒刺', d: '一次射兩根毒刺', lv: 6, req: ['1B', '1C'], reqMode: 'any', tg: 2, pType: 'pierce', fx: { safe: 1, breakP: 16 }, dm: 1.15 },
-  '2E': { n: '迷幻蘑菇環', d: '菇菇噴出孢子,害蟲轉來轉去', lv: 6, req: ['1C'], reqMode: 'any', mType: 'mind', tags: ['poison', 'psy'], fx: { dazed: 1, safe: 1 }, k: '下雨後草地上有時會長出一圈菇,叫做「仙女環」。野外的菇不要摘,很多有毒。', dm: 2.2 },
+  '2E': { n: '迷幻蘑菇環', d: '菇菇噴出孢子,害蟲轉來轉去', lv: 6, req: ['1C'], reqMode: 'any', mType: 'mind', tags: ['poison', 'psy'], fx: { dazed: 1, safe: 1 }, k: '下雨後草地上有時會長出一圈菇,叫做「仙女環」。野外的菇不要摘,有些有毒,很難分辨。', dm: 2.2 },
   '3A': { n: '硫磺溫泉谷', d: '冒著煙的硫磺味,整片都是毒霧', lv: 9, req: ['2A'], reqMode: 'any', zone: ['poison', 90, 6], tags: ['poison', 'fire'], fx: { burnP: 22, slow: 28 }, k: '陽明山的小油坑會冒出硫磺味的熱氣,黃黃的是硫磺結晶,氣體有毒,不能太靠近。', dm: 1.7 },
   '3B': { n: '殭屍螞蟻菌', d: '真菌控制螞蟻,傳染整群', lv: 9, req: ['2B'], reqMode: 'any', tags: ['poison', 'plant'], fx: { carry: 1, dazed: 1.2, toxic: 5 }, k: '有一種真菌會讓螞蟻爬到葉子上咬住不動,再從螞蟻身上長出來,把孢子撒下去。', dm: 1.85 },
   '3C': { n: '王水蒸餾塔', d: '連黃金都能溶掉的酸', lv: 9, req: ['2B', '2C'], reqMode: 'any', aoe: 65, sh: [0, 0.7, 0.3], fx: { acidP: 42, zSwamp: 4 }, k: '濃硝酸和濃鹽酸混在一起叫王水,連黃金都能溶掉。它腐蝕性很強,要在實驗室的排氣櫃裡小心使用,不可以自己亂碰。', dm: 0.8 },
@@ -403,12 +403,12 @@ GD.SPEC.scare = {
   '1C': { n: '竹編籠', d: '在路上放竹籠,關住害蟲再送走', lv: 3, req: [], place: ['cage', 30, 1, 6, 22], pType: 'snare', tags: ['plant'], replace: 1, k: '用竹子編的籠子又輕又透氣,以前的人常用竹籠捉魚蝦、裝雞鴨。籠子捉到的動物還活著。', dm: 0.7 },
   '2A': { n: '油燈水盆', d: '油燈下面放水盆,蟲被光吸來掉進水裡', lv: 6, req: ['1A'], reqMode: 'any', pulse: 0, el: 'light', el2: 'water', aoe: 50, dur: 1.4, vs: { insect: 1.25 }, mType: 'radiant', tags: ['light', 'water'], sh: [0.3, 0.7, 0], replace: 1, k: '以前日本的稻田裡有「誘蛾燈」:晚上點燈,燈下放一盆加了油的水,被燈光吸引的蛾撞到燈掉進水裡,就飛不起來了。從一百多年前一直用到大約八十年前。', dm: 2.65 },
   '2B': { n: '黃色黏板', d: '把喜歡黃色的小蟲黏住,會飛的也跑不掉', lv: 6, req: ['1A', '1B'], reqMode: 'any', pulse: 0, el: 'sticky', air: true, aoe: 40, dur: 1.4, vs: { insect: 1.3, fly: 1.3 }, pType: 'snare', tags: ['plant', 'light'], sh: [1, 0, 0], replace: 1, k: '蚜蟲、粉蝨這些小蟲喜歡黃色。農夫在田裡掛黃色黏板,小蟲飛過來就被黏住,可以少用一些農藥。', dm: 2.05 },
-  '2C': { n: '蚊香', d: '一大片的煙,害蟲往後退', lv: 6, req: ['1B'], reqMode: 'any', rg: 1.35, zone: ['smoke', 80, 4], vs: { fly: 1.5 }, tags: ['plant', 'fire'], replace: 1, k: '漩渦形的蚊香是日本人上山英一郎做出來的。一開始的蚊香是直直一根,四十分鐘就燒完;他的太太看到蛇盤成一圈,想到把蚊香捲成漩渦,就能燒得更久。', dm: 0.75 },
+  '2C': { n: '蚊香', d: '一大片的煙,害蟲往後退', lv: 6, req: ['1B'], reqMode: 'any', rg: 1.35, zone: ['smoke', 80, 4], vs: { fly: 1.5 }, tags: ['plant', 'fire'], replace: 1, k: '漩渦形的蚊香是日本人上山英一郎做出來的。一開始的蚊香是直直一根,四十分鐘就燒完;傳說他的太太看到蛇盤成一圈,想到把蚊香捲成漩渦,就能燒得更久。', dm: 0.75 },
   '2D': { n: '防蟲網', d: '在路上放網子擋住;壞了會自己補好', lv: 6, req: ['1B', '1C'], reqMode: 'any', place: ['net', 120], pType: 'snare', tags: ['plant'], replace: 1, k: '在菜園外面罩上細細的網子,邊邊壓好,可以擋住很多害蟲,不過很小的蟲還是可能鑽進去。這是不用農藥的防治方法。不過太小的蟲還是可能從網眼鑽進去,所以農夫還會搭配黃色黏板。', dm: 0.95 },
   '2E': { n: '誘餌捕捉籠', d: '放誘餌引進來,一次關兩隻', lv: 6, req: ['1C'], reqMode: 'any', place: ['cage', 45, 2, 4, 45], pType: 'snare', tags: ['plant'], replace: 1, k: '誘餌籠會在籠子最裡面放動物愛吃的食物。動物為了吃東西走進去,就會碰到機關被關住。', dm: 0.95 },
   '3A': { n: '高壓誘蟲電燈', d: '要電。燈光把蟲吸過來,再用電網電', lv: 9, req: ['2A'], reqMode: 'any', power: 1, pulse: 0, el: 'elec', el2: 'light', aoe: 60, mType: 'volt', tags: ['elec', 'light'], sh: [0, 1, 0], fx: { shockM: 22 }, replace: 1, k: '現在的誘蟲燈用很多昆蟲看得到的紫外線把蟲引過來,再用電網或黏板抓住。農夫也會看燈下抓到哪些蟲,知道田裡現在有什麼害蟲。', dm: 3.6 },
   '3B': { n: '費洛蒙誘捕器', d: '用昆蟲的氣味引過來,對昆蟲特別有效', lv: 9, req: ['2B'], reqMode: 'any', pulse: 0, el: 'phero', aoe: 70, vs: { insect: 1.6 }, mType: 'bio', tags: ['plant', 'psy'], sh: [0.2, 0.8, 0], fx: { gather: 36 }, replace: 1, k: '費洛蒙是昆蟲用來傳訊息的氣味。在誘捕器裡放雌蛾的性費洛蒙,雄蛾就會循著氣味飛進來被抓住,而且只抓那一種蟲,不會抓到益蟲。', dm: 3.35 },
-  '3C': { n: '植保無人機', d: '要電。從空中噴灑,飛的也打得到', lv: 9, req: ['2B', '2C'], reqMode: 'any', power: 1, pulse: 0, el: 'water', el2: 'weak', air: true, rg: 1.6, tg: 3, mType: 'bio', tags: ['wind', 'water'], sh: [0.2, 0.8, 0], fx: { toxic: 2 }, replace: 1, k: '植保無人機從田的上空噴藥,和人背著噴藥桶比起來,省水又省人力。操作的人要有民航局和農業部的兩張證照才能飛。', dm: 3 },
+  '3C': { n: '植保無人機', d: '要電。從空中噴灑,飛的也打得到', lv: 9, req: ['2B', '2C'], reqMode: 'any', power: 1, pulse: 0, el: 'water', el2: 'weak', air: true, rg: 1.6, tg: 3, mType: 'bio', tags: ['wind', 'water'], sh: [0.2, 0.8, 0], fx: { toxic: 2 }, replace: 1, k: '植保無人機從田的上空噴藥,和人背著噴藥桶比起來,省水又省人力。操作無人機噴農藥的人,要有民航局和農業部的兩張證照。', dm: 3 },
   '3D': { n: '智慧溫室網室', d: '整間網室,很耐咬;壞了自己補好', lv: 9, req: ['2D'], reqMode: 'any', place: ['net', 320], pType: 'snare', tags: ['plant', 'earth'], fx: { slow: 35 }, replace: 1, k: '網室是用細網子蓋成的房子,把作物整個罩在裡面。蟲進不去,颱風和大雨也比較打不壞作物,可以少噴很多農藥。', dm: 1.6 },
   '3E': { n: '智慧影像誘捕器', d: '會拍照、自己數蟲,一次關三隻', lv: 9, req: ['2D', '2E'], reqMode: 'any', place: ['cage', 80, 3, 2, 40], pType: 'snare', tags: ['light', 'mag'], fx: { vuln: 18 }, tech: 'evo.ctl', replace: 1, k: '台灣大學的團隊做了果實蠅自動監測系統,把田裡的資料用無線網路傳回來;有些系統還能拍下害蟲影像,用人工智慧認出種類和數量。', dm: 1.4 },
   'X1': { n: '電圍籬', d: '要電。咬網子會被電一下', lv: 9, fus: 1, field: [['scare', '2D'], ['elec', '2C']], req: ['2D'], reqMode: 'any', power: 1, place: ['net', 240, 'shock'], mType: 'volt', tags: ['elec', 'plant'], sh: [0.3, 0.7, 0], fx: { shockM: 30 }, tech: 'fuse.ctl', cm: 1.35, replace: 1, k: '電圍籬的電壓很高但電流很小,一碰就麻麻痛痛的,動物嚇一跳就不敢再來,但不會受傷。台灣的農夫用它保護農田,不讓山豬和獼猴進來吃作物。一定要用合格的機器,自己接家裡的電非常危險!', dm: 1.7 },
@@ -424,7 +424,7 @@ GD.SPEC.monitor = {
   '2D': { n: '共享資料', d: '英雄打標記的也更痛', lv: 6, req: ['1B', '1C'], reqMode: 'any', fx: { share: 1, rally: 18 } },
   '2E': { n: '雷達站', d: '轉圈圈的雷達,幫塔算好時間', lv: 6, req: ['1C'], reqMode: 'any', tags: ['light', 'mag'], rg: 1.15, fx: { haste: 12 }, k: '雷達把無線電波打出去,碰到雨滴或飛機彈回來,就知道它在哪裡、離多遠。' },
   '3A': { n: '衛星遙測中心', d: '從太空看整片田', lv: 9, req: ['2A'], reqMode: 'any', rg: 1.5, fx: { weakpt: 1, power: 4 }, k: '衛星從太空拍照,可以幫忙發現田裡的病蟲害。', cm: 1.45 },
-  '3B': { n: '人工智慧預警網', d: '電腦學會認蟲,提早告訴大家', lv: 9, req: ['2B'], reqMode: 'any', fx: { hotspot: 1, vuln: 22 }, k: '讓電腦看好幾萬張蟲的照片,它就會慢慢學會自己認出是哪一種蟲。' },
+  '3B': { n: '人工智慧預警網', d: '電腦學會認蟲,提早告訴大家', lv: 9, req: ['2B'], reqMode: 'any', fx: { hotspot: 1, vuln: 22 }, k: '讓電腦看很多專家認好名字的蟲照片,它就會慢慢學會認出是哪一種蟲。' },
   '3C': { n: '全民公民科學站', d: '大家一起拍照、一起記錄', lv: 9, req: ['2B', '2C'], reqMode: 'any', fx: { count: 1, share: 1, homeUp: 0.2 }, cm: 1.1, k: '公民科學是讓大家一起幫科學家收集資料,例如拍下看到的動物,上傳到網站。' },
   '3D': { n: '量子感測基地', d: '再小的動靜都量得到', lv: 9, req: ['2D'], reqMode: 'any', tags: ['light', 'mag'], fx: { share: 1, longmk: 1, power: 12 } },
   '3E': { n: '都卜勒氣象雷達', d: '看得到風和雨往哪裡跑', lv: 9, req: ['2D', '2E'], reqMode: 'any', tags: ['light', 'wind'], rg: 1.2, fx: { haste: 8, rally: 11 }, tech: 'evo.ctl', k: '氣象人員用都卜勒雷達看雨滴是靠近還是離開,就能知道風怎麼吹,也能幫忙掌握颱風往哪裡走。' },
@@ -458,7 +458,7 @@ GD.SPEC.sonar = {
   '3A': { n: '聲波懸浮牢籠', d: '聲音把東西托在空中,動不了', lv: 9, req: ['2A'], reqMode: 'any', pierce: 4, sh: [0, 0.75, 0.25], fx: { root: 1, breakM: 28 }, k: '很強的聲波可以把小水滴托在空中不掉下來,叫做聲波懸浮。', dm: 1.1 },
   '3B': { n: '雷神戰鼓陣', d: '咚咚咚的鼓聲,整群往後退', lv: 9, req: ['2B'], reqMode: 'any', aoe: 65, pType: 'impact', sh: [0.5, 0.5, 0], tags: ['sonic', 'elec'], fx: { surge: 50, spook: 4 }, dm: 0.7 },
   '3C': { n: '主動消音力場', d: '世界突然安靜,害蟲全部愣住', lv: 9, req: ['2B', '2C'], reqMode: 'any', aoe: 60, fx: { breakM: 36, numb: 1.2 }, k: '太空裡沒有空氣,聲音傳不過去,所以太空人要用無線電說話。', dm: 0.7 },
-  '3D': { n: '共振大橋', d: '跟著節奏一起搖,越搖越大', lv: 9, req: ['2D'], reqMode: 'any', tags: ['sonic', 'earth'], aoe: 65, fx: { quake: 1.1, gather: 44, ramp: 10 }, k: '1940 年美國有一座大橋被風吹得一直扭,最後斷掉。現在蓋橋都會先用風洞或電腦算會不會搖。', dm: 0.85 },
+  '3D': { n: '共振大橋', d: '跟著節奏一起搖,越搖越大', lv: 9, req: ['2D'], reqMode: 'any', tags: ['sonic', 'earth'], aoe: 65, fx: { quake: 1.1, gather: 44, ramp: 10 }, k: '1940 年美國有一座大橋被風吹得一直扭,最後斷掉。蓋大吊橋前,工程師會用風洞或電腦研究風會不會讓橋搖。', dm: 0.85 },
   '3E': { n: '深海藍鯨聲納', d: '地球上最大的動物,發出很低很低的聲音', lv: 9, req: ['2D', '2E'], reqMode: 'any', tags: ['sonic', 'water'], aoe: 75, rg: 1.2, fx: { nova: 140, slow: 38 }, tech: 'evo.ctl', k: '藍鯨是地球上最大的動物,叫聲也是動物裡最大聲的之一,可是很低,人幾乎聽不到。', dm: 0.75 },
   'X1': { n: '黑潮鯨歌共鳴場', d: '鯨魚的歌和海流一起,把路上都沖乾淨', lv: 9, fus: 1, field: [['sonar', '2C'], ['sonar', '2E'], ['water', '2B']], req: ['2C', '2E'], reqMode: 'any', aoe: 85, tags: ['sonic', 'water', 'holy'], fx: { surge: 65, breakM: 36, healH: 4 }, tech: 'fuse.ctl', cm: 1.35, replace: 1, k: '黑潮是流過台灣東邊的暖流,又快又深,帶來很多魚,所以花蓮、台東看得到鯨魚。', dm: 0.9 }
 };
