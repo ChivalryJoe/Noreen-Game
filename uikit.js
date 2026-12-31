@@ -57,6 +57,8 @@ function tone(f, d, type = 'sine', at = 0, v = .12, to) {      // to = 滑到哪
       const m = AC.createGain(), c = AC.createDynamicsCompressor(); m.gain.value = TONE_GAIN; c.threshold.value = -10; c.ratio.value = 8;
       m.connect(c); c.connect(AC.destination); TONE_OUT = m;
     }
+    // 回到遊戲後音訊仍可能被暫停。自動音效也嘗試喚醒，同一串音只試一次。
+    if (AC.state !== 'running' && performance.now() >= nextAudioWake) wakeAC();
     const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
@@ -75,7 +77,12 @@ function hiss(d, at, v, f, to, q, a) {
   } catch (e) { }
 }
 // 切到別的 App 或螢幕關掉再回來,iOS 會把聲音停在 suspended / interrupted:回來時叫醒,叫不醒就等下一次碰螢幕(觸控要到 pointerup 才算使用者操作)
-const wakeAC = () => { if (AC && AC.state !== 'running' && !document.hidden) AC.resume().catch(() => { }); };
+let nextAudioWake = 0;
+const wakeAC = () => {
+  if (!AC || AC.state === 'running' || document.hidden) return;
+  nextAudioWake = performance.now() + 500;
+  AC.resume().then(() => { nextAudioWake = 0; }).catch(() => { });
+};
 document.addEventListener('visibilitychange', wakeAC);
 ['pageshow', 'pointerdown', 'pointerup'].forEach(k => addEventListener(k, wakeAC, true));
 

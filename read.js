@@ -211,7 +211,7 @@ const RA = (() => {
         const t = au.currentTime;
         if (seg) {
           const endT = tm.t(seg.b);
-          if (t >= endT - .02 && !au.paused) { au.pause(); paint(units, uW); return; }   // 這一頁念完就停
+          if (t >= endT - .02) { stopVoice(); paint(units, uW); return; }   // 這一頁念完就停
           const w = tm.w(t); paint(units, (w - seg.a) / Math.max(.01, seg.b - seg.a) * uW);
         } else paint(units, ended ? uW : tm.w(t));          // 權重和畫面上的字一一對應,不用換算
       }

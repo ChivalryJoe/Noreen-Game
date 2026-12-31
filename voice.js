@@ -109,6 +109,14 @@ function vDone(id) { if (id !== vSeq || !vBusy) return; vBusy = false; const w =
 function whenVoiceDone(cb) { if (vBusy) vWait.push(cb); else cb(); }
 function haltVoice() { try { speechSynthesis.cancel(); } catch (e) { } if (curAudio) { try { curAudio.pause(); } catch (e) { } curAudio = null; } }
 function stopVoice() { haltVoice(); vDone(vSeq); }      // 從外面停掉也算念完
+// 回到前景時接著念。若瀏覽器仍要求使用者操作，下次點擊再試。
+function wakeVoice() {
+  const audio = curAudio;
+  if (MUTE || document.hidden || !vBusy || !audio || !audio.paused || audio.ended || audio.error) return;
+  audio.play().catch(() => { });
+}
+document.addEventListener('visibilitychange', wakeVoice);
+['pageshow', 'click'].forEach(event => addEventListener(event, wakeVoice, true));
 function say(text, who) {
   if (typeof MG_QUIET !== 'undefined' && MG_QUIET) return;      // 小遊戲第二關起:開場不自動念說明
   if (typeof explainCaption === 'function') explainCaption(text);      // 說明中:同時顯示字幕(關聲音也顯示)
