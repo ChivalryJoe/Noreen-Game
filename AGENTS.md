@@ -90,7 +90,8 @@ Codex 的本機長任務由 `node tools/codex-long-job.mjs start "工作內容"`
 ## 15. 測試與驗證
 
 - `node tools/mod.js test --run`：依改過的檔案挑測試來跑。全部指令和說明在 `docs/tests.md`。
-- 改過的 JS 都先跑 `node --check <檔案>`。測試同時最多跑 3 支，再多會記憶體不足而誤報。
+- 改過的 JS 都先跑 `node --check <檔案>`。自己開測試同時最多 3 支，再多會記憶體不足而誤報；`release_test.js` 會自己看記憶體排隊，用它就不用管。
+- 上線前的完整測試只用 `node tools/release_test.js`，不要自己寫迴圈一支一支跑（做法在 `docs/release.md`）。
 - 改了 `guard.js` 前後各跑 `node tools/gd_base.js > x.json` 再 diff，看結果有沒有變。
 - 沒跑的測試在回報寫明。觸控手感、iPad Safari 才有的行為，電腦測不到，一律標「待實機驗證」。
 

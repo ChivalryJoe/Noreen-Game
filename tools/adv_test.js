@@ -14,10 +14,9 @@ let pw; try { pw = require('playwright'); } catch (e) { console.log('沒有 play
 const TY = { js: 'text/javascript', html: 'text/html', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', ttf: 'font/ttf', mp3: 'audio/mpeg' };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TY[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 const only = process.argv[2], TRIP = ['tripdir.js', 'tripspot.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')).join(''); let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
-const GLARG = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 (async () => {
-  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, br = await pw.chromium.launch({ args: GLARG });
+  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, br = await pw.chromium.launch(require('./browser.js'));
   /** 開遊戲、放一份新存檔;zy 開注音。er 收集所有錯誤 */
   const open = async (o = {}) => {
     const cx = await br.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' }), pg = await cx.newPage(), er = [];

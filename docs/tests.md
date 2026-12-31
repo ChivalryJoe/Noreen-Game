@@ -10,6 +10,7 @@ node tools/gd_dmg_test.js && node tools/gd_content_test.js && node tools/gd_roun
 
 | 指令 | 驗什麼 |
 |---|---|
+| `node tools/release_test.js` | **上線前跑這一支就好**：`modules.json` 和 `try_test.js` 的全部測試，長的拆段、同時跑 5 支，內容沒變的不重跑。`--list` 只看要跑什麼、要多久；後面加名稱開頭（`town hole`）只跑那幾支；`--fresh` 全部重跑 |
 | `node tools/gd_check.js -u` | 機制單元測試和守護家園文字的注音缺字。不加 `-u` 會多跑「科技樹全部點滿」的整關模擬 |
 | `node tools/gd_dmg_test.js` | 攻防公式：物理、魔法、真實、克制、元素 |
 | `node tools/gd_content_test.js` | 內容：塔、積木、進化、合體、戰術領域、平衡 |

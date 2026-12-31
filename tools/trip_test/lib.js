@@ -7,7 +7,7 @@ const TY = { js: 'text/javascript', html: 'text/html', css: 'text/css', json: 'a
 exports.run = async (name, f) => {
   let pw; try { pw = require('playwright'); } catch (e) { console.log('沒有 playwright,這支測試跑不了'); process.exit(1); }
   const srv = http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TY[p.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
-  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, br = await pw.chromium.launch(), t0 = Date.now(); let bad = 0, n = 0;
+  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, br = await pw.chromium.launch(require('../browser.js')), t0 = Date.now(); let bad = 0, n = 0;
   const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '✓ ' : '✗ ') + m); };
   const cssD = path.join(root, '.scratch', 'trip5', 'css'), css = fs.existsSync(cssD) ? fs.readdirSync(cssD).filter(x => x.endsWith('.css')).map(x => fs.readFileSync(path.join(cssD, x), 'utf8')).join('\n') : '';
   /** 開遊戲。o.zy 開注音;o.live 住的地方;o.twd 錢包;o.save 蓋在新存檔上的欄位。回傳 [頁面, 錯誤清單, 關掉用] */
