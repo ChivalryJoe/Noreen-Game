@@ -4,8 +4,16 @@
   // 舊存檔的 town 招牌與座標留著，地圖和搬家只認現有建築。
   // 地圖是 N×N 格。2026-12-31 以前是 24 格：舊地圖原樣放在右下角（靠海），新土地長在另外兩邊。
   const N=TOWN_N, OLD=24, GROW=N-OLD, keys=Places.ids.slice(1).filter(k=>k!=='town'), idx=(a,b)=>a+b*N;
-  const tools={label:'立路牌',pan:'看地圖',up:'升高',down:'降低',flat:'平地',water:'挖水池',road:'泥土路',stone:'石板路',wood:'木棧道',bridge:'小橋',tree:'樹木',flower:'花圃',fence:'圍欄',lamp:'路燈',seat:'長椅',clear:'收起'};
-  const season=()=>Math.floor((T.day-1)/28)%4;
+  const tools={label:'立路牌',pan:'看地圖',hill:'丘陵',mountain:'山',basin:'盆地',flat:'平地',water:'挖水池',road:'泥土路',stone:'石板路',wood:'木棧道',bridge:'小橋',tree:'樹木',flower:'花圃',fence:'圍欄',lamp:'路燈',seat:'長椅',clear:'收起'};
+  const toolGroups=[['地形',['hill','mountain','basin','flat','water']],['路',['road','stone','wood','bridge','label']],['花草和裝飾',['tree','flower','fence','lamp','seat']]];
+  // 一次蓋一整座：離中心 d 格的地方要多高。null 是不動。丘陵和山從原本的地面往上長（最多從 2 級算起），盆地是一圈山圍著平地（0 級以下就是水）。
+  const shapes={
+    hill:{r:1,at:d=>d?1:2},
+    mountain:{r:2,at:d=>Math.round(4-d*1.3)||null},
+    basin:{r:3,at:d=>d<1.5?0:d<2.9?2:d<3.7?1:null}
+  };
+  const RISE=14;      // 編輯地圖上，高一級往上幾點
+  const paths=['road','stone','wood'], season=()=>Math.floor((T.day-1)/28)%4;
   const clone=v=>JSON.parse(JSON.stringify(v));
   const river=(a,b)=>Math.abs(a-b-Math.round(1.7*Math.sin((a+b)/4)))<=1;
   function initial24(legacy=false){
@@ -85,30 +93,62 @@
       &&keys.every(k=>sites[k]?.join()===old.sites[k].join()))pave(T.village,OLD,streets24);
     moveIn();
   }
-  function allowed(map,x,y,moving){
-    if(x<1||x>=N-1||y<1||y>=N-1)return false;
-    if(keys.some(k=>k!==moving&&Math.abs(map.sites[k][0]-x)<3&&Math.abs(map.sites[k][1]-y)<3))return false;
-    const h=map.cells[idx(x,y)][0];
-    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
-      const [z,t]=map.cells[idx(i,j)];if(z<0||h!==z||t)return false;
+  // 地圖上每一棟的位置：牧場、農場、診所在 sites，其他的記在 put（第一次整地時由 pin 寫入）。
+  const built=map=>[...keys.map(k=>[k,...map.sites[k]]),...Object.entries(map.put||{}).map(([k,p])=>[k,...p])];
+  const under=(map,x,y)=>built(map).some(([,a,b])=>Math.abs(a-x)<=1&&Math.abs(b-y)<=1);
+  const pin=map=>{map.put||=Meadow.places(map);};
+  const outside=(x,y)=>x<0||y<0||x>=N||y>=N;
+  function blockedSite(map,x,y,moving){
+    if(x<1||x>=N-1||y<1||y>=N-1)return '太靠近地圖邊邊了。';
+    if(built(map).some(([k,a,b])=>k!==moving&&Math.abs(a-x)<3&&Math.abs(b-y)<3))return '離別的房子太近了。';
+    const h=map.cells[idx(x,y)][0], near=[];
+    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)near.push(map.cells[idx(i,j)]);
+    return near.some(([z])=>z<0)?'房子不能蓋在水上。':near.some(([z])=>z!==h)?'這裡高高低低，先用「平地」弄平。':
+      near.some(([,t])=>t)?'這裡有樹或路，先用「收起」清掉。':'';
+  }
+  const allowed=(map,x,y,moving)=>!blockedSite(map,x,y,moving);
+  // 蓋一座山會動到哪些格子。樹和路跟著升高；水、海和房子腳下不動。
+  function stamp(map,x,y,tool){
+    const {r,at}=shapes[tool], cells=new Map(), area=[];
+    let edge=false, homes=0, wet=0;
+    for(let i=x-r;i<=x+r;i++)for(let j=y-r;j<=y+r;j++){
+      const rise=at(Math.hypot(i-x,j-y));
+      if(rise===null)continue;
+      if(outside(i,j)){edge=true;continue;}
+      const id=idx(i,j), h=map.cells[id][0];
+      const want=tool==='basin'?rise:Math.min(h,2)+rise;
+      area.push(id);
+      if(h<0)wet++;
+      else if(under(map,i,j))homes++;
+      else if(want?h<want:h>0)cells.set(id,want);
     }
-    return true;
+    const no=outside(x,y)||edge?'太靠近地圖邊邊了。':map.cells[idx(x,y)][1]==='sea'?'這裡是海。':cells.size?'':
+      homes?'這裡都是房子，沒有空位了。':wet?'這裡都是水。':'這裡已經蓋好了。';
+    return {cells,area,no};
+  }
+  // 這一格為什麼不能用這個工具。可以用就是空字串。
+  function why(map,x,y,tool){
+    if(keys.includes(tool))return blockedSite(map,x,y,tool);
+    if(shapes[tool])return stamp(map,x,y,tool).no;
+    if(outside(x,y))return '這裡是地圖外面。';
+    const [h,k]=map.cells[idx(x,y)];
+    if(k==='sea')return '這裡是海。';
+    if(under(map,x,y))return '房子旁邊要留空位。';
+    if(tool==='bridge')return h<0?'':'小橋要架在水上。';
+    if(tool==='water')return k&&k!=='bridge'&&!paths.includes(k)?'這裡種了東西，先用「收起」清掉。':'';
+    if(h<0&&!['flat','clear',...paths].includes(tool))return '這裡是水，先用「平地」填起來。';
+    return '';
   }
   function change(map,x,y,tool){
-    if(x<0||y<0||x>=N||y>=N)return false;
-    if(keys.includes(tool)){
-      if(!allowed(map,x,y,tool))return false;
-      map.sites[tool]=[x,y,map.sites[tool][2]];return true;
-    }
-    if(keys.some(k=>Math.abs(map.sites[k][0]-x)<=1&&Math.abs(map.sites[k][1]-y)<=1))return false;
+    if(!tools[tool]&&!keys.includes(tool)||['label','pan'].includes(tool)||why(map,x,y,tool))return false;
+    if(keys.includes(tool)){map.sites[tool]=[x,y,map.sites[tool][2]];return true;}
+    if(shapes[tool]){for(const [id,h] of stamp(map,x,y,tool).cells)map.cells[id][0]=h;return true;}
     const cell=map.cells[idx(x,y)], [h,k]=cell;
-    if(k==='sea'||tool==='label')return false;
-    if(['up','down','flat','water'].includes(tool)){
-      if(k)return false;
-      cell[0]=tool==='flat'?0:tool==='water'?-1:clamp(h+(tool==='up'?1:-1),-1,2);
-    }else if(tool==='clear')cell[1]='';
-    else if(!tools[tool]||tool==='pan'||(tool==='bridge')!==(h<0))return false;
-    else cell[1]=tool;
+    // 路碰到水就變成小橋，水填平了小橋就變回路。
+    if(tool==='flat'){cell[0]=0;if(k==='bridge')cell[1]='road';}
+    else if(tool==='water'){cell[0]=-1;if(k)cell[1]='bridge';}
+    else if(tool==='clear')cell[1]='';
+    else cell[1]=h<0?'bridge':tool;
     if(cell[1]!==k&&cell.length>2)cell.length=2;
     return cell[0]!==h||cell[1]!==k;
   }
@@ -172,8 +212,8 @@
     });
   }
   function open(sc){
-    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('蓋小鎮','g vl-build')+'<button class="bt w vl-eel" type="button"></button><button class="bt g vl-menu" type="button" aria-label="選地點" aria-expanded="false">'+PIN+'</button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
-    const $v=q=>$(q,sc), canvas=$v('canvas'), dock=$v('.vl-dock');
+    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('蓋小鎮','g vl-build')+'<button class="bt w vl-eel" type="button"></button><button class="bt g vl-menu" type="button" aria-label="選地點" aria-expanded="false">'+PIN+'</button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-hint" role="status" hidden></div><div class="vl-dock"></div>';
+    const $v=q=>$(q,sc), canvas=$v('canvas'), dock=$v('.vl-dock'), hint=$v('.vl-hint');
     const undo=[],redo=[],sites={},landmarks=new Map();
     let meadow=null;
     function explore(on){
@@ -214,7 +254,8 @@
     }
     const FIT=OLD/N;      // 全景的縮放：整張地圖剛好放得下
     let map=T.village, z=FIT, cx=512,cy=382, tool='',pending=null,history=null,last=null;
-    const pos=(x,y)=>[cx+(x-y)*22*z,cy+((x+y-N+2)*13-Math.max(0,map.cells[idx(x,y)][0])*8)*z];
+    // 左右和 3D 小鎮一致：橫向是 y，縱向是 x。
+    const pos=(x,y,h=map.cells[idx(x,y)][0])=>[cx+(y-x)*22*z,cy+((x+y-N+2)*13-Math.max(0,h)*RISE)*z];
     function find(x,y) {
       for(let j=N-1;j>=0;j--)for(let i=N-1;i>=0;i--){
         const [a,b]=pos(i,j);
@@ -242,14 +283,19 @@
     },sc);
     // 散步時看不到 2D 地圖，等進入編輯或 WebGL 無法啟用再畫。
     function paintLand(valid){
+      const plan=shapes[tool]&&pending?stamp(map,...pending,tool):null, area=new Set(plan?.area);
+      const brush=tools[tool]&&!shapes[tool]&&!['pan','label'].includes(tool);
       const c=canvas.getContext('2d');
       c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1024,768);
       for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-        const [x,y]=pos(i,j);if(x<-100||x>1124||y<-80||y>950)continue;
-        const region=pending&&Math.abs(i-pending[0])<2&&Math.abs(j-pending[1])<2;
+        const id=idx(i,j), kind=map.cells[id][1], height=plan&&!plan.no&&plan.cells.has(id)?plan.cells.get(id):map.cells[id][0];
+        const [x,y]=pos(i,j,height);if(x<-100||x>1124||y<-80||y>950)continue;
+        const region=!plan&&pending&&Math.abs(i-pending[0])<2&&Math.abs(j-pending[1])<2;
+        const no=brush?!!why(map,i,j,tool):plan?area.has(id)&&!!plan.no:region&&!valid;
+        const yes=plan?!plan.no&&plan.cells.has(id):region&&valid;
         c.setTransform(z*2,0,0,z*2,2*x,2*y);
-        const [height,kind]=map.cells[idx(i,j)];
-        VILLAGE_ART.tile(c,0,0,height,kind,!!tool,region?(valid?'#7cf5ab':'#ff866c'):null,season());
+        VILLAGE_ART.tile(c,0,0,height,kind,!!tool,yes?'#7cf5ab':no&&!brush?'#ff866c':null,season(),RISE);
+        if(no)VILLAGE_ART.cross(c);
       }
     }
     function paint(){
@@ -261,12 +307,36 @@
         b.style.pointerEvents=tool?'none':'auto';
         b.style.setProperty('--size',Math.min(1.4,z));
       }
+      paintBuildings();
       showMarkers();
+      hint.hidden=!tool||tool==='pan';
+      if(!hint.hidden){
+        const no=pending&&why(map,...pending,tool);
+        hint.classList.toggle('no',!!no);
+        hint.innerHTML=zh(no||(shapes[tool]?'按住地圖拖動，綠色的地方放開就蓋好。':moving?'點一片平坦的空地。':
+          tool==='label'?'點一條路、小橋或種好花草的地方。':'沿著地圖畫，打叉的格子不能用。'));
+      }
       const ghost=$v('.vl-ghost');if(ghost)ghost.remove();
       if(moving&&pending){
         const [x,y]=pos(...pending);
         el('<div class="vl-ghost" style="left:'+x+'px;top:'+y+'px">'+VILLAGE_ART.house(tool,map.sites[tool][2])+'</div>',sc);
         $v('.confirm').disabled=!valid;
+      }
+    }
+    // 商店、學校、小屋也畫出來，孩子才知道哪裡有房子。圖直接用 3D 模型拍的。
+    const others=new Map();
+    function paintBuildings(){
+      if(!tool)return;
+      if(!others.size)for(const {k,pic,span} of Meadow.pictures(map)){
+        const b=el('<div class="vl-other"><b>'+zh(Meadow.siteName(k))+'</b></div>',$v('.vl-sites'));
+        if(pic)b.prepend(pic);
+        others.set(k,{b,span});
+      }
+      for(const [k,{b,span}] of others){
+        const [x,y]=pos(...map.put[k]);
+        b.style.left=x+'px';b.style.top=y+'px';b.style.zIndex=Math.max(0,Math.round(y));
+        b.style.setProperty('--span',span*15.56*z+'px');
+        b.classList.toggle('named',z>1);
       }
     }
     function labels(){
@@ -294,7 +364,7 @@
     function action(label,key,fn,style='w'){
       const b=el(btn(label,style+' '+key),dock);tap(b,fn);return b;
     }
-    function select(k){tool=k;pending=null;explore(!tool);if(tool&&z===FIT){z=1.55;cy=336;}controls();paint();}
+    function select(k){tool=k;pending=null;if(tool)pin(map);explore(!tool);if(tool&&z===FIT){z=1.55;cy=336;}controls();paint();}
     function controls(){
       dock.innerHTML='';
       if(!tool){
@@ -303,14 +373,15 @@
         return;
       }
       if(keys.includes(tool)){
-        el('<b>'+zh('點一片平坦的空地')+'</b>',dock);
         action('轉向','flip',()=>{const old=clone(map);map.sites[tool][2]^=1;commit(old);labels();});
         action('搬到這裡','confirm',()=>{const old=clone(map);if(pending&&change(map,...pending,tool)){commit(old);select('pan');}},'g').disabled=!pending;
       }else{
         action(tools[tool]+' ▾','tools',()=>{
-          const w=win({t:'選一種工具，沿著地圖畫',w:820,h:550});
+          const w=win({t:'想做什麼？',w:900,h:640});
           const g=el('<div class="vl-tools"></div>',w.el);
-          for(const [key,t] of Object.entries(tools))tap(el(btn(t,'w pick-'+key),g),()=>{w.close();select(key);});
+          const pick=(key,style)=>tap(el(btn(tools[key],style+' pick-'+key),g),()=>{w.close();select(key);});
+          for(const [title,list] of toolGroups){el('<h3>'+zh(title)+'</h3>',g);list.forEach(key=>pick(key,'w'));}
+          el('<h3>'+zh('整理')+'</h3>',g);pick('clear','w');pick('pan','w');
           tap(el(btn('搬家','g'),g),()=>{w.close();directory(labels,select);});
         },'g');
         action('復原','undo',()=>restore(undo,redo));action('重做','redo',()=>restore(redo,undo));
@@ -354,12 +425,12 @@
     function stroke(x,y){
       const p=find(x,y);if(!p)return;
       if(tool==='label')return;
-      if(keys.includes(tool)){pending=p;paint();return;}
+      if(keys.includes(tool)||shapes[tool]){pending=p;paint();return;}
       const n=last?Math.max(1,Math.abs(last[0]-p[0]),Math.abs(last[1]-p[1])):1;
       for(let i=1;i<=n;i++){
         const [a,b]=last?p.map((v,j)=>Math.round(last[j]+(v-last[j])*i/n)):p;
         const id=idx(a,b);if(history.seen.has(id))continue;
-        history.seen.add(id);if(change(map,a,b,tool))history.changed=true;
+        history.seen.add(id);history.no||=why(map,a,b,tool);if(change(map,a,b,tool))history.changed=true;
       }
       last=p;paint();
     }
@@ -369,12 +440,18 @@
       up(x,y,mv,e){
         if(e.type==='pointercancel'){map=T.village=history.old;pending=null;controls();paint();}
         else if(tool==='label'&&mv<10&&find(x,y))editMarker(find(x,y));
+        else if(shapes[tool]){
+          const p=pending;pending=null;
+          const no=p&&why(map,...p,tool);
+          if(p&&change(map,...p,tool)){SND.ok();commit(history.old);}
+          else{SND.soft();paint();toast(no||'拖到地圖上再放開。');}
+        }
         else if(history.changed)commit(history.old);
-        else if(tool&&tool!=='pan'&&!pending&&mv<10)toast('這裡不能放，試試看別的地方。');
+        else if(tool&&tool!=='pan'&&!pending)toast(history.no||'這裡已經是這個樣子了。');
         history=null;
       }
     });
     explore(true);labels();
   }
-  PAGE.home={day:Estate.day,t:'小鎮試玩',init(){init();TownPublic.init();TownResidents.init();},open,rules:{keys,initial,initial24,allowed,change,season,walk}};
+  PAGE.home={day:Estate.day,t:'小鎮試玩',init(){init();TownPublic.init();TownResidents.init();},open,rules:{keys,shapes,RISE,initial,initial24,allowed,why,change,pin,season,walk}};
 })();

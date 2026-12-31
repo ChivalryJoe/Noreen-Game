@@ -52,17 +52,19 @@ const VILLAGE_ART = (() => {
     const trim=s.mat===3?['#e57557','#59a58d','#e6b048','#789ed3'].map((color,i)=>fill('M'+(48+i*55)+' 16h50v5h-50Z',color)).join(''):'';
     return '<span class="vl-sign mat'+s.mat+' shape'+s.shape+(Array.from(s.name).length>7?' long':'')+'" style="color:'+s.ink+'"><svg viewBox="0 0 320 76" preserveAspectRatio="none"><path d="'+shapes[s.shape]+'" fill="'+s.bg+'" stroke="'+s.edge+'" stroke-width="5" stroke-linejoin="round"/><path d="'+details[s.mat]+'" stroke="'+s.edge+'" stroke-opacity=".17" stroke-width="4" fill="none" '+(s.mat===4?'stroke-dasharray="6 5"':'')+'/>'+trim+'</svg><span class="vl-mark">'+icon(s.mark)+'</span><span class="vl-label">'+html+'</span></span>';
   }
-  function tile(c,x,y,h,k,grid,tint,season) {
+  function tile(c,x,y,h,k,grid,tint,season,rise=8) {
     c.save(); c.translate(x,y);
     function poly(points, color, line) {
       c.beginPath(); points.forEach(([a,b])=>c.lineTo(a,b)); c.closePath();
       c.fillStyle=color;c.fill();if(line){c.strokeStyle=line;c.lineWidth=.8;c.stroke();}
     }
     function oval(a,b,r,t,color) { c.beginPath();c.ellipse(a,b,r,t,0,0,Math.PI*2);c.fillStyle=color;c.fill(); }
-    const side = 7+h*8;
-    poly([[-22,0],[0,13],[22,0],[22,side],[0,13+side],[-22,side]],h<0?'#408d9e':'#ae8053');
+    // 左邊的土牆暗、右邊亮，高低才看得出來。
+    const side = 7+h*rise;
+    poly([[-22,0],[0,13],[0,13+side],[-22,side]],h<0?'#408d9e':h>2?'#81796c':'#94683f');
+    poly([[22,0],[0,13],[0,13+side],[22,side]],h<0?'#408d9e':h>2?'#aaa08f':'#bf9060');
     const grass=['#abd779','#95cc70','#e0bc66','#d8e9cf'][season];
-    const base=h<0?(k==='sea'?'#63bfd0':'#75d4d8'):h===2?'#779f67':h===1?'#89b65d':grass;
+    const base=h<0?(k==='sea'?'#63bfd0':'#75d4d8'):h>3?'#efece0':h===3?'#b3ab95':h===2?'#779f67':h===1?'#89b65d':grass;
     poly([[-22.6,0],[0,-13.5],[22.6,0],[0,13.5]],tint||base,grid?'#fff9d0':null);
     if(h<0) { oval(-5,-3,6,1,'#dcfffd99');oval(7,3,4,1,'#dcfffd99'); }
     else if(!k && (x+y)%4===0) {oval(4,3,3,1,'#60844250');oval(-4,1,2,1,'#fff9c982');}
@@ -80,11 +82,16 @@ const VILLAGE_ART = (() => {
     if(k==='lamp'){c.fillStyle=ink;c.fillRect(-2,-23,4,26);oval(0,-23,7,8,ink);oval(0,-23,5,6,'#fff29e');}
     c.restore();
   }
+  // 這一格不能用：打叉，不只靠顏色分辨。
+  function cross(c) {
+    c.fillStyle='#ff866c66';c.beginPath();for(const [a,b] of [[-22,0],[0,-13],[22,0],[0,13]])c.lineTo(a,b);c.fill();
+    c.strokeStyle='#b8402c';c.lineWidth=2;c.beginPath();c.moveTo(-7,-4);c.lineTo(7,4);c.moveTo(7,-4);c.lineTo(-7,4);c.stroke();
+  }
   function apron(s) {
     return '<svg class="vl-apron" viewBox="0 0 200 360" stroke="'+s.edge+'" stroke-width="4" stroke-linejoin="round">'+
       fill('M64 158Q98 178 130 158L143 276Q96 293 52 276Z',s.bg)+
       fill('M63 175Q98 192 131 175M58 223Q98 239 138 223','none')+
       '<g transform="translate(74 179) scale(1.2)">'+marks[s.mark]+'</g></svg>';
   }
-  return { icon,house,sign,tile,apron };
+  return { icon,house,sign,tile,cross,apron };
 })();

@@ -66,16 +66,16 @@ module.exports = async (page,ok,H)=>{
   ok(!!dest,'可找到另一個牧場位置');
   if(dest){
     const [x,y]=dest;
-    await page.mouse.click(512+(x-y)*22*1.55,336+((x+y-34)*13-Math.max(0,await E(([x,y])=>T.village.cells[y*TOWN_N+x][0],dest))*8)*1.55);
+    await page.mouse.click(512+(y-x)*22*1.55,336+((x+y-34)*13-Math.max(0,await E(([x,y])=>T.village.cells[y*TOWN_N+x][0],dest))*14)*1.55);
     await tap('.confirm');
     ok(await E(([x,y])=>T.village.sites.ranch[0]===x&&T.village.sites.ranch[1]===y&&T.signs.ranch.name==='我的花園',dest),'真實按鈕搬遷後保留招牌');
     await tap('.undo');ok(await E(()=>T.village.sites.ranch[0]===17),'復原搬遷');
   }
   await tap('.tools');await H.look('工具');await tap('.pick-road');
-  await H.drag([[512+22*5*1.55,336+13*5*1.55],[512+22*6*1.55,336+13*6*1.55]]);
+  await H.drag([[512-22*5*1.55,336+13*5*1.55],[512-22*6*1.55,336+13*6*1.55]]);
   const cells=()=>E(()=>JSON.stringify(T.village.cells));
   const after=await cells();await tap('.undo');ok(await cells()!==after,'復原道路');await tap('.redo');ok(await cells()===after,'重做道路');
-  await tap('.tools');await tap('.pick-label');await page.mouse.click(512+22*5*1.55,336+13*5*1.55);
+  await tap('.tools');await tap('.pick-label');await page.mouse.click(512-22*5*1.55,336+13*5*1.55);
   await page.locator('.vl-edit input').fill('草莓路');await tap('.apply');
   ok(await E(()=>!!$('.vl-marker')&&T.signs['road-634']?.name==='草莓路'),'路牌');
   await tap('.fit');

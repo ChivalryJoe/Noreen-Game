@@ -46,7 +46,7 @@
 .vl-name{width:346px;height:82px;margin-right:auto}
 .vl-hud .vl-name{flex:0 0 310px;min-width:0}
 .vl-zoom{flex-direction:column;right:16px;top:210px}
-.vl-zoom .bt{width:82px;padding:0;font-size:22px}
+.vl-zoom .bt{width:82px;padding:0;font-size:22px}.vl-zoom .fit{font-size:18px;letter-spacing:0}
 .vl-dock{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff8dfef;padding:10px 14px;border-radius:28px;box-shadow:0 5px 0 #285a6866;font-size:22px}
 .pg-home .hm-w{position:static;width:auto;height:58px;display:flex}
 .vl-site.hm-b,.vl-site.hm-b:active,.vl-ghost{position:absolute;transform:translate(-50%,-76%);width:236px;height:174px;border:0;box-shadow:none;background:none;overflow:visible;text-align:center}
@@ -71,7 +71,13 @@
 .pg-ranch .brg .cc:has(.zy){height:auto;min-height:236px}
 .pg-ranch .brg .cc>span:last-child{white-space:normal;overflow-wrap:anywhere;max-width:200px}
 .mng .mni b{font-size:20px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
-.vl-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.vl-tools{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.vl-tools .bt{min-width:0;padding-inline:4px}.vl-tools h3{grid-column:1/-1;margin:0;font-size:21px}
+.editing .vl-site .vl-sign{scale:calc(var(--size)*.5)}.vl-hint{position:absolute;z-index:4;left:50%;bottom:104px;transform:translateX(-50%);white-space:nowrap;padding:8px 20px;border-radius:22px;background:#2f5a43e6;color:#fff;font-size:21px;pointer-events:none}
+.vl-hint.no{background:#b8402c}.vl-hint[hidden]{display:none}
+.vl-other{position:absolute;width:0;height:0;display:none;pointer-events:none}.editing .vl-other{display:block}
+.vl-other canvas{position:absolute;width:var(--span);height:var(--span);transform:translate(-50%,-78%);opacity:.9}
+.vl-other b{display:none;position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap;padding:2px 9px;border-radius:12px;background:#fff8dfe6;color:#523c31;font-size:18px}.vl-other.named b{display:block}
 .vl-row{display:flex;gap:12px;align-items:center;height:90px}
 .vl-row>svg{width:44px}.vl-row>b{width:95px}.vl-row>div{width:302px}.vl-row .bt{padding:6px 12px}
 .vl-destinations{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}.vl-destinations .bt{padding:5px 9px;font-size:19px}
