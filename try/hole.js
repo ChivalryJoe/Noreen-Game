@@ -58,6 +58,7 @@
   let cur = null, lastZy = null, S, L, I, col, slow, acc, demo, busy, fx, C, U, OX, OY, back, time, stay, A, wind, step;
 
   function room(sc, i, X) {
+    if (!X && (!T.hole.from || T.hole.from === 'hall')) sc.classList.add('hall-room');
     mine = X || null; cur = X ? null : i; L = X ? X.L : HOLE.LV[i]; stay = 0;
     sc.innerHTML = `<canvas class="ho-c"></canvas><div class="ho-top">${btn(X ? '回去' : '選房間', 'w', P.list)}${X ? '<button hidden></button>' : btn('提示', '', P.bulb)}${btn('退一步', 'w', P.undo)}${btn('重來', 'w', P.again)}</div>
       <div class="ho-b">${[['l', 10, '往左'], ['r', 106, '往右'], ['j', 202, '跳'], ['t', 298, '拿或放箱子'], ['w', 404, '換另一隻鰻'], ['s', 500, '慢動作'], ['b', 808, '開藍洞'], ['o', 914, '開橘洞']].map(([k, x, n]) => `<button class="ho-k" data-k="${k}" style="left:${x}px" aria-label="${n}">${k === 'b' || k === 'o' ? P.hole(k) : P[k] || ''}</button>`).join('')}<div class="ho-i"><span>${zh(X ? X.name : `${HUI.noOf(GM, i)}　${L.t}`)}</span>${needTell(i) !== 'base' ? `<button aria-label="說明">${RING[needTell(i)] ? RING[needTell(i)] : sv(100, 44, '<circle cx="18" cy="22" r="9" fill="#ffe48a"/><path d="M32 22 H88 M80 14 L89 22 L80 30" stroke="#eab13a" stroke-width="5"/>')}</button>` : ''}</div></div>`;

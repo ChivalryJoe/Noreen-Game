@@ -24,6 +24,13 @@ module.exports = async (page, ok, H) => {
   const townFrame = page.frames().find(f => f.parentFrame() === page.mainFrame() && new URL(f.url()).pathname.endsWith('/try/'));
   ok(await townFrame.evaluate(() => meadowBytes instanceof Uint8Array && typeof MEADOW_GLB === 'undefined'), '小鎮直接使用壓縮模型，不重複下載原始腳本');
   ok(await town.locator('.vl-site').first().isHidden() && await town.locator('.vl-find').isHidden(), '散步時沒有建築快捷鍵');
+  const townBack = page.locator('.town3d > .go.bk');
+  await townFrame.evaluate(() => go('make', 'slime'));
+  await town.locator('.gu-play').waitFor();
+  ok(await townBack.isHidden(), '正式入口內玩實驗時，右上角返回鍵隱藏');
+  await town.locator('.lb-list').click();
+  ok(await townBack.isVisible(), '離開實驗回目錄後，可以從正式入口返回');
+  await townFrame.evaluate(() => go('home'));
   await town.locator('.vl-menu').tap();
   ok(await town.locator('.vl-drawer [data-place]').count() === 25, '抽屜只列建築：' + await town.locator('.vl-drawer [data-place]').count());
   await town.locator('.vl-drawer').tap({ position: { x: 60, y: 400 } });

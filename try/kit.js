@@ -197,6 +197,7 @@ function topbar(sc, t) {
 function go(p, arg) {      // 換頁;arg 會傳給那一頁的 open(例如 go('clinic', { from:'town', npc:'rabbit' }))
   if (!PAGE[p]) p = 'home'; stopVoice(); KIT.page = p; try { history.replaceState(null, '', p === 'home' ? '#' : '#' + p); } catch (e) { }
   const sc = screen('pg-' + p, ''); try { PAGE[p].open(sc, arg); } finally { if (p !== 'home') topbar(sc, PAGE[p].t); }      // 那一頁就算出錯,還是有「家」可以按
+  townGame?.setLabPlaying?.(sc.matches('.lab-playing,.hall-room'));
   saveNow(); return sc;
 }
 let dayBusy = false;

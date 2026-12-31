@@ -565,7 +565,7 @@ input,select{font-family:inherit;color:var(--ink)}
 .town3d-cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#e3efcf}
 .town3d-status{font-size:28px}
 .town3d-cover>.btn{position:static}
-.town3d-cover>.btn[hidden]{display:none}
+.town3d-cover>.btn[hidden],.town3d>.go[hidden]{display:none}
 .town3d>.btn{z-index:6;min-height:42px}
 .tcnt{font-size:22px;color:#8a6a2a}
 .tob{flex:1;min-width:0;font-size:21px;line-height:1.6}
