@@ -182,7 +182,7 @@ function bathRoom(from) {
     setTimeout(() => { tell(BATH_TXT.flush); glow([$('to')]); }, 700);
   };
   const flush = () => {
-    st.step = ''; SND.eel(); const sw = $('sw'), sp = sw.firstElementChild, a = sp.firstElementChild, b = sp.lastElementChild;
+    st.step = ''; SND.flush(); const sw = $('sw'), sp = sw.firstElementChild, a = sp.firstElementChild, b = sp.lastElementChild;
     sw.style.display = 'block'; a.style.opacity = 1; b.style.opacity = 0;
     sp.animate([{ rotate: '0deg' }, { rotate: '-720deg' }], { duration: 1600, easing: 'ease-in' });      // 外層壓扁成橢圓(在馬桶裡),內層轉
     setTimeout(() => {

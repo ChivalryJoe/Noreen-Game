@@ -49,7 +49,7 @@ const plain = t => fwPunct(t).replace(/\[[^\]]+\]/g, '');
 let AC, TONE_OUT;
 // 音量平衡:音效是很快變小的短音,實際聽起來比配音(響度約 0.12)小約 11 dB;全部音效放大 2 倍,再過壓縮器避免破音
 const TONE_GAIN = 2;
-function tone(f, d, type = 'sine', at = 0, v = .12) {
+function tone(f, d, type = 'sine', at = 0, v = .12, to) {      // to = 滑到哪個頻率
   if (MUTE) return;
   try {
     if (!AC) {
@@ -58,9 +58,20 @@ function tone(f, d, type = 'sine', at = 0, v = .12) {
       m.connect(c); c.connect(AC.destination); TONE_OUT = m;
     }
     const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
     o.connect(g); g.connect(TONE_OUT); o.start(t); o.stop(t + d);
+  } catch (e) { }
+}
+// 雜音(水聲):d 秒,濾波從 f 滑到 to,a 秒內變大聲
+function hiss(d, at, v, f, to, q, a) {
+  if (MUTE) return; tone(1, .01, 'sine', 0, 1e-4); if (!AC) return;
+  try {
+    const t = AC.currentTime + at, n = Math.ceil(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), x = b.getChannelData(0), s = AC.createBufferSource(), w = AC.createBiquadFilter(), g = AC.createGain();
+    for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    s.buffer = b; w.type = 'bandpass'; w.Q.value = q; w.frequency.setValueAtTime(f, t); w.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(1e-4, t + d);
+    s.connect(w); w.connect(g); g.connect(TONE_OUT); s.start(t);
   } catch (e) { }
 }
 // 切到別的 App 或螢幕關掉再回來,iOS 會把聲音停在 suspended / interrupted:回來時叫醒,叫不醒就等下一次碰螢幕(觸控要到 pointerup 才算使用者操作)
@@ -132,6 +143,7 @@ const SND = {
   soft: () => { tone(330, .2, 'sine'); tone(262, .25, 'sine', .15); },
   pop: () => tone(800, .07, 'sine'),
   shy: () => { tone(900, .06, 'sine', 0); tone(1250, .08, 'sine', .07); tone(1000, .09, 'sine', .15); tone(1500, .12, 'sine', .62); tone(1800, .1, 'sine', .72); },   // 縮進去「咻」,探出頭「噗啾」
+  flush: () => { hiss(1.1, 0, .11, 1300, 480, .8, .1); for (let i = 0; i < 8; i++) { const f = 270 - i * 20; tone(f, .13, 'sine', .45 + i * .15, .16, f * 1.9); } },   // 沖馬桶:咕嚕咕嚕
   bad: () => { tone(500, .15, 'triangle'); tone(420, .2, 'triangle', .12); }
 };
 
