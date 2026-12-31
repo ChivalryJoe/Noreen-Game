@@ -113,8 +113,26 @@
     for(let i=q[q.length-1];i!=null;i=prev.get(i))route.push([i%N,Math.floor(i/N)]);
     return route.concat(route.slice(1,-1).reverse());
   }
+  // 地點抽屜：只列建築。選了就到門口，再自己點房子進去。
+  const PIN='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30Q5 18 5 12a11 11 0 0 1 22 0Q27 18 16 30Z" fill="#ff8f78" stroke="#62462d" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.4" fill="#fffdf2" stroke="#62462d" stroke-width="2.4"/></svg>';
+  const places=()=>[
+    ['我的地方',['eelhome',...keys,'craft','homes']],
+    ['商店和海邊',['shop','factory','bank','cafe','museum','port','bay','gearworks']],
+    ['公共設施',Object.keys(TownPublic.sites)]
+  ].map(([t,ids])=>[t,ids.filter(k=>Meadow.siteName(k))]);
+  function drawer(sc,trigger,pick){
+    const box=el('<div class="vl-drawer"><aside aria-label="選地點"><button class="bt w shut" type="button" aria-label="收起">'+ICN.x+'</button>'+places().map(([t,ids])=>'<h3>'+zh(t)+'</h3>'+
+      ids.map(k=>'<button class="bt w" type="button" data-place="'+k+'">'+zh(Meadow.siteName(k))+'</button>').join('')).join('')+'</aside></div>',sc);
+    trigger.setAttribute('aria-expanded','true');SND.pop();
+    box.addEventListener('click',e=>{
+      const k=e.target.closest('[data-place]')?.dataset.place;
+      if(!k&&e.target!==box&&!e.target.closest('.shut'))return;
+      box.remove();trigger.setAttribute('aria-expanded','false');
+      if(k)pick(k);
+    });
+  }
   function open(sc){
-    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('公共設施','w vl-public')+btn('告示牌','w vl-events')+btn('蓋小鎮','g vl-build')+btn('遊戲廳','w hm-w')+btn('雙鰻的家','w rhome')+btn('居民小屋','w vl-houses')+'<button class="bt w vl-eel" type="button"></button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
+    sc.innerHTML='<canvas width="2048" height="1536" class="vl-land"></canvas><div class="vl-sites"></div><div class="vl-hud"><button class="vl-name" aria-label="設計小鎮招牌"></button>'+btn('找地方','w vl-find')+btn('蓋小鎮','g vl-build')+'<button class="bt w vl-eel" type="button"></button><button class="bt g vl-menu" type="button" aria-label="選地點" aria-expanded="false">'+PIN+'</button></div><div class="vl-zoom">'+btn('＋','w more')+btn('－','w less')+btn('全景','w fit')+'</div><div class="vl-dock"></div>';
     const $v=q=>$(q,sc), canvas=$v('canvas'), dock=$v('.vl-dock');
     const undo=[],redo=[],sites={},landmarks=new Map();
     let meadow=null;
@@ -124,7 +142,7 @@
         meadow=Meadow.attach(sc,map,season(),landmarks,select);
         if(!meadow)Meadow.lifeAt(new Date());
       }
-      sc.classList.toggle('roaming',!!meadow);
+      sc.classList.toggle('roaming',!!meadow);sc.classList.toggle('editing',!on);
     }
     function marker(id) {
       const k=map.cells[id][1];
@@ -265,24 +283,7 @@
     const zoom=q=>{z=clamp(q,1,3);if(z===1){cx=512;cy=382;}paint();};
     tap($v('.more'),()=>meadow?meadow.zoom(.8):zoom(z+.5));tap($v('.less'),()=>meadow?meadow.zoom(1.25):zoom(z-.5));tap($v('.fit'),()=>meadow?meadow.zoom(0):zoom(1));
     tap($v('.vl-name'),()=>Places.edit('home',labels));
-    tap($v('.vl-find'),()=>directory(labels,select));tap($v('.hm-w'),()=>go('hall'));
-    tap($v('.rhome'),()=>openEelHome());
-    tap($v('.vl-houses'),()=>{
-      const w=win({t:'居民小屋',w:840,h:570});
-      const contact=el(btn('找居民聊天或送禮','g rh-contact',ICN.gift),w.el);
-      tap(contact,async()=>{
-        const {ids,name,portrait}=TownResidents;
-        const i=await choose('想找誰？',ids.map(id=>({pic:'<span class="rh-choice">'+portrait(id)+'</span>',t:name(id)})));
-        if(i>=0)TownResidents.sayHello(ids[i]);
-      });
-      const list=el('<div class="rh-directory"></div>',w.el);
-      for(const id of TownResidents.ids) {
-        const key=TownResidents.homeKey(id);
-        const b=el(btn(TownResidents.title(key),'w',TownResidents.portrait(id)),list);
-        b.dataset.house=id;
-        tap(b,()=>{w.close();if(meadow)meadow.find(key);else TownResidents.openHome(id);});
-      }
-    });
+    tap($v('.vl-find'),()=>directory(labels,select));
     const eelSwitch = $v('.vl-eel');
     function showEel() {
       eelSwitch.innerHTML = zh(T.eel === 'b' ? '白色鰻' : '橘色鰻');
@@ -295,26 +296,6 @@
       showEel();
     });
     showEel();
-    // 正式小鎮和手機試玩頁共用同一組按鈕，關閉選單時放回原位。
-    if(document.documentElement.classList.contains('town-embedded')||matchMedia('(max-width: 900px) and (pointer: coarse)').matches){
-      sc.classList.add('vl-compact');
-      const trigger=el(btn('選地點','g vl-menu'),$v('.vl-hud'));
-      tap(trigger,()=>{
-        const slots=[];
-        const menu=win({t:'選地點',w:880,h:620,cls:'vl-places',onClose(){
-          for(const [slot,button] of slots)slot.replaceWith(button);
-        }});
-        const grid=el('<div class="vl-options"></div>',menu.el);
-        const choices=sc.querySelectorAll('.vl-site,.mw-craft,.mw-shortcuts button,.vl-hud .bt:not(.vl-eel,.vl-menu)');
-        for(const button of choices){
-          const slot=document.createComment('');
-          slots.push([slot,button]);
-          button.replaceWith(slot);
-          grid.append(button);
-        }
-        grid.addEventListener('click',e=>{if(e.target.closest('button'))menu.close();},true);
-      });
-    }
     const hour=()=>meadow?.hour()??new Date().getHours();
     const wet=()=>meadow?.wet()??Meadow.lifeAt(new Date(),null,null).wet;
     const findPublic=target=>{
@@ -323,8 +304,10 @@
       if(TownFacilities.name(target))return TownFacilities.enter(target);
       TownPublic.open(target,{find:findPublic,hour,wet,decorate:select});
     };
-    tap($v('.vl-public'),()=>TownPublic.directory(findPublic));
-    tap($v('.vl-events'),()=>TownPublic.board(findPublic,hour(),wet()));
+    // 沒有 3D 畫面時沒有門口可以站，直接進去。
+    const enter=k=>keys.includes(k)?Places.visit(k):k==='craft'?go('workshop',{from:'home'}):k==='eelhome'?openEelHome():
+      k==='gearworks'?Gearworks.visit(k):k==='homes'?directory(labels,select):findPublic(k);
+    tap($v('.vl-menu'),()=>drawer(sc,$v('.vl-menu'),k=>meadow?meadow.arrive(k):enter(k)));
     tap($v('.vl-build'),()=>select(tool?'':'pan'));
     function stroke(x,y){
       const p=find(x,y);if(!p)return;

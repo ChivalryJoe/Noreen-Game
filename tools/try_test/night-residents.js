@@ -37,16 +37,14 @@ module.exports = async (page, ok, H) => {
       saveNow();
     }
   }), '依正常換日清空診所隊列後，13 件舊工作都會出現在告示牌');
-  await H.tap('.vl-houses');
-  ok(await page.locator('[data-house]').count()===12,'住宅區目錄列出 12 位居民');
-  ok(await page.locator('[data-house] svg image').count()===12,'居民目錄使用 12 張模型立繪');
-  await H.tap('.rh-contact');
-  await H.tap('.ch');
+  ok(await H.ev(()=>TownResidents.ids.filter(id=>/<image/.test(TownResidents.portrait(id))).length)===12,'12 位居民都有模型立繪');
+  await H.place('homes');
+  ok(await H.ev(()=>{const {leader,plates}=Meadow.see();return plates.some(p=>p.reach===8.5&&!p.node.hidden&&Math.hypot(p.x-leader.x,p.z-leader.z)<9);}),'選住宅區會到居民小屋附近');
+  await H.ev(()=>{TownResidents.sayHello(TownResidents.ids[0]);});
   await H.look('居民聊天選單');
   await H.tap('.tko .bt');
-  ok(await page.locator('.tk').count()===1,'能從名冊找居民閒聊');
+  ok(await page.locator('.tk').count()===1,'能和居民閒聊');
   await H.talk();
-  await H.tap('.wx');
   await H.ev(()=>{
     delete T.residentHomes;
     T.publicTown.letters=[{to:'rabbit',item:'shell'},{to:'unknown',item:'shell'},{to:'rabbit',item:'unknown'}];
@@ -128,8 +126,7 @@ module.exports = async (page, ok, H) => {
     await H.tap('.wx');
   }
   for(const [site,items] of [['cafe',['milk','berry','apple']],['museum',['shell','wool','flower']]]){
-    await H.tap('.vl-public');
-    await H.tap('.tp-destination.'+site);
+    await H.enter(site);
     await page.locator('.tf-table').waitFor({timeout:30000});
     await H.tap('.rh-greet');
     ok(await page.locator('.tk').count()===1,site+' 可和當班居民對話');

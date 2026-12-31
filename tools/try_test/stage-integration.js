@@ -42,11 +42,11 @@ module.exports = async (page, ok, H) => {
   for(const step of [2,1,0])await H.tap('.tp-step',step);
   ok(await E(() => T.farm.plots[0].water === 1), '水塔完成接管後，沿用農場水路澆灌相通的田格');
   await H.tap('.wx');
-  await H.tap('.mw-craft');
+  await H.enter('craft');
   ok(await E(() => KIT.page === 'workshop'), '手作棚可從同一張 3D 地圖進入');
   await H.open('home');
-  await H.tap('.vl-site[data-p="clinic"]');
-  ok(await E(() => KIT.page === 'clinic3d'), '同一張地圖的診所招牌開啟診所室內');
+  await H.enter('clinic');
+  ok(await E(() => KIT.page === 'clinic3d'), '同一張地圖的診所開啟診所室內');
   await H.open('home');
   await H.look('整合地圖工具列');
 

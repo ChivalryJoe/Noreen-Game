@@ -2,7 +2,7 @@
 module.exports = async (page, ok, H) => {
   const E = H.ev, tap = H.tap;
   await H.open('home');
-  await tap('.mw-craft');
+  await H.enter('craft');
   await page.waitForSelector('.pg-workshop');
   ok(await E(() => KIT.page === 'workshop'), '由 3D 小鎮進手作棚');
 

@@ -1,7 +1,7 @@
 'use strict';
 /* 小鎮海邊的老工廠:位置、外觀、怎麼開啟異洞雙鰻的兩款遊戲。
-   - 建在岸邊的淺海(海的格子玩家改不了),用一小段棧道接到走得到的岸上,所以整過地的地圖也找得到;不寫進地圖存檔,也不列在「找地方」。
-   - T.hole.open:0 還沒發現 / 1 走進去過 / 2 已經說過「遊戲廳也有了」。T.hole.fixed:小鎮已經說過修好幾章。T.hole3d.open:碰過地下室的門。
+   - 建在岸邊的淺海(海的格子玩家改不了),用一小段棧道接到走得到的岸上,所以整過地的地圖也找得到;不寫進地圖存檔,發現以後才列在「選地點」。
+   - T.hole.open:0 還沒發現 / 1 走進去、看過「發現新建築」 / 2 已經說過「遊戲廳也有了」。T.hole.fixed:小鎮已經說過修好幾章。T.hole3d.open:碰過地下室的門。
    - 修好的部分是 gearworks.glb.js 裡一個一個的網格,第幾章過關就多放哪些看 FIX。模型由 tools/gearworks_model.py 產生 */
 const Gearworks = (() => {
   const FIX = [['窗戶亮起來了！'], ['煙囪又冒出白白的蒸氣了！'], ['吊車又會動了！'], ['屋頂換成新的了！'], ['掛上旗子了！'], ['大齒輪轉起來了！燈塔也亮了！']], SC = .62, D = Math.hypot;
@@ -39,13 +39,18 @@ const Gearworks = (() => {
   }
   // 回到小鎮時,說一次「遊戲廳也有了」和剛修好的地方
   function news(W) {
-    GearPlay.open(W); const s = st(); if (!s.open || GearPlay.placing()) return; const n = fixed().filter(Boolean).length; if (s.open < 2 && s.told.open) { s.open = 2; saveNow(); toast('老工廠的「機關工廠」，在遊戲廳也玩得到了。', 4200); return; }
+    GearPlay.open(W); const s = st(); if (!s.open || GearPlay.placing()) return; const n = fixed().filter(Boolean).length; if (s.open < 2 && s.told.open) { s.open = 2; saveNow(); toast('老工廠的「機關工廠」，在學校的實驗教室也玩得到了。', 4200); return; }
     if (n > (s.fixed || 0)) { s.fixed = n; saveNow(); toast(opened() ? '機器全部修好，老工廠開張了！進去看看吧。' : '老工廠的' + FIX[fixed().lastIndexOf(true)][0], 4200); SND.bell(); }
   }
   const play = p => { T[p].from = 'home'; saveNow(); go(p); };
   async function enter() {
     const s = st(); if (opened()) return go('gwin'); if (s.open) return play('hole');
-    if (await talk({ n: '老工廠' }, '海邊有一座老工廠，機器都停了。門沒有鎖，推一下就開了。', ['進去看看', '下次再來']) !== 0) return; s.open = 1; play('hole');
+    if (await talk({ n: '老工廠' }, '海邊有一座老工廠，機器都停了。門沒有鎖，推一下就開了。', ['進去看看', '下次再來']) !== 0) return; play('hole'); found('機關工廠', () => { s.open = 1; saveNow(); });
+  }
+  // 第一次走進去:說「發現新建築」。看完才算發現,門牌、選地點、遊戲廳才列出來
+  function found(name, done) {
+    const e = el(`<button class="gw-found" type="button"><i></i><span>${zh('發現新建築！')}</span><b>${zh(name)}</b><small>${zh('以後「選地點」裡也找得到它。')}</small></button>`, stage); SND.bell();
+    tap(e, () => { SND.ok(); done(); e.remove(); });
   }
   async function door() {
     const s = st(); if (!s.open) return enter(); HUI.init('hole3d'); if (T.hole3d.open) return play('hole3d'); const n = fixed().filter(Boolean).length;

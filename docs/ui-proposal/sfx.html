@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>互動音效試聽</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:20px;background:#fbf8f1;color:#3d3426;font:18px/1.6 "PingFang TC","Microsoft JhengHei",sans-serif}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:23px;margin:26px 0 8px}
+.v{display:flex;gap:12px;align-items:center;padding:12px;margin:8px 0;background:#fff;border:2px solid #e2d6b8;border-radius:16px}
+.v:has(input:checked){border-color:#5c9a50;background:#f1f9ea}
+.v b{display:block}.v span{flex:1}.v small{color:#6e6250}
+button{font:inherit;min-width:92px;min-height:52px;border:0;border-radius:14px;background:#5c9a50;color:#fff;font-weight:bold;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:4px solid #e0a52f}
+label{display:flex;align-items:center;gap:6px;min-height:52px;cursor:pointer}input{width:24px;height:24px}
+#out{width:100%;min-height:96px;font:inherit;padding:10px;border:2px solid #e2d6b8;border-radius:12px;margin:8px 0}
+</style>
+<h1>互動音效試聽</h1><p>按「播放」聽，每一種選一個。都不喜歡就選「都不要」，在下面寫想要的感覺。iPad 要先關靜音。這些還沒有放進遊戲。</p>
+<main id="list"></main>
+<h2>我的選擇</h2><textarea id="out" aria-label="我的選擇"></textarea><button id="copy">複製</button> <output id="msg"></output>
+<script>
+/* 發聲工具和遊戲 uikit.js 的 tone 同一套(振盪器、放大 2 倍、壓縮器),多了滑音 to 和雜音 hiss。選好的搬進 SND,靜音沿用 MUTE。 */
+let AC, OUT;
+function start(ctx) { AC = ctx; const m = AC.createGain(), c = AC.createDynamicsCompressor(); m.gain.value = 2; c.threshold.value = -10; c.ratio.value = 8; m.connect(c); c.connect(AC.destination); OUT = m; }
+function env(at, d, v, a = .005) { const g = AC.createGain(), t = AC.currentTime + at; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); g.connect(OUT); return [g, t]; }
+function tone(f, to, d, at = 0, v = .1, type = 'sine') { const [g, t] = env(at, d, v), o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(g); o.start(t); o.stop(t + d); }
+function hiss(d, at, v, f, to = f, q = 1, a = .005, type = 'bandpass') {
+  const [g, t] = env(at, d, v, a), n = Math.ceil(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), x = b.getChannelData(0), s = AC.createBufferSource(), w = AC.createBiquadFilter();
+  for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+  s.buffer = b; w.type = type; w.Q.value = q; w.frequency.setValueAtTime(f, t); w.frequency.exponentialRampToValueAtTime(to, t + d); s.connect(w); w.connect(g); s.start(t);
+}
+const R = (a, b) => a + Math.random() * (b - a);
+const boom = (at, v) => { tone(130, 38, .8, at, v, 'sine'); hiss(.6, at, v * .9, 900, 160, .7, .005, 'lowpass'); };
+const spark = (at, n, long, v) => { for (let i = 0; i < n; i++) hiss(R(.02, .05), at + R(0, long), v * R(.4, 1), R(3500, 8000), 3000, 2); };
+const clap = (at, v) => { for (const k of [0, .011, .021]) hiss(.03, at + k, v * .7, 1250, 1100, 1.6, .001); hiss(.13, at + .028, v, 1150, 850, 1.1, .001); };
+const glug = (at, f, v) => tone(f, f * 1.9, .13, at, v);
+const SFX = {
+  煙火: [
+    ['大朵煙火', '咻——碰！再劈哩啪啦。用在跨年、國慶。', () => { tone(480, 1900, .8, 0, .035); boom(.85, .3); spark(1.05, 34, 1.1, .1); }],
+    ['連續小煙火', '三朵接著放，比較熱鬧。', () => [0, .42, .8].forEach((t, i) => { tone(700 + i * 120, 1700, .28, t, .025); boom(t + .3, .17); spark(t + .4, 12, .5, .08); })],
+    ['遠遠的煙火', '低低的，不會嚇到人。', () => { boom(0, .16); spark(.25, 12, .8, .03); boom(.8, .11); spark(1.05, 9, .7, .02); }]],
+  拍手: [
+    ['一個人拍手', '拍六下。', () => { for (let i = 0; i < 6; i++) clap(i * .23 + R(0, .02), R(.3, .4)); }],
+    ['大家一起拍手', '一群人，慢慢變小聲。', () => { for (let i = 0; i < 64; i++) { const t = R(0, 2.1); clap(t, R(.12, .3) * (1 - t / 2.8)); } }],
+    ['輕輕拍兩下', '最短，適合常常出現的地方。', () => { clap(0, .3); clap(.19, .36); }]],
+  沖馬桶: [
+    ['一般沖水', '嘩——最後咕嚕一下。', () => { hiss(2.1, 0, .2, 1700, 420, .6, .12); hiss(1.7, .15, .12, 620, 210, .8, .2, 'lowpass'); [1.7, 1.87, 2.06].forEach((t, i) => glug(t, 175 - i * 22, .13)); }],
+    ['省水小沖', '短短一秒。', () => { hiss(1, 0, .17, 1900, 600, .6, .06); glug(.86, 190, .1); }],
+    ['咕嚕咕嚕', '像卡通，比較好笑。', () => { hiss(1.1, 0, .11, 1300, 480, .8, .1); for (let i = 0; i < 8; i++) glug(.45 + i * .15, 270 - i * 20, .16); }]]
+};
+const list = document.getElementById('list'), out = document.getElementById('out'), pick = {};
+for (const [k, L] of Object.entries(SFX)) {
+  list.insertAdjacentHTML('beforeend', `<h2>${k}</h2>` + L.map(([n, d], i) => `<div class="v"><button data-k="${k}" data-i="${i}" aria-label="播放${n}">播放</button><span><b>${i + 1}. ${n}</b><small>${d}</small></span><label><input type="radio" name="${k}" value="${i + 1}. ${n}">選這個</label></div>`).join('') + `<div class="v"><span><b>都不要</b></span><label><input type="radio" name="${k}" value="都不要">選這個</label></div>`);
+}
+list.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!AC) start(new (window.AudioContext || webkitAudioContext)()); AC.resume(); SFX[b.dataset.k][b.dataset.i][2](); };
+list.onchange = e => { pick[e.target.name] = e.target.value; out.value = Object.entries(pick).map(([k, v]) => `${k}：${v}`).join('\n') + '\n想改的地方：'; };
+document.getElementById('copy').onclick = async () => { try { await navigator.clipboard.writeText(out.value); } catch { out.select(); document.execCommand('copy'); } document.getElementById('msg').textContent = '複製好了，貼給 Claude 就可以。'; };
+</script></html>

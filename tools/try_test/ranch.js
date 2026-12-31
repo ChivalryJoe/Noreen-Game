@@ -45,7 +45,7 @@ module.exports = async (page, ok, H) => {
   /* ---- 升心:一顆一顆演 ---- */
   if (!skip('up')) {
   for (let n = 1; n <= 5; n++) { await herd([2, 5, 9, 14, 20][n - 1], `A.pig.up=[${n}]`); await see('up', 'pig'); await H.wait(250); if (n === 2) { await until(() => !!$('.ugf'), 0, 5000); await H.wait(300); await tap('.ugf'); } if (n === 3) { await until(() => $$('.nzone').length > 0); await H.wait(150); await H.drag(ring(300, 350, 90)); } if (n === 4) { await until(() => !!$('.ubt .bt.b')); await H.look('升心 4'); await tap('.ubt .bt.b'); } if (n === 5) { await until(() => !!$('.tk')); await H.look('想回家'); await H.talk([0]); } if (n !== 4) { for (let i = 0; i < 60 && !/r-near/.test(await SV()); i++) { const b = await E(() => { const b = $('.ubt .bt'); if (b) b.click(); return !!b; }); await H.wait(100); } } ok(await inV('near'), `第 ${n} 顆心演得完`); if (n === 3) ok(await E(() => !!T.ranch.gate), '三顆心帶朋友來'); }
-  ok(await A('pig', 'live') === 1, '答應一起回家'); await H.open('home'); await tap('.rhome'); ok(await E(() => !!$('.eel-pet')), '回到鰻的家看得到牠');
+  ok(await A('pig', 'live') === 1, '答應一起回家'); await H.open('home'); await H.enter('eelhome'); ok(await E(() => !!$('.eel-pet')), '回到鰻的家看得到牠');
   }
 
   /* ---- 狀況 ---- */

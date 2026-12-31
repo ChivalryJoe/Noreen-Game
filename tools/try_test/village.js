@@ -25,7 +25,7 @@ module.exports = async (page,ok,H)=>{
     await tap('.vl-build');
     ok(await E(()=>!$('.meadow')&&!$('.mw-clock')),'整地時收起散步畫面');
     await tap('.vl-build');
-    ok(await E(()=>['.meadow','.mw-clock','.mw-craft'].every(q=>document.querySelectorAll(q).length===1)),'回到散步畫面只留一份操作按鈕');
+    ok(await E(()=>['.meadow','.mw-clock','.vl-menu'].every(q=>document.querySelectorAll(q).length===1)),'回到散步畫面只留一份操作按鈕');
     ok(await E(()=>KIT.stops.length)===stops,'整地後移除舊場景回呼');
   }
   ok(await E(()=>{
@@ -46,7 +46,7 @@ module.exports = async (page,ok,H)=>{
   await page.locator('.vl-edit input').fill('海風森林花園小鎮一二三四五六');
   await tap('[data-key="mat"][data-value="3"]');await tap('.apply');
   ok(await E(()=>Places.name('home')==='海風森林花園小鎮一二三四'&&T.signs.home.mat===3),'十二字上限與材質');
-  await H.look('最長名稱');await tap('.vl-find');await H.look('目錄');
+  await H.look('最長名稱');await tap('.vl-build');await tap('.vl-find');await H.look('目錄');
   ok(await E(()=>{
     const rows=[...document.querySelectorAll('.vl-row')];
     return rows.length===4&&['home','ranch','farm','clinic'].every((k,i)=>
@@ -83,7 +83,7 @@ module.exports = async (page,ok,H)=>{
   await E(z=>{T.zy=z;ZY_ON=!!z;KIT.fast=20;go('home');},H.zy);
   ok(await E(()=>!!$('.vl-marker'))&&await E(()=>Places.name('farm')==='我的花園'),'重新載入');
   for(const k of ['farm','ranch']){
-    await tap('.vl-site[data-p="'+k+'"]');await H.talk();
+    await H.enter(k);await H.talk();
     ok(await E(k=>KIT.page===k&&$('.tbt').title==='我的花園',k),'正確進入'+k);
     await tap('.vl-estate');
     for(let j=0;j<5;j++){await tap('.es-window .es-tabs:first-child .bt',j);await H.look(k+'版面'+j);}
@@ -95,7 +95,7 @@ module.exports = async (page,ok,H)=>{
     for(const k of ['home','ranch','farm','clinic','farm-dishcornsoup','farm-area0','farm-product0','ranch-barn1','farm-plot0'])T.signs[k]={name:'花園鰻在美麗的小鎮裡散步'};
     go('home');
   });
-  await H.look('長地名');await tap('.vl-find');await H.look('長地名目錄');await tap('.wx');
+  await H.look('長地名');await tap('.vl-menu');await H.look('長地名抽屜');await tap('.vl-drawer .shut');await tap('.vl-build');await tap('.vl-find');await H.look('長地名目錄');await tap('.wx');
   await H.open('farm');await H.look('長名稱農場');await tap('.vl-estate');await H.look('長名稱田地');
   await tap('.es-tabs .bt',3);await H.look('長名稱商品');await tap('.wx');
   await tap('.brd');await H.look('長名稱料理');await tap('.wx');

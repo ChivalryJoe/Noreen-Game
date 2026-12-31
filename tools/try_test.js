@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const root = path.join(__dirname, '..'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json', '.txt': 'text/plain' };
 const A = process.argv.slice(2), fi = A.indexOf('--fixture'), fixture = fi >= 0;
 if (fixture) A.splice(fi, 1);
-const si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'village', 'stage3', 'stage6', 'public', 'stage-integration', 'ranch', 'farm', 'craft', 'workshop', 'pack', 'town', 'clinic', 'clinic3d', 'link', 'hall', 'gearworks', 'gearplay', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
+const si = A.indexOf('--shot'), shot = si >= 0 ? A.splice(si, 2)[1] : null, all = ['safe', 'entry', 'font', 'base', 'village', 'places', 'stage3', 'stage6', 'public', 'stage-integration', 'ranch', 'farm', 'craft', 'workshop', 'pack', 'town', 'clinic', 'clinic3d', 'link', 'hall', 'gearworks', 'gearplay', 'lab', 'goo', 'hole', 'hole3d'], want = A.length ? A : all;
 const OVER = {}, LONE = ['safe', 'entry', 'font', 'pack'];      // OVER:測試時臨時換掉某個檔案的內容;LONE:不用開注音再跑一次的
 async function asset(pathname) {
   // 入口測試會開純文字頁讀取儲存空間，Chrome 在沒有 HTML 圖示設定時會請求預設圖示。
@@ -51,6 +51,9 @@ const serve = () => new Promise(res => {
         fresh: async () => { await page.goto(url + 'try/'); await page.waitForFunction(() => typeof PAGE !== 'undefined' && document.querySelector('.scr')); await page.evaluate(z => { KIT.fast = 20; T.zy = z; ZY_ON = !!z; T.mute = 1; setMute(true); }, zy); },
         at: async sel => { const r = await page.locator(sel).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; },
         tap: async (sel, nth = 0) => { const L = page.locator(sel).nth(nth); await L.waitFor({ state: 'visible', timeout: 4000 }); await L.click({ timeout: 4000, force: true }); await page.waitForTimeout(80); },
+        // 3D 小鎮:place 用「選地點」到門口;enter 再點房子進去(find 就是點那棟房子)
+        place: async k => { await H.tap('.vl-menu'); await H.tap(`[data-place="${k}"]`); await page.waitForFunction(() => !document.querySelector('.mw-fade,.vl-drawer'), null, { timeout: 8000 }); },
+        enter: async k => { await H.place(k); await page.evaluate(k => { Meadow.see().find(k === 'craft' ? 'workshop' : k); }, k); await page.waitForFunction(() => KIT.page !== 'home' || document.querySelector('.mask,.tk'), null, { timeout: 15000 }); await page.waitForTimeout(80); },
         // 手指拖一條線:pts = [[x,y],…]
         drag: async (pts, steps = 8) => { await page.mouse.move(...pts[0]); await page.mouse.down(); for (const p of pts.slice(1)) await page.mouse.move(...p, { steps }); await page.mouse.up(); await page.waitForTimeout(60); },
         // 把對話看完;opts 給每次要按第幾個選項(用完就按第 0 個)。沒有對話就馬上回來

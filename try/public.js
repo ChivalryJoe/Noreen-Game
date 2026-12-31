@@ -131,14 +131,6 @@ const TownPublic = (() => {
       if (choice === 0 && KIT.page === 'home') go('town',{job:id,who,from:'ask',publicEvent:true});
     });
   }
-  function directory(find) {
-    const w = panel('公共設施');
-    const list = grid(w.el);
-    for (const id of [...Object.keys(sites),'cafe','museum']) {
-      button(list,name(id)||TownFacilities.name(id),()=>{w.close();find(id);},'w tp-destination '+id);
-    }
-  }
-
   // 動手排列或分類。失手可直接再試，每個活動首次完成才會收到建材。
   const routes = {
     post: ['信封準備好了。照順序把它寄出去。', ['投入郵筒','寫上收信人','貼郵票'], [1,2,0], '信寄出去了！'],
@@ -367,8 +359,12 @@ const TownPublic = (() => {
       context?.refreshFields?.();
       return true;
     });
+    else if (id==='school') {
+      button(w.el,'實驗教室',()=>{w.close();go('hall');},'g tp-lab');      // 遊戲廳先借用學校，之後可能搬出去
+      button(w.el,'做戶外觀察卡',()=>sequence(w,id),'w tp-card');
+    }
     else if (routes[id]) sequence(w,id);
     else classify(w,id);
   }
-  return {sites,name,init,level,build,priorityHost,events,finishEvent,board,meet,directory,open};
+  return {sites,name,init,level,build,priorityHost,events,finishEvent,board,meet,open};
 })();

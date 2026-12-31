@@ -5,9 +5,10 @@ module.exports = async (page, ok, H) => {
     await ev(key => TownFacilities.enter(key), key);
     await page.locator('.mask').waitFor();
   };
-  await tap('.vl-find');
-  ok(await page.locator('.vl-destinations button').count() === 5, '目錄有五個新設施');
-  await tap('.vl-destinations button', 0);
+  await tap('.vl-menu');
+  ok(await ev(() => ['shop', 'port', 'bank', 'factory', 'bay'].every(k => $('[data-place="' + k + '"]'))), '選地點有五個設施');
+  await tap('.vl-drawer .shut');
+  await H.enter('shop');
   ok(await page.locator('.tf-directory [data-job="florist"]').count() === 1, '商店街有花店');
   await tap('.tf-directory [data-job="supplies"]');
   const before = await ev(() => [T.money, has('wool')]);
@@ -94,8 +95,9 @@ module.exports = async (page, ok, H) => {
     const townFrame = page.frameLocator('.town3d-frame');
     await townFrame.locator('.vl-name').waitFor();
     await townFrame.locator('.vl-menu').click();
-    await townFrame.locator('.vl-options .vl-find').click();
-    await townFrame.locator('.vl-destinations button').nth(['shop','port','bank','factory','bay'].indexOf(key)).click();
+    await townFrame.locator(`[data-place="${key}"]`).click();
+    await townFrame.locator('.mw-fade').waitFor({ state: 'detached' });
+    await page.frames().find(f => f.parentFrame() === page.mainFrame()).evaluate(k => Meadow.see().find(k), key);
     await townFrame.locator('.tf-' + mode).click();
     return townFrame;
   }

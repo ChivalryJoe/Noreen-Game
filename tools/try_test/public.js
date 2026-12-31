@@ -19,6 +19,7 @@ module.exports = async (page, ok, H) => {
   })) {
     await open(id);
     if(id==='library')await H.tap('.tp-panel .wb > .bt');
+    if(id==='school')await H.tap('.tp-card');
     const selector = await page.locator(choices[0]).count() ? choices[0] : choices[1];
     for(const step of steps)await H.tap(selector,step);
     ok(await H.ev(id=>T.publicTown.played[id]===T.day,id),'完成公共活動 '+id);
@@ -77,12 +78,13 @@ module.exports = async (page, ok, H) => {
   ok(events.total===13&&events.confirmed&&events.once&&events.shift,'13 件工作都輪得到，時段換位置，完成獎勵只發一次');
   await H.fresh();
   ok(await H.ev(()=>T.publicTown.letters.length===1&&TownPublic.level('park')===1),'重開保存信件與公共建設');
-  await H.tap('.vl-public');
-  await H.tap('.tp-destination.park');
+  await H.enter('park');
   await page.locator('.tp-panel').waitFor({state:'visible',timeout:30000});
-  ok(await page.locator('.tp-panel .wb .bt').count()>=2,'在 3D 場景從目錄走到公園');
+  ok(await page.locator('.tp-panel .wb .bt').count()>=2,'用選地點到公園門口，再點進去');
   await close();
-  await H.tap('.vl-events');
+  await H.ev(()=>{Meadow.see().find('park');});
+  await page.locator('.tp-panel').waitFor();
+  await H.tap('.tp-panel .wb .bt');
   ok(await page.locator('.tp-row').count()===5,'留言板顯示五件當日工作');
   await H.tap('.tp-find-resident');
   await page.locator('.tk').waitFor({state:'visible',timeout:30000});

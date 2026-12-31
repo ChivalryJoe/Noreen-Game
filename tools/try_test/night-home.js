@@ -12,13 +12,13 @@ module.exports = async (page, ok, H) => {
   });
   ok(routes.home && routes.port && routes.coast > 0, '住宅與漁港入口連到步道 ' + JSON.stringify(routes));
   await H.ev(() => { T.ranch.A[0].live = 1; });
-  await H.tap('.rhome');
+  await H.enter('eelhome');
   ok(await page.locator('.eel-guest').count() === 1, '動物休息區列出帶回家的動物');
   await H.tap('.tb .home');
   await H.talk([0]);
   ok(await H.ev(() => T.ranch.walkHome && PAGE.ranch.meadow.followers().length === 1 &&
     !PAGE.ranch.meadow.animals().some(a => a.live)), '同一隻動物只在同行隊伍出現');
-  await H.tap('.rhome');
+  await H.enter('eelhome');
   await H.tap('.tb .home');
   await H.talk([2]);
   ok(await H.ev(() => !T.ranch.A[0].live && !PAGE.ranch.meadow.followers().length), '可請動物回牧場');
@@ -34,7 +34,9 @@ module.exports = async (page, ok, H) => {
   await town.locator('.vl-eel').click();
   ok(await H.ev(() => S.active === 'a'), '正式主角選擇由小鎮寫回首頁');
   await town.locator('.vl-menu').click();
-  await town.locator('.vl-options .rhome').click();
+  await town.locator('[data-place="eelhome"]').click();
+  await town.locator('.mw-fade').waitFor({ state: 'detached' });
+  await page.frames().find(f => f.parentFrame() === page.mainFrame()).evaluate(() => Meadow.see().find('eelhome'));
   await page.locator('.bg-home .card').first().waitFor();
   ok(await H.ev(() => {
     const rooms = document.querySelectorAll('.bg-home .card');

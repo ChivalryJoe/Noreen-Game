@@ -5,7 +5,7 @@ module.exports = async (page, ok, H) => {
   const action = id => `[data-clinic-action="${id}"]`;
   const rooms = ['reception', 'waiting', 'consult', 'exam', 'imaging', 'treatment', 'education', 'vet'];
 
-  await tap('.vl-site[data-p="clinic"]');
+  await H.enter('clinic');
   ok(await ev(() => KIT.page === 'clinic3d'), '小鎮地圖帶到診所室內');
   ok(await page.locator('.pg-clinic3d canvas').count() === 0, '室內導覽使用平面選單');
   ok(await page.locator('[data-clinic-room]').count() === rooms.length, '八個室內空間皆可選擇');
@@ -27,6 +27,7 @@ module.exports = async (page, ok, H) => {
   ok(await page.locator('.pg-clinic3d canvas').count() === 0, '往返後維持平面導覽');
 
   await tap('.tb .home');
+  await tap('.vl-build');
   await tap('.vl-find');
   await page.locator('.vl-row').filter({ hasText: /診.*所/ }).locator('.visit').click();
   ok(await ev(() => KIT.page === 'clinic3d'), '小鎮找地方可進診所室內');

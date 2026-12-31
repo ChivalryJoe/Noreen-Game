@@ -37,13 +37,15 @@ module.exports = async (page, ok, H) => {
 
   const action = key => tap('.mw-actions [data-action="' + key + '"]');
   const destination = async (area, key, value) => {
-    await tap('.mw-shortcuts [data-area="' + area + '"]');
-    await tap('.mw-destinations [data-' + key + '="' + value + '"]');
+    await H.place(area);
+    await ev(([key, value]) => {
+      const { targets, approach, animalEntry } = Meadow.see();
+      const item = targets.find(q => q.k === key && (key === 'plot' ? q.index === value : q.animal.record.id === value));
+      approach(item, item.animal ? animalEntry(item.animal) : item.entry);
+    }, [key, value]);
     await page.locator('.mw-actions[data-' + key + '="' + value + '"]').waitFor({ timeout: 40000 });
   };
-  await tap('.mw-shortcuts [data-area="farm"]');
-  ok(await page.locator('.mw-destinations [data-plot]').count() === 9, '現有地形有九格可選');
-  await tap('.wx');
+  ok(await ev(() => Meadow.see().targets.filter(q => q.k === 'plot').length) === 9, '現有地形有九格可選');
   await destination('farm', 'plot', 4);
   await action('seed'); await tap('.sd[data-c="corn"]'); await tap('.ch', 1);
   ok(await ev(() => T.farm.plots[4].crop === 'corn' && T.farm.plots[4].gene === 'p' && has('s_corn') === 1), '選種與彩色玉米共用存檔');
@@ -74,9 +76,7 @@ module.exports = async (page, ok, H) => {
   ok(await ev(() => T.farm.plots[4].d === 1 && T.farm.plots[2].d === 2 &&
     PAGE.farm.rules.ripe(T.farm.plots[2])), '既有換日推進九格田，成熟按原規則');
 
-  await tap('.mw-shortcuts [data-area="ranch"]');
-  ok(await page.locator('.mw-destinations [data-animal]').count() === 7, '住牧場的七隻動物進入場景，住家裡和去旅行的不在');
-  await tap('.wx');
+  ok(await ev(() => Meadow.see().targets.filter(q => q.k === 'animal').length) === 7, '住牧場的七隻動物進入場景，住家裡和去旅行的不在');
   await destination('ranch', 'animal', 'old_duck');
   if (H.zy) {
     ok(await ev(() => {
@@ -100,7 +100,7 @@ module.exports = async (page, ok, H) => {
     const a = T.ranch.A.find(a => a.id === 'old_duck');
     return a.n === '水花' && a.per === 'shy' && a.live && a.hp === 23 && a.did.pet === T.day;
   }), '自訂改名、摸摸、梳毛、玩耍及同日親密度上限');
-  await tap('.rhome');
+  await H.enter('eelhome');
   ok(await page.locator('.eel-guest').count() === 2 &&
     (await page.locator('.eel-pet b').allTextContents()).some(t => t.replace(/[ㄅ-ㄩˊˇˋ˙]/g, '') === '水花'),
   '鰻的家顯示已入住的新舊動物');

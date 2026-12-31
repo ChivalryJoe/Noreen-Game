@@ -29,6 +29,9 @@ const Meadow = (() => {
     const residents=[...TownResidents.at(h,date,wet)].map(([id,place])=>[id,place.site]);
     return {slot,wet,day,residents};
   }
+  // 小鎮裡一個地方的名字。門牌、地點抽屜都用這個；還沒發現的老工廠是 null。
+  const siteName=k=>k==='homes'?'住宅區':k==='eelhome'?'雙鰻的家':k==='craft'||k==='workshop'?'手作棚':k==='gearworks'?Gearworks.label():
+    k.startsWith('resident-')?TownResidents.title(k):PAGE.home.rules.keys.includes(k)?Places.name(k):TownFacilities.name(k)??TownPublic.name(k);
   function destinations(m,nav){
     const {sites,ok}=nav;
     const entries=sites.map(s=>[
@@ -726,6 +729,7 @@ const Meadow = (() => {
 
 
   const renderWidths=[768,1024,1280];
+  let live=null;      // 目前的 3D 小鎮，測試用 Meadow.see() 讀
   let renderer, last, preview=null, weather=null, slow=false, quality;
   function resize(level){
     quality=level;
@@ -765,19 +769,13 @@ const Meadow = (() => {
     const joystick=el('<div class="mw-stick"><i></i></div>',sc);
     const clock=el('<button class="mw-clock"></button>',sc);
     const actions=el('<section class="mw-actions" hidden></section>',sc);
-    const shortcuts=el('<div class="mw-shortcuts"></div>',sc);
-    const craft=el('<button class="mw-craft">'+zh('手作棚')+'</button>',$('.vl-sites',sc));
-    const facilityLabels=targets.filter(q=>TownFacilities.name(q.k)||q.k==='eelhome'||q.resident||q.k==='gearworks'&&Gearworks.label()).map(item=>{
-      const node=el('<button class="mw-facility"></button>',sc);
-      node.dataset.destination=item.k;
-      node.innerHTML=zh(item.resident?TownResidents.title(item.k):item.k==='eelhome'?'雙鰻的家':item.k==='gearworks'?Gearworks.label():TownFacilities.name(item.k));
-      if(item.resident)node.classList.add('mw-house');
-      tap(node,()=>{
-        approach(item,item.entry);
-      });
-      return {item,node};
+    // 門牌：走近才出現，疊在一起時只留比較近的那一個。
+    const plates=targets.filter(q=>!['plot','animal'].includes(q.k)&&siteName(q.k)).map(item=>{
+      const {x,y,z}=item.a.position;
+      const node=el('<button class="'+(item.public?'tp-target':'mw-facility'+(item.resident?' mw-house':''))+'" data-destination="'+item.k+'" hidden>'+zh(siteName(item.k))+'</button>',sc);
+      tap(node,()=>approach(item));
+      return {node,x,z,y:y+(item.public?1.65:item.resident?1.7:2.7),reach:item.resident?8.5:10};
     });
-    tap(craft,()=>go('workshop',{from:'home'}));
     const rain=el('<div class="mw-rain" aria-hidden="true" hidden></div>',sc);
     const pins=w.stops.map(stop=>{
       const b=el('<button class="mw-pin" hidden>'+zh(stop.name)+'</button>',sc);
@@ -852,11 +850,6 @@ const Meadow = (() => {
     const yards=w.stops.filter(s=>s.key==='farm'||s.key==='ranch').map(s=>s.point);
     center.set(x,0,z-2);
     const point=new V(),screenPoint=new V(),overview=new V(23,0,23);
-    const labels=targets.filter(t=>t.public).map(t=>{
-      const node=el('<button class="tp-target" data-destination="'+t.k+'" hidden>'+zh(TownPublic.name(t.k))+'</button>',sc);
-      tap(node,()=>find(t.k));
-      return {node,x:t.a.position.x,z:t.a.position.z,up:1.65};
-    });
     let eventResidents=[];
     const context={find,hour,wet,decorate,refreshFields(){
       for(const {field,target} of w.fields)field.sync(T.farm.plots[target.index]);
@@ -975,28 +968,6 @@ const Meadow = (() => {
       if(visit)SND.soft();
       return true;
     }
-    function nearby(label, key, list, name){
-      const b=el(btn(label,'w'),shortcuts);b.dataset.area=key;
-      tap(b,()=>{
-        if(harvesting)return;
-        const items=list();
-        if(!items.length){go(key);return;}
-        const menu=win({t:label,w:740,h:490});
-        const grid=el('<div class="mw-destinations scroll"></div>',menu.el);
-        for(const item of items){
-          const button=el(btn(name(item),'w'),grid);
-          if(item.k==='plot')button.dataset.plot=item.index;
-          else button.dataset.animal=item.animal.record.id;
-          tap(button,()=>{
-            menu.close();
-            width=12;
-            approach(item,item.animal?animalEntry(item.animal):item.entry);
-          });
-        }
-      });
-    }
-    nearby('看田地','farm',()=>w.fields.map(({target})=>target),item=>PAGE.farm.meadow.name(item.index));
-    nearby('看動物','ranch',()=>targets.filter(item=>item.k==='animal'),item=>PAGE.ranch.meadow.name(item.animal.record));
     function find(destination){
       const event=typeof destination==='object';
       const item=event?eventResidents.find(r=>r.event.id===destination.id):targets.find(t=>t.k===destination);
@@ -1005,6 +976,24 @@ const Meadow = (() => {
       else if(destination.startsWith('resident-'))TownResidents.openHome(destination.slice(9));
       else if(TownFacilities.name(destination))TownFacilities.enter(destination);
       else TownPublic.open(destination,context);
+    }
+    // 淡出、把小鰻放到門口、淡入。門要自己點才進去。
+    async function arrive(k){
+      const item=targets.find(q=>q.k===(k==='craft'?'workshop':k)), goal=item?.entry??w.stops.find(s=>s.key===k)?.point;
+      if(!goal||harvesting||sc.querySelector('.mw-fade'))return false;
+      const r=route([leader.x,leader.z],goal,ok);
+      if(r.len>1.6){toast('路沒有接起來，可以從下方進去。');return false;}
+      const fade=el('<div class="mw-fade"></div>',sc);
+      SND.soft();actions.hidden=tip.hidden=true;
+      await wait(260);
+      if(!active)return false;
+      const [x,z]=r.path.at(-1)??[leader.x,leader.z];
+      panorama=false;jump(x,z);
+      if(item)leader.yaw=Math.atan2(item.a.position.x-x,item.a.position.z-z);
+      last={m,x,z,width,yaw};
+      await wait(300);
+      fade.remove();
+      return true;
     }
     function camera(dt){
       const nearby=yards.reduce((d,p)=>Math.min(d,dist(leader.x,leader.z,...p)),Infinity);
@@ -1281,6 +1270,21 @@ const Meadow = (() => {
       for(const q of targets)targetByObject.set(q.a,q);
     }
     function gearView(){return {sc,leader,ok,yaw,jump,refresh:refreshTargets,free:!path.length&&!visit};}
+    function showPlates(){
+      const shown=[];
+      for(const q of plates)q.far=dist(leader.x,leader.z,q.x,q.z);
+      for(const q of plates.sort((a,b)=>a.far-b.far)){
+        const p=screenPoint.set(q.x,q.y,q.z).project(cam), left=512+512*p.x, top=384-384*p.y;
+        const close=!panorama&&q.far<=q.reach&&Math.abs(p.x)<=.9&&p.y>=-.72&&p.y<=.5;
+        if(close&&!q.w){q.node.hidden=false;q.w=q.node.offsetWidth;q.h=q.node.offsetHeight;}
+        // 右邊留給放大、縮小的按鈕
+        const free=close&&left-q.w/2>=8&&left+q.w/2<=930&&shown.every(o=>Math.abs(o.left-left)>=(o.w+q.w)/2+4||top-q.h>=o.top+4||o.top-o.h>=top+4);
+        q.node.hidden=!free;
+        if(!free)continue;
+        q.left=left;q.top=top;shown.push(q);
+        q.node.style.left=left+'px';q.node.style.top=top+'px';
+      }
+    }
     function render(dt){
       t+=dt;
       move(dt);
@@ -1301,7 +1305,8 @@ const Meadow = (() => {
         b.style.top=(384-384*p.y)+'px';
       }
       for(const resident of residents)showResident(resident,dt);
-      for(const {node,x,z,up} of [...labels,...eventResidents]){
+      showPlates();
+      for(const {node,x,z,up} of eventResidents){
         const p=screenPoint.set(x,height(m,x,z)+up,z).project(cam);
         node.hidden=panorama||dist(leader.x,leader.z,x,z)>10||Math.abs(p.x)>.85||p.y<-.69||p.y>.62;
         if(!node.hidden){node.style.left=(512+512*p.x)+'px';node.style.top=(384-384*p.y)+'px';}
@@ -1318,12 +1323,6 @@ const Meadow = (() => {
         if(node.hidden)continue;
         node.style.left=(512+512*p.x)+'px';
         node.style.top=(384-384*p.y)+'px';
-      }
-      for(const {item,node} of facilityLabels){
-        const p=screenPoint.copy(item.a.position);p.y+=item.resident?1.7:2.7;p.project(cam);
-        node.hidden=panorama||Math.abs(p.x)>.9||p.y<-.8||p.y>.8||
-          item.resident&&dist(leader.x,leader.z,item.a.position.x,item.a.position.z)>8.5;
-        node.style.left=(512+512*p.x)+'px';node.style.top=(384-384*p.y)+'px';
       }
       for(const rotor of w.rotors)rotor.rotation.z=-t*.56;
       Gearworks.animate(t,gearView());
@@ -1397,7 +1396,7 @@ const Meadow = (() => {
     },sc);
     function dispose(){
       if(!active)return;
-      active=false; stop(); pointer.clear();
+      active=false; live=null; stop(); pointer.clear();
       for(const fn of [stop,dispose]){
         const i=KIT.stops.indexOf(fn);
         if(i>=0)KIT.stops.splice(i,1);
@@ -1405,7 +1404,7 @@ const Meadow = (() => {
       window.removeEventListener('blur',resetInput);
       for(const name of touchEvents)sc.removeEventListener(name,touch);
       canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
-      for(const a of [canvas,joystick,tip,clock,craft,rain,shortcuts,actions,...labels.map(p=>p.node),...eventResidents.map(p=>p.node),...facilityLabels.map(p=>p.node),...pins.map(p=>p.b),...residents.map(p=>p.node)])a.remove();
+      for(const a of [canvas,joystick,tip,clock,rain,actions,...eventResidents.map(p=>p.node),...plates.map(p=>p.node),...pins.map(p=>p.b),...residents.map(p=>p.node)])a.remove();
       const objects=new Set(w.art.resources());
       scene.traverse(a=>{
         if(a.isInstancedMesh)objects.add(a);
@@ -1421,7 +1420,8 @@ const Meadow = (() => {
       sc.dataset.activeEel=T.eel;
       dirty=true;
     }
-    return {zoom,dispose,find,hour,wet,swap};
+    live={leader,targets,plates,find,arrive,approach,animalEntry};
+    return {zoom,dispose,find,arrive,hour,wet,swap};
   }
-  return {attach,route,locations,navigation,destinations,lifeAt,models:loadModels};
+  return {siteName,see:()=>live,attach,route,locations,navigation,destinations,lifeAt,models:loadModels};
 })();
