@@ -936,7 +936,6 @@ const Meadow = (() => {
       tap(node,()=>approach({k:'resident',entry:[p.x,p.z],residentId:id},[p.x,p.z]));
       return p;
     });
-    TownResidents.preparePortraits(renderer,residents);
     const hour=()=>preview??new Date().getHours();
     let raining=false,storm=false;
     const wet=()=>raining;
@@ -1579,7 +1578,9 @@ const Meadow = (() => {
         return;
       }
       const y=surface(m,p.x,p.z);
-      p.a.position.set(p.x,y+(p.path.length?Math.abs(Math.sin(t*(p.returning?17:9)+p.turn))*.065:0),p.z);
+      const stride=p.path.length?Math.sin(t*(p.returning?17:9)+p.turn):0;
+      p.a.position.set(p.x,y+Math.abs(stride)*.065,p.z);
+      p.a.morphTargetInfluences[0]=stride;
       p.shade.position.set(p.x,y+.03,p.z);
       p.a.rotation.y=p.event?yaw:p.yaw;
       const v=screenPoint.set(p.x,y+1.9,p.z).project(cam);

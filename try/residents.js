@@ -48,8 +48,9 @@ const TownResidents = (() => {
   function parts(id) {
     const {fur,in:cream,cl}=NPC[id], ink='#39271f', white='#fffdf1', pink='#f49588';
     const list=[], pair=fn=>[-1,1].forEach(fn);
-    const dot=(color,x,y,z,w,h=w,d=w,angle=0)=>list.push({color,x,y,z,w,h,d,angle});
+    const dot=(color,x,y,z,w,h=w,d=w,angle=0,stride=0)=>list.push({color,x,y,z,w,h,d,angle,stride});
     const rabbit=id==='rabbit'||id==='bun', owl=id==='owl', frog=id==='frog';
+    const [outfit,dark,light]=NPC_TAILOR[id];
     if(id==='squirrel'){
       dot(fur,.45,.74,-.4,.33,.62,.27,-.36);
       dot(fur,.56,1.19,-.4,.32,.31,.26);
@@ -60,21 +61,36 @@ const TownResidents = (() => {
       dot(fur,.28,.36,-.48,.16,.15,length,-.32);
       if(id==='cat')dot(ink,.28,.36,-.89,.14,.14,.15);
     }
-    pair(s=>dot(fur,s*.19,.13,.06,frog?.22:.155,.13,.22));
+    pair(s=>dot(fur,s*.19,.12,.10,frog?.205:.145,.12,.22,0,s*.16));
     dot(fur,0,.56,0,.395,.47,.34);
-    dot(cream,0,.5,.196,.29,.345,.17);
+    dot(cl,0,.51,.154,.341,.36,.23);
+    pair(s=>dot(dark,s*.17,.258,.10,.132,.19,.15,0,s*.085));
     if(id==='pangolin'){
       for(let j=0;j<3;j++)for(let i=-2;i<=2;i++){
         const a=i*.72;
         dot(j%2?fur:'#9a693f',.32*Math.sin(a),.41+j*.17,-.27*Math.cos(a),.14,.16,.13);
       }
     }
-    if(['squirrel','frog','pigchef'].includes(id)){
-      dot(cl,0,.47,.3,.26,.3,.09);
-      dot(white,0,.43,.38,.14,.085,.025);
+    if(outfit==='bibs'||outfit==='apron'){
+      const bib=outfit==='apron'?light:dark;
+      dot(bib,0,.48,.32,.234,.255,.098);
+      pair(s=>{
+        dot(bib,s*.15,.69,.284,.055,.15,.054,s*.12);
+        dot(outfit==='apron'?dark:light,s*.146,.61,.415,.033,.034,.017);
+      });
+      dot(outfit==='apron'?'#dbc1a2':light,0,.428,.409,.111,.062,.029);
+    }else if(outfit==='knit'){
+      dot(dark,0,.53,.32,.296,.105,.095);
+      pair(s=>dot(light,s*.14,.53,.412,.09,.028,.017,s*.29));
+    }else{
+      pair(s=>{
+        dot(dark,s*.133,.51,.311,.125,.256,.1,s*.10);
+        dot(light,s*.095,.72,.39,.11,.034,.023,s*.53);
+      });
     }
     pair(s=>{
-      dot(fur,s*.363,.57,.075,owl?.16:.115,owl?.31:.24,.13,s*.32);
+      dot(owl?fur:cl,s*.374,.61,.075,owl?.16:.118,owl?.31:.204,.132,s*.33,-s*.085);
+      if(!owl)dot(fur,s*.43,.444,.105,.102,.112,.102,s*.28,-s*.15);
       if(id==='bear')dot(white,s*.109,.61,.35,.15,.04,.03,s*.55);
     });
     if(['granny','pangolin','rabbit','bun','otter','dog','cat'].includes(id))
@@ -139,61 +155,27 @@ const TownResidents = (() => {
 
   // 把身體、五官和配件合成一個網格，每位居民只需畫一次。
   function model(id) {
-    const unit=new THREE.SphereGeometry(1,16,10), positions=[], normals=[], colors=[], indices=[];
-    for(const {color,x,y,z,w,h,d,angle} of parts(id)){
+    const unit=new THREE.SphereGeometry(1,16,10), positions=[], normals=[], colors=[], indices=[], strideOffsets=[];
+    for(const {color,x,y,z,w,h,d,angle,stride} of parts(id)){
       const piece=unit.clone().scale(w,h,d).rotateZ(angle).translate(x,y,z);
       const offset=positions.length/3, tint=new THREE.Color(color);
       positions.push(...piece.attributes.position.array);
       normals.push(...piece.attributes.normal.array);
-      for(let i=0;i<piece.attributes.position.count;i++)colors.push(tint.r,tint.g,tint.b);
+      for(let i=0;i<piece.attributes.position.count;i++){
+        colors.push(tint.r,tint.g,tint.b);
+        strideOffsets.push(0,0,stride);
+      }
       for(const i of piece.index.array)indices.push(offset+i);
     }
-    return new THREE.BufferGeometry().setIndex(indices)
+    const geometry=new THREE.BufferGeometry().setIndex(indices)
       .setAttribute('position',new THREE.BufferAttribute(new Float32Array(positions),3))
       .setAttribute('normal',new THREE.BufferAttribute(new Float32Array(normals),3))
       .setAttribute('color',new THREE.BufferAttribute(new Float32Array(colors),3));
+    geometry.morphAttributes.position=[new THREE.BufferAttribute(new Float32Array(strideOffsets),3)];
+    geometry.morphTargetsRelative=true;
+    return geometry;
   }
-  const portraits=new Map();
-  function portrait(id) {
-    return portraits.get(id) || (profile(id)?npc(id,{mood:'happy'}):eelPic(T.eel));
-  }
-  // 用街上的網格一次繪製整張頭像圖集，後續對話不需要額外的 WebGL 畫布。
-  function preparePortraits(renderer,residents){
-    if(portraits.size===ids.length)return;
-    const G=THREE, scene=new G.Scene(), cam=new G.OrthographicCamera(0,8.8,6.6,0,.1,20);
-    cam.position.z=8;
-    const sun=new G.DirectionalLight(0xfff4dd,2);
-    sun.position.set(-3,5,4);
-    scene.add(sun,new G.HemisphereLight(0xfffaff,0xffdeb8,2));
-    residents.forEach(({a},i)=>{
-      const mesh=new G.Mesh(a.geometry,a.material);
-      mesh.rotation.set(.12,-.21,0);
-      mesh.position.set(1.1+2.2*(i%4),.11+2.2*Math.floor(i/4),0);
-      scene.add(mesh);
-    });
-    const size=192, target=new G.WebGLRenderTarget(size*4,size*3);
-    target.texture.colorSpace=G.SRGBColorSpace;
-    const canvas=document.createElement('canvas');
-    canvas.width=canvas.height=size;
-    const ctx=canvas.getContext('2d'), frame=ctx.createImageData(size,size);
-    const pixels=new Uint8Array(size*size*4);
-    const previous=renderer.getRenderTarget(), alpha=renderer.getClearAlpha();
-    try{
-      renderer.setRenderTarget(target);
-      renderer.setClearAlpha(0);
-      renderer.render(scene,cam);
-      residents.forEach(({id},i)=>{
-        renderer.readRenderTargetPixels(target,size*(i%4),size*Math.floor(i/4),size,size,pixels);
-        for(let y=0;y<size;y++)frame.data.set(pixels.subarray(y*size*4,(y+1)*size*4),(size-1-y)*size*4);
-        ctx.putImageData(frame,0,0);
-        portraits.set(id,svg(size,size,`<image width="${size}" height="${size}" href="${canvas.toDataURL()}"/>`,0));
-      });
-    }finally{
-      renderer.setRenderTarget(previous);
-      renderer.setClearAlpha(alpha);
-      target.dispose();
-    }
-  }
+  const portrait = id => profile(id) ? npcPortrait(id) : eelPic(T.eel);
   const speaker = id => ({ n:name(id), pic:portrait(id) });
   // 住進孩子蓋的房子時，用孩子取的名字；還沒取名就叫「某某的家」。
   function title(key) {
@@ -323,5 +305,5 @@ const TownResidents = (() => {
     }
     draw();
   }
-  return { ids, profile, name, tone, title, homeKey, at, greet, speaker, sayHello, model, preparePortraits, portrait, openHome, init, receive };
+  return { ids, profile, name, tone, title, homeKey, at, greet, speaker, sayHello, model, portrait, openHome, init, receive };
 })();

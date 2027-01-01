@@ -173,7 +173,7 @@
         f.x += clamp(dx, -v, v); f.a.at(f.x, f.a.y + clamp(dy, -v, v));
         if (f.cd <= 0 && !near) { const g = F.find(g => g !== f && g.cd <= 0 && (g.st === 'walk') && Math.abs(g.x - f.x) < 92 && Math.abs(g.x - f.x) > 52); if (g) meet(f, g); }
       }
-      if (clock > 1) { clock = 0; const need = F.filter(f => f.st === 'help'), l = need.find(f => f.x < view + 20), r = need.find(f => f.x > view + 1004); [[0, l], [1, r]].forEach(([k, f]) => { const e = $$('.tsos', sc)[k]; if (!!f !== e.classList.contains('on')) { e.classList.toggle('on', !!f); e.innerHTML = f ? `<div>${npc(f.id, { mood: 'sad', nobody: 1 })}</div><span>${ICN.help}</span>` : ''; e.dataset.x = f ? f.x : 0; } }); if (need.length && Math.random() < .12) tone(740, .14, 'sine', 0, .035, 880); }
+      if (clock > 1) { clock = 0; const need = F.filter(f => f.st === 'help'), l = need.find(f => f.x < view + 20), r = need.find(f => f.x > view + 1004); [[0, l], [1, r]].forEach(([k, f]) => { const e = $$('.tsos', sc)[k]; if (!!f !== e.classList.contains('on')) { e.classList.toggle('on', !!f); e.innerHTML = f ? `<div>${npcPortrait(f.id)}</div><span>${ICN.help}</span>` : ''; e.dataset.x = f ? f.x : 0; } }); if (need.length && Math.random() < .12) tone(740, .14, 'sine', 0, .035, 880); }
     }, sc);
     dayEvent(L3, sc, DAYEV[(d * 5 + 1) % DAYEV.length]);
     /* 手指:拖 = 看街景,點 = 找人或看房子。先記住按下去時碰到誰,他走開了也算點到 */
@@ -238,7 +238,7 @@
   /* ---------- 告示牌、小本子 ---------- */
   function openBoard() {
     SND.pop(); const s = S(), d = T.day, L = board(d);
-    const W = tw({ t: Places.name('town')+'的告示', w: 900, h: 560, html: `<div class="nts">${L.map((id, i) => { const D = JOB[id], w = D.whos[hash(d, i) % D.whos.length], ok = s.board.ok.includes(id); return `<button class="nt n${i} ${ok ? 'ok' : ''}" data-j="${id}" data-w="${w}"><i class="pin"></i><div class="ntp">${JIC[id]}</div><b>${zh(D.n)}</b><div class="ntt">${zh(D.bill[hash(d, i + 7) % D.bill.length])}</div><div class="ntw"><span>${npc(w, { nobody: 1 })}</span>${zh(NPC[w].n)}</div>${ok ? `<div class="nok">${ICN.ok}</div>` : ''}</button>`; }).join('')}</div>` });
+    const W = tw({ t: Places.name('town')+'的告示', w: 900, h: 560, html: `<div class="nts">${L.map((id, i) => { const D = JOB[id], w = D.whos[hash(d, i) % D.whos.length], ok = s.board.ok.includes(id); return `<button class="nt n${i} ${ok ? 'ok' : ''}" data-j="${id}" data-w="${w}"><i class="pin"></i><div class="ntp">${JIC[id]}</div><b>${zh(D.n)}</b><div class="ntt">${zh(D.bill[hash(d, i + 7) % D.bill.length])}</div><div class="ntw"><span>${npcPortrait(w)}</span>${zh(NPC[w].n)}</div>${ok ? `<div class="nok">${ICN.ok}</div>` : ''}</button>`; }).join('')}</div>` });
     $$('.nt', W.el).forEach(b => tap(b, () => { SND.pop(); if (b.classList.contains('ok')) { toast('這件事已經幫好了，謝謝你！'); return; } go('town', { job: b.dataset.j, who: b.dataset.w, from: 'board' }); }));
   }
   function openBook() { SND.pop(); const W = tw({ t: '全部的工作', w: 960, h: 680, html: `<div class="bks">${ORDER.map(id => `<button class="bkj" data-j="${id}"><span>${JIC[id]}</span><b>${zh(JOB[id].n)}</b></button>`).join('')}</div>` }); $$('.bkj', W.el).forEach(b => tap(b, () => { SND.pop(); go('town', { job: b.dataset.j, from: 'book' }); })); }
@@ -848,11 +848,131 @@
   const CARS = {      // 620×300;body 是車身的外形,灰塵和泡泡只會在這個範圍裡
     small: { n: '小汽車', oil: ['92', '95', '98'], body: 'M20 214 Q14 150 70 140 L132 128 Q170 46 226 42 H384 Q432 46 476 126 L560 142 Q606 152 604 214 Q604 238 580 238 H42 Q20 238 20 214Z', win: 'M160 128 Q188 68 232 66 H290 V128Z M308 66 H378 Q412 70 440 128 H308Z', tank: [518, 168] },
     van: { n: '麵包車', oil: ['95', 'ds'], body: 'M18 214 V70 Q20 30 62 28 H452 Q486 30 510 70 L548 138 L590 150 Q606 158 604 214 Q604 238 580 238 H42 Q18 238 18 214Z', win: 'M54 62 H190 V130 H54Z M208 62 H344 V130 H208Z M362 62 H444 Q466 64 480 90 L500 130 H362Z', tank: [80, 176] },
-    truck: { n: '小貨卡', oil: ['ds'], body: 'M16 214 V126 H290 V62 Q292 38 318 36 H438 Q468 38 488 72 L520 134 L586 148 Q606 156 604 214 Q604 238 580 238 H40 Q16 238 16 214Z', win: 'M314 66 H436 Q454 68 466 90 L486 132 H314Z', tank: [250, 178] }
+    truck: { n: '小貨卡', oil: ['ds'], body: 'M16 214 V126 H290 V62 Q292 38 318 36 H438 Q468 38 488 72 L520 134 L586 148 Q606 156 604 214 Q604 238 580 238 H40 Q16 238 16 214Z', win: 'M314 66 H436 Q454 68 466 90 L486 132 H314Z', tank: [250, 178] },
+    excavator: {
+      n: '挖土機', oil: ['ds'], color: '#e8af55', wheels: [],
+      body: 'M43 198V132Q45 101 84 100H124V40Q124 25 148 25H244L269 90L327 91L397 42Q422 24 443 49L523 152L540 151L589 194L578 226H503L484 201L510 178L421 82L348 136L312 197Z',
+      win: 'M150 44H229L247 94H150Z', tank: [81,146],
+      trim: P('M267 105L416 57L512 171 M504 208H576 M525 220v14 M550 220v14 M573 217v14','none','stroke="#836749" stroke-width="7"'),
+      gear: R(43,190,288,75,'#535753',38) + R(55,204,263,47,'#797972',24) + [80,122,166,209,252,294].map(x=>C(x,228,15,'#b7a997')).join(''),
+      prep: ['刮泥板','先把挖斗和履帶上的厚泥刮掉。','scrub',[[535,194],[93,224],[183,224],[274,224]]]
+    },
+    bus: {
+      n: '公車', oil: ['ds'], color:'#74bcae', wheels:[[114,231,36],[512,231,36]],
+      body:'M16 222V74Q16 42 50 40H553Q596 46 600 96V224Q599 240 576 240H46Q16 240 16 222Z',
+      win:'M40 62H141V126H40Z M157 62H259V126H157Z M275 62H377V126H275Z M393 62H472V126H393Z M488 62H548Q573 67 574 96V126H488Z', tank:[76,183],
+      trim:P('M401 135V222M465 135V222M23 153H595','none','stroke="#d3efdc" stroke-width="8"'),
+      prep:['玻璃刮刀','從玻璃一端直直刮到另一端。','swipe',[[91,94],[207,94],[325,94],[433,94],[529,94]]]
+    },
+    fireEngine: {
+      n:'消防車',oil:['ds'],color:'#df795f',wheels:[[115,233,38],[321,233,38],[505,233,38]],
+      body:'M17 216V84H365V55Q365 37 386 37H491L560 119L599 130V219Q600 238 574 238H39Q17 238 17 216Z',
+      win:'M404 60H481L526 119H404Z',tank:[355,179],
+      trim:R(44,108,191,63,'#e9e5d8',8)+P('M47 123H232M47 142H232M47 159H232 M31 77H351M38 48H350 M54 48v29M102 48v29M150 48v29M198 48v29M246 48v29M294 48v29M342 48v29','none','stroke="#a4b0ad" stroke-width="6"')+R(424,26,50,12,'#82cada',5),
+      prep:['細水柱','按住每個角落，把灰沖出器材箱。','hold',[[60,171],[140,169],[223,169]]]
+    },
+    mixer: {
+      n:'水泥車',oil:['ds'],color:'#e6b95b',wheels:[[110,234,38],[226,234,38],[506,234,38]],
+      body:'M12 216V164H45L79 113L115 85L245 52Q301 48 337 87L369 125V66Q370 48 394 46H490L536 117L603 145V216Q603 240 575 240H37Q12 240 12 216Z',
+      win:'M397 68H482L515 118H397Z',tank:[350,181],
+      trim:E(213,117,113,59,'#f5d995','transform="rotate(-15 213 117)"')+P('M128 139L270 83M160 159L305 107','none','stroke="#c8774c" stroke-width="12"'),
+      prep:['圓刷','沿著攪拌桶畫圈，刷掉黏住的灰。','circle',[[211,122]]]
+    },
+    sweeper: {
+      n:'掃街車',oil:['ds'],color:'#8aaac9',wheels:[[104,221,34],[507,221,34]],
+      body:'M16 206V96Q16 60 61 59H340L363 103V63Q363 39 390 39H494L551 119L597 149V218Q597 236 566 236H50Q16 236 16 206Z',
+      win:'M389 60H476L524 118H389Z',tank:[284,174],
+      trim:R(61,79,238,91,'#c2d5e3',14)+P('M80 149H280 M184 202V262 M381 203V262','none','stroke="#5c7186" stroke-width="8"'),
+      gear:E(183,264,55,19,'#ab8b62')+E(380,264,55,19,'#ab8b62')+P('M144 259l-10 15m33-19-5 19m47-19 6 19m127-15-10 15m33-19-5 19m47-19 6 19','none','stroke="#735d47"'),
+      prep:['小夾子','點一下，把纏在掃盤上的葉子夾起來。','pick',[[144,263],[210,260],[344,261],[408,260]]]
+    },
+    rally: {
+      n:'越野車',oil:['95','ds'],color:'#a7b779',wheels:[[134,225,57],[488,225,57]],
+      body:'M22 183L42 131L137 121L168 57H371L433 115L567 129L601 178V212H25Z',
+      win:'M174 75H268V122H154Z M283 75H360L408 122H283Z',tank:[584,164],
+      trim:P('M174 48H385M201 48V57M351 48V57M41 163H583','none','stroke="#f4deac" stroke-width="9"'),
+      prep:['硬毛刷','來回刷兩個輪胎，把卡住的泥帶下來。','scrub',[[134,225],[488,225]]]
+    }
   };
-  const carBase = (c, col) => P(c.body, col) + P(c.win, '#cdeaf5') + P('M30 196 H596', 'none', 'stroke="#fff" stroke-width="5" opacity=".6"') + C(c.tank[0], c.tank[1], 13, '#fffdf4') + R(584, 166, 20, 22, '#ffe48a', 6) + R(18, 168, 14, 24, '#e5706a', 4) + P('M300 156 h26', 'none', 'stroke-width="6"') + C(138, 240, 44, '#5e5850') + C(138, 240, 20, '#d8d2c4') + C(480, 240, 44, '#5e5850') + C(480, 240, 20, '#d8d2c4');
+  const carGear = c => (c.gear || '') + (c.wheels || [[138,240,44],[480,240,44]]).map(([x,y,r])=>C(x,y,r,'#5e5850')+C(x,y,r*.46,'#d8d2c4')).join('');
+  const carBase = (c, col) => P(c.body, col) + P(c.win, '#cdeaf5') + (c.trim || P('M30 196 H596', 'none', 'stroke="#fff" stroke-width="5" opacity=".6"') + R(584,166,20,22,'#ffe48a',6) + R(18,168,14,24,'#e5706a',4) + P('M300 156 h26','none','stroke-width="6"')) + C(c.tank[0],c.tank[1],13,'#fffdf4') + carGear(c);
   const carArt = w => { const id = aid(), c = CARS[w.k]; return `<svg viewBox="0 0 620 300" width="100%" height="100%"><g fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${carBase(c, w.col)}${w.dirt ? `<clipPath id="${id}"><path d="${c.body}"/></clipPath><g clip-path="url(#${id})"><rect width="620" height="240" fill="#a58a5e" opacity=".5" stroke="none"/>${w.st.map(s => `<path d="M${s.map(p => p.join(' ')).join(' L')}" stroke="#fffdf0" stroke-width="13"/>`).join('')}</g>` : G(520, 60, 1.6, ICN.spark.replace(/<svg[^>]*>|<\/svg>/g, ''))}</g></svg>`; };
   const gasEnd = q => q.foam > .22 ? 'foam' : q.dirt > .3 && q.ink > 260 ? 'art' : q.water > .3 || q.dirt > .3 ? 'drip' : 'shine';
+  const carChoices = () => Object.entries(CARS).map(([id,c]) => ({
+    id, t:c.n, pic:svg(620,300,carBase(c,c.color || '#8fc6e8'),4)
+  }));
+  function prepareVehicle(J,c,col,bg) {
+    const [tool,hint,mode,marks] = c.prep;
+    const radius = mode === 'swipe' ? 46 : mode === 'circle' ? 69 : 36;
+    const goal = {pick:1,hold:1,swipe:60,scrub:87,circle:5.2}[mode];
+    const spots = marks.map(([x,y])=>({x,y,progress:0}));
+    J.fresh(`${bg}<div class="wash-prep"><div class="wash-prep-art">${svg(620,300,carBase(c,col),4)}</div>
+      <div class="wash-prep-pad" aria-label="${tool}">${spots.map(({x,y})=>`<i style="left:${x}px;top:${y}px;width:${radius*2}px;height:${radius*2}px"></i>`).join('')}</div>
+      <div class="wash-prep-tool"><span>${zh(c.n+'・'+tool)}</span><progress max="${spots.length}" value="0" aria-label="清理進度"></progress></div></div>`);
+    J.hint(hint);
+    const pad = $('.wash-prep-pad',J.b), points = $$('i',pad), bar = $('.wash-prep progress',J.b);
+    let pointer = null, current = null, previousAngle = null;
+    return new Promise(resolve => {
+      let complete = false;
+      function advance(spot,amount) {
+        if (!spot || complete || spot.progress >= goal) return;
+        spot.progress = Math.min(goal,spot.progress+amount);
+        const i = spots.indexOf(spot);
+        points[i].style.setProperty('--left',1-spot.progress/goal);
+        if (spot.progress !== goal) return;
+        points[i].classList.add('clean');
+        SND.pop();
+        const count = spots.filter(s=>s.progress===goal).length;
+        bar.value = count;
+        if (count === spots.length) {
+          complete = true; SND.ok();
+          J.hint('清好了，接下來洗車身。');
+          J.done('洗車身',() => { J.undone(); resolve(); });
+        }
+      }
+      function hit(x,y) {
+        return spots.find(s => s.progress<goal && (mode==='swipe'
+          ? Math.abs(s.x-x)<51 && Math.abs(s.y-y)<30 : Math.hypot(s.x-x,s.y-y)<radius));
+      }
+      const locate = (x,y) => {
+        const b = boxOf(pad);
+        return {x:x-b.x,y:y-b.y};
+      };
+      drag(pad,{
+        down(x,y) {
+          if (complete) return false;
+          pointer = locate(x,y);
+          current = hit(pointer.x,pointer.y);
+          if (mode === 'pick') advance(current,1);
+        },
+        move(x,y,dx,dy) {
+          if (!pointer || complete) return;
+          pointer = locate(x,y);
+          current = hit(pointer.x,pointer.y);
+          if (mode === 'swipe' && Math.abs(dx) > Math.abs(dy)*1.5) advance(current,Math.abs(dx));
+          if (mode === 'scrub') advance(current,Math.min(24,Math.hypot(dx,dy)));
+          if (mode === 'circle') {
+            const s = spots[0], ox = pointer.x-s.x, oy=pointer.y-s.y, r=Math.hypot(ox,oy);
+            const angle = Math.atan2(oy,ox);
+            if (r > 27 && r < radius+18 && previousAngle !== null) {
+              const diff = angle-previousAngle;
+              advance(s,Math.min(.25,Math.abs(Math.atan2(Math.sin(diff),Math.cos(diff)))));
+            }
+            previousAngle = r > 27 && r < radius+18 ? angle : null;
+          }
+        },
+        up() { pointer = current = previousAngle = null; }
+      });
+      if (mode === 'hold') {
+        let last=performance.now();
+        loop(()=>{
+          const now=performance.now(), dt=(now-last)/1000;
+          last=now;
+          if(pointer && current)advance(current,dt);
+        },pad);
+      }
+    });
+  }
   JOB.gas = {
     n: '加油和洗車', at: 'gas', sx: 1960, whos: ['frog'], money: 35, know: ['gasStation'], food: ['corn', 'sweet', 'lemon', 'apple'], mat: ['button', 'cloth', 'stone', 'ribbon'].filter(i => ITEM[i].k === 'mat'),
     bill: ['車子排隊了！加油、洗車，一個人忙不過來。', '有一台車髒到看不出顏色，誰來猜猜它是什麼色？', '泡泡很多，刷子很多，就是人手不夠。'], asks: ['下一台車好髒，上面都可以畫畫了。你要不要來試試？', '我負責唱歌，你負責加油，我們一起開店！'], sos: ['一口氣來了好多車，我連唱歌的時間都沒有了！', '這台車的灰塵好厚，我擦到手都痠了。'],
@@ -861,8 +981,9 @@
       foam: { t: '泡泡遊行', r: '車子還包著泡泡就出發了，一路上飛出好多泡泡，小朋友都跟在後面追。', m: '那天的泡泡飄到我的床上，我睡覺時還戳破了三顆。' }, drip: { t: '會下雨的車', r: '車子一路滴著水，小鴨子排成一排，跟在後面踩水。', m: '那群小鴨子，現在一看到車子就排隊。' }
     },
     async run(J) {
-      const ck = J.o.car || pick1(Object.keys(CARS)), c = CARS[ck], oil = J.o.oil || pick1(c.oil), col = pick1(['#f29a94', '#8fc6e8', '#a8dc9c', '#ffd966', '#c8a8e8']), own = crowdOf(J, 1, ['frog'])[0], CX = 236, CY = 330, KK = 1;
+      const ck = Object.hasOwn(CARS,J.o.car) ? J.o.car : pick1(Object.keys(CARS)), c = CARS[ck], oil = J.o.oil || pick1(c.oil), col = c.color || pick1(['#f29a94', '#8fc6e8', '#a8dc9c', '#ffd966', '#c8a8e8']), own = crowdOf(J, 1, ['frog'])[0], CX = 236, CY = 330, KK = 1;
       const bg = `<div class="rbg">${svg(1024, 704, R(0, 0, 1024, 704, '#cfeaf5', 0, NS) + A.cloud(90, 110, 1) + P('M0 330 Q250 230 520 300 T1024 270 V704 H0Z', '#c4e4bc', NS) + R(24, 60, 14, 420, '#c5ced2') + R(986, 60, 14, 420, '#c5ced2') + P('M-10 0 H1034 V74 H-10Z', '#fffdf4') + R(-10, 38, 1044, 24, '#8fd0a0', 0, 'stroke-width="2"') + R(0, 470, 1024, 234, '#d8d4cc', 0, NS) + P('M0 470 H1024'), 3)}</div>`;
+      if (J.o.washOnly) return wash();
       J.fresh(`${bg}<div class="gcr2" style="left:${CX}px;top:${CY}px">${svg(620, 300, carBase(c, col), 3.6)}</div><div class="gky"><b>${zh('引擎')}</b><div class="gkd">${svg(150, 150, C(75, 75, 68, '#e4eaec') + C(75, 75, 40, '#b9c6cc'), 3.4)}<div class="gkk">${svg(60, 130, C(30, 24, 20, '#ffd24d') + C(30, 18, 6, '#fffdf4') + R(22, 42, 16, 74, '#c5ced2', 4), 3.4)}</div></div><span class="gk1">${zh('開')}</span><span class="gk2">${zh('關')}</span></div>`);
       const car = $('.gcr2', J.b), a = actor(J.b, own, 140, 700, 150, { mood: 'ok', arm: 'cheek' }), fr = actor(J.b, 'frog', 900, 712, 130, { mood: 'happy' }), ph = el(`<button class="gph" aria-label="手機">${svg(60, 90, R(6, 4, 48, 82, '#6a7080', 9) + R(12, 14, 36, 56, '#cdeaf5', 3, 'stroke-width="2"') + C(30, 78, 4, '#fff', NS), 3.4)}</button>`, J.b);
       const shake = car.animate([{ transform: 'none' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 170, iterations: Infinity }); J.hint('把鑰匙轉到「關」，再請車主收起手機'); a.say('你好？我在加油站喔……', 2600); let off = 0, away = 0, ang = -70; const kk = $('.gkk', J.b), hn = hand(J.b, 850, 250);
@@ -880,21 +1001,77 @@
       await new Promise(res => drag(bt, { down() { if (L >= full) return; on = 1; bt.classList.add('hl'); J.undone(); }, up() { on = 0; bt.classList.remove('hl'); if (L > 1) J.done('加好了', () => res()); } })); st(); J.undone(); J.hint(''); $('.gin', J.b).remove(); mt.remove(); bt.remove(); const df = Math.round(L) - want; a.set({ mood: 'happy', arm: 'up' }); a.say(Math.abs(df) <= 1 ? '哇，剛剛好！你好會抓時間！' : df > 0 ? '多加一點，可以開去更遠的地方！' : '這樣就夠我開回家了，謝謝！', 1700); await a.hop(2); await J.wait(1000);
       a.e.remove(); fr.e.remove(); car.remove(); await wash();
       async function wash() {
-        const X0 = 202, Y0 = 268; J.fresh(`${bg}<div class="wcr" style="left:${X0}px;top:${Y0}px"><div>${svg(620, 300, carBase(c, col), 3.6)}</div><canvas class="cd" width="620" height="300"></canvas><canvas class="cf" width="620" height="300"></canvas><canvas class="cw" width="620" height="300"></canvas><div>${svg(620, 300, P(c.body) + P(c.win) + C(138, 240, 44, '#5e5850') + C(138, 240, 20, '#d8d2c4') + C(480, 240, 44, '#5e5850') + C(480, 240, 20, '#d8d2c4'), 3.6)}</div></div><div class="gpd" style="z-index:5"></div>
+        if (c.prep) await prepareVehicle(J,c,col,bg);
+        await J.alive();
+        const X0 = 202, Y0 = 268; J.fresh(`${bg}<div class="wcr" style="left:${X0}px;top:${Y0}px"><div>${svg(620, 300, carBase(c, col), 3.6)}</div><canvas class="cd" width="620" height="300"></canvas><canvas class="cf" width="620" height="300"></canvas><canvas class="cw" width="620" height="300"></canvas><div>${svg(620, 300, P(c.body) + P(c.win) + carGear(c), 3.6)}</div></div><div class="gpd" style="z-index:5"></div>
           <div class="gtl">${[['ink', '畫畫', svg(60, 60, P('M22 56 V26 Q22 20 28 20 Q34 20 34 26 V38 Q48 38 48 48 V56Z', '#fff3dc') + P('M10 14 q8 -12 14 0 t14 0 t12 0', 'none', 'stroke="#a58a5e" stroke-width="5"'), 3)], ['foam', '泡泡', svg(60, 60, C(22, 36, 15, '#fff') + C(40, 26, 12, '#e6f6fd') + C(42, 44, 9, '#fff'), 3)], ['brush', '刷子', svg(60, 60, R(10, 12, 40, 16, '#ffd966', 6) + P('M14 28 V44 M22 28 V48 M30 28 V44 M38 28 V48 M46 28 V44', 'none', 'stroke-width="5" stroke="#6fa8c8"'), 3)], ['rinse', '沖水', svg(60, 60, P('M10 14 H30 Q44 14 44 26', 'none', 'stroke-width="6"') + P('M32 26 H56 L52 34 H36Z', '#8fc6e8') + P('M38 40 v10 M45 42 v12 M52 40 v10', 'none', 'stroke="#5fb0dc" stroke-width="4"'), 3)], ['wipe', '擦乾', svg(60, 60, P('M8 18 Q30 6 52 18 V44 Q30 32 8 44Z', '#f7b8d0') + P('M8 28 Q30 16 52 28', 'none', 'stroke="#fff"'), 3)]].map(([k, t, i]) => `<button data-k="${k}"><span>${i}</span><b>${zh(t)}</b></button>`).join('')}</div>`);
         const body = new Path2D(c.body), cv = ['.cd', '.cf', '.cw'].map(s => $(s, J.b)), [D, F, W] = cv.map(e => e.getContext('2d')); [D, F, W].forEach(g => { g.save(); g.clip(body); }); D.fillStyle = 'rgba(150,122,80,.8)'; D.fillRect(0, 0, 620, 300); for (let i = 0; i < 260; i++) { D.fillStyle = `rgba(${120 + rnd(50)},${95 + rnd(40)},60,.22)`; D.beginPath(); D.arc(rnd(620), rnd(240), 3 + rnd(13), 0, 7); D.fill(); }
         const GR = []; for (let y = 10; y < 240; y += 20) for (let x = 10; x < 620; x += 20) if (D.isPointInPath(body, x, y)) GR.push({ x, y, d: 1, f: 0, w: 0 }); const cells = (x, y, r, fn) => GR.forEach(g => { if (Math.hypot(g.x - x, g.y - y) < r) fn(g); }), fr2 = k => GR.filter(g => g[k] > .5).length / GR.length;
+        const gauges = el(`<div class="wash-gauges">${[['d','乾淨'], ['f','泡泡'], ['w','水滴']].map(([k,n]) => `<label><span>${zh(n)}</span><progress max="100" value="0" data-layer="${k}"></progress></label>`).join('')}</div>`, J.b);
+        const meters = $$('progress',gauges);
+        const update = () => {
+          for (const bar of meters) {
+            const key = bar.dataset.layer, fill = fr2(key);
+            bar.value = Math.round(100 * (key === 'd' ? 1 - fill : fill));
+          }
+        };
+        update();
+        const spray = el('<canvas class="wash-spray" width="740" height="360"></canvas>', J.b);
+        const fx = spray.getContext('2d'), drops = [];
+        let hadDrops = false;
+        const emit = (x,y,bubble) => {
+          if (drops.length >= 180) return;
+          drops.push({x:x+54,y:y+25,vx:rnd(180)-90,vy:bubble ? -30-rnd(85) : 30+rnd(150),
+            time: .33 + rnd(60)/100, r:3+rnd(bubble ? 11 : 5), bubble});
+        };
+        const stopSpray = loop(dt => {
+          if (!drops.length && !hadDrops) return;
+          fx.clearRect(0,0,740,360);
+          for (let i=drops.length-1;i>=0;i--) {
+            const p=drops[i];
+            p.time-=dt;
+            if (p.time<=0) { drops.splice(i,1); continue; }
+            p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+= (p.bubble ? -35 : 240)*dt;
+            fx.globalAlpha=Math.min(1,p.time*3);
+            fx.fillStyle=p.bubble ? '#e0f5ff' : '#64b6dd';
+            fx.strokeStyle=p.bubble ? '#87a9c1' : '#bae8fa';
+            fx.beginPath(); fx.ellipse(p.x,p.y,p.r,p.r*(p.bubble ? 1 : 1.6),0,0,Math.PI*2); fx.fill(); fx.stroke();
+            if (p.bubble) { fx.fillStyle='#fff'; fx.fillRect(p.x-p.r*.4,p.y-p.r*.45,3,2); }
+          }
+          fx.globalAlpha=1;
+          hadDrops = drops.length > 0;
+        },spray);
         const er = (g, x, y, r, al = 1) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = al; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); }, a2 = actor(J.b, own, 92, 640, 130, { mood: 'ok' }), a3 = actor(J.b, 'frog', 940, 640, 118, { mood: 'happy' }); a2.e.style.zIndex = a3.e.style.zIndex = 3;
-        let tool = 'ink', ink = 0, S1 = [], s = null, pts = 0; const HN = { ink: '灰塵好厚，用手指在上面畫畫吧！', foam: '擠上泡泡', brush: '泡泡擦過的地方，刷一刷就乾淨了', rinse: '把泡泡沖掉', wipe: '把水擦乾' }, pick = k => { tool = k; $$('.gtl button', J.b).forEach(b => b.classList.toggle('on', b.dataset.k === k)); J.hint(HN[k]); }; $$('.gtl button', J.b).forEach(b => tap(b, () => { SND.pop(); pick(b.dataset.k); })); pick('ink'); const cu = el('<div class="gcu"></div>', J.b);
+        let tool = 'ink', ink = 0, S1 = [], s = null, pts = 0, touched = false, active = false;
+        const toolButtons = $$('.gtl button', J.b);
+        const HN = { ink: '灰塵好厚，用手指在上面畫畫吧！', foam: '擠上泡泡', brush: '泡泡擦過的地方，刷一刷就乾淨了', rinse: '把泡泡沖掉', wipe: '把水擦乾' };
+        function pick(k) {
+          if (active) return;
+          tool = k;
+          for (const b of toolButtons) {
+            const selected = b.dataset.k === k;
+            b.classList.toggle('on', selected);
+            b.setAttribute('aria-pressed', String(selected));
+          }
+          J.hint(HN[k]);
+        }
+        for (const b of toolButtons) tap(b, () => { SND.pop(); pick(b.dataset.k); });
+        pick('ink');
+        const cu = el('<div class="gcu"></div>', J.b);
         const dot = (x, y, d) => {
-          if (tool === 'ink') { er(D, x, y, 9); ink += d; const l = s[s.length - 1]; if ((!l || Math.hypot(l[0] - x, l[1] - y) > 9) && pts < 380) { s.push([Math.round(x), Math.round(y)]); pts++; } if (Math.random() < .12) tone(900 + rnd(400), .05, 'sine', 0, .03); }
+          const onCar = D.isPointInPath(body,x,y);
+          if (!onCar && tool === 'ink') return;
+          if (onCar) touched = true;
+          if (onCar && (tool === 'foam' || tool === 'rinse') && Math.random() < .68) emit(x,y,tool === 'foam');
+          if (tool === 'ink') { er(D, x, y, 9); cells(x,y,10,g=>{ g.d=0; }); ink += d; const l = s[s.length - 1]; if ((!l || Math.hypot(l[0] - x, l[1] - y) > 9) && pts < 380) { s.push([Math.round(x), Math.round(y)]); pts++; } if (Math.random() < .12) tone(900 + rnd(400), .05, 'sine', 0, .03); }
           else if (tool === 'foam') { for (let i = 0; i < 2; i++) { const px2 = x + rnd(44) - 22, py = y + rnd(44) - 22, r = 9 + rnd(14); F.beginPath(); F.arc(px2, py, r, 0, 7); F.fillStyle = 'rgba(255,255,255,.95)'; F.fill(); F.strokeStyle = 'rgba(150,200,222,.9)'; F.lineWidth = 2; F.stroke(); } cells(x, y, 30, g => { g.f = 1; }); if (Math.random() < .15) SND.rub(); }
           else if (tool === 'brush') { let wet = 0; cells(x, y, 34, g => { if (g.f) { wet = 1; g.d = 0; } else g.d = Math.max(.55, g.d - .02); }); GR.forEach(g => { if (g.f && Math.hypot(g.x - x, g.y - y) < 34) er(D, g.x, g.y, 17); }); if (wet && Math.random() < .5) { F.beginPath(); F.arc(x + rnd(50) - 25, y + rnd(50) - 25, 5 + rnd(6), 0, 7); F.fillStyle = 'rgba(255,255,255,.95)'; F.fill(); F.strokeStyle = 'rgba(150,200,222,.9)'; F.stroke(); } if (!wet && Math.random() < .03) a3.say('先擠泡泡，比較好刷！', 1200); if (Math.random() < .2) SND.rub(); }
           else if (tool === 'rinse') { er(F, x, y, 46); cells(x, y, 46, g => { g.f = 0; g.w = 1; }); for (let i = 0; i < 2; i++) { const px2 = x + rnd(70) - 35, py = y + rnd(60) - 30; W.beginPath(); W.ellipse(px2, py, 4, 6, 0, 0, 7); W.fillStyle = 'rgba(143,208,240,.85)'; W.fill(); W.strokeStyle = 'rgba(80,150,190,.8)'; W.lineWidth = 1.4; W.stroke(); } if (Math.random() < .12) SND.water(); }
-          else { er(W, x, y, 42); cells(x, y, 42, g => { if (g.w && !g.d && Math.random() < .05) puff(x + X0, y + Y0, ICN.spark, 1, 30); g.w = 0; }); if (Math.random() < .1) tone(1300 + rnd(500), .08, 'sine', 0, .03); }
+          else { er(W, x, y, 46); cells(x, y, 46, g => { if (g.w && !g.d && Math.random() < .05) puff(x + X0, y + Y0, ICN.spark, 1, 30); g.w = 0; }); if (Math.random() < .1) tone(1300 + rnd(500), .08, 'sine', 0, .03); }
         };
-        drag($('.gpd', J.b), { down(x, y) { cu.innerHTML = $(`.gtl [data-k=${tool}] span`, J.b).innerHTML; cu.classList.add('on'); cu.style.transform = `translate(${x}px,${y}px)`; if (tool === 'ink') { s = []; S1.push(s); } dot(x - X0, y - Y0, 0); }, move(x, y, dx, dy) { cu.style.transform = `translate(${x}px,${y}px)`; const d = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(d / 12)); for (let i = 1; i <= n; i++) dot(x - X0 - dx * (1 - i / n), y - Y0 - dy * (1 - i / n), d / n); }, up() { cu.classList.remove('on'); if (!J.sc.querySelector('.jgo')) J.done('請車主開車', () => fin()); } });
+        drag($('.gpd', J.b), { down(x, y) { active = true; cu.innerHTML = $(`.gtl [data-k=${tool}] span`, J.b).innerHTML; cu.classList.add('on'); cu.style.transform = `translate(${x}px,${y}px)`; if (tool === 'ink') { s = []; S1.push(s); } dot(x - X0, y - Y0, 0); update(); }, move(x, y, dx, dy) { cu.style.transform = `translate(${x}px,${y}px)`; const d = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(d / 12)); for (let i = 1; i <= n; i++) dot(x - X0 - dx * (1 - i / n), y - Y0 - dy * (1 - i / n), d / n); update(); }, up() { active = false; cu.classList.remove('on'); if (touched && !J.sc.querySelector('.jgo')) J.done('請車主開車', () => fin()); } });
         async function fin() {
+          stopSpray(); spray.remove(); gauges.remove(); $('.gpd', J.b).remove();
           const q = { dirt: fr2('d'), foam: fr2('f'), water: fr2('w'), ink }, e = gasEnd(q); J.undone(); J.hint(''); $('.gtl', J.b).remove(); S().works.car = { k: ck, col, dirt: e === 'art' ? 1 : 0, st: e === 'art' ? S1.filter(v => v.length > 1) : [] }; const wc = $('.wcr', J.b), go2 = (kf, ms) => new Promise(r => { wc.animate(kf, { duration: ms / KIT.fast, fill: 'forwards', easing: 'ease-in' }).onfinish = r; }); a2.set({ mood: 'wow', arm: 'up' }); a2.say({ shine: '這是我的車嗎？好亮！', art: '等等！不要洗掉，我好喜歡這個！', foam: '哇，它穿著泡泡外套！', drip: '涼涼的，剛洗好澡！' }[e], 1900); await a2.hop(2); await J.wait(900);
           const F2 = crowdOf(J, 3, [own, 'frog']); if (e === 'shine') { const Q = F2.map((f, i) => actor(J.b, f, i % 2 ? 1090 : -70, 700, 130, { mood: 'ok' })); Q.forEach((n, i) => { n.e.style.zIndex = 900; n.go(340 + i * 170, 716, 900); }); await J.wait(1000); Q.forEach(n => n.set({ arm: 'cheek', mood: 'happy' })); for (let i = 0; i < 4; i++) puff(280 + i * 150, 300, ICN.spark, 3, 60); Q[1].say('我的頭髮有沒有翹起來？', 1700); await J.wait(1700); Q.forEach(n => n.go(n.x < 512 ? -90 : 1110, 716, 700)); await go2([{ transform: 'none' }, { transform: 'translateX(1100px)' }], 1100); }
           else if (e === 'art') { await go2([{ transform: 'none' }, { transform: 'translateX(1100px)' }], 1100); const Q = F2.map((f, i) => actor(J.b, f, 260 + i * 240, 700, 130, { mood: 'wow' })); wc.style.top = '270px'; [523, 659, 784].forEach((f, i) => tone(f, .15, 'triangle', i * .14)); const g = go2([{ transform: 'translateX(-1000px) scale(.8)' }, { transform: 'translateX(1100px) scale(.8)' }], 2800); await J.wait(900); Q.forEach((n, i) => { n.set({ mood: 'happy', arm: 'wave' }); n.hop(3); i === 1 && n.say('是會跑的圖畫！', 1500); }); await g; }
@@ -988,7 +1165,7 @@
       if (ok && !pet && S().board?.d === T.day) S().hurt = 1;
       go('town', { clinicWho: id, who: ok ? id : null, at: 'clinic' });
     },
-    rules: { ORDER, JOB, NK, board, askOf, sosOf, outOf, FOLK, SPOT, ACTS, WEARL, SEEW, GOSSIP, gifts, moveEnd, mvPlan, packEnd, craftEnd, plateTags, plateEnd, winEnd, petEnd, partyEnd, grannyEnd, lostHouses, lostEnd, fireEnd, storeCheck, storeEnd, gasEnd, juiceEnd, street: () => ST }
+    rules: { ORDER, JOB, NK, board, askOf, sosOf, outOf, FOLK, SPOT, ACTS, WEARL, SEEW, GOSSIP, gifts, moveEnd, mvPlan, packEnd, craftEnd, plateTags, plateEnd, winEnd, petEnd, partyEnd, grannyEnd, lostHouses, lostEnd, fireEnd, storeCheck, storeEnd, gasEnd, carChoices, juiceEnd, street: () => ST }
   };
   function intro(sc, a) { startJob(sc, a); }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.tj .tb .home')) cur = null; }, true);      // 按「回小鎮入口」就是不做了

@@ -133,7 +133,7 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   /* 誰會生這種病:小朋友的病給小朋友、上班久坐的給大人;貓頭鷹沒有鼻子和牙齒、青蛙沒有鼻子和耳殼,那幾科就不找牠們 */
   const KIDS = ['bun', 'squirrel', 'frog'], ADULT = ['bear', 'owl', 'granny', 'pigchef', 'pangolin', 'dog', 'cat', 'rabbit'], YOUNG = ['bun', 'squirrel', 'frog', 'rabbit', 'cat', 'dog'], ALL = NPC_IDS.filter(i => i !== 'otter');
   const W = { vaccine: KIDS, pox: KIDS, entero: KIDS, backpain: ADULT, meridian: ADULT, shoulder: ['cat', 'dog', 'rabbit', 'pangolin', 'owl'], neck: ADULT }; 'cold flu strep nervous myopia foodpoi asthma otitis t1d covid concuss'.split(' ').forEach(k => W[k] = YOUNG);
-  const NO_OWL = 'cold flu covid strep pneu asthma rhinitis tooth nosebleed entero cleaner tetanus foodal anaph otitis swimear splinter pox'.split(' '), NO_FROG = 'cold flu covid rhinitis nosebleed otitis swimear tooth myopia'.split(' ');
+  const NO_OWL = 'cold flu covid strep pneu asthma rhinitis tooth nosebleed entero cleaner tetanus foodal anaph otitis swimear splinter pox mouthsore'.split(' '), NO_FROG = 'cold flu covid rhinitis nosebleed otitis swimear tooth myopia'.split(' ');
   const whoFor = id => (W[id] || ALL).filter(n => !(n === 'owl' && has1(NO_OWL, id)) && !(n === 'frog' && has1(NO_FROG, id)));
   // 要由合格的醫師做的事;每次看診提醒一次
   const PRO = 'med antibio shot iv surgery acu cup tuina cast ointment drops spray inhaler stitch tooth'.split(' '), PRO_T = ['這些要由合格的醫師來做，不能自己在家試。', '這是合格的醫師才能做的事，不能自己在家試。', '要記得，這要請合格的醫師來做，不能自己在家試。'];
@@ -198,9 +198,143 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
     $$('.cl-card', sc).forEach((e, i) => tap(e, () => showCards(S().cards.slice(-7).length - Math.min(4, S().cards.length) + i)));
   }
   function book(sc) {      // 病例本:給大人檢查,也讓她自己挑想看的科。不寫看過幾個
-    let cat = CATS[0]; const W2 = win({ t: '病例本', w: 960, h: 680, html: `<div class="cl-tabs">${CATS.map(c => `<button class="bt s w" data-c="${c}">${zh(c)}</button>`).join('')}</div><div class="cl-bl scroll"></div>` });
+    let cat = CATS[0]; const W2 = win({ t: '病例本', w: 960, h: 680, cls: 'cl-casebook', html: `<div class="cl-tabs">${CATS.map(c => `<button class="bt s w" data-c="${c}">${zh(c)}</button>`).join('')}</div><div class="cl-bl scroll"></div><div class="row c cl-surgery-entry">${btn('手術練習室','w',ICN.book)}</div>` });
     const draw = () => { $$('.cl-tabs .bt', W2.el).forEach(b => b.classList.toggle('g', b.dataset.c === cat)); const G = $('.cl-bl', W2.el); G.innerHTML = C.filter(c => c.cat === cat).map(c => `<button class="cl-bi" data-id="${c.id}"><span class="f">${CLA.patient(whoFor(c.id)[0], { id: c.id })}</span><span>${zh(c.n)}</span></button>`).join(''); G.scrollTop = 0; $$('.cl-bi', G).forEach(b => tap(b, () => { SND.pop(); W2.close(); start(sc, newCase({ id: b.dataset.id })); })); };
-    $$('.cl-tabs .bt', W2.el).forEach(b => tap(b, () => { SND.pop(); cat = b.dataset.c; draw(); })); draw();
+    $$('.cl-tabs .bt', W2.el).forEach(b => tap(b, () => { SND.pop(); cat = b.dataset.c; draw(); }));
+    tap($('.cl-surgery-entry button',W2.el),() => { W2.close(); surgeryLab(sc); });
+    draw();
+  }
+  function surgeryLab(sc) {
+    const cases = [
+      ['ear','中耳積水','好一陣子都聽不清楚。醫師檢查後發現耳朵裡積水，安排放入小通氣管。','轉動模型的小管，讓兩條線對齊。','小管讓空氣能進到中耳。','https://www.chop.edu/conditions-diseases/ear-tubes'],
+      ['bone','前臂骨折','跌倒後手臂腫痛。影像顯示骨頭移了位置，醫師評估後需要手術固定。','把移位的骨頭模型拖回虛線，再放上固定片。','固定片幫骨頭保持在對的位置，讓骨頭慢慢長好。','https://www.orthoinfo.org/bodypart/hand-wrist/forearm-fractures-in-children/'],
+      ['stone','卡住的尿路結石','腰側突然很痛。醫師發現一顆結石卡住尿路，安排用內視鏡處理。','在螢幕上移動探照圈，找到三塊結石碎片並點亮。','醫師能用細細的內視鏡看見結石，再把它弄碎或取出。','https://www.niddk.nih.gov/health-information/urologic-diseases/kidney-stones-children/treatment-prevention'],
+      ['eye','斜視','看同一個地方時，兩眼常朝不同方向。眼科醫師評估後，安排眼肌手術。','把兩隻模型眼睛的視線對到同一顆星星，依序試三個位置。','醫師可以調整拉動眼睛的肌肉，幫助雙眼對準。','https://patients.aapos.org/glossary/strabismus-surgery'],
+      ['hernia','腹股溝鼓包','大腿和肚子交界處有個鼓包。醫師發現那裡有個開口，安排手術修補。','把模型上兩側同顏色的扣點連起來。','醫師修補開口，避免肚子裡的組織再從那裡突出來。','https://www.childrenshospital.org/sites/default/files/2022-05/surgery-fact-sheet-inguinal-hernia-girl-english.pdf']
+    ];
+    const w = win({t:'手術練習室',w:940,h:682,cls:'cl-sim',onClose:() => { if(sc.isConnected) book(sc); }});
+    const act = (parent,title,fn,cls = 'w') => tap(el(btn(title,cls),parent),fn);
+    const icon = (k,big = false) => {
+      const pictures = {
+        ear:'<path d="M91 47C93 12 42 13 26 40q-12 18 7 41 8 10 11 24 10 18 25 3 9-11 7-21 1-16 15-40Z" fill="#f1c7a9"/><path d="M41 49q10-22 27-12 13 8-1 24-17 17-17 33" stroke="#a66e62" stroke-width="5"/><ellipse cx="61" cy="69" rx="11" ry="14" fill="#8bbecf"/>',
+        bone:'<path d="M15 41q-3-12 9-12 10 0 13 11l21 13-6 16-23-12q-11 7-17-1-4-7 3-15Zm46 32 8-18 28 15q13-6 18 5 3 7-6 12 2 12-7 13-10 1-13-12Z" fill="#fff7d6"/>',
+        stone:'<path d="M25 45 52 24 89 30 106 61 90 91 52 104 23 76Z" fill="#dba563"/><path d="m52 24 10 36 44 1m-44 0-10 43M25 45l37 15" stroke="#946844"/>',
+        eye:'<path d="M9 62q51-67 102 0-51 61-102 0Z" fill="#fffdf4"/><circle cx="60" cy="60" r="21" fill="#8bd0c2"/><circle cx="60" cy="60" r="10" fill="#406565"/>',
+        hernia:'<path d="M13 25h94v72H13Z" fill="#f5d5ab"/><path d="M24 62h72" stroke="#a78271" stroke-width="4" stroke-dasharray="5 6"/><path d="M38 48v30m22-30v30m22-30v30" stroke="#679a9b" stroke-width="7"/>'
+      };
+      return svg(120,120,pictures[k],big ? 2.2 : 3);
+    };
+    function list() {
+      w.el.innerHTML = `<p>${zh('用模型看看醫師怎麼幫忙。每個病例都有不同的挑戰。')}</p><div class="cl-sim-cases"></div>`;
+      const grid = $('.cl-sim-cases',w.el);
+      cases.forEach(c => {
+        const b = el(`<button data-sim="${c[0]}">${icon(c[0])}<span>${zh(c[1])}</span></button>`,grid);
+        tap(b,() => open(c));
+      });
+    }
+    function open(c) {
+      const [key,title,story,hint,fact,source] = c;
+      w.el.innerHTML = `<div class="cl-sim-heading"><strong>${zh(title)}</strong>${btn('回練習室','w')}</div><p>${zh(story)}</p><p class="cl-sim-note" aria-live="polite">${zh(hint)}</p><div class="cl-sim-board ${key}"></div>`;
+      tap($('.cl-sim-heading button',w.el),list);
+      const board=$('.cl-sim-board',w.el), note=$('.cl-sim-note',w.el);
+      const tell = text => { note.innerHTML=zh(text); };
+      function done() {
+        SND.ok();
+        const buttons = el(`<div class="cl-sim-result"><div>${icon(key)}</div><p>${zh(fact)}</p><a href="${source}" target="_blank" rel="noopener noreferrer">${zh('醫療資料來源')}</a><div class="row c"></div></div>`);
+        board.replaceChildren(buttons); tell('模型練習完成！');
+        act($('.row',buttons),'再玩一次',() => open(c));
+        act($('.row',buttons),'換一個病例',list,'g');
+      }
+      if (key === 'ear') {
+        let angle = 0;
+        board.innerHTML = `<div class="cl-sim-ear">${icon(key,true)}<div class="cl-sim-tube-guide"></div><div class="cl-sim-tube"></div></div><div class="row c"></div>`;
+        const tube = $('.cl-sim-tube',board), row = $('.row',board);
+        function rotate(by) {
+          angle = (angle+by+180)%180; SND.pop();
+          tube.style.transform = `rotate(${angle}deg)`;
+          if (angle === 60) { tell('對齊了！點一下，把小管放進模型。'); tube.classList.add('aligned'); }
+          else { tell(hint); tube.classList.remove('aligned'); }
+          fit.disabled = angle !== 60;
+        }
+        act(row,'向左轉',() => rotate(-30));
+        act(row,'向右轉',() => rotate(30));
+        const fit = act(row,'放入小管',done,'g'); fit.disabled = true;
+      } else if (key === 'bone') {
+        const shape = '<path d="M4 38Q1 20 16 18Q30 17 33 30L181 30L194 42L183 55H33Q27 69 14 64Q3 62 4 49Z" fill="#fff1bc"/>';
+        board.innerHTML=`<div class="cl-bone-fixed">${svg(200,82,shape,3)}</div><div class="cl-bone-ghost"></div><button class="cl-bone-piece" aria-label="移動骨頭模型">${svg(200,82,shape,3)}</button>`;
+        const piece=$('.cl-bone-piece',board), target=$('.cl-bone-ghost',board);
+        let x=0, y=0, locked=false;
+        drag(piece,{
+          down(){return !locked;},
+          move(_x,_y,dx,dy){x+=dx;y+=dy;piece.style.translate=`${x}px ${y}px`;},
+          up(){
+            const A=boxOf(piece), B=boxOf(target);
+            if (Math.hypot(A.x-B.x,A.y-B.y)>48) { x=y=0;piece.style.translate='';return; }
+            locked=true; piece.style.translate='';piece.classList.add('fit'); target.remove();
+            tell('對準了！把固定片放上去。'); SND.ok();
+            act(el('<div class="cl-sim-fix"></div>',board),'放上固定片',done,'g');
+          }
+        });
+      } else if (key === 'stone') {
+        const gems=[[.23,.31],[.56,.67],[.82,.28]];
+        let found=0;
+        const scope=el('<div class="cl-sim-scope"></div>',board);
+        const pieces=gems.map(([x,y],i) => {
+          const b=el(`<button class="cl-sim-stone" aria-label="結石碎片 ${i+1}" style="left:${x*100}%;top:${y*100}%">${icon('stone')}</button>`,board);
+          b.disabled=true;
+          return b;
+        });
+        function scan(x,y) {
+          const b=boxOf(board), dx=x-b.x, dy=y-b.y;
+          scope.style.left=`${dx}px`; scope.style.top=`${dy}px`;
+          pieces.forEach((p,i) => {
+            if(p.classList.contains('found')) return;
+            const [gx,gy]=gems[i];
+            if(Math.hypot(gx*b.w-dx,gy*b.h-dy)<67) { p.disabled=false;p.classList.add('seen'); }
+          });
+        }
+        drag(board,{down(x,y,ev){if(ev.target.closest('button'))return false;scan(x,y);},move:scan});
+        pieces.forEach(p=>tap(p,()=>{
+          if(p.disabled)return;
+          p.disabled=true;p.classList.add('found');SND.pop();found++;
+          if(found===pieces.length)done();else tell(`找到 ${found} / 3 塊，繼續找吧！`);
+        }));
+      } else if (key === 'eye') {
+        const targets=[24,75,49]; let round=0;
+        board.innerHTML=`<div class="cl-eye-target"><i>★</i></div><div class="cl-eye-pair">${[0,1].map(i=>`<label><span>${zh(i?'右眼':'左眼')}</span>${icon('eye')}<input type="range" min="0" max="100" value="${i ? 92 : 8}" aria-label="${i?'右眼':'左眼'}"></label>`).join('')}</div><div class="row c"></div>`;
+        const marker=$('.cl-eye-target i',board), eyes=$$('input',board);
+        function draw() {
+          marker.style.left=targets[round]+'%';
+          eyes.forEach(e=>{ const iris=$$('circle',e.previousElementSibling); iris.forEach(c=>c.setAttribute('cx',40+(+e.value)*.4)); });
+        }
+        eyes.forEach(e=>e.addEventListener('input',draw));
+        act($('.row',board),'確認視線',()=>{
+          if(eyes.some(e=>Math.abs(+e.value-targets[round])>7)) { SND.soft();tell('再調一點，讓兩個滑鈕都對著星星。');return; }
+          round++; if(round===targets.length)done();else { SND.ok();tell(`已對準 ${round} / 3 次。星星換位置了！`);draw(); }
+        },'g');
+        draw();
+      } else {
+        const colors=['#8a4939','#2f7565','#6c58a8','#956324']; let first=null, linked=0;
+        const lines=el('<svg class="cl-sim-thread" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>',board);
+        const pegs=[0,1,2,3,2,0,3,1].map((k,i)=>{
+          const x=20+i%4*20, y=i<4?28:72;
+          const p=el(`<button class="cl-sim-peg" style="left:${x}%;top:${y}%;--peg:${colors[k]}" aria-label="扣點 ${i+1}">${['●','▲','◆','■'][k]}</button>`,board);
+          return {p,k,x,y};
+        });
+        pegs.forEach(peg=>tap(peg.p,()=>{
+          if(peg.p.disabled)return;
+          if(!first) { first=peg;peg.p.classList.add('on');SND.pop();return; }
+          first.p.classList.remove('on');
+          if(first.k===peg.k && first!==peg) {
+            lines.insertAdjacentHTML('beforeend',`<line x1="${first.x}" y1="${first.y}" x2="${peg.x}" y2="${peg.y}" stroke="${colors[peg.k]}" stroke-width="1.2"/>`);
+            peg.p.disabled=first.p.disabled=true; linked++; SND.ok();
+            if(linked===4) { tell('四對都扣好了，看看修補後的樣子。'); act(el('<div class="cl-sim-fix"></div>',board),'完成修補',done,'g'); }
+          } else { SND.soft();tell(hint); }
+          first=null;
+        }));
+      }
+    }
+    list();
   }
   const vetRoom = () => { const v = pick1(CLINIC_VET.filter(x => x.id !== S().lastVet)); S().lastVet = v.id; save(); PAGE.clinic.vet({ id: v.id, sp: v.sp }); };
   async function visitor(sc, b) {      // 看過的病人回來打招呼、拆石膏
@@ -457,8 +591,8 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   };
 
   EX.throat = (A, X) => {
-    A.hint('用手電筒照一照，左邊、右邊、下面都看看。'); const t0 = X.txt, tight = /張不大/.test(t0), s = { red: yes(t0, /紅/), swell: yes(t0, /腫/), holes: yes(t0, /破洞|水泡/), drool: yes(t0, /口水/) }, m = A.pic(CLA.mouth(NPC[X.npc], s), 192, 150, 640, 460); if (tight) m.style.transform = 'scaleY(.45)';
-    const dk = A.pic('', -500, -500, 2000, 2000, 'cl-dark'); dk.style.background = 'radial-gradient(circle,transparent 0,transparent 96px,rgba(40,24,34,.62) 170px)'; const P = tight ? [[410, 380], [610, 380]] : [[418, 372], [606, 372], [512, 470]], sp = A.spots(P, 62, () => SND.pop());
+    A.hint('用手電筒照一照，左邊、右邊、下面都看看。'); const t0 = X.txt, tight = /張不大/.test(t0), sore = X.id === 'mouthsore', s = { red: !sore && yes(t0, /紅/), swell: yes(t0, /腫/), holes: !sore && yes(t0, /破洞|水泡/), drool: yes(t0, /口水/), sore }, m = A.pic(CLA.mouth(NPC[X.npc], s), 192, 150, 640, 460); if (tight) m.style.transform = 'scaleY(.45)';
+    const dk = A.pic('', -500, -500, 2000, 2000, 'cl-dark'); dk.style.background = 'radial-gradient(circle,transparent 0,transparent 96px,rgba(40,24,34,.62) 170px)'; const P = tight ? [[410, 380], [610, 380]] : [[418, 372], sore ? [675,442] : [606, 372], [512, 470]], sp = A.spots(P, 62, () => SND.pop());
     const t = A.tool({ ic: CLA.EXAM.throat[0], x: 800, y: 320, w: 150, h: 150, tip: [-.55, .5], stay: 1, on: (x, y) => { dk.style.transform = `translate(${x - 500}px,${y - 500}px)`; sp.hit(x, y); if (!sp.left()) { A.c = [512, 380]; A.done(); } } }); dk.style.transform = `translate(${t.tip()[0] - 500}px,${t.tip()[1] - 500}px)`; A.next = () => t.to(...sp.rest());
   };
 
@@ -653,7 +787,28 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   const sip = (A, F, p) => { SND.water(); tone(300, .1, 'sine', .15, .1, 200); F.set({ mood: 'happy' }); A.heart(p[0], p[1] - 90); };
 
   TR.rest = (A, X) => {
-    if (X.id === 'myopia') {      // 用眼休息:把書合起來,拉開窗簾看遠遠的地方
+    if (X.id === 'motion') {
+      A.hint('到安全的休息站了，先把書收起來。');
+      const view = '<rect x="4" y="4" width="512" height="312" rx="22" fill="#d8eef4"/><path d="M5 232Q118 86 242 233Q360 74 515 217V315H5Z" fill="#adc99a"/><path d="M5 248Q255 198 515 254V315H5Z" fill="#abaaa1"/><path d="M10 275H510" stroke="#fff3bd" stroke-width="6" stroke-dasharray="25 24"/>';
+      A.pic(svg(520,320,view,5),420,166,520,320);
+      const patient = body(A,X,{w:290,x:240,y:370,p:{mood:'sick'}});
+      const book = A.pic(I.book,160,470,125,112,'hot');
+      const window = A.pic(svg(520,320,'<rect x="4" y="4" width="512" height="312" rx="22" fill="#a8c7d5" opacity=".92"/><path d="M80 42l99 65m62-63 111 71" stroke="#ebf6f6" stroke-width="7"/>',5),420,166,520,320,'hot');
+      let read = true, open = 0;
+      tap(book, () => { if (!read) return; read = false; book.remove(); A.hint('往下拉開車窗，看看遠遠的山。'); SND.pop(); });
+      drag(window,{
+        down: () => !read && !A.over,
+        move(x,y,dx,dy) {
+          open = clamp(open + dy,0,220);
+          window.style.clipPath = `inset(${open/3.2}% 0 0)`;
+          if (open < 210) return;
+          patient.set({mood:'happy'}); A.c = [670,310]; A.done();
+        }
+      });
+      A.next = () => read ? {p:[[220,520]]} : {p:[[680,230],[680,470]]};
+      return;
+    }
+    if (X.id === 'myopia' || X.id === 'dryeye') {      // 用眼休息
       A.hint('先把書合起來。'); A.pic(svg(520, 330, '<rect x="6" y="6" width="508" height="318" rx="14" fill="#cdeefa"/><path d="M6 220 Q120 120 240 200 T514 170 V324 H6Z" fill="#b8dc9c" stroke="none"/><path d="M330 200 L390 110 L450 200Z" fill="#a8c4d8"/><rect x="6" y="6" width="508" height="318" rx="14"/>', 6), 420, 140, 520, 330); const cu = A.pic(svg(520, 330, `<path d="M4 4 H516 V326 H4Z" fill="#f7c8b8"/>${[60, 130, 200, 270, 340, 410, 470].map(x => `<path d="M${x} 6 Q${x + 12} 160 ${x} 322" stroke-width="3"/>`).join('')}`, 6), 420, 140, 520, 330, 'hot'), F = body(A, X, { w: 300, x: 220, y: 330, c: [80, 100] }), bk = A.pic(I.book, 130, 440, 180, 150, 'hot'); let st = 0, d = 0; tap(bk, () => { if (st) return; st = 1; SND.pop(); bk.style.transform = 'scale(.6) rotate(-90deg)'; bk.classList.add('mv'); A.hint('拉開窗簾，讓他看看遠遠的山。'); }); drag(cu, { down: () => st === 1, move: (x, y, dx) => { d = clamp(d + dx, 0, 460); cu.style.transform = `translateX(${d}px) scaleX(${1 - d / 520})`; cu.style.transformOrigin = '100% 50%'; if (d >= 380 && st === 1) { st = 2; cu.style.pointerEvents = 'none'; F.set({ mood: 'happy' }); A.c = [660, 300]; A.done(); } } }); A.next = () => st ? { p: [[450 + d, 300], [900, 300]] } : { p: [[220, 515]] }; return;
     }
     A.hint('幫他蓋好被子。'); A.pic(svg(1000, 420, CLA.bed('#fff')), 12, 250, 1000, 420); const F = body(A, X, { w: 330, x: 215, y: 330 }); F.e.style.clipPath = 'polygon(-40% -40%,140% -40%,140% 54%,-40% 54%)'; F.e.style.transform = 'rotate(-6deg)'; const bl = A.pic('', 610, 350, 700, 300, 'hot'), S = A.swatch([...COL], sw, c => { bl.innerHTML = svg(700, 300, `<path d="M10 40 Q350 -20 690 40 V280 Q350 312 10 280Z" fill="${c}"/><path d="M10 40 Q60 26 100 20 V288 Q50 286 10 280Z" fill="#fff"/>${[180, 300, 420, 540].map((x, i) => decoPic(['star', 'heart', 'flower', 'leaf'][COL.indexOf(c) % 4], '#fff', x, i % 2 ? 200 : 110, 2.6)).join('')}`, 5); }); let d = 0, st = 0; const lp = A.pic(i64('<path d="M14 34 L24 8 H40 L50 34Z" fill="#ffe48a"/><path d="M32 34 V56 M18 58 H46"/>'), 830, 150, 130, 130, 'hot'), dark = A.pic('', 0, 0, 1024, 768); dark.style.cssText += ';background:#2c3a66;opacity:0;pointer-events:none;transition:opacity .8s'; lp.style.zIndex = 3;
@@ -673,7 +828,7 @@ ${[...'咳叫動痛傷腫好刺站流喝破治抽張硬剪指制'].map(c => c + 
   };
 
   // 調整飲食:照下面那句話,選適合的放到盤子上(擺哪裡都可以)
-  const FOOD = { gastro: ['porridge toast small', 'fried chili cake'], gastritis: ['porridge veg small', 'chili sour fried'], gerd: ['small veg', 'huge night'], lactose: ['milk0 fruit', 'milk ice'], gas: ['slow porridge', 'soda'], constip: ['veg fruit bread', 'candy chips'], tooth: ['veg egg warm', 'candy soda cake'], entero: ['pudding ice', 'hot chips chili'], anemia: ['meat bean veg', 'candy soda'], t1d: ['porridge veg egg fruit meat', ''], foodpoi: ['porridge toast', 'fried chili cake'] };
+  const FOOD = { gastro: ['porridge toast small', 'fried chili cake'], gastritis: ['porridge veg small', 'chili sour fried'], gerd: ['small veg', 'huge night'], lactose: ['milk0 fruit', 'milk ice'], gas: ['slow porridge', 'soda'], constip: ['veg fruit bread', 'candy chips'], tooth: ['veg egg warm', 'candy soda cake'], mouthsore: ['porridge pudding egg','sour chips chili'], entero: ['pudding ice', 'hot chips chili'], anemia: ['meat bean veg', 'candy soda'], t1d: ['porridge veg egg fruit meat', ''], foodpoi: ['porridge toast', 'fried chili cake'] };
   const FN = { porridge: '稀飯', toast: '吐司', small: '一小份', fried: '炸雞', chili: '辣椒', cake: '蛋糕', veg: '青菜', sour: '酸酸的', huge: '一大份', night: '宵夜', milk0: '無乳糖牛奶', fruit: '水果', milk: '牛奶', ice: '冰淇淋', slow: '慢慢吃', soda: '汽水', bread: '全穀麵包', candy: '糖果', chips: '洋芋片', egg: '蛋', warm: '開水', pudding: '布丁', hot: '熱湯', meat: '瘦肉', bean: '豆子' };
   TR.food = (A, X) => {
     const D = FOOD[X.id] || ['porridge veg', 'fried'], ok = D[0].split(' '), no = D[1].split(' ').filter(Boolean), need = Math.min(3, ok.length), L = shuf([...ok, ...no]); A.hint(X.id === 't1d' ? '和營養師一起，挑三樣放到盤子上。' : '看下面那句話，挑適合的放到盤子上。'); A.pic(svg(420, 260, '<ellipse cx="210" cy="140" rx="204" ry="112" fill="#fff"/><ellipse cx="210" cy="132" rx="150" ry="76" fill="#f3ead6" stroke-width="3"/>', 5), 560, 390, 420, 260); const F = body(A, X, { w: 300, x: 190, y: 420, c: [80, 80] }); let n = 0;
