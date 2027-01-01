@@ -16,7 +16,7 @@ const INK = '#5b3a24';     // 全彩版線條顏色（深棕）；改這裡，co
 const CLOSE_R = 2;         // 補縫半徑：寬度約 2×CLOSE_R 像素以內的斷線缺口會被補起來
 // 尺寸決定類別：正方形＝動植物（含要小心的生物，背景透明），3:2＝明信片（滿版）
 const SPEC = {
-  square: { w: 1024, h: 1024, regs: [10, 30], transparent: true, name: '動植物' },
+  square: { w: 1024, h: 1024, regs: [1, Infinity], transparent: true, name: '動植物' },
   wide: { w: 1536, h: 1024, regs: [25, 60], transparent: false, name: '明信片' },
 };
 const DIRS = { friend: 'friends', pest: 'pests', postcard: 'postcards' };
@@ -150,9 +150,10 @@ function lineStats(m, w, h, sp) {
   }
   return { big, small, minA, lineW: edge ? (2 * ink) / edge : 0, bgShare: sp.transparent ? bg / (w * h) : null, lab, border };
 }
+const regText = (sp) => (sp.regs[1] === Infinity ? `至少 ${sp.regs[0]}` : `${sp.regs[0]}–${sp.regs[1]}`);
 function lineProblems(st, w, sp) {
   const bad = [], warn = [];
-  if (st.big < sp.regs[0] || st.big > sp.regs[1]) bad.push(`可上色區塊 ${st.big} 個，${sp.name}要 ${sp.regs[0]}–${sp.regs[1]} 個（只算至少約 ${Math.round(0.04 * w)}×${Math.round(0.04 * w)} 像素的格子）`);
+  if (st.big < sp.regs[0] || st.big > sp.regs[1]) bad.push(`可上色區塊 ${st.big} 個，${sp.name}要 ${regText(sp)} 個（只算至少約 ${Math.round(0.04 * w)}×${Math.round(0.04 * w)} 像素的格子）`);
   const lo = 0.004 * w, hi = 0.012 * w;
   if (st.lineW < lo || st.lineW > hi) warn.push(`平均線寬約 ${st.lineW.toFixed(1)} 像素，建議 ${(0.006 * w).toFixed(0)}–${(0.008 * w).toFixed(0)}`);
   if (st.small > st.big) warn.push(`太小、手指點不到的碎塊有 ${st.small} 個，比可上色區塊還多，請合併`);
@@ -174,7 +175,7 @@ function cmdLine(inp, out) {
   }
   writePng(out, img.w, img.h, o, sp.transparent ? 4 : 1);
   console.log(`${out}：${sp.name}線稿，已轉成純黑白${sp.transparent ? '，背景透明' : ''}`);
-  console.log(`  可上色區塊 ${st.big} 個（要 ${sp.regs[0]}–${sp.regs[1]}），碎塊 ${st.small} 個，平均線寬約 ${st.lineW.toFixed(1)} 像素${st.bgShare !== null ? `，背景 ${(st.bgShare * 100).toFixed(0)}%` : ''}`);
+  console.log(`  可上色區塊 ${st.big} 個（要 ${regText(sp)}），碎塊 ${st.small} 個，平均線寬約 ${st.lineW.toFixed(1)} 像素${st.bgShare !== null ? `，背景 ${(st.bgShare * 100).toFixed(0)}%` : ''}`);
   if (added) console.log(`  補了小縫（新增 ${added} 個黑點）${st.big !== before ? `，區塊從 ${before} 個變成 ${st.big} 個` : ''}；請看一下補的地方自然不自然`);
   const { bad, warn } = lineProblems(st, img.w, sp);
   warn.forEach(s => console.log('  ⚠ ' + s));
@@ -322,6 +323,8 @@ function selftest() {
   quiet(() => cmdCompose(f('pline.png'), f('ppaint.png'), f('pcolor.png')));
   const P = readPng(f('pcolor.png'));
   ok(!P.hasAlpha && !readPng(f('pline.png')).hasAlpha && lineStats(inkMask(readPng(f('pline.png'))), 1536, 1024, SPEC.wide).big === 30, '明信片不透明、6×5 格數出 30 區');
+  const few = (big, sp) => lineProblems({ big, small: 0, lineW: 7, bgShare: null }, sp.w, sp).bad.length;
+  ok(!few(1, SPEC.square) && !few(40, SPEC.square) && few(0, SPEC.square) === 1 && few(24, SPEC.wide) === 1 && few(61, SPEC.wide) === 1, '動植物至少 1 區、沒有上限；明信片仍是 25–60');
   console.log('check');
   const root = f('repo');
   ok(quiet(() => cmdCheck('l.csv', root)) === 0, '沒有任何母檔資料夾（乾淨的 clone）就略過，不報錯');

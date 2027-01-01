@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { readPng, inkMask, dilate, regions } from './art_pair.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), INK = '#5b3a24', PAPER = '#fffdf6';
-const KIND = { friends: { w: 360, h: 360, regs: [4, 100] }, postcards: { w: 600, h: 400, regs: [15, 450] } };      // 輸出的座標大小;格子數含小碎塊,只用來抓離譜的
+const KIND = { friends: { w: 360, h: 360, regs: [1, 100] }, postcards: { w: 600, h: 400, regs: [15, 450] } };      // 輸出的座標大小;格子數含小碎塊,只用來抓離譜的
 const MIN = 90;      // 比這個小的格子(像素)手指點不到,不單獨成一格
 
 /** 遮罩的所有邊界圈 [[x,y,x,y…]];外圈順時針(面積正),洞逆時針(面積負) */

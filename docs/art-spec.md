@@ -42,7 +42,7 @@
 - **要小心的生物**：照寫實比例畫，不加大眼睛、腮紅、笑臉，免得小朋友覺得可愛就去碰。也不要畫得可怕。
 - **不要**：平塗色塊、貼紙白邊、漫畫網點、厚重陰影、霓虹色。
 
-> **鐵律（色彩）**：區塊數限制（10–30 區／25–60 區）僅規範黑白線稿的封閉格子數；全彩圖在各區塊內部必須保留真實物種或文物的豐富色彩層次、光澤與自然漸層（例如翠玉白菜從乳白到嫩綠、翠綠的細膩過渡），嚴禁簡化為單色平塗色塊。
+> **鐵律（色彩）**：區塊數要求（動植物至少 1 區、明信片 25–60 區）僅規範黑白線稿的封閉格子數；全彩圖在各區塊內部必須保留真實物種或文物的豐富色彩層次、光澤與自然漸層（例如翠玉白菜從乳白到嫩綠、翠綠的細膩過渡），嚴禁簡化為單色平塗色塊。
 
 ## 3. 最高鐵律：先寫實、後可愛（一眼辨識）
 
@@ -63,7 +63,7 @@
 | 全彩版 | PNG，背景透明（合成工具自動去背） | PNG，滿版不透明 |
 | 著色線圖 | PNG，背景透明，主體裡的格子白底黑線（合成工具自動去背） | PNG，白底黑線 |
 | 構圖 | 單一主體置中，佔畫面寬或高的 80–90%，四周留白；可以有貼身的一小塊地面（例如水筆仔腳下的泥灘），不畫背景場景 | 滿版風景，見下面的保留區 |
-| 線稿區塊數 | 10–30 | 25–60 |
+| 線稿區塊數 | 至少 1（沒有上限，依實際長相） | 25–60 |
 
 > **鐵律（單一完整主體原則）**：朋友（動植物）與要小心的生物一律只畫「單一隻／單一株完整獨立的個體」置中呈現；即使參考照片出現漁獲堆（如三點蟹）、成群動物、植物叢生、人手抓握或雜亂背景，也嚴禁畫出成堆、重疊群體、人手或背景物件。
 
@@ -77,6 +77,7 @@
   - 線寬一致、轉角圓潤，大約是圖寬的 0.6–0.8%：1024 寬約 6–8 像素，1536 寬約 9–12 像素。
   - 每個格子都要封閉，不能有斷線缺口，不然一點就會漏色。
   - 區塊數只算手指點得到的大格子，至少約圖寬 4% 見方（1024 寬約 40×40 像素）。太碎的細節就合併，或改成不封閉的裝飾短線。
+  - 動植物（含要小心的生物）不限區塊數：物種本身沒有分節或斑紋時，不可為了湊區塊數加線，區塊少也算合格。
   - 動植物的線稿：主體外面的背景透明（`line` 指令自動去背），主體裡的格子是白色。生圖時照樣畫在白底上。
 - **全彩版**：線條由合成工具從線稿疊上去，所以和線稿 100% 對齊。合成後不能再用其他軟體修改，檢查會抓到。
 
@@ -95,7 +96,7 @@
    - 出現 ⚠ 要看一下補的地方自不自然。
 
 3. **用線稿上色。** 把「清好的線稿」當輸入圖做圖片編輯，用第 7 節的上色提示詞，同尺寸輸出，存成 `../art_work/<id>_paint.png`。所有線條要留在原位，不要移動、增加或刪除。
-   > **鐵律（色彩）**：區塊數限制（10–30 區／25–60 區）僅規範黑白線稿的封閉格子數；全彩圖在各區塊內部必須保留真實物種或文物的豐富色彩層次、光澤與自然漸層（例如翠玉白菜從乳白到嫩綠、翠綠的細膩過渡），嚴禁簡化為單色平塗色塊。
+   > **鐵律（色彩）**：區塊數要求（動植物至少 1 區、明信片 25–60 區）僅規範黑白線稿的封閉格子數；全彩圖在各區塊內部必須保留真實物種或文物的豐富色彩層次、光澤與自然漸層（例如翠玉白菜從乳白到嫩綠、翠綠的細膩過渡），嚴禁簡化為單色平塗色塊。
 
 4. **合成全彩版。**
    ```
@@ -132,7 +133,7 @@
 **線稿（動植物朋友）**
 
 ```
-Children's colouring-book line art of [英文名或學名], drawn as a cute storybook character in the spirit of the attached eel references, but with real anatomy. It must clearly show these real identifying features: [辨識特徵]. Pure black (#000000) outlines on pure white (#FFFFFF) only: no grey, no shading, no hatching, no texture, no fills. Uniform rounded lines about 7 px thick. Every shape fully closed with no gaps. About 10 to 30 large, finger-sized areas; merge tiny details. Single subject centred (no piles, groups, hands or background objects), filling about 85% of the 1024x1024 frame, plain white background. No text, letters or numbers.
+Children's colouring-book line art of [英文名或學名], drawn as a cute storybook character in the spirit of the attached eel references, but with real anatomy. It must clearly show these real identifying features: [辨識特徵]. Pure black (#000000) outlines on pure white (#FFFFFF) only: no grey, no shading, no hatching, no texture, no fills. Uniform rounded lines about 7 px thick. Every shape fully closed with no gaps. Draw only the divisions the real animal or plant has (body parts, segments, markings); never add lines just to create more areas, few areas are fine. Keep areas large and finger-sized; merge tiny details. Single subject centred (no piles, groups, hands or background objects), filling about 85% of the 1024x1024 frame, plain white background. No text, letters or numbers.
 ```
 
 **要小心的生物**：用上面那段，把 `drawn as a cute storybook character ... but with real anatomy` 換成 `with realistic proportions: no big cute eyes, no blush, no smile, not scary`。
