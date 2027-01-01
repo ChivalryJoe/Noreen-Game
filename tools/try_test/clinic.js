@@ -1,5 +1,5 @@
-// 小鎮診所:56 種病和 6 種動物都從頭走到尾;每一種檢查、治療、獸醫的小動作,另外用真的手指(滑鼠)照 PAGE.clinic.next() 說的做一次
-// 分段:data wait one walk extra text cast mini vet old
+// 小鎮診所:52 種病和 6 種動物都從頭走到尾;每一種檢查、治療、獸醫的小動作,另外用真的手指(滑鼠)照 PAGE.clinic.next() 說的做一次
+// 分段:data wait one walk text cast mini vet old
 module.exports = async (page, ok, H) => {
   const E = H.ev, m = page.mouse, n = sel => page.locator(sel).count(), F = 20, has = sel => page.waitForSelector(sel, { timeout: 6000 }).then(() => true, () => false);
   // 照 next() 做一個手勢
@@ -11,7 +11,7 @@ module.exports = async (page, ok, H) => {
 
   /* 資料 */
   if (run('data')) {
-  const bad = await E(() => { const o = [], C = CLINIC_CASES, ids = C.map(c => c.id); if (C.length !== 56 || new Set(ids).size !== 56) o.push('病例數 ' + C.length); if (CLINIC_VET.length !== 6) o.push('獸醫 ' + CLINIC_VET.length);
+  const bad = await E(() => { const o = [], C = CLINIC_CASES, ids = C.map(c => c.id); if (C.length !== 52 || new Set(ids).size !== 52) o.push('病例數 ' + C.length); if (CLINIC_VET.length !== 6) o.push('獸醫 ' + CLINIC_VET.length);
     const dose = /毫克|公克|毫升|微克|\d\s*(mg|ml|cc|g|顆|錠|匙|單位)|每公斤|普拿疼|阿斯匹|布洛芬|乙醯|安莫西林|盤尼西林|青黴素|紅黴素|類固醇|克流感|瑞樂沙|撲熱|伊普/i;
     for (const c of C) { const t = JSON.stringify({ ...c, src: 0 }); if (dose.test(t)) o.push(c.id + ' 有劑量或藥名 ' + t.match(dose)[0]); if (!(c.src.length >= 2) || c.src.some(s => !/^https:/.test(s.u))) o.push(c.id + ' 來源不到兩個'); if (c.ddx.length !== 2 || c.ddx.some(d => !ids.includes(d[0]) || !d[1])) o.push(c.id + ' 選錯沒有說明'); if (!c.no.length || c.no.some(x => !x[1])) o.push(c.id + ' 不適合的沒有說明'); if (c.tips.some(x => !x[1] && !x[2])) o.push(c.id + ' 叮嚀沒有說明'); if (!c.warn || !c.know) o.push(c.id + ' 沒有就醫提醒'); c.key.concat(Object.keys(c.exam)).forEach(k => { if (!CLN.EX[k] || !CLA.EXAM[k]) o.push(c.id + ' 沒有檢查 ' + k); }); c.treat.forEach(x => { if (!CLN.TR[x[0]] || !CLA.TREAT[x[0]]) o.push(c.id + ' 沒有治療 ' + x[0]); }); c.no.forEach(x => { if (!CLA.TREAT[x[0]]) o.push(c.id + ' 沒有圖 ' + x[0]); }); Object.keys(c.ask).forEach(k => { if (!CLA.ASK[k]) o.push(c.id + ' 沒有問題 ' + k); });
       const w = CLN.whoFor(c.id); if (w.length < 2) o.push(c.id + ' 只有一位居民'); if (/vaccine|pox|entero/.test(c.id) && w.some(i => !['bun', 'squirrel', 'frog'].includes(i))) o.push(c.id + ' 要小朋友'); if (/backpain|meridian|shoulder/.test(c.id) && w.some(i => ['bun', 'squirrel', 'frog'].includes(i))) o.push(c.id + ' 要大人'); }
@@ -23,7 +23,7 @@ module.exports = async (page, ok, H) => {
   /* 候診區 */
   if (run('wait')) {
   await H.open('clinic'); ok(await n('.cl-wait') === 4 && await n('.cl-nur, .cl-eel') > 0, '候診區有四位病人'); await H.look('候診區'); await H.shot('wait'); const q1 = await E(() => T.clinic.q.map(x => x.id).join()); await E(() => { nextDay && PAGE.clinic.day(); go('clinic'); }); await H.wait(100); ok(q1 !== await E(() => T.clinic.q.map(x => x.id).join()), '隔天換一批病人');
-  await H.tap('.cl-book'); ok(await n('.cl-tabs .bt') >= 5, '病例本有分類'); let cnt = 0; for (let i = 0; i < await n('.cl-tabs .bt'); i++) { await H.tap('.cl-tabs .bt', i); cnt += await n('.cl-bi'); await H.look('病例本 ' + i); } ok(cnt === 56, `病例本 ${cnt} 個`); await H.shot('book'); await H.tap('.cl-tabs .bt', 1); await H.tap('.cl-bi', 1); ok(await n('.cl-chart') === 1, '病例本可以直接開始');
+  await H.tap('.cl-book'); ok(await n('.cl-tabs .bt') >= 5, '病例本有分類'); let cnt = 0; for (let i = 0; i < await n('.cl-tabs .bt'); i++) { await H.tap('.cl-tabs .bt', i); cnt += await n('.cl-bi'); await H.look('病例本 ' + i); } ok(cnt === 52, `病例本 ${cnt} 個`); await H.shot('book'); await H.tap('.cl-tabs .bt', 1); await H.tap('.cl-bi', 1); ok(await n('.cl-chart') === 1, '病例本可以直接開始');
   }
 
   /* 看完一位:每一步都用手指,帶著 back 從小鎮來 */
@@ -40,8 +40,8 @@ module.exports = async (page, ok, H) => {
   for (let i = 0; i < 12 && !await n('.cl-go .bt'); i++) { await H.wait(120); if (await n('.cl-bigcard')) { await H.look('卡片'); await H.shot('card'); await H.tap('.wb .row .bt'); } await H.talk(); } await H.look('看完了'); await H.tap('.cl-go .bt'); await H.wait(200); ok(await E(() => KIT.page) === 'town', '看完回到小鎮'); ok(await E(() => T.clinic.seen.scrape === 1), '記得看過');
   }
 
-  /* 56 種病都走一遍(小動作用捷徑) */
-  if (run('walk') || run('extra')) {
+  /* 52 種病都走一遍(小動作用捷徑) */
+  if (run('walk')) {
   const walk = id => E(async id => {
     const nap = t => new Promise(r => setTimeout(r, t)), $1 = s => document.querySelector(s), c = CLINIC_CASES.find(c => c.id === id), log = [], seen = { hosp: 0, warn: 0, no: 0, say: [] }; const clk = e => { const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('click', o)); };
     go('clinic', { id }); const nurse = [];
@@ -50,9 +50,8 @@ module.exports = async (page, ok, H) => {
       const w = $1('.wb .row .bt'); if (w) { if ($1('.cl-warn')) seen.warn = 1; clk(w); continue; } const go1 = $1('.cl-tray .cl-go .bt'); if (go1) { clk(go1); continue; } if (P.step === 'ask') { const b = $1('.cl-q .q:not(.off)'); b && clk(b); } else if (P.step === 'exam') { const k = c.key.find(k => !P.exams.includes(k)), b = k ? $1(`.cl-t .t[data-k=${k}]`) : $1('.cl-ask .bt'); b && clk(b); } else if (P.step === 'judge') { const k = P.names.find(x => x !== id && !P.out.includes(x)) || id, b = $1(`.cl-n .d[data-k=${k}]`); b && clk(b); } else if (P.step === 'treat') { const k = c.no.map(x => x[0]).find(k => !P.bad.includes(k)) || c.treat.map(x => x[0]).find(k => !P.did.includes(k) && ((CLN.NEED[id] || {})[k] || []).every(p => P.did.includes(p))), b = k && $1(`.cl-t .t[data-k=${k}]`); b && clk(b); } else if (P.step === 'tips') { const b = $1('.cl-n.tip .d:not(.off)'); b && clk(b); }
     } return { ok: 0, step: CLN.state() && CLN.state().step, html: document.querySelector('.cl-tray') && document.querySelector('.cl-tray').textContent.slice(0, 60) };
   }, id);
-  const ids = run('walk') ? await E(() => CLINIC_CASES.map(c => c.id)) : ['migraine','motion','mouthsore','dryeye'];
-  for (const id of ids) { const r = await walk(id); ok(r.ok, `${id} 走不完 ${r.step} ${r.html}`); if (!r.ok) continue; const X = await E(id => { const c = CLINIC_CASES.find(c => c.id === id); return { er: !!c.er, h: !!CLN.HOSP[id] }; }, id); ok(r.warn, id + ' 有就醫提醒'); if (X.er || X.h) ok(r.hosp, id + ' 送到醫院'); if (!H.zy) ok(r.nurse.some(s => s.includes('這是遊戲，身體不舒服要告訴大人喔')), id + ' 最後的提醒'); }
-  ok(await E(ids => ids.every(id => T.clinic.seen[id]),ids), '看診進度有存檔'); ok(await E(() => T.clinic.cards.length > 0 && T.clinic.cards.length <= 12 && T.clinic.back.length <= 4 && JSON.stringify(T.clinic).length < 20000), '卡片和回診記在存檔裡');
+  for (const id of await E(() => CLINIC_CASES.map(c => c.id))) { const r = await walk(id); ok(r.ok, `${id} 走不完 ${r.step} ${r.html}`); if (!r.ok) continue; const X = await E(id => { const c = CLINIC_CASES.find(c => c.id === id); return { er: !!c.er, h: !!CLN.HOSP[id] }; }, id); ok(r.warn, id + ' 有就醫提醒'); if (X.er || X.h) ok(r.hosp, id + ' 送到醫院'); if (!H.zy) ok(r.nurse.some(s => s.includes('這是遊戲，身體不舒服要告訴大人喔')), id + ' 最後的提醒'); }
+  ok(await E(() => Object.keys(T.clinic.seen).length) === 52, '52 種都看過'); ok(await E(() => T.clinic.cards.length > 0 && T.clinic.cards.length <= 12 && T.clinic.back.length <= 4 && JSON.stringify(T.clinic).length < 20000), '卡片和回診記在存檔裡');
   }
 
   /* 最長的字也放得下 */

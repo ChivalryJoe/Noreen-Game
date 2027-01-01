@@ -10,9 +10,6 @@ let html = rd(path.join(dir, 'index.html')).toString()
 html = html.replace(/<link rel="icon"[^>]*>\n?/, '').replace(/<link rel="stylesheet" href="([^"?]+)[^"]*">/g, (m, f) => `<style>\n${rd(path.join(dir, f)).toString().replace(/url\("([^")]+)"\)/g, (m, u) => u.startsWith('data:') ? m : `url("${uri(path.join(dir, u))}")`)}\n</style>`);
 html = html.replace(/<script src="([^"?]+)[^"]*"><\/script>/g, (m, f) => `<script>\n${rd(path.join(dir, f)).toString().replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}\n</script>`);
 const img = Object.fromEntries(fs.readdirSync(path.join(dir, 'img')).filter(f => /\.(webp|png)$/.test(f)).map(f => [f.replace(/\.\w+$/, ''), uri(path.join(dir, 'img', f))]));
-for (const id of ['rabbit', 'otter', 'blackBear', 'pangolin', 'owl', 'leopardCat', 'goat', 'treeFrog', 'dogGolden']) {
-  img[id] = uri(path.join(root, 'img', 'friends', id + '.webp'));
-}
 const slot = '/* TRY_PACK_IMAGES */';
 if (!html.includes(slot)) throw new Error('找不到內嵌圖片的位置');
 html = html.replace(slot, () => `Object.assign(TRY_IMG, ${JSON.stringify(img)});`);

@@ -177,40 +177,6 @@ const NPC = {
   squirrel: { n: '栗栗', sp: '松鼠', fur: '#b8703c', in: '#f7dcb8', cl: '#a8cc70' }, frog: { n: '跳跳', sp: '青蛙', fur: '#8cc06a', in: '#e8f3c8', cl: '#f29a94' }, dog: { n: '旺旺', sp: '小狗', fur: '#e8c08a', in: '#fff3dc', cl: '#6fa8c8' }
 };
 const NPC_IDS = Object.keys(NPC);
-// 日常服裝共用配色。全彩動物圖示沿用原圖，服裝出現在可動的居民身上。
-const NPC_TAILOR = {
-  rabbit: ['bibs','#648e75','#f6d88f'], otter: ['coat','#87aabd','#eaf3ed'],
-  bear: ['vest','#737963','#e9c583'], pangolin: ['bibs','#917257','#e6bd7b'],
-  owl: ['knit','#746789','#f2d4a3'], cat: ['coat','#637f9d','#f1cf7c'],
-  granny: ['knit','#9c6e85','#f3d5c1'], bun: ['bibs','#b77964','#fcce8b'],
-  pigchef: ['apron','#986551','#fff0d7'], squirrel: ['apron','#70824d','#ebd6a1'],
-  frog: ['bibs','#5c898d','#f4d47a'], dog: ['vest','#617685','#c8ddb6']
-};
-function npcClothes(id) {
-  const [style,dark,light] = NPC_TAILOR[id];
-  const seam = 'stroke-width="1.5"';
-  const pocket = '<path d="M67 162H93V176Q80 184 67 176Z"/><path d="M70 166H90"/>';
-  if (style === 'bibs' || style === 'apron') {
-    const apron = style === 'apron';
-    return `<path d="M54 124l8-3 8 25h20l8-25 8 3-7 26 8 36Q80 200 53 186l8-36Z" fill="${apron ? light : dark}" ${seam}/><g fill="${apron ? dark : light}" ${seam}><circle cx="66" cy="148" r="3"/><circle cx="94" cy="148" r="3"/></g><g ${seam}>${pocket}</g>`;
-  }
-  if (style === 'coat' || style === 'vest') {
-    const split = id === 'bear' ? '<path d="M61 126l19 21 19-21" stroke="#fff7e3" stroke-width="5"/>' : `<path d="M55 125l25 22 25-22-11-4-14 12-14-12Z" fill="${light}"/>`;
-    return `<g ${seam}><path d="M52 126Q61 121 67 125L80 147 92 125Q103 121 108 126L112 190Q80 200 48 190Z" fill="${dark}"/>${split}<path d="M80 147V191 M53 169H65 M94 169h13"/><circle cx="85" cy="158" r="2" fill="${light}"/><circle cx="85" cy="175" r="2" fill="${light}"/></g>`;
-  }
-  return `<g ${seam}><path d="M47 133Q80 154 113 133L117 147Q80 168 43 147Z" fill="${dark}"/><path d="M45 177Q80 187 115 177" stroke="${dark}" stroke-width="6"/><path d="m56 145 8-5 8 8 8-5 8 5 8-8 8 5" stroke="${light}" stroke-width="3"/></g>`;
-}
-const NPC_PAINT = {
-  rabbit: 'rabbit', otter: 'otter', bear: 'blackBear', pangolin: 'pangolin',
-  owl: 'owl', cat: 'leopardCat', granny: 'goat', bun: 'resident_bun',
-  pigchef: 'resident_pigchef', squirrel: 'resident_squirrel', frog: 'treeFrog', dog: 'dogGolden'
-};
-function npcPortrait(id) {
-  const image = NPC_PAINT[id];
-  const src = TRY_IMG[image] || (image.startsWith('resident_') ? `img/${image}.webp` : `../img/friends/${image}.webp`);
-  const size = id === 'bun' ? 138 : 160;
-  return svg(160, 220, `<image class="resident-paint" href="${src}" x="${(160 - size) / 2}" y="${206 - size}" width="${size}" height="${size}"/>`, 0);
-}
 const EARS = {
   rabbit: c => `<path d="M58 40 Q38 -14 52 -18 Q68 -14 72 34Z" fill="${c.fur}"/><path d="M59 26 Q50 -4 54 -8 Q62 -4 66 26Z" fill="#f2b0a8" stroke="none"/><path d="M102 40 Q122 -14 108 -18 Q92 -14 88 34Z" fill="${c.fur}"/><path d="M101 26 Q110 -4 106 -8 Q98 -4 94 26Z" fill="#f2b0a8" stroke="none"/>`,
   round: c => `<circle cx="42" cy="38" r="15" fill="${c.fur}"/><circle cx="42" cy="38" r="7" fill="${c.in}" stroke="none"/><circle cx="118" cy="38" r="15" fill="${c.fur}"/><circle cx="118" cy="38" r="7" fill="${c.in}" stroke="none"/>`,
@@ -225,30 +191,8 @@ const MARK = {
   pangolin: '<path d="M38 50 Q80 8 122 50 Q104 40 80 41 Q56 40 38 50Z" fill="#8a6a40"/><path d="M52 40 Q58 48 66 38 Q74 46 80 34 Q86 46 94 38 Q102 48 108 40" stroke-width="2"/>', owl: '<ellipse cx="60" cy="74" rx="21" ry="22" fill="#f3e3c4" stroke="none"/><ellipse cx="100" cy="74" rx="21" ry="22" fill="#f3e3c4" stroke="none"/>',
   squirrel: '<ellipse cx="80" cy="92" rx="24" ry="16" fill="#f7dcb8" stroke="none"/>', dog: '<path d="M62 32 Q80 60 98 32 Q90 27 80 27 Q70 27 62 32Z" fill="#fff3dc" stroke="none"/><ellipse cx="80" cy="92" rx="22" ry="15" fill="#fff3dc" stroke="none"/>', granny: '<path d="M68 112 Q80 140 92 112Z" fill="#fffaf0"/>'
 };
-const TAIL = {
-  squirrel: '<path d="M108 192Q129 176 120 153Q111 115 137 100Q160 88 164 119Q164 135 152 142Q163 181 119 200Z" fill="#b8703c"/><path d="M126 176q25-35 11-61m-9 75q25-16 24-36" stroke="#8d593e" stroke-width="2"/>',
-  cat: '<path d="M116 192 Q148 190 144 152" stroke-width="13"/><path d="M116 192 Q148 190 144 152" stroke="#d0a468" stroke-width="8"/><path d="M145 152v6m-1 7-7-1m6 12-8-2" stroke-width="3"/>',
-  otter: '<path d="M108 182Q142 196 158 172Q154 201 116 210Z" fill="#8a6448"/>',
-  pangolin: '<path d="M107 169Q138 175 159 205Q133 214 105 201Z" fill="#b8905c"/><path d="M131 179q-6 8-3 24m11-17q-3 8 1 17m5-10q0 8 3 11" stroke="#886841" stroke-width="2"/>',
-  pigchef: '<path d="M110 181q31 4 37-15q2-10-6-9q-8 1-4 11q6 9 15 1" stroke="#c27d70" stroke-width="5"/>',
-  dog: '<path d="M116 178 Q138 168 134 150" stroke-width="12"/><path d="M116 178 Q138 168 134 150" stroke="#e8c08a" stroke-width="7"/>'
-};
+const TAIL = { squirrel: '<path d="M118 196 Q160 190 148 140 Q138 112 122 128 Q140 146 114 176Z" fill="#b8703c"/>', cat: '<path d="M116 192 Q148 190 144 152" stroke-width="13"/><path d="M116 192 Q148 190 144 152" stroke="#d0a468" stroke-width="8"/>', otter: '<path d="M112 186 Q142 200 150 178 Q146 204 118 206Z" fill="#8a6448"/>', pangolin: '<path d="M112 178 Q146 176 156 206 Q130 214 108 204Z" fill="#8a6a40"/>', dog: '<path d="M116 178 Q138 168 134 150" stroke-width="12"/><path d="M116 178 Q138 168 134 150" stroke="#e8c08a" stroke-width="7"/>' };
 const NOSE = { pigchef: '<ellipse cx="80" cy="84" rx="13" ry="9" fill="#f29a94"/><path d="M76 82 v4 M84 82 v4"/>', owl: '<path d="M73 80 L87 80 L80 92Z" fill="#f0b040"/>', frog: '' };
-// 這些輪廓與花紋避開表情和裝飾的位置，診所仍可疊上疹子、口罩和繃帶。
-const NPC_HEAD = {
-  rabbit: 'M80 27C111 26 124 47 123 72Q123 96 97 113Q80 124 63 113Q37 96 37 72C36 47 49 26 80 27Z',
-  pangolin: 'M80 26Q122 27 126 63Q129 84 99 101L85 114Q80 120 75 114L61 101Q31 84 34 63Q38 27 80 26Z',
-  frog: 'M80 42Q109 42 129 56Q149 72 132 93Q115 111 80 109Q45 111 28 93Q11 72 31 56Q51 42 80 42Z',
-  granny: 'M80 27Q123 28 122 60Q120 96 92 112Q80 123 68 112Q40 96 38 60Q37 28 80 27Z'
-};
-const NPC_FACE_DETAIL = {
-  rabbit:'<path d="M63 92 44 86m19 10-19 2m53-6 19-6m-19 10 19 2" stroke="#8a6d58" stroke-width="1.4"/>',
-  bun:'<path d="M63 92 44 86m19 10-19 2m53-6 19-6m-19 10 19 2" stroke="#9d8271" stroke-width="1.4"/>',
-  otter:'<g fill="#9d7558" stroke="none"><circle cx="54" cy="91" r="2"/><circle cx="61" cy="94" r="2"/><circle cx="106" cy="91" r="2"/><circle cx="99" cy="94" r="2"/></g><path d="M58 94 42 91m17 7-15 5m58-9 16-3m-17 7 15 5" stroke="#966e52" stroke-width="1.6"/>',
-  cat:'<g fill="#735137" stroke="none"><ellipse cx="47" cy="51" rx="4" ry="6"/><ellipse cx="113" cy="51" rx="4" ry="6"/><ellipse cx="61" cy="39" rx="4" ry="5"/><ellipse cx="99" cy="39" rx="4" ry="5"/><circle cx="41" cy="63" r="3"/><circle cx="119" cy="63" r="3"/></g>',
-  owl:'<path d="M38 48l6 4m-10 7 6 4m82-15-6 4m10 7-6 4m-64 37 5 4 5-4m28 0 5 4 5-4" stroke="#77593d" stroke-width="2"/>',
-  frog:'<path d="M32 79q13 15 30 17m66-17q-13 15-30 17" stroke="#d8edb0" stroke-width="4"/><circle cx="73" cy="67" r="1.5" fill="#588447"/><circle cx="87" cy="67" r="1.5" fill="#588447"/>'
-};
 /* 居民。o = { mood:'ok|happy|sad|sick|pain|sleep|wow', wear:{head,neck}, arm:'down|up|wave|belly|cheek|hold', spot:'rash|pox' 身上的疹子, hot:1 臉紅發燒, ov 最上層再蓋的 SVG, cl 衣服顏色, nobody 只要頭 } */
 function npc(id, o = {}) {
   const c = NPC[id], md = o.mood || 'ok', cl = o.cl || c.cl, w = o.wear || {}, fy = id === 'frog' ? 34 : 70, ex = id === 'frog' ? 26 : 20;
@@ -260,26 +204,12 @@ function npc(id, o = {}) {
   const A = { down: [[34, 158], [126, 158]], up: [[26, 104], [134, 104]], wave: [[34, 158], [136, 100]], belly: [[66, 162], [94, 162]], cheek: [[34, 158], [122, 98]], hold: [[58, 148], [102, 148]] }[o.arm || 'down'];
   const arm = (x0, [x, y]) => `<path d="M${x0} 130 Q${(x0 + x) / 2 + (x0 < 80 ? -8 : 8)} ${(130 + y) / 2 + 4} ${x} ${y}" stroke-width="21"/><path d="M${x0} 130 Q${(x0 + x) / 2 + (x0 < 80 ? -8 : 8)} ${(130 + y) / 2 + 4} ${x} ${y}" stroke="${cl}" stroke-width="16"/><circle cx="${x}" cy="${y}" r="9" fill="${c.fur}"/>`;
   const arms = arm(50, A[0]) + arm(110, A[1]);
-  const body = `${TAIL[id] || ''}<ellipse cx="62" cy="204" rx="16" ry="9" fill="${c.fur}"/><ellipse cx="98" cy="204" rx="16" ry="9" fill="${c.fur}"/><path d="M50 122 Q80 108 110 122 Q124 160 116 196 Q80 206 44 196 Q36 160 50 122Z" fill="${cl}"/>${o.cl ? '' : npcClothes(id)}`;
-  const hatY = id === 'frog' ? 17 : 34, face = `${EARS[EAR_OF[id]](c)}<path d="${NPC_HEAD[id] || 'M80 26 Q132 26 131 74 Q128 118 80 118 Q32 118 29 74 Q28 26 80 26Z'}" fill="${c.fur}"/>${MARK[id] || ''}${NPC_FACE_DETAIL[id] || ''}${spot}${cheek}${eye(-1)}${eye(1)}${nose}${mouth}${id === 'granny' ? '<g stroke-width="2.5"><circle cx="60" cy="70" r="13"/><circle cx="100" cy="70" r="13"/><path d="M73 70 h14"/></g>' : ''}`;
+  const body = `${TAIL[id] || ''}<ellipse cx="62" cy="204" rx="16" ry="9" fill="${c.fur}"/><ellipse cx="98" cy="204" rx="16" ry="9" fill="${c.fur}"/><path d="M50 122 Q80 108 110 122 Q124 160 116 196 Q80 206 44 196 Q36 160 50 122Z" fill="${cl}"/>${id === 'bear' ? '<path d="M62 124 L80 146 L98 124" stroke="#fffaf0" stroke-width="7"/>' : ''}${id === 'pigchef' ? '<path d="M58 134 H102 V190 Q80 196 58 190Z" fill="#fff" stroke-width="2"/><path d="M60 168 H100" stroke-width="2"/>' : ''}${id === 'granny' ? '<path d="M46 128 Q80 160 114 128 L118 150 Q80 178 42 150Z" fill="#e8d0e0"/>' : ''}`;
+  const hatY = id === 'frog' ? 17 : 34, face = `${EARS[EAR_OF[id]](c)}<path d="M80 26 Q132 26 131 74 Q128 118 80 118 Q32 118 29 74 Q28 26 80 26Z" fill="${c.fur}"/>${MARK[id] || ''}${spot}${cheek}${eye(-1)}${eye(1)}${nose}${mouth}${id === 'granny' ? '<g stroke-width="2.5"><circle cx="60" cy="70" r="13"/><circle cx="100" cy="70" r="13"/><path d="M73 70 h14"/></g>' : ''}`;
   const g = c.kid ? 'transform="translate(20 53) scale(.76)"' : '';
-  const fur = aid(), cloth = aid();
-  const wash = (name, color, light, shade) => `<radialGradient id="${name}" cx="38%" cy="28%" r="76%"><stop stop-color="${light}"/><stop offset=".54" stop-color="${color}"/><stop offset="1" stop-color="${shade}"/></radialGradient>`;
-  const texture = (color, amt) => {
-    const n = parseInt(color.slice(1), 16);
-    return `rgb(${[16, 8, 0].map(bit => {
-      const base = n >> bit & 255;
-      return Math.round(base + ((amt > 0 ? 255 : 60) - base) * Math.abs(amt));
-    }).join(',')})`;
-  };
-  const paint = part => part.replaceAll(`fill="${c.fur}"`, `fill="url(#${fur})"`).replaceAll(`fill="${cl}"`, `fill="url(#${cloth})"`);
-  return `<svg viewBox="0 0 160 220" width="100%" height="100%" style="display:block;overflow:visible"><defs>${wash(fur, c.fur, texture(c.fur, .25), texture(c.fur, -.3))}${wash(cloth, cl, texture(cl, .35), texture(cl, -.23))}</defs><g fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" ${g}>${o.nobody ? '' : `<ellipse cx="80" cy="212" rx="48" ry="7" fill="#33401a" opacity=".16" stroke="none"/>${paint(body)}${o.arm && /belly|hold|cheek|up/.test(o.arm) ? '' : paint(arms)}`}${paint(face)}${o.nobody ? '' : `${w.neck ? `<g transform="translate(80 121) scale(1.1)">${craftWear(w.neck)}</g>` : ''}${o.arm && /belly|hold|cheek|up/.test(o.arm) ? paint(arms) : ''}`}${w.head ? `<g transform="translate(80 ${hatY}) scale(1.35)">${craftWear(w.head)}</g>` : ''}${o.ov || ''}</g></svg>`;
+  return `<svg viewBox="0 0 160 220" width="100%" height="100%" style="display:block;overflow:visible"><g fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" ${g}>${o.nobody ? '' : `<ellipse cx="80" cy="212" rx="48" ry="7" fill="#33401a" opacity=".16" stroke="none"/>${body}${o.arm && /belly|hold|cheek|up/.test(o.arm) ? '' : arms}`}${face}${o.nobody ? '' : `${w.neck ? `<g transform="translate(80 121) scale(1.1)">${craftWear(w.neck)}</g>` : ''}${o.arm && /belly|hold|cheek|up/.test(o.arm) ? arms : ''}`}${w.head ? `<g transform="translate(80 ${hatY}) scale(1.35)">${craftWear(w.head)}</g>` : ''}${o.ov || ''}</g></svg>`;
 }
-const who = (id, mood) => {
-  const wear = T && T.wear[id];
-  return { n: NPC[id].n, pic: mood && !['ok', 'happy'].includes(mood) || wear?.head || wear?.neck
-    ? npc(id, { mood, wear }) : npcPortrait(id) };
-};
+const who = (id, mood) => ({ n: NPC[id].n, pic: npc(id, { mood, wear: T && T.wear[id] }) });      // 給 talk() 用
 
 /* ---------- 花園鰻(img/eels 縮小的圖,200×360) ---------- */
 const TRY_IMG = {};      // 打包成單一檔案時,把圖放在這裡(tools/try_pack.js)

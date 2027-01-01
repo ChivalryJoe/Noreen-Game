@@ -82,15 +82,3 @@
 .pg-town .jtb,.tnw .jtb{position:absolute;left:432px;top:300px;width:160px;height:200px;z-index:4}.pg-town .jnm,.tnw .jnm{position:absolute;left:512px;top:240px;transform:translateX(-50%);background:#fffdf4;border:3px solid var(--line);border-radius:16px;padding:3px 20px;font-size:28px;font-weight:700;white-space:nowrap}.pg-town.tj-juice.tjb2 .jgo{top:auto;bottom:24px}
 .pg-town .jf b,.tnw .jf b{font-size:21px;white-space:nowrap}.pg-town .jf b:has(.zy),.tnw .jf b:has(.zy){font-size:18px}
 .pg-town.tj-groom .gtl{left:44%}/* 開注音時按鈕變寬,工具往左讓開「完成造型」 */
-.pg-town .wash-gauges{position:absolute;top:157px;left:252px;width:520px;display:flex;justify-content:space-around;gap:16px;padding:10px 16px;background:#fff8e9;border:2px solid #b9a488;border-radius:20px;z-index:6}
-.wash-gauges label{display:grid;gap:4px;text-align:center;font-size:19px;font-weight:700}
-.wash-gauges progress{width:128px;height:15px;accent-color:#659886}
-.wash-gauges label:nth-child(2) progress{accent-color:#8c76b1}
-.wash-gauges label:nth-child(3) progress{accent-color:#589ec4}
-.pg-town .wash-spray{position:absolute;top:243px;left:148px;width:740px;height:360px;z-index:7;pointer-events:none}
-.wash-prep-art,.wash-prep-pad{position:absolute;left:202px;top:248px;width:620px;height:300px}
-.wash-prep-pad{z-index:8;cursor:crosshair}
-.wash-prep-pad i{position:absolute;translate:-50% -50%;border:3px dashed #fff2a9;border-radius:50%;box-shadow:0 0 0 2px #77533388;background:radial-gradient(ellipse,#8e562f 0 29%,#a16a3f 33% 49%,#dfb47777 54%,transparent 64%);opacity:var(--left,1);pointer-events:none}
-.wash-prep-pad i.clean{opacity:0;transition:opacity .25s}
-.wash-prep-tool{position:absolute;top:157px;left:300px;width:424px;display:flex;justify-content:center;align-items:center;gap:14px;padding:10px;background:#fff5df;border:2px solid #bb9c72;border-radius:18px;font-size:22px}
-.wash-prep-tool progress{width:120px;accent-color:#4f9682}

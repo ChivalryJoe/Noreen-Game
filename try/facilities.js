@@ -25,7 +25,7 @@ const TownFacilities = (() => {
   }
 
   function directory(key) {
-    const {JIC} = TOWNART, {JOB,carChoices} = PAGE.town.rules;
+    const {JIC} = TOWNART, {JOB} = PAGE.town.rules;
     const activity = id => [id,JOB[id].n,JIC[id],() => go('town',{job:id,from:'book'})];
     const last = T.town.works.florist;
     const flowers = Array.isArray(last?.stems) && last.stems.length === 3 &&
@@ -33,18 +33,7 @@ const TownFacilities = (() => {
     const list = key === 'shop' ? [
       ['supplies','雜貨舖',JIC.granny,supplies], activity('store'), ['florist','花店',flowers,florist],
       activity('plate'), activity('craft'), activity('window'),
-      ['station','車站寄包裹',train(),station], activity('pack'),
-      ['gas',JOB.gas.n,JIC.gas,async () => {
-        const n = await choose('今天想幫什麼忙？', [
-          {pic:JIC.gas,t:'加油和洗車'}, {pic:ICN.drop,t:'直接洗車'}
-        ]);
-        if (n < 0) return;
-        const picker = win({t:'今天洗哪一台？',w:880,h:650,cls:'tf-vehicles',html:'<div class="tf-vehicle-grid"></div>'});
-        for (const {id,t,pic} of carChoices()) {
-          const b=el(`<button data-vehicle="${id}">${pic}<span>${zh(t)}</span></button>`,$('.tf-vehicle-grid',picker.el));
-          tap(b,() => { picker.close(); go('town',{job:'gas',from:'book',car:id,washOnly:n === 1}); });
-        }
-      }]
+      ['station','車站寄包裹',train(),station], activity('pack'), activity('gas')
     ] : [
       activity('juice'), ['quality','檢查果醬',ITEM.berry.ic,quality],
       ['dye','毛線工坊染色',ITEM.wool.ic,() => CRAFT.open({type:'bandana'})],
@@ -179,7 +168,7 @@ const TownFacilities = (() => {
     function draw(){
       body.replaceChildren();
       if(step===rounds.length){
-        el('<p>'+zh('展示櫃整理好了！')+'</p>',body);
+        el('<p>'+zh(key==='cafe'?'這桌點心準備好了！':'展示櫃整理好了！')+'</p>',body);
         tap(el(btn('再做一次','w'),body),()=>{step=0;draw();});
         return;
       }
@@ -197,143 +186,11 @@ const TownFacilities = (() => {
     }
     draw();
   }
-  function cafe() {
-    const recipes = [
-      ['野莓牛奶', '牛奶加上三顆野莓，放在你喜歡的位置。', 'milk', 'berry', 3],
-      ['蘋果可可', '倒入可可，再放兩片蘋果。', 'cocoa', 'apple', 2],
-      ['雙色奶泡', '牛奶和可可都倒一些，再用奶泡畫圖。', 'mix', 'foam', 1]
-    ];
-    const tools = [
-      ['milk', '牛奶', ITEM.milk.ic, '#fff2cf'], ['cocoa', '可可', svg(56,56,'<path d="M9 23H47L42 48H14Z" fill="#c18a67"/><ellipse cx="28" cy="23" rx="19" ry="7" fill="#8e4e32"/><path d="M23 13q-6-5 1-10m8 10q-6-5 1-10" stroke="#ab7859"/>'), '#8e4e32'],
-      ['foam', '奶泡', ICN.drop, '#fffcef'], ['berry', '野莓', ITEM.berry.ic, '#b63f6d'],
-      ['apple', '蘋果', ITEM.apple.ic, '#df795f'], ['stir', '攪拌', ICN.spark, '#ad7958']
-    ];
-    const w = win({t:name('cafe'), w:952, h:690, cls:'tf-cafe', onClose:() => stop()});
-    w.el.innerHTML = `<div class="tf-cafe-game"><aside><div class="tf-cafe-host">${TownResidents.portrait('pigchef')}</div>
-      <label><span>${zh('今天想做哪一杯？')}</span><select aria-label="選擇飲品">${recipes.map(([n],i)=>`<option value="${i}">${n}</option>`).join('')}<option value="3">自由調飲</option></select></label>
-      <p class="tf-cafe-order"></p><p class="tf-cafe-level" aria-live="polite"></p></aside>
-      <div class="tf-cafe-work"><canvas width="400" height="340" aria-label="飲品工作台"></canvas>
-      <div class="tf-cafe-tools">${tools.map(([k,n,ic])=>`<button data-tool="${k}" aria-pressed="false">${ic}<span>${zh(n)}</span></button>`).join('')}</div>
-      <p class="tf-cafe-note" aria-live="polite"></p>
-      <div class="row c">${btn('倒掉重做','w tf-empty')}${btn('送給客人','g tf-serve')}</div></div></div>`;
-    const canvas = $('canvas',w.el), ctx = canvas.getContext('2d'), note = $('.tf-cafe-note',w.el);
-    const level = $('.tf-cafe-level',w.el), order = $('.tf-cafe-order',w.el), menu = $('select',w.el);
-    let dots = [], milk = 0, cocoa = 0, tool = 'milk', held, served = false, stirred = 0, sound = 0;
-    const center = [200,168], inside = (x,y) => Math.hypot(x-center[0],y-center[1]) < 125;
-    const liquid = () => milk + cocoa;
-    const message = text => { note.innerHTML = zh(text); };
-    function reset() {
-      dots = []; milk = cocoa = stirred = sound = 0; served = false; held = null;
-      $('.tf-serve span',w.el).innerHTML = zh('送給客人');
-      level.innerHTML = zh('杯子還是空的。'); order.innerHTML = zh(recipes[+menu.value]?.[1] || '試試不同配方，畫出自己的圖案。');
-      select('milk');
-    }
-    function select(k) {
-      tool = k;
-      for (const b of $$('[data-tool]',w.el)) b.setAttribute('aria-pressed',String(b.dataset.tool === k));
-      message(k === 'stir' ? '在杯裡繞圈，看看顏色怎麼變。' : k === 'milk' || k === 'cocoa'
-        ? '按住杯裡倒入飲品，放開就會停。' : k === 'foam' ? '用手指在杯裡畫奶泡。' : '在杯裡點一下，放一份水果。');
-    }
-    function add(k,x,y) {
-      if (!inside(x,y)) return;
-      if (k === 'milk' || k === 'cocoa') {
-        if (liquid() >= 100) return;
-        if (k === 'milk') milk++; else cocoa++;
-        if (liquid() % 5 === 0 || liquid() === 1) level.innerHTML = zh(`杯中分量 ${liquid()}%`);
-        if (liquid() % 7 === 1) SND.water();
-      } else if (liquid() < 8) {
-        message('先倒一點飲品，再加奶泡或水果。'); return;
-      }
-      dots.push({k,x,y,age:0,r:k === 'milk' || k === 'cocoa' ? 7 + Math.random()*7 : 9 + Math.random()*4});
-      if (dots.length > 420) {
-        const old = dots.findIndex(d => d.k === 'milk' || d.k === 'cocoa' || d.k === 'foam');
-        dots.splice(old < 0 ? 0 : old, 1);
-      }
-    }
-    function pos(x,y) {
-      const b = boxOf(canvas);
-      return [(x-b.x)*400/b.w,(y-b.y)*340/b.h];
-    }
-    drag(canvas, {
-      down(x,y) {
-        const [a,b] = pos(x,y);
-        if (served || !inside(a,b)) return false;
-        held = {x:a,y:b,clock:0};
-        if (tool !== 'stir') add(tool,a,b);
-        if (tool === 'berry' || tool === 'apple') SND.pop();
-      },
-      move(x,y) {
-        if (!held) return;
-        const [a,b] = pos(x,y), distance = Math.hypot(a-held.x,b-held.y);
-        if (tool === 'foam') {
-          const count = Math.ceil(distance/7);
-          for (let i=1; i<=count; i++) add(tool,held.x+(a-held.x)*i/count,held.y+(b-held.y)*i/count);
-        }
-        if (tool === 'stir' && liquid() && inside(a,b)) {
-          stirred += distance; sound += distance;
-          if (sound > 50) { sound = 0; SND.rub(); }
-          for (const d of dots) {
-            const dx = d.x-held.x, dy = d.y-held.y;
-            const force = Math.max(0,1-Math.hypot(dx,dy)/105)*.65;
-            const nx = d.x+(a-held.x)*force, ny = d.y+(b-held.y)*force;
-            if (inside(nx,ny)) { d.x = nx; d.y = ny; }
-          }
-        }
-        held.x = a; held.y = b;
-      },
-      up() { held = null; }
-    });
-    function circle(x,y,r,fill) {
-      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle = fill; ctx.fill();
-    }
-    const stop = loop(dt => {
-      if (held && (tool === 'milk' || tool === 'cocoa')) {
-        held.clock += dt;
-        while (held.clock > .037) { held.clock -= .037; add(tool,held.x,held.y); }
-      }
-      ctx.clearRect(0,0,400,340);
-      circle(203,178,156,'#8a5c4030'); circle(200,168,156,'#fff4df'); circle(200,168,148,'#e1b889');
-      circle(200,168,139,'#fffbee'); circle(287,262,25,'#fffbee');
-      ctx.save(); ctx.beginPath(); ctx.arc(200,168,125,0,Math.PI*2); ctx.clip();
-      const color = liquid() ? Math.floor(90 - 57*cocoa/liquid()) : 78;
-      const base = ctx.createRadialGradient(166,132,10,200,168,131);
-      base.addColorStop(0,`hsl(36 57% ${color+7}%)`);
-      base.addColorStop(1,`hsl(26 44% ${color-9}%)`);
-      circle(200,168,126,base);
-      for (const d of dots) {
-        d.age += dt;
-        if (d.k === 'milk' || d.k === 'cocoa') ctx.globalAlpha = Math.max(0,(.52 - d.age*.37)/(1+stirred/230));
-        const c = tools.find(t=>t[0] === d.k)[3];
-        circle(d.x,d.y,d.r,c);
-        if (d.k === 'berry') circle(d.x-2,d.y-2,d.r*.46,'#d76f91');
-        if (d.k === 'apple') circle(d.x-1,d.y-2,d.r*.76,'#ffdf9f');
-        if (d.k === 'foam') circle(d.x-2,d.y-2,d.r*.39,'#fff');
-        ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-    },canvas);
-    for (const b of $$('[data-tool]',w.el)) tap(b,()=>{ if (!served && !held) { SND.pop(); select(b.dataset.tool); } });
-    menu.addEventListener('change',reset);
-    tap($('.tf-empty',w.el),reset);
-    tap($('.tf-serve',w.el),() => {
-      if (served) { menu.value = (+menu.value+1)%4; reset(); return; }
-      if (liquid() < 12) { message('杯裡還太少，再倒一點吧！'); return; }
-      const recipe = recipes[+menu.value];
-      if (recipe) {
-        const [, , base, topping, count] = recipe;
-        const rightBase = base === 'milk' ? milk >= 12 && !cocoa : base === 'cocoa' ? cocoa >= 12 && !milk : milk >= 8 && cocoa >= 8;
-        if (!rightBase || dots.filter(d=>d.k === topping).length < count) {
-          SND.soft(); message('再看看客人的點單，還少了什麼呢？'); return;
-        }
-      }
-      served = true; held = null; SND.ok();
-      $('.tf-serve span',w.el).innerHTML = zh('做下一杯');
-      canvas.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:480});
-      message('阿福把這杯端給客人了！再點一次換下一杯。');
-    });
-    reset();
-  }
-  register('cafe',()=>CafeShop.open(cafe));
+  register('cafe',()=>table('cafe',[
+    ['先倒一杯牛奶。','milk',['berry','milk','corn']],
+    ['在杯邊放一些野莓。','berry',['berry','egg','tomato']],
+    ['旁邊再放一顆蘋果。','apple',['corn','apple','egg']]
+  ]));
   register('museum',()=>table('museum',[
     ['找一件從海邊帶回來的展品。','shell',['shell','flower','wool']],
     ['找一件從羊身上剪下來的材料。','wool',['bead','wool','shell']],
