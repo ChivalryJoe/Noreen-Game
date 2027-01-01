@@ -57,6 +57,21 @@ run('lines', async ({ open, ok, wait, root }) => {
     r = await pg.evaluate(async k => { const n = document.querySelectorAll('#sv .rg').length, f = [...document.querySelectorAll('#sv .rg')].filter(g => g.getAttribute('fill') !== PAPER).length, was = S.cards[k].la; [...document.querySelectorAll('#sv .rg')].pop().onpointerdown(); [...document.querySelectorAll('#play .btn')].find(b => /完成/.test(b.textContent.replace(/[ㄅ-ㄩˊˇˋ˙\s]/g, ''))).click(); await new Promise(r => setTimeout(r, 100)); const { [k]: c, ...o } = S.cards; return { n, f, la: c.la, was, rest: JSON.stringify(o) === __rest, fills: Object.keys(c.st.fills).length }; }, k);
     ok(r.rest && r.la === r.was && !!r.la === !!nw && r.f === (nw ? 3 : 1) && r.fills === r.f + 1, `繼續編輯 ${k} ` + JSON.stringify(r)); await pg.waitForTimeout(950);
   }
+  // 重畫過線稿的景點:重畫以前的作品(沒記格子數)、用舊線稿畫的、用新線稿畫的,都要載回自己那一張
+  r = await pg.evaluate(async () => {
+    const out = [], keep = JSON.stringify(S.cards);
+    for (const id of Object.keys(LINE_OLD)) {
+      const O = await lineArt('postcards_old', id), N = await lineArt('postcards', id); if (O.regs.length !== LINE_OLD[id] || N.regs.length === O.regs.length) out.push(id + ' 格子數不對');
+      for (const [n, want] of [[undefined, O], [O.regs.length, O], [N.regs.length, N]]) for (const key of ['mine_' + id, 'card_dot']) {
+        S.cards[key] = { t: 'x', svg: '', v: 2, la: id, st: { n, fills: { 3: '#e53935' }, strokes: [] } }; editCard(key);
+        for (let i = 0; i < 100 && !document.getElementById('sv'); i++) await new Promise(r => setTimeout(r, 20));
+        const g = [...document.querySelectorAll('#sv .rg')], d = x => / d="([^"]+)"/.exec(x)[1];
+        if (g.length !== want.regs.length || g[3].querySelector('path').getAttribute('d') !== d(want.regs[3]) || g[3].getAttribute('fill') !== '#e53935') out.push(`${key} ${n}→${g.length}`);
+        [...document.querySelectorAll('button')].find(b => b.textContent.replace(/[^一-龥]/g, '').includes('完成')).click(); if (S.cards[key].st.n !== want.regs.length || S.cards[key].la !== id) out.push(`${key} 存回 ${S.cards[key].st.n}`); await new Promise(r => setTimeout(r, 950));
+      }
+    } S.cards = JSON.parse(keep); save(); return out;
+  }); ok(!r.length, '重畫過的線稿:以前的作品用舊線稿、新作品用新線稿 ' + r);
+
   // 收藏頁:新舊都在,舊的標珍藏版;存檔、重開之後還在
   const cnt = () => pg.evaluate(() => { document.querySelectorAll('.overlay').forEach(o => o.remove()); collection(); const o = [...document.querySelectorAll('.overlay')].pop(), go = t => { o.querySelector(`.ctab[data-t="${t}"]`).click(); return o.querySelectorAll('.oldtag').length; }, t = go('明信片'), c = o.querySelectorAll('.pcard').length; return { c, t: t + go('貼紙') }; });
   r = await cnt(); ok(r.c === 6 && r.t === 4, '收藏:6 張明信片、4 個珍藏版 ' + JSON.stringify(r));

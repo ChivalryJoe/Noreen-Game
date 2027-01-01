@@ -59,6 +59,9 @@ function lineArt(kind, id) {
   if (!LINE.has(k)) LINE.set(k, fetch(`img/lines/${k}.svg`).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => { const L = t.match(/<path [^>]*>/g), line = / d="([^"]+)"/.exec(L.pop())[1]; return { regs: L, line }; }).catch(e => { LINE.delete(k); throw e; }));
   return LINE.get(k);
 }
+// 重畫過線稿的景點 → 舊線稿的格子數。顏色照格子編號存,所以用舊線稿畫的作品(格子數 st.n 相同,或 v284 以前沒記)要拿舊線稿編輯
+const LINE_OLD = { wuling: 67, bali: 50 };
+const cardLines = (la, st) => st && LINE_OLD[la] && (st.n || LINE_OLD[la]) === LINE_OLD[la] ? 'postcards_old' : 'postcards';
 const lineTop = (A, T = '') => `<path stroke="none" fill="${LINE_INK}" fill-rule="evenodd" ${T} d="${A.line}"/>`;
 /** 等線圖下載好再 ok(線圖);沒有網路又沒存過就說一聲,走 no()。等的時候離開了就算了 */
 function withLine(kind, id, ok, no) {
@@ -249,6 +252,7 @@ function colorGame(play, done, regs, extra, init, opts) {
   }
   // 目前的內容(每區塊顏色 + 每一筆的軌跡),收藏時一起存起來,下次才能接著編輯
   const getState = () => ({
+    n: regs.length,
     fills: Object.fromEntries([...play.querySelectorAll('.rg')].map((g, i) => [i, g.getAttribute('fill')]).filter(([i, f]) => f !== '#fffdf6')),
     stk: stkL.map(o => ({ k: o.k, x: Math.round(o.x), y: Math.round(o.y), s: +o.s.toFixed(2) })),
     strokes: strokes.map(s => ({ c: s.el.getAttribute('stroke'), w: +s.el.getAttribute('stroke-width'), p: s.pts.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]) }))
@@ -315,7 +319,7 @@ const sceneFrame = loc => `<rect x="7" y="7" width="586" height="386" rx="16" st
     <circle cx="470" cy="64" r="30" stroke="#8a8a8a" stroke-width="2"/><path d="M432 54 H508 M432 66 H508 M432 78 H508" stroke="#8a8a8a" stroke-width="2"/>`;
 // key:'scene_' 是旅行拿到的(以前是自己上色的),'mine_' 是自己設計的(tripdir.js)。la:用新線圖;編輯舊作品時沒有 la,照舊線圖
 function scenePostcard(loc, done, init, onLeave, key = 'scene_' + loc.id, la = init ? '' : CARD_IMG.has(loc.id) && loc.id, A = null) {
-  if (la && !A) return withLine('postcards', la, a => scenePostcard(loc, done, init, onLeave, key, la, a), onLeave || done);
+  if (la && !A) return withLine(cardLines(la, init), la, a => scenePostcard(loc, done, init, onLeave, key, la, a), onLeave || done);
   const make = SCENES[loc.scene]; if (!make && !A) { done && done(); return; }
   const art = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : make();
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:34px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + loc.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
@@ -358,7 +362,7 @@ function drawAt(loc, next) {
   }, null, next, '', CARD_IMG.has(loc.id) ? loc.id : '');
 }
 function postcard(f, done, init, onLeave, key = '', la = init ? '' : lineBg(f), A = null) {
-  if (la && !A) return withLine('postcards', la, a => postcard(f, done, init, onLeave, key, la, a), onLeave || done);
+  if (la && !A) return withLine(cardLines(la, init), la, a => postcard(f, done, init, onLeave, key, la, a), onLeave || done);
   key = key || cardKey('card_' + f);
   const F = FRIENDS[f], art = FRIEND_ART[f], bg = A ? { regs: A.regs.map(d => ['', d]), extra: lineTop(A) } : BG_ART[FRIEND_BG[f]], legacy = !A && !!(init && init.legacy), stk = init && !A ? (S.stickers || {})[f] : stkOf(f);
   const sc = screen('bg-game', `<div class="title" style="top:14px;font-size:36px;white-space:nowrap">${zh((init ? '繼續編輯' : '幫') + F.n + '的明信片' + (init ? '' : '上色'))}</div><div id="play"></div>`);
