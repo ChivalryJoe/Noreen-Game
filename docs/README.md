@@ -12,8 +12,8 @@
 | 選測試、跑測試 | `tests.md`（或直接 `node tools/mod.js test --run`） |
 | 模組怎麼分、哪些能單獨打包販售 | `modularity.md`、`modules/` |
 | 注音、字型、Emoji 圖 | `text-font-emoji.md` |
-| 畫圖交接（給畫家） | `art-spec.md` |
-| 收到圖以後怎麼接 | `art-receive.md` |
+| 明信片、動植物、要小心的生物畫什麼 | `art-spec.md` |
+| 畫圖的派工、驗收、裝圖 | `art-pipeline.md` |
 | 場景的繪本風圖 | `scene-art.md` |
 | 還沒開始的大項 | `roadmap.md` |
 | 換電腦 | `筆電接手.md` |

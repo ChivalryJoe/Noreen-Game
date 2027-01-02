@@ -10,7 +10,7 @@
       -i docs/ui-proposal/styles/style_B.jpg -i <同類參考圖> "<提示詞>"
 切圖:朋友用 tools/cutout.mjs --split(去背、分開的角色各存一張,再改名)+ trace_icons.py + svg_clean.mjs --keep(→ img/friends/*.svg;
       --keep 一定要加,不然白色的毛會被當成背景拿掉);兩隻黏在一起被切成一張時,要從最窄處手動切開。
-      景點和節慶用 tools/badge_crop.py(→ img/places/*.webp、img/fest/*.webp)。畫風規則見 docs/ui-proposal/art-style-B.md。
+      景點和節慶用 tools/badge_crop.py(→ img/places/*.webp、img/fest/*.webp)。B 風格已廢止。
 放進遊戲:新增或刪除圖片之後跑 tools/art_index.py,重新產生 artindex.js。
 要重畫單一角色:像下面的 fr1、pr1 一樣,寫成一張只有 1、2 格的圖表。
 """

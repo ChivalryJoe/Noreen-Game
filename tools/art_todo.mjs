@@ -1,8 +1,8 @@
-// 列出還沒有全彩圖的朋友和明信片,依優先順序排,產生下一批美術交接清單。
+// 列出還沒有全彩圖的朋友和明信片,依優先順序排,產生下一批畫圖清單。
 //   node tools/art_todo.mjs                      統計 + 前 20 個
 //   node tools/art_todo.mjs --csv 11             寫 handoff_for_friend/items_batch11.csv(特徵和來源待查證;已存在就不覆蓋)
 //   node tools/art_todo.mjs --csv 11 --out 資料夾  寫到別的地方(試跑用)
-// 遊戲資料:用 playwright 開 index.html 讀全域變數。規格看 docs/art-spec.md。
+// 遊戲資料:用 playwright 開 index.html 讀全域變數。派工看 docs/art-pipeline.md。
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
